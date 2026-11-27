@@ -154,6 +154,110 @@ describe( 'createSession', () => {
 		expect( root.innerHTML ).toBe( '<p>ok</p>' );
 	} );
 
+	it( 'does not retry ordinary actions on a nonce 403', async () => {
+		const root = document.createElement( 'div' );
+		document.body.appendChild( root );
+		let calls = 0;
+		const host: Harness[ 'host' ] = {
+			sent: [],
+			toasts: [],
+			fetch: async () => {
+				calls += 1;
+				return new Response(
+					JSON.stringify( {
+						code: 'rest_cookie_invalid_nonce',
+						message: 'Cookie check failed',
+					} ),
+					{
+						status: 403,
+						headers: { 'Content-Type': 'application/json' },
+					},
+				);
+			},
+			toast: () => undefined,
+			confirm: async () => true,
+		};
+		const session = createSession( {
+			root,
+			config: config(),
+			windowId: 'demo',
+			host,
+		} );
+
+		expect( await session.dispatch( 'save' ) ).toBe( false );
+		expect( calls ).toBe( 1 );
+	} );
+
+	it( 'does not retry a mount on a non-nonce 403', async () => {
+		const root = document.createElement( 'div' );
+		document.body.appendChild( root );
+		let calls = 0;
+		const host: Harness[ 'host' ] = {
+			sent: [],
+			toasts: [],
+			fetch: async () => {
+				calls += 1;
+				return new Response(
+					JSON.stringify( {
+						code: 'rest_forbidden',
+						message: 'Sorry, you are not allowed to do that.',
+					} ),
+					{
+						status: 403,
+						headers: { 'Content-Type': 'application/json' },
+					},
+				);
+			},
+			toast: () => undefined,
+			confirm: async () => true,
+		};
+		const session = createSession( {
+			root,
+			config: config(),
+			windowId: 'demo',
+			host,
+		} );
+
+		expect( await session.dispatch( 'mount' ) ).toBe( false );
+		expect( calls ).toBe( 1 );
+	} );
+
+	it( 'cancels the mount retry when the session is disposed', async () => {
+		const root = document.createElement( 'div' );
+		document.body.appendChild( root );
+		let calls = 0;
+		let session: Session;
+		const host: Harness[ 'host' ] = {
+			sent: [],
+			toasts: [],
+			fetch: async () => {
+				calls += 1;
+				window.setTimeout( () => session.dispose(), 0 );
+				return new Response(
+					JSON.stringify( {
+						code: 'rest_cookie_invalid_nonce',
+						message: 'Cookie check failed',
+					} ),
+					{
+						status: 403,
+						headers: { 'Content-Type': 'application/json' },
+					},
+				);
+			},
+			toast: () => undefined,
+			confirm: async () => true,
+		};
+		session = createSession( {
+			root,
+			config: config(),
+			windowId: 'demo',
+			host,
+		} );
+
+		expect( await session.dispatch( 'mount' ) ).toBe( false );
+		expect( calls ).toBe( 1 );
+	} );
+
 	it( 'mounts by dispatching `mount` and morphing the response into the root', async () => {
 		const h = harness( '<div class="loading"></div>' );
 		await h.session.dispatch( 'mount' );
@@ -633,6 +737,31 @@ describe( 'createSession', () => {
 			// An absolute URL passes through untouched.
 			await h.ctx().fetch( 'https://elsewhere.test/x' );
 			expect( h.fetches.at( -1 )?.input ).toBe( 'https://elsewhere.test/x' );
+		} );
+
+		it( 'fetch() follows the live shell nonce across refreshes', async () => {
+			const h = clientHarness();
+			await h.session.dispatch( 'mount' );
+			( window as unknown as {
+				openStationConfig?: { restNonce?: string };
+			} ).openStationConfig = { restNonce: 'fresh-1' };
+
+			await h.ctx().fetch( 'desktop-mode/v1/things/7' );
+			expect(
+				new Headers( h.fetches.at( -1 )?.init?.headers ).get(
+					'X-WP-Nonce',
+				),
+			).toBe( 'fresh-1' );
+
+			( window as unknown as {
+				openStationConfig?: { restNonce?: string };
+			} ).openStationConfig!.restNonce = 'fresh-2';
+			await h.ctx().fetch( 'desktop-mode/v1/things/7' );
+			expect(
+				new Headers( h.fetches.at( -1 )?.init?.headers ).get(
+					'X-WP-Nonce',
+				),
+			).toBe( 'fresh-2' );
 		} );
 
 		it( 'fetch() builds a valid URL under Plain permalinks', async () => {

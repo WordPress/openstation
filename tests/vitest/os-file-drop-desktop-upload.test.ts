@@ -5,6 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { clearHooksStub, installHooksStub } from './helpers/hooks-stub';
+import { __resetFilesStoreForTests } from '../../src/desktop-files/store';
 
 class FakeXhr {
 	static last: FakeXhr | null = null;
@@ -99,11 +100,13 @@ describe( 'uploadFileToDesktop', () => {
 	const realXhr = globalThis.XMLHttpRequest;
 	beforeEach( () => {
 		installHooksStub();
+		__resetFilesStoreForTests();
 		( globalThis as { XMLHttpRequest: unknown } ).XMLHttpRequest = FakeXhr;
 	} );
 	afterEach( () => {
 		( globalThis as { XMLHttpRequest: unknown } ).XMLHttpRequest = realXhr;
 		clearHooksStub();
+		__resetFilesStoreForTests();
 		delete ( window as unknown as { openStationConfig?: unknown } )
 			.openStationConfig;
 	} );

@@ -124,6 +124,19 @@ const warnedOnce = new Set< string >();
 const NONCE_RETRY_TIMEOUT_MS = 2000;
 const NONCE_RETRY_STEP_MS = 100;
 
+/** Ask Heartbeat for a tick now; the nonce refresh rides the response. */
+function requestHeartbeatTick(): void {
+	try {
+		(
+			window as unknown as {
+				wp?: { heartbeat?: { connectNow?: () => void } };
+			}
+		).wp?.heartbeat?.connectNow?.();
+	} catch {
+		/* Heartbeat is unavailable; the regular schedule still applies. */
+	}
+}
+
 /** True for the server's stale-cookie nonce refusal, not every 403. */
 async function isInvalidNonceResponse( response: Response ): Promise< boolean > {
 	if ( response.status !== 403 ) {
@@ -135,22 +148,6 @@ async function isInvalidNonceResponse( response: Response ): Promise< boolean > 
 	} catch {
 		return false;
 	}
-}
-
-/**
- * The first mount can race the Heartbeat that refreshes the nonce.
- * Wait for the live value to change, then let the caller retry once.
- */
-async function waitForNonceChange( stale: string ): Promise< string > {
-	const deadline = Date.now() + NONCE_RETRY_TIMEOUT_MS;
-	while ( Date.now() < deadline ) {
-		await new Promise( ( resolve ) => setTimeout( resolve, NONCE_RETRY_STEP_MS ) );
-		const live = liveRestNonce( stale );
-		if ( live !== stale ) {
-			return live;
-		}
-	}
-	return liveRestNonce( stale );
 }
 
 function warnOnce( key: string, message: string ): void {
@@ -176,6 +173,8 @@ export function createSession( deps: SessionDeps ): Session {
 	let disposed = false;
 	let paused = false;
 	let inFlight = 0;
+	let mountedOnce = false;
+	let cancelNonceWait: ( () => void ) | null = null;
 	let chain: Promise< unknown > = Promise.resolve();
 	let pointer = { x: 0, y: 0 };
 	const debounces = new Map< string, number >();
@@ -234,6 +233,42 @@ export function createSession( deps: SessionDeps ): Session {
 
 	// ------------------------------------------------------- transport
 
+	/**
+	 * Wait for the Heartbeat refresh after a stale-nonce refusal, bounded
+	 * to two seconds and cancelled by dispose or the window's abort.
+	 */
+	const waitForNonceChange = ( stale: string ): Promise< string > =>
+		new Promise( ( resolve ) => {
+			const deadline = Date.now() + NONCE_RETRY_TIMEOUT_MS;
+			let timer = 0;
+			const settle = ( value: string ): void => {
+				if ( cancelNonceWait === settle ) {
+					cancelNonceWait = null;
+				}
+				if ( timer ) {
+					window.clearTimeout( timer );
+				}
+				signal?.removeEventListener( 'abort', onAbort );
+				resolve( value );
+			};
+			const onAbort = (): void => settle( stale );
+			const tick = (): void => {
+				if ( disposed || signal?.aborted ) {
+					settle( stale );
+					return;
+				}
+				const live = liveRestNonce( stale );
+				if ( live !== stale || Date.now() >= deadline ) {
+					settle( live );
+					return;
+				}
+				timer = window.setTimeout( tick, NONCE_RETRY_STEP_MS );
+			};
+			cancelNonceWait = onAbort;
+			signal?.addEventListener( 'abort', onAbort, { once: true } );
+			tick();
+		} );
+
 	const send = async ( action: string, args: Record< string, unknown >, trigger: Element | null ): Promise< boolean > => {
 		if ( disposed ) {
 			return false;
@@ -265,6 +300,7 @@ export function createSession( deps: SessionDeps ): Session {
 				}
 				if ( warmed ) {
 					apply( warmed, sentState );
+					mountedOnce = true;
 					return true;
 				}
 			}
@@ -298,12 +334,25 @@ export function createSession( deps: SessionDeps ): Session {
 			let response = await sendWithNonce( sentNonce );
 			// A restored tab can reach its first mount before the next
 			// Heartbeat tick has refreshed the nonce. The framework fetch
-			// has already asked for a tick; wait for it and retry once
-			// instead of leaving the window blank until it is reopened.
-			if ( await isInvalidNonceResponse( response ) ) {
+			// has already asked for a tick; wait for it and retry that
+			// mount once. Other actions are not replayed.
+			if (
+				! mountedOnce &&
+				action === 'mount' &&
+				view === 'main' &&
+				( await isInvalidNonceResponse( response ) )
+			) {
+				requestHeartbeatTick();
 				const refreshed = await waitForNonceChange( sentNonce );
+				if ( disposed || signal?.aborted ) {
+					return false;
+				}
 				if ( refreshed !== sentNonce ) {
+					const superseded = response;
 					response = await sendWithNonce( refreshed );
+					if ( superseded.body ) {
+						void superseded.body.cancel().catch( () => undefined );
+					}
 				}
 			}
 			if ( ! response.ok ) {
@@ -340,6 +389,9 @@ export function createSession( deps: SessionDeps ): Session {
 				} );
 			}
 			apply( payload, sentState );
+			if ( action === 'mount' && view === 'main' ) {
+				mountedOnce = true;
+			}
 			if ( debugging() ) {
 				const changed = Object.keys( state ).filter( ( key ) => state[ key ] !== sentState[ key ] );
 				// eslint-disable-next-line no-console
@@ -868,6 +920,8 @@ export function createSession( deps: SessionDeps ): Session {
 		},
 		dispose() {
 			disposed = true;
+			cancelNonceWait?.();
+			cancelNonceWait = null;
 			if ( typeof clientTeardown === 'function' ) {
 				clientTeardown();
 			}
