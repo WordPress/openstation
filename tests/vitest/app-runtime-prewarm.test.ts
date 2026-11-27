@@ -99,12 +99,12 @@ describe( 'startPrewarm', () => {
 		expect( hasPrewarm( APP ) ).toBe( true );
 	} );
 
-	it( 'uses the live shell nonce instead of the config snapshot', () => {
+	it( 'keeps the app config nonce when the shell global is older', () => {
 		( window as unknown as {
 			openStationConfig?: { restNonce?: string };
-		} ).openStationConfig = { restNonce: 'fresh' };
+		} ).openStationConfig = { restNonce: 'older' };
 
-		expect( startPrewarm( config( { restNonce: 'stale' } ), host.fetch ) ).toBe(
+		expect( startPrewarm( config( { restNonce: 'fresh' } ), host.fetch ) ).toBe(
 			true,
 		);
 		const [ , init ] = fetchSpy.mock.calls[ 0 ] as [ string, RequestInit ];

@@ -257,7 +257,9 @@ export function createSession( deps: SessionDeps ): Session {
 					settle( stale );
 					return;
 				}
-				const live = liveRestNonce( stale );
+				const fromConfig = config.restNonce ?? '';
+				const live =
+					fromConfig !== stale ? fromConfig : liveRestNonce( stale );
 				if ( live !== stale || Date.now() >= deadline ) {
 					settle( live );
 					return;
@@ -308,7 +310,7 @@ export function createSession( deps: SessionDeps ): Session {
 				Accept: 'application/json',
 				'Content-Type': 'application/json',
 			};
-			const sentNonce = liveRestNonce( config.restNonce ?? '' );
+			const sentNonce = config.restNonce ?? '';
 			if ( sentNonce ) {
 				headers[ 'X-WP-Nonce' ] = sentNonce;
 			}
@@ -556,9 +558,8 @@ export function createSession( deps: SessionDeps ): Session {
 		if ( ! headers.has( 'Accept' ) ) {
 			headers.set( 'Accept', 'application/json' );
 		}
-		const nonce = liveRestNonce( config.restNonce ?? '' );
-		if ( nonce && ! headers.has( 'X-WP-Nonce' ) ) {
-			headers.set( 'X-WP-Nonce', nonce );
+		if ( config.restNonce && ! headers.has( 'X-WP-Nonce' ) ) {
+			headers.set( 'X-WP-Nonce', config.restNonce );
 		}
 		return host.fetch(
 			url,
