@@ -92,6 +92,66 @@ const flush = () => new Promise( ( r ) => setTimeout( r, 0 ) );
 describe( 'createSession', () => {
 	afterEach( () => {
 		document.body.innerHTML = '';
+		delete ( window as unknown as { openStationConfig?: unknown } )
+			.openStationConfig;
+	} );
+
+	it( 'retries a first mount after the live nonce refreshes', async () => {
+		const root = document.createElement( 'div' );
+		document.body.appendChild( root );
+		const seen: Array< string | null > = [];
+		let calls = 0;
+		const host: Harness[ 'host' ] = {
+			sent: [],
+			toasts: [],
+			fetch: async ( _input, init ) => {
+				seen.push( new Headers( init?.headers ).get( 'X-WP-Nonce' ) );
+				calls += 1;
+				if ( calls === 1 ) {
+					(
+						window as unknown as {
+							openStationConfig?: { restNonce?: string };
+						}
+					).openStationConfig = { restNonce: 'fresh' };
+					return new Response(
+						JSON.stringify( {
+							code: 'rest_cookie_invalid_nonce',
+							message: 'Cookie check failed',
+						} ),
+						{
+							status: 403,
+							headers: { 'Content-Type': 'application/json' },
+						},
+					);
+				}
+				return new Response(
+					JSON.stringify( {
+						ok: true,
+						state: { count: 0, query: '' },
+						html: '<p>ok</p>',
+						effects: [],
+					} ),
+					{
+						status: 200,
+						headers: { 'Content-Type': 'application/json' },
+					},
+				);
+			},
+			toast: () => undefined,
+			confirm: async () => true,
+		};
+		const session = createSession( {
+			root,
+			config: config(),
+			windowId: 'demo',
+			host,
+		} );
+
+		await session.dispatch( 'mount' );
+
+		expect( calls ).toBe( 2 );
+		expect( seen ).toEqual( [ 'nonce', 'fresh' ] );
+		expect( root.innerHTML ).toBe( '<p>ok</p>' );
 	} );
 
 	it( 'mounts by dispatching `mount` and morphing the response into the root', async () => {

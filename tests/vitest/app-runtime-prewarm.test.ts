@@ -71,6 +71,8 @@ beforeEach( () => {
 afterEach( () => {
 	vi.useRealTimers();
 	document.body.innerHTML = '';
+	delete ( window as unknown as { openStationConfig?: unknown } )
+		.openStationConfig;
 } );
 
 describe( 'startPrewarm', () => {
@@ -95,6 +97,20 @@ describe( 'startPrewarm', () => {
 		expect( startPrewarm( config(), host.fetch ) ).toBe( false );
 		expect( fetchSpy ).toHaveBeenCalledTimes( 1 );
 		expect( hasPrewarm( APP ) ).toBe( true );
+	} );
+
+	it( 'uses the live shell nonce instead of the config snapshot', () => {
+		( window as unknown as {
+			openStationConfig?: { restNonce?: string };
+		} ).openStationConfig = { restNonce: 'fresh' };
+
+		expect( startPrewarm( config( { restNonce: 'stale' } ), host.fetch ) ).toBe(
+			true,
+		);
+		const [ , init ] = fetchSpy.mock.calls[ 0 ] as [ string, RequestInit ];
+		expect(
+			( init.headers as Record< string, string > )[ 'X-WP-Nonce' ],
+		).toBe( 'fresh' );
 	} );
 
 	it( 'is taken once, and goes stale after the TTL', async () => {

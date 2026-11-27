@@ -104,6 +104,47 @@ describe( 'uploadFileToDesktop', () => {
 	afterEach( () => {
 		( globalThis as { XMLHttpRequest: unknown } ).XMLHttpRequest = realXhr;
 		clearHooksStub();
+		delete ( window as unknown as { openStationConfig?: unknown } )
+			.openStationConfig;
+	} );
+
+	test( 'uses the live shell nonce at send time', async () => {
+		( window as unknown as {
+			openStationConfig?: { restNonce?: string };
+		} ).openStationConfig = { restNonce: 'fresh' };
+
+		const mod = await load();
+		const promise = mod.uploadFileToDesktop( {
+			...baseArgs(),
+			restNonce: 'stale',
+		} );
+		const xhr = FakeXhr.last!;
+		expect( xhr.headers[ 'X-WP-Nonce' ] ).toBe( 'fresh' );
+
+		xhr.respond(
+			201,
+			JSON.stringify( {
+				placement: {
+					id: 4244,
+					parentId: 0,
+					x: 0,
+					y: 0,
+					sortOrder: 0,
+					updatedAtMs: 5,
+					meta: null,
+					file: {
+						type: 'upload',
+						ref: '78',
+						title: 'a.txt',
+						icon: 'dashicons-media-text',
+						previewUrl: '',
+						exists: true,
+					},
+				},
+				storedFileId: 78,
+			} ),
+		);
+		await promise;
 	} );
 
 	test( 'happy path posts multipart, ingests the placement, resolves', async () => {

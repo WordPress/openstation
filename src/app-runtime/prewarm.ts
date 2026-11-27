@@ -23,6 +23,7 @@
  * @internal
  */
 
+import { liveRestNonce } from '../rest-nonce';
 import type { AppConfig, DispatchResponse, RuntimeHost } from './types';
 
 /** How long a warmed answer stays good for. */
@@ -59,8 +60,9 @@ export function startPrewarm( config: AppConfig, hostFetch: RuntimeHost[ 'fetch'
 		Accept: 'application/json',
 		'Content-Type': 'application/json',
 	};
-	if ( config.restNonce ) {
-		headers[ 'X-WP-Nonce' ] = config.restNonce;
+	const nonce = liveRestNonce( config.restNonce ?? '' );
+	if ( nonce ) {
+		headers[ 'X-WP-Nonce' ] = nonce;
 	}
 	// Silent: nothing the user did asked for this request, so it must
 	// not read as activity on any window.
