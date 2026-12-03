@@ -17,7 +17,7 @@
  */
 
 import { Alarm } from './alarm';
-import { shakeWindow } from './desktop';
+import { getFocusedWindow, shakeWindow } from './desktop';
 import { shellToast } from '../../core/shell-toast';
 import { __ } from '../../i18n';
 
@@ -50,6 +50,8 @@ interface StorageLike {
 }
 
 const KEY = 'state';
+/** Sentinel `linkedWindowId` that resolves to whichever window is focused at alarm time. */
+export const ACTIVE_WINDOW = '__active__';
 const DEFAULT_DURATION = 25 * 60 * 1000;
 const MIN_DURATION = 60 * 1000;
 const MAX_DURATION = 180 * 60 * 1000;
@@ -301,6 +303,14 @@ class FocusTimer {
 	}
 
 	private doShake(): void {
+		if ( this.linkedWindowId === ACTIVE_WINDOW ) {
+			// Resolve at alarm time so the window currently in front shakes.
+			const focused = getFocusedWindow();
+			if ( focused ) {
+				shakeWindow( focused.id );
+			}
+			return;
+		}
 		if ( this.linkedWindowId ) {
 			shakeWindow( this.linkedWindowId );
 		}
