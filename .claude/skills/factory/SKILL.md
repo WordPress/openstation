@@ -76,8 +76,13 @@ its checks and its rules. Nothing repo-specific lives in this file.
 
 ## Files
 
-`<repo>` is the main checkout (`git rev-parse --show-toplevel` from your
-session). You stay there; agents work in the job's worktree.
+`<repo>` is the main checkout, the factory's one home: every job, every job's
+worktree and the trunk site live under it, so each run picks up where the last
+one stopped. Your session must be opened on it, not on a linked worktree: every
+`factory/bin/job` command refuses to run from one and names the main checkout.
+When it does, stop and tell the user to open a session on that folder with no
+worktree and run `/factory` there. You stay in `<repo>`; agents work in the
+job's worktree.
 
 ```
 <repo>/factory/config.json                     concurrency, rounds, labels, routing, ports
@@ -378,12 +383,23 @@ an earlier session can't be resumed, so:
 - **update**: run `factory/bin/job update <job-id>` again (`MOVED` sends it
   back to triage).
 
+## Starting a run
+
+Every run, `/factory run` and `/factory run <n>` alike, starts with
+`factory/bin/job home`. It checks that `<repo>` is the main checkout, on the
+base branch and clean, and fast-forwards it to origin, since the scripts, the
+gate's checks, the agents and this skill all come from it. If it refuses, stop
+and tell the user what it said: never switch branches, stash, or fix the
+checkout yourself. When the update changed the agents or this skill, it
+refuses too, because this session loaded the old ones: tell the user to start
+a new session on `<repo>`.
+
 ## /factory run
 
-Drain the queue. First bring up the trunk site: `factory/trunk.sh`. It checks
-out the latest trunk, builds it and runs the smoke test on it; if that fails,
-trunk itself is broken, so stop and tell the user before judging any job
-against it.
+Drain the queue. After **Starting a run**, bring up the trunk site:
+`factory/trunk.sh`. It checks out the latest trunk, builds it and runs the
+smoke test on it; if that fails, trunk itself is broken, so stop and tell the
+user before judging any job against it.
 
 Then run `factory/bin/job queue`. It prints one tab-separated line per labeled
 issue, per labeled PR and per unfinished job: `action number job stage note`.
@@ -407,7 +423,16 @@ rebuilds under it.
   `skip` noted `another checkout's job` is an issue or PR GitHub shows the
   factory working on (a `factory:needs-*` label, or the factory's open PR for
   the issue) with no job in this checkout: its job is in another checkout.
-  Tell the user, and never create a second job for it.
+  Never create a second job for it.
+
+When `job queue` says on stderr that another checkout holds jobs (left there
+by runs from before the factory had one home), tell the user before starting
+anything and ask whether to bring them here with
+`factory/bin/job adopt <checkout>`. It moves each job and its worktree, tears
+down that job's sites (the next gate rebuilds them) and that checkout's trunk
+site. It refuses while a job there is still running. Adopt only on the user's
+yes, then run `job queue` again: the skipped PRs and issues are now this
+checkout's `resume` and `wait` lines.
 
 The script hands out the slots: jobs already in a running stage first, then
 waiting jobs that can restart, then new issues oldest first and new PRs
@@ -422,13 +447,16 @@ you aren't already running and its `new` lines. When no `new`, `resume` or
 Run that one issue or PR now, ignoring `concurrency`. `<n>` is an issue or a
 PR; `factory/bin/job create` tells which and prints the job id.
 
+Start with **Starting a run**.
+
 - No job yet: `factory/bin/job create <n> --now` (it must be open and labeled,
   and a PR must not be a draft), then do **intake** (an issue) or **triage**
   (a PR). For an issue that someone's open PR already closes, it creates that
   PR's job (`NNN-pr-<pr>-…`) and says so: do **triage**. With several such
   PRs it refuses and lists them; ask the user which one. If it refuses because the job looks like another checkout's, stop
-  and tell the user where to run it; `--fresh` starts over and only the user
-  decides that.
+  and tell the user: `job queue` names the checkout that holds it, and
+  `job adopt` brings it here. `--fresh` starts over and only the user decides
+  that.
 - It has a job: resume it from its stage. Where a move refuses for lack of a
   slot, repeat it with `--now`: `factory/bin/job advance <job-id> <stage> --now`.
 - A PR job waiting after `pr_changes_limit` rounds of CHANGES:
