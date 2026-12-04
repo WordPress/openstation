@@ -32,6 +32,8 @@
  * the `wp_rest` nonce wouldn't validate there.
  */
 
+import { liveRestNonce } from './rest-nonce';
+
 const NONCE_HEADER = 'X-WP-Nonce';
 
 /**
@@ -74,14 +76,8 @@ export function injectRestNonce(
 }
 
 function readRestNonce(): string | undefined {
-	if ( typeof window === 'undefined' ) {
-		return undefined;
-	}
-	const cfg = ( window as unknown as {
-		openStationConfig?: { restNonce?: unknown };
-	} ).openStationConfig;
-	const value = cfg?.restNonce;
-	return typeof value === 'string' && value.length > 0 ? value : undefined;
+	const value = liveRestNonce( '' );
+	return value || undefined;
 }
 
 export function resolveUrl( input: RequestInfo | URL ): URL | null {
