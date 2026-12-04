@@ -2,9 +2,9 @@
 Contributors: automattic, allterraindeveloper, epeicher, mmtr86, nickhamze, nuriapena
 Tags: admin dashboard, notes, sticky notes, dashboard notes, custom dashboard
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.20
+Stable tag: 1.1.22
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -64,7 +64,7 @@ Build the custom dashboard you actually want. Dark mode by default, with a light
 
 = Sticky notes on the admin dashboard =
 
-Write notes in the Note Pad widget or straight on the wallpaper and pin them to the admin dashboard like sticky notes. Keep a note private or share it with everyone who uses OpenStation, and turn a note into a draft post when it grows up.
+Write notes in the Note Pad widget or straight on the wallpaper and pin them to the admin dashboard like sticky notes. Keep a note private or, from Contributor up, share it with everyone who uses OpenStation, and turn a note into a draft post when it grows up.
 
 = A multisite dashboard =
 
@@ -212,6 +212,28 @@ The **Inkfall** game's word list (`assets/games/inkfall/words.txt`) is generated
 * **[LDNOOBW English list](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words)** (CC-BY 4.0) — used as an exclusion filter.
 
 == Changelog ==
+
+= 1.1.22 =
+* Security: Fix a stored cross-site scripting issue in pinned notes: a logged-in user could pin a public note whose Markdown ran script on other users' desktops. Sharing a note with everyone now takes the Contributor role or higher. See [GHSA-pf2p-cw9p-37rj](https://github.com/WordPress/openstation/security/advisories/GHSA-pf2p-cw9p-37rj). Update now.
+* Security: Fix account linking across an OpenStation Network: a link to another install could plant an account-link offer that let a user of a peer install log in as the victim. Only sites with the OpenStation Network option on are affected. See [GHSA-q7wm-pg45-vwvg](https://github.com/WordPress/openstation/security/advisories/GHSA-q7wm-pg45-vwvg). Update now.
+* Security: Fix authorization and file-handling gaps found in a security review: download paths, theme package file types, user and content read paths, folder sharing and games. See [GHSA-6675-4v72-vqrj](https://github.com/WordPress/openstation/security/advisories/GHSA-6675-4v72-vqrj).
+
+= 1.1.21 =
+* Prevent layout overflow in narrow windows. 
+* Pages and Posts: Shift+click a checkbox to select a range of rows or cards
+* Shell: Leave the arrow keys to a focused control that uses them
+* Pages: Quick edit a page's title, slug, status, parent, order, template and comments
+* Corkboard: Open a large site without freezing the browser
+* Agents: Show an async job's tool calls while it runs and after it fails
+* Users: Send a custom email to one user from the Users window
+* Pages: Switch the selected pages to draft from the bulk bar
+* Corkboard: Fit a large board in the window and draw it as dots when zoomed far out
+* Pages and Posts: Add a row actions menu with the links plugins add to a row
+* Agents: Report a dead background worker after minutes, not two hours
+* Agents: Report the token usage so far on a failed or running async job
+* Agents: Resume a pending chat job after a page reload
+* Pages and Posts: Show the labels plugins add next to a row's title
+* Factory: Build labeled issues and review contributor PRs end to end, run several jobs in parallel, hand decisions to maintainers on GitHub and Slack, and approve only on green CI
 
 = 1.1.20 =
 * Windows: Drag a window to the top edge to maximize it
@@ -643,6 +665,9 @@ The **Inkfall** game's word list (`assets/games/inkfall/words.txt`) is generated
 Earlier releases are on the [GitHub releases page](https://github.com/WordPress/openstation/releases).
 
 == Upgrade Notice ==
+
+= 1.1.22 =
+Security release. Fixes a stored cross-site scripting issue in pinned notes, an account-linking issue in the OpenStation Network, and several authorization gaps. See GHSA-pf2p-cw9p-37rj, GHSA-q7wm-pg45-vwvg and GHSA-6675-4v72-vqrj. Update now.
 
 = 1.1.18 =
 Security release. Fixes four authorization gaps for logged-in users (agent conversations, cross-site agents on multisite, placement responses, WooCommerce stock field). See GHSA-2chh-6p94-3c3r. Update now.

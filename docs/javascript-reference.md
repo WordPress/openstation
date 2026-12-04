@@ -1868,7 +1868,7 @@ manager.moveWindowToDesktop( windowId, desktopId ): boolean;  // one window to a
 
 The one rule the whole feature rests on: **a workspace is a view, never a write.** The rails, the widget column and the appearance are all computed on top of the user's own state and restored the moment they leave, so a workspace they delete costs them nothing. See **[Workspaces](./workspaces.md)** for the whole surface: it is documented there rather than here because it is a layer above Spaces, not a change to them.
 
-**On a network, every site is its own OpenStation** with its own desktops, and the overview top bar carries a **site switcher** above the tiles: `installOverviewHeader( build )` (`src/window-manager/overview.ts`) is the seam the shell uses to put that row there, and `openstation_overview=1` on the shell screen boots it straight into overview, a one-shot boot arg stripped from the address bar with `target` and `intent`; so are `openstation_hop`, the login token a switch from another install carries (spent server-side before the shell renders), and `openstation_hop_from`, the direction it lands with (`config.arrivalDirection`). All of this needs the OpenStation Network extended option on; without it `hopUrl` and `hopLinkOffer` are absent and a multisite's switcher is the one it has on its own. A token that arrives while the user is logged in on the target, with no account linked to it yet, leaves `config.hopLinkOffer` (`{ site, name, email, url }`) for the shell to ask about once, and the answer goes to `POST /desktop-mode/v1/network/link`; each switcher entry's `foreign` flag says whether a switch there mints a token at all (another install, whatever its origin). The switch animates on both sides through shell-root classes (`os-shell--arriving`, `os-shell--hop-out-next` / `-prev`) and a one-shot `sessionStorage` hint, `openstation-hop-direction`. See [multisite.md](./multisite.md#site-instances).
+**On a network, every site is its own OpenStation** with its own desktops, and the overview top bar carries a **site switcher** above the tiles: `installOverviewHeader( build )` (`src/window-manager/overview.ts`) is the seam the shell uses to put that row there, and `openstation_overview=1` on the shell screen boots it straight into overview, a one-shot boot arg stripped from the address bar with `target` and `intent`; so are `openstation_hop`, the login token a switch from another install carries (spent server-side before the shell renders), and `openstation_hop_from`, the direction it lands with (`config.arrivalDirection`). All of this needs the OpenStation Network extended option on; without it `hopUrl` and `hopLinkOffer` are absent and a multisite's switcher is the one it has on its own. A token that arrives while the user is logged in on the target, with no account linked to it yet, leaves `config.hopLinkOffer` (`{ site, url }`, the install only) for the shell to ask about once; the answer goes to `POST /desktop-mode/v1/network/link`, a yes answers with the issuer URL the shell navigates to so the session there confirms the account, and `config.hopLinked` names the install once a link is made; each switcher entry's `foreign` flag says whether a switch there mints a token at all (another install, whatever its origin). The switch animates on both sides through shell-root classes (`os-shell--arriving`, `os-shell--hop-out-next` / `-prev`) and a one-shot `sessionStorage` hint, `openstation-hop-direction`. See [multisite.md](./multisite.md#site-instances).
 
 Lifecycle hooks fire on each operation: `HOOKS.DESKTOP_CREATED`, `HOOKS.DESKTOP_CLOSED { desktopId, migratedTo }`, `HOOKS.DESKTOP_SWITCHED { from, to }` (also after `DESKTOP_CLOSED` when the closed desktop was the active one), `HOOKS.DESKTOP_RENAMED { desktopId, label, previousLabel }`, `HOOKS.WINDOW_DESKTOP_CHANGED { windowId, from, to }`.
 
@@ -2842,7 +2842,7 @@ await apiDelete( `/my-plugin/v1/things/${ id }` );
 wp.os.announceContentChange( 'my_thing', 'trashed', id, 'my-plugin' );
 ```
 
-**Heartbeat fields** — the shell contributes `openstation_content_changes_seen_ts` (server-ms high-water mark, `0` on the handshake tick) and consumes `openstation_content_changes: { ts, entries: [ { ts, type, action, ids } ] }`, re-broadcasting each fresh entry on this bus. Timestamps are server-clock; the first tick is a pure handshake so client/server skew can never drop changes.
+**Heartbeat fields** — the shell contributes `openstation_content_changes_seen_ts` (server-ms high-water mark, `0` on the handshake tick) and consumes `openstation_content_changes: { ts, entries: [ { ts, type, action, ids } ] }`, re-broadcasting each fresh entry on this bus. The server sends the field only to a user with `edit_posts`, and only the ids that user could see in the screen listing them (see [hooks-reference.md → Heartbeat contract](./hooks-reference.md#heartbeat-contract)). Timestamps are server-clock; the first tick is a pure handshake so client/server skew can never drop changes.
 
 ---
 
@@ -5906,7 +5906,7 @@ The built-in Snow wallpaper (`src/plugins/snow-wallpaper/`) is the canonical in-
 | `getOsSettings()` | Stable | Defensive copy of the persisted OpenStation Preferences snapshot — same shape a settings tab's `ctx.getOsSettings()` returns. |
 | `subscribeOsSettings( cb )` | Stable | Subscribe to OpenStation Preferences changes; returns an unsubscribe function. Mirrors the settings-tab `ctx.subscribeOsSettings` API. |
 | `updateOsSettings( patch, opts? )` | Stable | Patch + persist the OpenStation Preferences state (whitelisted keys only). See [`updateOsSettings`](#updateossettings-patch-opts---stable). |
-| `config` | Stable | The `DesktopConfig` that booted the shell. Notable read-only fields plugins reach for: `pluginUrl` (no trailing slash) and `pluginVersion` (the active plugin semver — surfaced in OpenStation Preferences → About; useful for version-gated features); `aboutFeedUrl` (authenticated admin-AJAX URL used lazily by About's OpenStation Journal view); `notesUrl` (string — REST base for the pinned-notes controller at `/desktop-mode/v1/notes`; the notes layer only boots when present); `canCreatePosts` (boolean — whether the current user has `edit_posts`, gating the note "Convert to post" affordances). Filterable server-side via `openstation_shell_config`. |
+| `config` | Stable | The `DesktopConfig` that booted the shell. Notable read-only fields plugins reach for: `pluginUrl` (no trailing slash) and `pluginVersion` (the active plugin semver — surfaced in OpenStation Preferences → About; useful for version-gated features); `aboutFeedUrl` (authenticated admin-AJAX URL used lazily by About's OpenStation Journal view); `notesUrl` (string — REST base for the pinned-notes controller at `/desktop-mode/v1/notes`; the notes layer only boots when present); `canCreatePosts` (boolean — whether the current user has `edit_posts`, gating the note "Convert to post" affordances); `canShareNotes` (boolean — whether the current user may make a note public, `openstation_notes_user_can_share()`; without it the share toggle only appears on a note that is already public). Filterable server-side via `openstation_shell_config`. |
 
 ### System tiles
 
@@ -7595,7 +7595,7 @@ otherwise go stale after a day. The server's
 ships a fresh `{ action: nonce }` map on every tick under the
 `desktop_mode_nonces` heartbeat field; the framework overwrites
 its own cached values in place. Defaults cover `wp_rest`,
-`desktop-mode-plugins`, and `updates`.
+`desktop-mode-plugins`, `updates`, and `desktop-mode-posts-row-actions`.
 
 **Out of the box**: the shell-wide `restNonce` and every
 per-window blob's `restNonce` are refreshed automatically — most
@@ -7958,7 +7958,7 @@ snapshots the transcript before appending the new message.
 ### Async invocation (Experimental)
 
 Add `async: true, requestId: '<uuid>'` to the invocation body to receive HTTP
-202 with `{ jobId, status, createdAt, pollAfter, result, error }`. The in-tree
+202 with `{ jobId, status, createdAt, pollAfter, result, error, progress }`. The in-tree
 chat, Send to, and drag intakes use this path. `requestId` is required in async
 mode; reusing it with identical input returns the same job, while different
 input returns 409. Async messages are limited to 20,000 bytes.
@@ -7967,9 +7967,34 @@ Poll `GET /agents/{id}/jobs/{jobId}` with the same user's REST authentication.
 States are `queued`, `running`, `completed` and `failed`. `result` is null until
 completion, then contains the usual invocation result including confirmation
 buttons. `error` is null or `{ code, message }`. `createdAt` is Unix seconds;
-`pollAfter` is a suggested delay in seconds. Unknown, wrong-agent, and another
+`pollAfter` is a suggested delay in seconds. `progress` is what the run has
+called and spent so far, `{ turn, toolCalls: [ { name, args, error } ], usage,
+model, updatedAt }`, written after each tool round (`turn` is the last recorded
+round, `updatedAt` Unix seconds). `usage` is `{ prompt, completion, total }`
+summed over the turns up to the last recorded tool round, and `model` the last
+`{ id, name }` the provider resolved; both are `null` when the provider
+reported neither. For a failed run `usage` is a lower bound: it leaves out the
+turn that failed and the forced final turn at the turn cap. It is set while the job is `running` and kept when it `failed`,
+interrupted ones included; it is `null` before the first round, while `queued`
+and once `completed`, where `result.toolCalls` carries the full trace. It never
+contains tool outputs. The chat shows it as the pending row's "Tool calls"
+list, and a failed run's error row keeps that list and saves it with the
+conversation. Unknown, wrong-agent, and another
 user's job IDs return 404, even for administrators. Responses use
 `Cache-Control: no-store, private`.
+
+A synchronous `POST /agents/{id}/invoke` holds the request open for the whole
+run, so on a site behind a reverse proxy that cuts long requests (Cloudflare
+answers HTTP 524 after about 100 seconds), send `async: true` and poll instead.
+
+A job reads as `failed` with the code `openstation_agent_job_interrupted` when
+its background worker stopped without storing a result. That shows two hours
+after the job was created, or sooner, while it is `running`, once the worker
+has been silent past the stale bound: about seven minutes by default, see
+[`openstation_agent_job_stale_after`](./hooks-reference.md#openstation_agent_job_stale_after--experimental-filter).
+From then on a new submission to the same agent is admitted. A worker that was
+only slow can still store its result later; a later poll of that job reports
+what it stored.
 
 Only one outstanding job per human/agent pair is admitted (409 for a different
 request while busy). The client backs off its sequential polling and uses the
@@ -8009,7 +8034,7 @@ seed the cross-bundle store and open the window:
 // Both bundles share one live object via createSharedStore.
 const store = wp.os.createSharedStore( 'desktop-mode/agents-chat', () => ( {
 	activeAgent: null,    // { id, name, description, avatarUrl } | null
-	transcripts: {},      // Record<agentId, Array<{ role, text, attachment?, toolCalls?, callToActions?, ctaUsed?, at, pending? }>>
+	transcripts: {},      // Record<agentId, Array<{ role, text, attachment?, toolCalls?, callToActions?, ctaUsed?, at, pending?, jobId? }>>
 	conversationIds: {},  // Record<agentId, number | null>: the saved conversation behind each transcript
 	conversationsRev: 0,  // bumped after every conversation save or delete
 } ) );
@@ -8019,12 +8044,18 @@ wp.os.openWindow( 'desktop-mode-agent-run', { source: 'my-plugin' } );
 ```
 
 The store keeps nothing across a reload, but conversations are not
-session-only: after every completed exchange the chat saves the
-transcript on the server (`POST /agents/conversations` the first time,
+session-only: the chat saves the transcript on the server
+(`POST /agents/conversations` the first time,
 `PUT /agents/conversations/{id}` afterwards), as a `desktop_mode_chat`
-post owned by the human. `conversationIds` records which saved
+post owned by the human, twice per exchange: when the server accepts the
+job, and again when it ends. `conversationIds` records which saved
 conversation each live transcript belongs to; `conversationsRev` is how
 the sidebar knows to refetch its list without polling.
+
+`jobId` is the async job a `pending` row is waiting on. The first save
+stores the pending row with it, so opening that conversation after a
+reload resumes polling the job (status reads only) and settles the row
+when it ends. A settled row has `pending: false` and no `jobId`.
 
 ### Drag & drop intake
 

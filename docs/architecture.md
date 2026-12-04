@@ -657,6 +657,13 @@ types opted out of REST on purpose:
 - Core's `get_items_permissions_check()` permits **public reads** in
   `view` context. Both read checks and the delete check are overridden
   to require the type's `edit_posts` capability in every context.
+- Core's `check_read_permission()` admits any `publish` row. For a type
+  with no readable front end (`is_post_type_viewable()` false — an
+  order, a submission log) the bridge also requires `edit_post` on the
+  row, through `openstation_my_wordpress_can_read_post()`, the same
+  rule the WP Explorer app applies before it shows a row's body,
+  excerpt, meta or dossier. `X-WP-Total` still counts the rows a
+  collection withholds.
 - Only `GET` collection, `GET` item, and `DELETE` item (trash, for
   recycle-bin parity) are registered — no create or update.
 - `openstation_my_wordpress_post_type_rest_enabled` vetoes the bridge
@@ -727,7 +734,7 @@ Never edit Core's `common.css` or color scheme files. Everything we need is expo
 
 **About journal** — OpenStation Preferences → About is an editorial front page for `openstation.blog`, backed by its public RSS feed. Opening the shell never contacts the blog: the tab requests a nonced, authenticated admin-AJAX endpoint only after it first becomes visible. PHP (`includes/about-feed.php`) fetches and reduces RSS to plain text plus sanitized links, caches the current response for 30 minutes, and keeps a last-known-good copy for one week so a temporary blog outage degrades to a marked stale view. The former About-only Pixi scene and lazy bundle are gone; the plugin version and Automattic credit remain in the journal footer.
 
-**Games** — opt-in site-wide, **off by default**: the `games` extended option (OpenStation Preferences → Features → Extended options; filter `openstation_games_enabled`) gates the whole module in `includes/games/bootstrap.php` on `plugins_loaded` — while off, none of the games PHP loads (no schema check, REST routes, Heartbeat channel, window/icon) and `config.gamesEnabled: false` tells the shell to skip the challenges client; the two custom tables and play-time meta persist across disable/re-enable. A game system with a fixed **Games** hub window (Recycle-Bin-pattern native window + gamepad desktop icon; `includes/games/window.php`) laid out Steam-library style: a compact game grid across the top, and — for the selected game — a detail panel with description, **Play** / **Challenge** actions, the game's **unified scoreboard** (columns derived from its `score_columns`), and its challenges. Games register server-side via `openstation_register_game( $id, $args )` (`includes/games/registry.php`) — metadata + a `script` handle + a `config` blob — shipped in the boot/live-refresh payload as the **`serverGames`** key; the shell registers metadata-only stubs and loads the game bundle **lazily on first launch** (`src/games/{registry,server-sync,launch}.ts`, exposed as `wp.os.games`). Two custom tables back persistence (`includes/games/schema.php`): `{$prefix}desktop_mode_game_scores` (`game`, `user_id`, `score` sort key, flexible `meta` JSON, epoch-ms timestamps) and `{$prefix}desktop_mode_game_challenges` (score-to-beat rows with a `pending → accepted|declined`, `accepted → completed` state machine and an `updated_at_ms` Heartbeat high-water mark). REST lives under `/desktop-mode/v1/games/*` (`includes/games/rest.php`): leaderboard GET/POST per game, challenge create/accept/decline/complete, and a games-scoped `/games/users/search` opponent picker gated on `read` (subscribers play too; it matches on email only for a `list_users` holder), plus **play-time tracking**: the launcher measures each game window's active time client-side (the clock pauses while minimized) and flushes increments to `POST /games/{game}/playtime`; per-user lifetime totals accumulate in the `desktop_mode_game_playtime` user-meta map, with per-day buckets in `desktop_mode_game_playtime_days` (site-timezone days, rolling window) backing the hub's Steam-style "last two weeks" figure (`includes/games/playtime.php`, `src/games/playtime.ts`), readable via `GET /games/playtime` / `wp.os.games.getPlaytime()`. Challenge delivery rides the Heartbeat bus (`includes/games/heartbeat.php` ↔ `src/games/challenges-client.ts` in the main bundle, so notifications arrive with the hub closed); scores are client-asserted (arcade trust model) with the `openstation_game_score_pre_save` veto filter as the anti-cheat extension point. Playing a game suspends the wallpaper via the refcounted `wp.os.wallpaper.suspend()/resume()` API (`src/wallpapers/layer.ts` — frozen-bitmap overlay + effective-visibility re-emission, so existing wallpapers pause with zero changes). The built-in **Inkfall** typing game (`src/games/inkfall/`, `includes/games/inkfall.php`) is the reference implementation: PixiJS v8 in a native window, and deliberately friendly vocabulary (musical notes, tearing words — no war terms anywhere). **Framework assets**: the 20k-word dictionary is a games-framework asset (`assets/games/words.txt`, regenerated by `bin/build-game-words.mjs`, loader `src/games/dictionary.ts`) whose URL is merged into every game's payload `config` as `wordsUrl` (`includes/games/config.php`, filter `openstation_games_words_url`) — one identical word list for every player. That shared list powers the second built-in game, **Alphabet Soup** (`src/games/alphabet-soup/`, `includes/games/alphabet-soup.php`): a daily word search seeded by the current date (`dd-mm-yyyy`, so the puzzle is the same worldwide), with three board sizes (8×8 / 12×12 / 16×16 — bigger pots hide more words; each (mode, size) pair is its own seeded puzzle), a three-wave Daily mode and a countdown **Time Attack** mode seeded from a different stream of the same date, a played-once-per-day ledger (replays are allowed after an upfront notice but never earn the card — word positions can be memorized), and a game-over **share card** — a generated 1200×630 PNG (canvas 2D, `src/games/share-card.ts`) shared via the native share sheet / clipboard / download, deliberately image-only (no URL: the admin is a private space).
+**Games** — opt-in site-wide, **off by default**: the `games` extended option (OpenStation Preferences → Features → Extended options; filter `openstation_games_enabled`) gates the whole module in `includes/games/bootstrap.php` on `plugins_loaded` — while off, none of the games PHP loads (no schema check, REST routes, Heartbeat channel, window/icon) and `config.gamesEnabled: false` tells the shell to skip the challenges client; the two custom tables and play-time meta persist across disable/re-enable. A game system with a fixed **Games** hub window (Recycle-Bin-pattern native window + gamepad desktop icon; `includes/games/window.php`) laid out Steam-library style: a compact game grid across the top, and — for the selected game — a detail panel with description, **Play** / **Challenge** actions, the game's **unified scoreboard** (columns derived from its `score_columns`), and its challenges. Games register server-side via `openstation_register_game( $id, $args )` (`includes/games/registry.php`) — metadata + a `script` handle + a `config` blob — shipped in the boot/live-refresh payload as the **`serverGames`** key; the shell registers metadata-only stubs and loads the game bundle **lazily on first launch** (`src/games/{registry,server-sync,launch}.ts`, exposed as `wp.os.games`). Two custom tables back persistence (`includes/games/schema.php`): `{$prefix}desktop_mode_game_scores` (`game`, `user_id`, `score` sort key, flexible `meta` JSON, epoch-ms timestamps) and `{$prefix}desktop_mode_game_challenges` (score-to-beat rows with a `pending → accepted|declined`, `accepted → completed` state machine and an `updated_at_ms` Heartbeat high-water mark). REST lives under `/desktop-mode/v1/games/*` (`includes/games/rest.php`): leaderboard GET/POST per game, challenge create/accept/decline/complete, and a games-scoped `/games/users/search` opponent picker gated on `read` (subscribers play too; like `/wp/v2/users` it lists only authors to a caller without `list_users`, and it matches on email only for a `list_users` holder; a challenge's recipient must be a member of the site with `read` there), plus **play-time tracking**: the launcher measures each game window's active time client-side (the clock pauses while minimized) and flushes increments to `POST /games/{game}/playtime`; per-user lifetime totals accumulate in the `desktop_mode_game_playtime` user-meta map, with per-day buckets in `desktop_mode_game_playtime_days` (site-timezone days, rolling window) backing the hub's Steam-style "last two weeks" figure (`includes/games/playtime.php`, `src/games/playtime.ts`), readable via `GET /games/playtime` / `wp.os.games.getPlaytime()`. Challenge delivery rides the Heartbeat bus (`includes/games/heartbeat.php` ↔ `src/games/challenges-client.ts` in the main bundle, so notifications arrive with the hub closed); scores are client-asserted (arcade trust model) with the `openstation_game_score_pre_save` veto filter as the anti-cheat extension point. Playing a game suspends the wallpaper via the refcounted `wp.os.wallpaper.suspend()/resume()` API (`src/wallpapers/layer.ts` — frozen-bitmap overlay + effective-visibility re-emission, so existing wallpapers pause with zero changes). The built-in **Inkfall** typing game (`src/games/inkfall/`, `includes/games/inkfall.php`) is the reference implementation: PixiJS v8 in a native window, and deliberately friendly vocabulary (musical notes, tearing words — no war terms anywhere). **Framework assets**: the 20k-word dictionary is a games-framework asset (`assets/games/words.txt`, regenerated by `bin/build-game-words.mjs`, loader `src/games/dictionary.ts`) whose URL is merged into every game's payload `config` as `wordsUrl` (`includes/games/config.php`, filter `openstation_games_words_url`) — one identical word list for every player. That shared list powers the second built-in game, **Alphabet Soup** (`src/games/alphabet-soup/`, `includes/games/alphabet-soup.php`): a daily word search seeded by the current date (`dd-mm-yyyy`, so the puzzle is the same worldwide), with three board sizes (8×8 / 12×12 / 16×16 — bigger pots hide more words; each (mode, size) pair is its own seeded puzzle), a three-wave Daily mode and a countdown **Time Attack** mode seeded from a different stream of the same date, a played-once-per-day ledger (replays are allowed after an upfront notice but never earn the card — word positions can be memorized), and a game-over **share card** — a generated 1200×630 PNG (canvas 2D, `src/games/share-card.ts`) shared via the native share sheet / clipboard / download, deliberately image-only (no URL: the admin is a private space).
 
 **OpenStation Network** — opt-in site-wide, **off by default**: the `network` extended option (OpenStation Preferences → Features → Extended options; filter `openstation_network_enabled`) gates the whole module in `includes/network/bootstrap.php` on `plugins_loaded` — while off, none of the network PHP loads (no keypair, no routes, no registry, no hop token) and the Network window stays out of the app registry; a multisite keeps the site switcher it has on its own. See [network.md](./network.md).
 
@@ -801,14 +808,55 @@ poll sequentially from roughly 3 seconds up to 10 seconds, at least 15 seconds
 in hidden tabs, and back off to 30 seconds after transport errors. Each HTTP
 request has a 15-second client timeout. A lost submission is retried with its
 original UUID; an accepted job is only polled. Authentication failures stop
-polling. Transcripts remain in browser memory until the existing conversation
-save after completion; reloading the page does not automatically restore an
-outstanding job, though its ID can still retrieve the result.
+polling.
+
+The chat saves the transcript as soon as the server accepts the job (its first
+`queued` or `running` status), with the pending row carrying the job's UUID as
+`jobId`, and saves it again when the run ends. The conversation sanitizer keeps
+`pending` and `jobId` only together, on an `agent` row with a valid UUID. After
+a reload, opening that conversation from the chat's sidebar resumes polling
+`GET /agents/{id}/jobs/{jobId}`: status reads only, never a new `POST /invoke`.
+The row then settles as a live run's would and the conversation is saved. A job
+older than a day has been cleaned up, so its status read answers 404 and the
+row ends as an error row saying the result is no longer available and that some
+work may already have been applied.
+
+While the run works, the worker listens to `openstation_agent_turn_completed`
+for its own job only (matched by `jobId` and agent) and, after each tool round,
+saves `progress` on the job option: the tool names, arguments and errors so
+far, the token usage and model so far, the last round number and an
+`updatedAt` time, never the tool outputs.
+The terminal save and the interrupted-worker shutdown keep that last
+`progress`, and status reads return it for `running` and `failed` jobs, so the
+chat lists what a run called before the answer exists and after it fails. It is
+for display only: nothing resumes or replays a run from it, and the answer
+reaches the transcript only through the client's poll.
+
+The worker also stores an internal `heartbeat`, the Unix time of its last sign
+of life: when it starts, before each provider request (through the
+`openstation_agent_runner_generate` pre-filter, the transient retry included),
+after each tool call that returned (through `openstation_agent_tool_result`)
+and after each tool round. Inside a round it writes at most once every 30
+seconds. The status route never returns it. A job stored without one falls back
+to `progress.updatedAt`, then to its creation time.
 
 The worker ignores browser disconnects and removes PHP's ordinary execution
 limit where allowed. Host-enforced process limits can still terminate it;
-exceptions and shutdown failures become stored errors. Jobs without a terminal
-result after two hours are reported as interrupted. They are never automatically
+exceptions and shutdown failures become stored errors, but a process killed from
+outside (an FPM `request_terminate_timeout`, an out-of-memory kill) never
+reaches the shutdown handler. So a job is reported as interrupted in two cases:
+a `queued` or `running` job with no terminal result two hours after it was
+created, and a `running` job whose heartbeat is older than the stale bound. The
+bound is one provider request, plus one ability call as long as one, plus slack:
+`2 × max( openstation_agent_http_timeout, 180 ) + 60` seconds, 420 by default
+(about seven minutes), filterable per agent through
+[`openstation_agent_job_stale_after`](./hooks-reference.md#openstation_agent_job_stale_after--experimental-filter).
+Both cases are decided on read, without a write: the status route reports
+`failed` with `openstation_agent_job_interrupted`, and the next submission to
+the same agent releases the stale job's admission slot. A worker that was only
+slow is not stopped. Its later writes, its answer included, are stored as
+before and later reads report them, and its finish releases only its own slot,
+never the new job's. Interrupted jobs are never automatically
 rerun because an ability might already have changed content. Input, result and
 claim are removed by `openstation_agent_job_cleanup` after one day. The job
 module remains loaded while Agents is disabled so queued work fails safely and

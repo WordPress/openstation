@@ -14,7 +14,7 @@ it says why; do what it says instead of working around it.
 ```
 /factory run          drain the queue: every open `factory` issue and PR, `concurrency` at a time; also resumes
 /factory run <n>      run issue or PR #<n> now
-/factory rework <n>   send a needs-human job back to the builder with your PR comments
+/factory rework <n>   send a needs-human job back to the builder with the maintainers' PR comments
 /factory <anything>   talk to the factory: ask about jobs, give feedback, reject a job, file a feature
 ```
 
@@ -25,7 +25,8 @@ intake (fable)     → ACCEPT (scope possibly changed) | NEEDS-INFO | REJECT, po
 route (script)     → reviewers + models from risk/surfaces via config.json
 worktree           → factory/<job-id> from origin/<base_branch>
 spec-writer (opus) → spec.md
-builder (opus)     → commits; first round pushes + opens draft PR "Closes #<n>"
+builder (opus)     → commits; first round pushes + opens draft PR "Closes #<n>" ("Related to #<n>" when intake narrowed the issue:
+                     the rest is queued as issues of its own when that PR merges)
 gate (script)      → checks.sh; FAIL → builder gets the log, no reviewers spawned
 reviewers (routed) → parallel with CI (job ci), WAIT FOR ALL; CHANGES or red CI → builder → gate → … (max rounds)
 approver (opus)    → APPROVE: job merge (sync, gate, then gh pr merge, or hand over when auto_merge is off)
@@ -46,8 +47,9 @@ needs-human         → HOLD, or too many CHANGES in a row: posted and labeled, 
 ```
 
 A PR job never commits code to the contributor's branch (the trunk merge is
-the one push it makes), never approves or requests changes as a GitHub review,
-and never merges.
+the one push it makes) and never merges. Its report goes up under the
+operator's name, as an approval or a request for changes, only when the
+reporter is sure of it.
 
 Both kinds of job share the review, and the same two sites: the job's own, and
 the **trunk site** that `factory/trunk.sh` brings up at the start of every run
@@ -74,8 +76,13 @@ its checks and its rules. Nothing repo-specific lives in this file.
 
 ## Files
 
-`<repo>` is the main checkout (`git rev-parse --show-toplevel` from your
-session). You stay there; agents work in the job's worktree.
+`<repo>` is the main checkout, the factory's one home: every job, every job's
+worktree and the trunk site live under it, so each run picks up where the last
+one stopped. Your session must be opened on it, not on a linked worktree: every
+`factory/bin/job` command refuses to run from one and names the main checkout.
+When it does, stop and tell the user to open a session on that folder with no
+worktree and run `/factory` there. You stay in `<repo>`; agents work in the
+job's worktree.
 
 ```
 <repo>/factory/config.json                     concurrency, rounds, labels, routing, ports
@@ -94,7 +101,8 @@ session). You stay there; agents work in the job's worktree.
 <repo>/factory/jobs/<job-id>/screen.md          PR jobs: what the script holds for a maintainer
 <repo>/factory/jobs/<job-id>/triage.md          PR jobs
 <repo>/factory/jobs/<job-id>/round-<N>/update.md, verdict.md, runtime/   PR jobs: trunk merge, report; runtime evidence
-<repo>/../<name>-factory/trunk/                 the shared trunk site's worktree
+<repo>/factory/worktrees/<job-id>/              the job's worktree
+<repo>/factory/worktrees/trunk/                 the shared trunk site's worktree
 ```
 
 Read a job with `cat factory/jobs/<job-id>/job.json`. Its `worktree` and
@@ -151,7 +159,8 @@ that job and tell the user.
 Do the step for the job's `stage`, then the next one.
 
 **intake.** If `intake.md` doesn't exist, spawn `intake` with
-`<paths> Issue: #<n>.` (there is no worktree yet; the paths still name it).
+`<paths> Issue: #<n>. Trunk: <trunk folder>.` (there is no worktree yet; the
+paths still name it, and intake reads the code in the trunk folder).
 Then read its header:
 
 - `DECISION: ACCEPT`: run `factory/bin/route <job-id>`, then
@@ -168,8 +177,11 @@ fails, stop the job and tell the user. If `spec.md` doesn't exist, spawn
 `spec-writer` with `<paths> Write the spec.` Then
 `factory/bin/job advance <job-id> build` (round 1).
 
-**build.** Spawn `builder` **named `builder-<job-id>`** with
-`<paths> Build round <N>. Port: <port>.` When it finishes, read the first
+**build.** Spawn `builder` with
+`<paths> Build round <N>. Port: <port>.` and keep the id the Agent tool gives
+you: below, `builder-<job-id>` stands for that agent, and resuming it means
+`SendMessage` to that id. (Where the Agent tool takes a name, name it
+`builder-<job-id>`.) When it finishes, read the first
 line of `build.md`:
 
 - `STATUS: READY`: grep `build.md` for an unchecked criterion (`[ ]`). If
@@ -248,9 +260,11 @@ user. Then:
 **approve.** Spawn `approver` with `<paths> Final round: <N>. PR: #<pr>.`
 Then read the first line of `decision.md`:
 
-- `APPROVE`: `factory/bin/job merge <job-id>`. It syncs the branch with the
-  base branch, gates it again, and merges the PR, or, with `auto_merge` off,
-  marks it ready and hands it to the user. Any failure lands the job in
+- `APPROVE`: `factory/bin/job merge <job-id>`, as a background command: it
+  syncs the branch with the base branch, gates it again, waits for the PR's CI
+  on the synced commit, and merges the PR, or, with `auto_merge` off, marks it
+  ready and hands it to the user. The "ready to merge" notice comes only once
+  that CI is green. Any failure lands the job in
   `needs-human` with the reason posted on the PR.
 - `ESCALATE`: `factory/bin/job advance <job-id> needs-human`.
 
@@ -259,7 +273,7 @@ Then read the first line of `decision.md`:
 ### PR jobs, step by stage
 
 **triage.** If `triage.md` doesn't exist, spawn `triage` with
-`<paths> PR: #<n>.` (no worktree yet). Triage reads one head: `pr.md`,
+`<paths> PR: #<n>. Trunk: <trunk folder>.` (no worktree yet). Triage reads one head: `pr.md`,
 `pr.diff` and `screen.md` all describe the commit the job pinned, and from the
 second round on `pr.delta.diff` holds what the contributor pushed since the
 last one. Then read its header:
@@ -324,6 +338,26 @@ when:
   then do **triage**. The label vouches for the head that was held; a later
   push is screened as usual.
 
+**needs-human** (issue job). The job waits for a maintainer, who answers on
+GitHub. The queue says `resume` when one has:
+
+- `rework`: a maintainer requested changes in a review of the PR, or the PR or
+  the issue got the `factory:answered` label (how the operator answers on the
+  factory's own PR, which GitHub won't let them review, and how anyone answers
+  a job with no PR). Do **/factory rework** for it.
+- `approve`: a maintainer approved the PR in a review. `factory/bin/job merge
+  <job-id>`: it syncs the branch with the base branch, gates it again, and
+  merges the PR or, with `auto_merge` off, hands it over as ready to merge.
+- `conflict`: nobody asked for anything, but the PR came to conflict with the
+  base branch while it waited (another PR merged), so nobody can merge it.
+  `factory/bin/job resolve <job-id>` writes `rework-<k>.md` naming the files
+  and moves the job to `build`. Spawn a fresh `builder-<job-id>` with the
+  **/factory rework** prompt and continue from **build**'s status check: the
+  round is gated and reviewed like any other, and ends back with a maintainer.
+
+Comments alone move nothing: a maintainer may still be writing. Only people
+who can push to the repository count, so a stranger's review is ignored.
+
 **needs-human, reviewed, merged, rejected, abandoned.** Nothing to do. `factory/bin/job queue`
 moves any unfinished job to `merged` once its PR is merged on GitHub, and
 any unfinished job, running or waiting, to `abandoned` once its PR is closed
@@ -349,15 +383,33 @@ an earlier session can't be resumed, so:
 - **update**: run `factory/bin/job update <job-id>` again (`MOVED` sends it
   back to triage).
 
+## Starting a run
+
+Every run, `/factory run` and `/factory run <n>` alike, starts with
+`factory/bin/job home`. It checks that `<repo>` is the main checkout, on the
+base branch and clean, and fast-forwards it to origin, since the scripts, the
+gate's checks, the agents and this skill all come from it. If it refuses, stop
+and tell the user what it said: never switch branches, stash, or fix the
+checkout yourself. When the update changed the agents or this skill, it
+refuses too, because this session loaded the old ones: tell the user to start
+a new session on `<repo>`.
+
 ## /factory run
 
-Drain the queue. First bring up the trunk site: `factory/trunk.sh`. It checks
-out the latest trunk, builds it and runs the smoke test on it; if that fails,
-trunk itself is broken, so stop and tell the user before judging any job
-against it.
+Drain the queue. After **Starting a run**, bring up the trunk site:
+`factory/trunk.sh`. It checks out the latest trunk, builds it and runs the
+smoke test on it; if that fails, trunk itself is broken, so stop and tell the
+user before judging any job against it.
 
 Then run `factory/bin/job queue`. It prints one tab-separated line per labeled
 issue, per labeled PR and per unfinished job: `action number job stage note`.
+
+A PR that merges during the run moves trunk on, and the trunk site stays where
+it was. When `job queue` says on stderr that the trunk site is behind, run
+`factory/trunk.sh` again before you start an intake or a review round, so
+intake reads today's code and the runtime reviewer compares against today's
+trunk. Wait for any runtime review already in flight to finish first: the site
+rebuilds under it.
 
 - `new`: `factory/bin/job create <number>` prints the job id; then do
   **intake** (an issue) or **triage** (a PR). A PR comes out as `new` when it
@@ -371,7 +423,16 @@ issue, per labeled PR and per unfinished job: `action number job stage note`.
   `skip` noted `another checkout's job` is an issue or PR GitHub shows the
   factory working on (a `factory:needs-*` label, or the factory's open PR for
   the issue) with no job in this checkout: its job is in another checkout.
-  Tell the user, and never create a second job for it.
+  Never create a second job for it.
+
+When `job queue` says on stderr that another checkout holds jobs (left there
+by runs from before the factory had one home), tell the user before starting
+anything and ask whether to bring them here with
+`factory/bin/job adopt <checkout>`. It moves each job and its worktree, tears
+down that job's sites (the next gate rebuilds them) and that checkout's trunk
+site. It refuses while a job there is still running. Adopt only on the user's
+yes, then run `job queue` again: the skipped PRs and issues are now this
+checkout's `resume` and `wait` lines.
 
 The script hands out the slots: jobs already in a running stage first, then
 waiting jobs that can restart, then new issues oldest first and new PRs
@@ -386,13 +447,16 @@ you aren't already running and its `new` lines. When no `new`, `resume` or
 Run that one issue or PR now, ignoring `concurrency`. `<n>` is an issue or a
 PR; `factory/bin/job create` tells which and prints the job id.
 
+Start with **Starting a run**.
+
 - No job yet: `factory/bin/job create <n> --now` (it must be open and labeled,
   and a PR must not be a draft), then do **intake** (an issue) or **triage**
   (a PR). For an issue that someone's open PR already closes, it creates that
   PR's job (`NNN-pr-<pr>-…`) and says so: do **triage**. With several such
   PRs it refuses and lists them; ask the user which one. If it refuses because the job looks like another checkout's, stop
-  and tell the user where to run it; `--fresh` starts over and only the user
-  decides that.
+  and tell the user: `job queue` names the checkout that holds it, and
+  `job adopt` brings it here. `--fresh` starts over and only the user decides
+  that.
 - It has a job: resume it from its stage. Where a move refuses for lack of a
   slot, repeat it with `--now`: `factory/bin/job advance <job-id> <stage> --now`.
 - A PR job waiting after `pr_changes_limit` rounds of CHANGES:
@@ -458,10 +522,12 @@ a new feature, ask.
 
 ## /factory rework <n>
 
-For a `needs-human` job whose PR (or issue) the user has commented on.
-`factory/bin/job rework <n>` collects the user's comments since the
-escalation into `rework-<k>.md` and moves the job to `build` for a new round,
-with a fresh set of rounds. Spawn a fresh `builder-<job-id>` with
+For a `needs-human` job that maintainers have answered on its PR (or its
+issue, when it has none): the queue says `resume … rework`, or the user asks.
+`factory/bin/job rework <n>` collects what people who can push to the
+repository wrote there since the escalation (comments, review bodies and
+inline comments) into `rework-<k>.md` and moves the job to `build` for a new
+round, with a fresh set of rounds. It takes the `factory:answered` label off. Spawn a fresh `builder-<job-id>` with
 `<paths> Rework: read rework-<k>.md and address it, then commit, push, and update build.md for round <N>. Port: <port>.`
 and continue from **build**'s status check.
 
@@ -473,7 +539,9 @@ Keep the user posted with one short line per transition, for example
 When a job reaches `needs-human`, say which job, link the PR, and quote the
 first lines of `decision.md` (the question the approver needs answered), or for
 a PR job the report's verdict and its blockers. For an issue job, say they can
-merge the PR, give feedback with `/factory`, or reject it. The worktree stays, and its
+merge the PR, send it back by requesting changes in a review (or, on their own
+PR, by commenting and adding `factory:answered`), give feedback with
+`/factory`, or reject it. The worktree stays, and its
 site may still be running on the job's port, next to the trunk site, for the
 user to follow the report's test plan.
 

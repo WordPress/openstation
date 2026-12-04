@@ -127,7 +127,8 @@ creator never had.
 On a network, users are global but agents are not: an agent is a user
 of the site it was created on, and every path that takes an agent id
 from a client (`GET`/`POST`/`DELETE /agents/{id}`, `/agents/{id}/invoke`,
-`POST /agents/conversations`) and the runner itself resolve it through
+`POST /agents/conversations`, WP Explorer's `agent-update` and
+`agent-delete` app actions) and the runner itself resolve it through
 `openstation_agent_get_site_agent()`, which asks
 `is_user_member_of_blog()` after the marker meta. Without that question
 the marker alone let an `edit_posts` holder on one site read another
@@ -303,7 +304,7 @@ Adding a REST route or an app action that READS content:
 
 The same checklist applies — an ability is only one dispatch shape, and
 the leaks that were plain REST routes were leaks for the same reasons.
-Four additions specific to a route:
+Five additions specific to a route:
 
 - [ ] Is the `permission_callback` the **module's own gate**, not
       `is_user_logged_in()`? A window gated at `edit_posts` whose route
@@ -319,8 +320,32 @@ Four additions specific to a route:
       about the objects *inside* the container, and the container being
       public says nothing about them. A viewer-dependent payload must
       never be cached under a container-only key.
+- [ ] Does a **person** named by a client-supplied id (a route
+      parameter, an app's `item` or open-time param) go through
+      `openstation_get_readable_user()` before any of their fields is
+      read? `get_userdata()` resolves every account on a network, and
+      the module's gate says nothing about whom the caller may look
+      up. The helper is Core's single-user read: a member of the
+      current site, and someone with a published post unless the
+      caller is the subject or holds `list_users` or `edit_user` on
+      them. The user dossier routes and WP Explorer's user panes are
+      the worked examples.
 - [ ] Is the route's real gate written into the table in
       [`includes/rest/README.md`](../includes/rest/README.md)?
+
+Rendering text someone else wrote as HTML (a note, a chat message, a
+model answer), see [below](#rendering-untrusted-text-as-html):
+
+- [ ] Does it go through `renderMarkdown()` (`src/markdown.ts`), or set
+      `textContent`, rather than a renderer of its own?
+- [ ] If it sets spans aside behind a placeholder, does it strip the
+      placeholder character from the input first, and restore in one
+      pass rather than recursively?
+- [ ] Is every href checked where it is written (http(s), no quote,
+      angle bracket or placeholder), and does the output still pass
+      `sanitizeMarkdownHtml()`?
+- [ ] Does a new token get a case in `tests/vitest/markdown.test.ts`
+      that tries to break out of it?
 
 Adding a trigger intake:
 
@@ -342,6 +367,50 @@ Touching guard.php:
 - [ ] Keep it out of the `agents` feature flag.
 - [ ] Keep both the `authenticate` and `determine_current_user` halves.
       They cover different things and neither is redundant.
+
+## Rendering untrusted text as HTML
+
+Pinned notes, the AI assistant, the Agent chat window and Mio all show
+text that someone other than the viewer wrote, and all of them set it
+as `innerHTML`. One renderer, `renderMarkdown()` in `src/markdown.ts`,
+produces that HTML, and the PHP "Convert to post" path mirrors it in
+`includes/notes/markdown.php`. A public note lands on every other
+desktop, administrators' included, with no click, so a hole in that
+renderer is a stored XSS against the whole site.
+
+**What went wrong once.** The renderer set links and code spans aside
+behind `U+E000` placeholders (`\uE000<n>\uE000`) so emphasis would not
+run inside them, and restored them recursively at the end. `U+E000` is
+a character anyone can paste. A link URL that named another link's
+placeholder got that link's whole markup pasted into its `href`, and
+the inner link's `"` ended the attribute, leaving `autofocus onfocus=…`
+on the element. Escaping the input first did not help: the markup that
+broke out was the renderer's own.
+
+**The guarantees the renderer keeps**, each of which closes part of that
+path:
+
+1. **Escape first.** User and model text is HTML-escaped before any
+   token is interpreted.
+2. **An internal marker is user text.** Every sentinel the renderer uses
+   is stripped from the input before anything else, and notes are
+   stored without it (`openstation_notes_sanitize_text()`). A
+   private-use code point is not a secret.
+3. **Restore in one pass.** Every set-aside fragment is stored complete
+   (a link's label gets its code spans back before the link is kept),
+   so restored markup is never scanned again as a placeholder.
+4. **Check a value where it lands.** An `href` is written only when it
+   is http(s) and holds no quote, angle bracket or sentinel
+   (`SAFE_HREF`), even though its source was escaped.
+5. **Allowlist the output.** `sanitizeMarkdownHtml()` reduces the result
+   to the elements and attributes in `ALLOWED_MARKUP` and drops any
+   non-http(s) `href`, so a slip in the token layer cannot put a handler
+   on the page. A new element or attribute gets its own line there,
+   nothing wider.
+
+A second renderer starts without any of this, which is why there is
+one. The guard is the "typed placeholder" case in
+`tests/vitest/markdown.test.ts`, which renders the original payload.
 
 ## Tests
 
@@ -375,8 +444,21 @@ to the runner's capability intersection. Cron does not turn a human request
 into a system invocation. Status reads require the original owner even when
 another caller is an administrator; inputs and history never appear in status
 responses. Completed results retain the same sensitivity as chat transcripts.
+A running or failed job's `progress` exposes the tool names the run called, the
+arguments the model chose for them, their error messages, the token counts
+(`usage`) and the model's id and name, to the job's owner only, under the same
+404 rule; tool outputs never appear in it. The
+`openstation_agent_turn_completed` action that feeds it hands every in-process
+listener the round's tool **outputs**, while the agent is still the current
+user: a listener that stores or forwards them must keep them scoped to the run's
+owner, as the job writer does by dropping them.
 
 An atomic claim prevents duplicate execution. A failed or interrupted worker
-is never automatically replayed: tools may already have applied changes. Jobs
+is never automatically replayed: tools may already have applied changes. A
+`running` job whose worker has been silent past the
+[stale bound](./hooks-reference.md#openstation_agent_job_stale_after--experimental-filter)
+frees the one-per-human-and-agent admission slot, so a second run can start
+beside a slow first one that is still alive. The stale job keeps its claim and
+is never run again; its late finish releases only its own slot. Jobs
 and claims expire through cron after one day; see
 [storage and scheduling](./architecture.md#async-agent-jobs).
