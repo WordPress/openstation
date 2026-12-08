@@ -105,6 +105,9 @@ class FakeXhr {
 			this.method = value;
 		}
 	}
+	getHeader( key: string ): string | undefined {
+		return this.headers[ key ];
+	}
 	addEventListener( name: string, handler: ( e: Event ) => void ): void {
 		const arr = this.listeners.get( name ) ?? [];
 		arr.push( handler );
@@ -188,6 +191,22 @@ describe( 'os-file-drop/upload', () => {
 		vi.restoreAllMocks();
 		( globalThis as unknown as { XMLHttpRequest: unknown } ).XMLHttpRequest =
 			realXhr;
+		delete ( window as unknown as { openStationConfig?: unknown } )
+			.openStationConfig;
+	} );
+
+	test( 'uses the live shell nonce at send time', async () => {
+		( window as unknown as {
+			openStationConfig?: { restNonce?: string };
+		} ).openStationConfig = { restNonce: 'fresh' };
+
+		const file = makeFile( 'test.png', 'image/png' );
+		await uploadFile( {
+			...defaultArgs( file, 'image/png' ),
+			restNonce: 'stale',
+		} );
+
+		expect( FakeXhr.lastInstance?.getHeader( 'X-WP-Nonce' ) ).toBe( 'fresh' );
 	} );
 
 	test( 'POSTs multipart form-data and emits after-upload', async () => {

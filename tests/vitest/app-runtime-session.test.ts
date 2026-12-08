@@ -16,7 +16,7 @@ interface Sent {
 	args: Record< string, unknown >;
 }
 
-function config(): AppConfig {
+function config( over: Partial< AppConfig > = {} ): AppConfig {
 	return {
 		osApp: true,
 		id: 'demo',
@@ -28,6 +28,7 @@ function config(): AppConfig {
 		windowActions: [],
 		appearance: {},
 		extra: {},
+		...over,
 	};
 }
 
@@ -92,6 +93,206 @@ const flush = () => new Promise( ( r ) => setTimeout( r, 0 ) );
 describe( 'createSession', () => {
 	afterEach( () => {
 		document.body.innerHTML = '';
+		delete ( window as unknown as { openStationConfig?: unknown } )
+			.openStationConfig;
+	} );
+
+	it( 'retries a first mount after the config nonce refreshes', async () => {
+		const root = document.createElement( 'div' );
+		document.body.appendChild( root );
+		const seen: Array< string | null > = [];
+		const cfg = config();
+		let calls = 0;
+		const host: Harness[ 'host' ] = {
+			sent: [],
+			toasts: [],
+			fetch: async ( _input, init ) => {
+				seen.push( new Headers( init?.headers ).get( 'X-WP-Nonce' ) );
+				calls += 1;
+				if ( calls === 1 ) {
+					cfg.restNonce = 'fresh';
+					return new Response(
+						JSON.stringify( {
+							code: 'rest_cookie_invalid_nonce',
+							message: 'Cookie check failed',
+						} ),
+						{
+							status: 403,
+							headers: { 'Content-Type': 'application/json' },
+						},
+					);
+				}
+				return new Response(
+					JSON.stringify( {
+						ok: true,
+						state: { count: 0, query: '' },
+						html: '<p>ok</p>',
+						effects: [],
+					} ),
+					{
+						status: 200,
+						headers: { 'Content-Type': 'application/json' },
+					},
+				);
+			},
+			toast: () => undefined,
+			confirm: async () => true,
+		};
+		const session = createSession( {
+			root,
+			config: cfg,
+			windowId: 'demo',
+			host,
+		} );
+
+		await session.dispatch( 'mount' );
+
+		expect( calls ).toBe( 2 );
+		expect( seen ).toEqual( [ 'nonce', 'fresh' ] );
+		expect( root.innerHTML ).toBe( '<p>ok</p>' );
+	} );
+
+	it( 'sends the config nonce over an older shell global', async () => {
+		const root = document.createElement( 'div' );
+		document.body.appendChild( root );
+		( window as unknown as {
+			openStationConfig?: { restNonce?: string };
+		} ).openStationConfig = { restNonce: 'older' };
+		const seen: Array< string | null > = [];
+		const host: Harness[ 'host' ] = {
+			sent: [],
+			toasts: [],
+			fetch: async ( _input, init ) => {
+				seen.push( new Headers( init?.headers ).get( 'X-WP-Nonce' ) );
+				return new Response(
+					JSON.stringify( {
+						ok: true,
+						state: { count: 0, query: '' },
+						html: '<p>ok</p>',
+						effects: [],
+					} ),
+					{
+						status: 200,
+						headers: { 'Content-Type': 'application/json' },
+					},
+				);
+			},
+			toast: () => undefined,
+			confirm: async () => true,
+		};
+		const session = createSession( {
+			root,
+			config: config( { restNonce: 'fresh' } ),
+			windowId: 'demo',
+			host,
+		} );
+
+		await session.dispatch( 'mount' );
+		expect( seen ).toEqual( [ 'fresh' ] );
+	} );
+
+	it( 'does not retry ordinary actions on a nonce 403', async () => {
+		const root = document.createElement( 'div' );
+		document.body.appendChild( root );
+		let calls = 0;
+		const host: Harness[ 'host' ] = {
+			sent: [],
+			toasts: [],
+			fetch: async () => {
+				calls += 1;
+				return new Response(
+					JSON.stringify( {
+						code: 'rest_cookie_invalid_nonce',
+						message: 'Cookie check failed',
+					} ),
+					{
+						status: 403,
+						headers: { 'Content-Type': 'application/json' },
+					},
+				);
+			},
+			toast: () => undefined,
+			confirm: async () => true,
+		};
+		const session = createSession( {
+			root,
+			config: config(),
+			windowId: 'demo',
+			host,
+		} );
+
+		expect( await session.dispatch( 'save' ) ).toBe( false );
+		expect( calls ).toBe( 1 );
+	} );
+
+	it( 'does not retry a mount on a non-nonce 403', async () => {
+		const root = document.createElement( 'div' );
+		document.body.appendChild( root );
+		let calls = 0;
+		const host: Harness[ 'host' ] = {
+			sent: [],
+			toasts: [],
+			fetch: async () => {
+				calls += 1;
+				return new Response(
+					JSON.stringify( {
+						code: 'rest_forbidden',
+						message: 'Sorry, you are not allowed to do that.',
+					} ),
+					{
+						status: 403,
+						headers: { 'Content-Type': 'application/json' },
+					},
+				);
+			},
+			toast: () => undefined,
+			confirm: async () => true,
+		};
+		const session = createSession( {
+			root,
+			config: config(),
+			windowId: 'demo',
+			host,
+		} );
+
+		expect( await session.dispatch( 'mount' ) ).toBe( false );
+		expect( calls ).toBe( 1 );
+	} );
+
+	it( 'cancels the mount retry when the session is disposed', async () => {
+		const root = document.createElement( 'div' );
+		document.body.appendChild( root );
+		let calls = 0;
+		let session: Session;
+		const host: Harness[ 'host' ] = {
+			sent: [],
+			toasts: [],
+			fetch: async () => {
+				calls += 1;
+				window.setTimeout( () => session.dispose(), 0 );
+				return new Response(
+					JSON.stringify( {
+						code: 'rest_cookie_invalid_nonce',
+						message: 'Cookie check failed',
+					} ),
+					{
+						status: 403,
+						headers: { 'Content-Type': 'application/json' },
+					},
+				);
+			},
+			toast: () => undefined,
+			confirm: async () => true,
+		};
+		session = createSession( {
+			root,
+			config: config(),
+			windowId: 'demo',
+			host,
+		} );
+
+		expect( await session.dispatch( 'mount' ) ).toBe( false );
+		expect( calls ).toBe( 1 );
 	} );
 
 	it( 'mounts by dispatching `mount` and morphing the response into the root', async () => {
@@ -514,9 +715,10 @@ describe( 'createSession', () => {
 					return true;
 				},
 			};
+			const appConfig = { ...config(), restRoot, client: true };
 			const session = createSession( {
 				root,
-				config: { ...config(), restRoot, client: true },
+				config: appConfig,
 				windowId: 'demo',
 				host,
 				client: {
@@ -532,6 +734,7 @@ describe( 'createSession', () => {
 			} );
 			return {
 				session,
+				config: appConfig,
 				fetches,
 				confirms,
 				ctx: () => ctx as Ctx,
@@ -573,6 +776,27 @@ describe( 'createSession', () => {
 			// An absolute URL passes through untouched.
 			await h.ctx().fetch( 'https://elsewhere.test/x' );
 			expect( h.fetches.at( -1 )?.input ).toBe( 'https://elsewhere.test/x' );
+		} );
+
+		it( 'fetch() follows the config nonce across refreshes', async () => {
+			const h = clientHarness();
+			await h.session.dispatch( 'mount' );
+			h.config.restNonce = 'fresh-1';
+
+			await h.ctx().fetch( 'desktop-mode/v1/things/7' );
+			expect(
+				new Headers( h.fetches.at( -1 )?.init?.headers ).get(
+					'X-WP-Nonce',
+				),
+			).toBe( 'fresh-1' );
+
+			h.config.restNonce = 'fresh-2';
+			await h.ctx().fetch( 'desktop-mode/v1/things/7' );
+			expect(
+				new Headers( h.fetches.at( -1 )?.init?.headers ).get(
+					'X-WP-Nonce',
+				),
+			).toBe( 'fresh-2' );
 		} );
 
 		it( 'fetch() builds a valid URL under Plain permalinks', async () => {

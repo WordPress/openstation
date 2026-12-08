@@ -13,6 +13,10 @@ an approval or a request for changes when the report is sure, a comment and a
 maintainer's turn when it isn't.
 
 Usage:
+  job home                       get the main checkout ready for a run: on the base branch, clean,
+                                 fast-forwarded to origin. Every run starts with it
+  job adopt <checkout>           move every job of another checkout of this repo, its worktree
+                                 included, into this one
   job queue                      what /factory run should do with each labeled issue and PR
   job create <number> [--now] [--fresh]
                                  new job for an open `factory` issue or PR; prints the job id.
@@ -44,6 +48,13 @@ Usage:
 
 <job> is a job id (004-dark-mode) or the number of its issue or PR (12).
 
+The factory has one home, the main checkout: its jobs, their worktrees and the
+trunk site live there, and every run starts there, so tomorrow's run picks up
+today's jobs. Every command refuses to run from a linked worktree (a Claude
+Code session opened on the repo usually sits in one), where it would start a
+second, empty set of jobs. FACTORY_ANY_CHECKOUT=1 lifts that, for working on
+the factory itself.
+
 `concurrency` in config.json is enforced here: every job in a running stage
 holds a slot, and `create` and the moves that restart a waiting job from the
 queue refuse when none is free. `--now` starts the job anyway, for
@@ -56,6 +67,7 @@ import json
 import mimetypes
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -104,6 +116,7 @@ TERMINAL = {"merged", "rejected", "abandoned"}
 # stops it there (closes it, or removes the queue label), whatever stage it's in.
 WAITING = {"needs-info", "needs-human", "reviewed"}
 CONCURRENCY = CONFIG["concurrency"]
+ANY_CHECKOUT = os.environ.get("FACTORY_ANY_CHECKOUT") == "1"
 
 
 class Refused(Exception):
@@ -143,6 +156,47 @@ def operator():
     if _operator is None:
         _operator = gh("api", "user", "--jq", ".login").strip()
     return _operator
+
+
+# ---- Home: the main checkout -----------------------------------------------
+
+
+def main_checkout(cwd=REPO):
+    """The repository's main checkout, from this one or from any linked worktree of it."""
+    common = run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=cwd).stdout.strip()
+    return Path(common).resolve().parent
+
+
+def jobs_in(checkout):
+    jobs = checkout / "factory" / "jobs"
+    return sorted(p for p in jobs.iterdir() if (p / "job.json").exists()) if jobs.exists() else []
+
+
+def require_home():
+    """Refuse to run from a linked worktree: the factory's state lives in the main checkout."""
+    if ANY_CHECKOUT:
+        return
+    home = main_checkout()
+    if home == REPO.resolve():
+        return
+    count = len(jobs_in(home))
+    die(f"{REPO} is a linked worktree; the factory's home is the main checkout, {home}"
+        + (f", which holds its jobs ({count})" if count else "")
+        + ". Open a session on that folder with no worktree and run /factory there. "
+        "To work on the factory itself in a worktree, set FACTORY_ANY_CHECKOUT=1.")
+
+
+def stray_jobs():
+    """(checkout, job count) for every other checkout of this repo that still holds jobs.
+
+    A run from a linked worktree, before the factory had a single home, kept its
+    jobs there. This checkout's runs can't see them; `job adopt` brings them here.
+    """
+    out = run(["git", "worktree", "list", "--porcelain"]).stdout
+    paths = [Path(line[len("worktree "):]).resolve() for line in out.splitlines() if line.startswith("worktree ")]
+    here, own = REPO.resolve(), WORKTREES.resolve()
+    return [(p, n) for p in paths
+            if p != here and own not in p.parents and (n := len(jobs_in(p)))]
 
 
 # ---- Job files -------------------------------------------------------------
@@ -568,9 +622,9 @@ def label(kind, number, add=None, remove=None):
 # ---- Cost from Claude Code transcripts -------------------------------------
 
 
-def transcripts_dir():
+def transcripts_dir(checkout=REPO):
     config = Path(os.environ.get("CLAUDE_CONFIG_DIR", Path.home() / ".claude"))
-    return config / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(REPO))
+    return config / "projects" / re.sub(r"[^A-Za-z0-9]", "-", str(checkout))
 
 
 def prompt_text(line):
@@ -591,12 +645,17 @@ def cost_usd(job):
     Claude Code writes each subagent's messages, with model and token usage, to
     <config>/projects/<project>/<session>/subagents/agent-<id>.jsonl. Every
     factory prompt starts with `Job folder: <path>`, which ties a transcript to
-    its job across sessions.
+    its job across sessions. A job that `adopt` moved or renumbered carries
+    what it cost under its old folder in `cost_carried_usd`.
     """
-    needle = f"Job folder: {job_dir(job['id'])}/"
+    spent = transcript_cost(f"Job folder: {job_dir(job['id'])}/", transcripts_dir())
+    return round(job.get("cost_carried_usd", 0) + spent, 2)
+
+
+def transcript_cost(needle, tdir):
     prices = CONFIG["prices_usd_per_mtok"]
     total = 0.0
-    for path in transcripts_dir().glob("*/subagents/agent-*.jsonl"):
+    for path in tdir.glob("*/subagents/agent-*.jsonl"):
         with path.open() as f:
             first = f.readline()
             if not first or needle not in prompt_text(first):
@@ -628,7 +687,7 @@ def cost_usd(job):
                       + write_5m * p["cache_write_5m"]
                       + write_1h * p["cache_write_1h"]
                       + u.get("cache_read_input_tokens", 0) * p["cache_read"]) / 1e6
-    return round(total, 2)
+    return total
 
 
 # ---- Sync: fields derived from files ---------------------------------------
@@ -1280,8 +1339,8 @@ def taken_elsewhere(labels, own_pr=None, reviews=()):
     return None
 
 
-TAKEN_HINT = ("run the factory from the checkout that has its job, or move that job's folder into "
-              "this checkout's factory/jobs/ (with a free job number, which sets its ports)")
+TAKEN_HINT = ("bring that checkout's jobs here with `factory/bin/job adopt <checkout>`; "
+              "the factory's home is the main checkout")
 
 
 def cmd_create(arg, force=False, fresh=False):
@@ -1489,6 +1548,114 @@ def stale_trunk():
     return (have[:8], want[:8]) if have and want and have != want else None
 
 
+def cmd_home():
+    """Get the main checkout ready for a run: on the base branch, clean, at origin's tip.
+
+    The run takes its scripts, the gate's checks, the agents and the /factory skill
+    from this checkout, so a checkout left on a branch, or a day behind, judges
+    today's jobs with something else.
+    """
+    if ANY_CHECKOUT:
+        print(f"home: {REPO} (FACTORY_ANY_CHECKOUT=1: not checked or updated)")
+        return
+    branch = run(["git", "symbolic-ref", "--quiet", "--short", "HEAD"], check=False).stdout.strip()
+    require(branch == BASE, f"the main checkout is on {branch or 'a detached HEAD'}, not {BASE}. The factory "
+            f"runs its scripts, checks and agents from here: switch it back to {BASE} first")
+    dirty = [line[3:] for line in run(["git", "status", "--porcelain", "--untracked-files=no"]).stdout.splitlines()]
+    require(not dirty, f"the main checkout has uncommitted changes to {', '.join(dirty[:5])}"
+            + (f" and {len(dirty) - 5} more" if len(dirty) > 5 else "") + ": commit, stash or drop them first")
+    before = run(["git", "rev-parse", "HEAD"]).stdout.strip()
+    run(["git", "fetch", "-q", "origin", BASE])
+    res = run(["git", "merge", "--ff-only", "-q", f"origin/{BASE}"], check=False)
+    require(res.returncode == 0, f"{BASE} can't fast-forward to origin/{BASE} "
+            f"({(res.stderr or res.stdout).strip()}): sort it out by hand, the factory never rewrites it")
+    after = run(["git", "rev-parse", "HEAD"]).stdout.strip()
+    if before == after:
+        print(f"home: {REPO} at {after[:8]}, up to date with origin/{BASE}")
+        return
+    count = run(["git", "rev-list", "--count", f"{before}..{after}"]).stdout.strip()
+    print(f"home: {REPO} fast-forwarded to {after[:8]} ({count} new commit{'' if count == '1' else 's'})")
+    # This session loaded the skill and the agents before the update.
+    loaded = run(["git", "diff", "--name-only", before, after, "--",
+                  ".claude/agents", ".claude/skills/factory"]).stdout.split()
+    require(not loaded, f"the update changed what this session already loaded ({', '.join(loaded)}): "
+            f"start a new session on {REPO} and run /factory again")
+
+
+def cmd_adopt(source):
+    """Move every job of another checkout of this repo into this one.
+
+    Before the factory had one home, a run kept its jobs in whichever checkout it
+    ran from. A job keeps its id, and so its number and ports; its worktree moves
+    with `git worktree move` after its sites are torn down (wp-env keys a stack to
+    its folder, so the old containers would hold the job's ports), and the next
+    gate brings them back. A finished job here whose number an incoming job needs
+    is renumbered: it has no worktree and no ports in use. Each job keeps what it
+    cost under its old folder in `cost_carried_usd`.
+    """
+    src = Path(source).expanduser().resolve()
+    require(src != REPO.resolve(), "that's this checkout")
+    require((src / ".git").exists(), f"{src} is not a checkout")
+    require(main_checkout(src) == main_checkout(), f"{src} is a checkout of another repository")
+    incoming = [json.loads((d / "job.json").read_text()) for d in jobs_in(src)]
+    require(incoming, f"{src} has no jobs")
+    busy = [j["id"] for j in running(incoming)]
+    require(not busy, f"{', '.join(busy)} still running in {src}: let that checkout's run finish them, "
+            "or stop it, before moving its jobs")
+    src_jobs = src / "factory" / "jobs"
+    for j in incoming:  # held until this process exits, so a run there can't step a job mid-move
+        lock = open(src_jobs / j["id"] / ".lock", "w")
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise Refused(f"a `job` process in {src} holds {j['id']}: wait for it, then adopt again")
+        _locks[f"adopt:{j['id']}"] = lock
+
+    here = {int(d.name[:3]): d.name for d in jobs_in(REPO)}
+    wanted = {int(j["id"][:3]) for j in incoming}
+    clash = [here[n] for n in sorted(wanted & here.keys())]
+    live = [i for i in clash if load(i)["stage"] not in TERMINAL]
+    require(not live, f"{', '.join(live)} here would share a number, and so its ports, with a job from {src}: "
+            "finish it before adopting")
+
+    JOBS.mkdir(parents=True, exist_ok=True)
+    WORKTREES.mkdir(parents=True, exist_ok=True)
+    free = max(wanted | here.keys()) + 1
+    for old_id in clash:
+        job = load(old_id)
+        job["cost_carried_usd"] = cost_usd(job)
+        job["id"] = f"{free:03d}{old_id[3:]}"
+        job["worktree"] = str(WORKTREES / job["id"])
+        free += 1
+        job_dir(old_id).rename(job_dir(job["id"]))
+        save(job)
+        print(f"renumbered {old_id} → {job['id']} ({job['stage']}), to free its number")
+
+    src_transcripts = transcripts_dir(src)
+    for j in incoming:
+        j["cost_carried_usd"] = round(j.get("cost_carried_usd", 0) + transcript_cost(
+            f"Job folder: {src_jobs / j['id']}/", src_transcripts), 2)
+        old_tree, new_tree = Path(j["worktree"]), WORKTREES / j["id"]
+        note = ""
+        if old_tree.exists():
+            if CONFIG.get("teardown"):
+                run(CONFIG["teardown"], cwd=old_tree, check=False)
+            run(["git", "worktree", "move", str(old_tree), str(new_tree)])
+            note = ", worktree moved, its sites torn down"
+        shutil.move(str(src_jobs / j["id"]), str(job_dir(j["id"])))
+        j["worktree"] = str(new_tree)
+        save(j)
+        print(f"adopted {j['id']} ({j['stage']}{note})")
+
+    # Its trunk site holds ports.trunk, which this checkout's factory/trunk.sh needs.
+    trunk = src / "factory" / "worktrees" / "trunk"
+    if trunk.exists():
+        run(["npx", "wp-env", "destroy", "--force"], cwd=trunk, check=False)
+        run(["git", "worktree", "remove", "--force", str(trunk)])
+        print(f"removed {src}'s trunk site; factory/trunk.sh brings this checkout's up on :{CONFIG['ports']['trunk']}")
+    print(f"{len(incoming)} jobs adopted from {src}")
+
+
 def cmd_queue():
     """Rows in the order to start them. `resume` and `new` rows fit in the
     concurrency slots; the rest show as `hold` until a running job finishes."""
@@ -1496,6 +1663,10 @@ def cmd_queue():
     if stale:
         print(f"job: agents and the /factory skill load from {main}/.claude, where {len(stale)} differ from "
               f"this checkout's ({', '.join(stale)}). Bring that checkout up to date before a run.", file=sys.stderr)
+    for path, count in stray_jobs():
+        print(f"job: {path} holds {count} job{'' if count == 1 else 's'} this checkout can't see. Move them here with "
+              f"`factory/bin/job adopt {path}` before the run, or its waiting PRs and issues stay "
+              "skipped as another checkout's.", file=sys.stderr)
     if behind := stale_trunk():
         print(f"job: the trunk site is at {behind[0]} and origin/{BASE} is at {behind[1]}: run factory/trunk.sh "
               "before starting a job or a review, so both see today's trunk.", file=sys.stderr)
@@ -1995,7 +2166,12 @@ def main(argv):
     cmd, args = argv[0], [a for a in argv[1:] if a not in {"--now", "--fresh"}]
     now_flag = "--now" in argv[1:]
     try:
-        if cmd == "queue" and not args:
+        require_home()
+        if cmd == "home" and not args:
+            cmd_home()
+        elif cmd == "adopt" and len(args) == 1:
+            cmd_adopt(args[0])
+        elif cmd == "queue" and not args:
             cmd_queue()
         elif cmd == "create" and len(args) == 1 and args[0].isdigit():
             cmd_create(args[0], now_flag, "--fresh" in argv[1:])

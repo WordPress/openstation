@@ -631,6 +631,50 @@ describe( 'native-windows — deferred bundle loading', () => {
 		expect( inject.mock.calls.length ).toBe( calls );
 	} );
 
+	test( 'a replay adds missing configs but keeps the objects already in the tab', async () => {
+		vi.spyOn( vendorLoader, 'injectInlineScript' ).mockImplementation(
+			// eslint-disable-next-line no-new-func -- runs the test's own blob.
+			( code: string ) => new Function( code )(),
+		);
+		const blob =
+			'window.openStationWindowConfig=window.openStationWindowConfig||{};' +
+			'window.openStationWindowConfig.posts={restNonce:"page-load"};' +
+			'window.openStationWindowConfig.pages={restNonce:"page-load"};';
+		const h = setupHarness();
+		const posts = entry( 'posts', {
+			scriptUrl: 'https://example.test/shared.js',
+			scriptAfter: [ blob ],
+		} );
+		const pages = entry( 'pages', {
+			scriptUrl: 'https://example.test/shared.js',
+			scriptAfter: [ blob ],
+		} );
+		installTemplate( posts );
+		installTemplate( pages );
+		const { sync, openById } = createNativeWindowSync( depsFromHarness( h ) );
+		await sync( [ posts, pages ] );
+
+		openById( 'posts' );
+		await runRender( h.managerOpen, 0 );
+		// The open session holds this object, and Heartbeat has since
+		// refreshed its nonce in place.
+		const held = { restNonce: 'refreshed' };
+		const globals = window as unknown as {
+			openStationWindowConfig?: Record< string, unknown >;
+		};
+		globals.openStationWindowConfig = { posts: held };
+
+		openById( 'pages' );
+		await runRender( h.managerOpen, 1 );
+
+		expect( globals.openStationWindowConfig?.posts ).toBe( held );
+		expect( held.restNonce ).toBe( 'refreshed' );
+		expect( globals.openStationWindowConfig?.pages ).toEqual( {
+			restNonce: 'page-load',
+		} );
+		delete globals.openStationWindowConfig;
+	} );
+
 	test( 'a late App Framework window refreshes its registry before first render', async () => {
 		const h = setupHarness();
 		const first = entry( 'first-app', {

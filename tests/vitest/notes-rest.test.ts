@@ -56,6 +56,25 @@ describe( 'notes REST client', () => {
 
 	afterEach( () => {
 		vi.unstubAllGlobals();
+		delete ( window as unknown as { openStationConfig?: unknown } )
+			.openStationConfig;
+	} );
+
+	test( 'reads the live shell nonce on every call', async () => {
+		( window as unknown as {
+			openStationConfig?: { restNonce?: string };
+		} ).openStationConfig = { restNonce: 'fresh-1' };
+
+		await listNotes();
+		let init = fetchSpy.mock.calls[ 0 ][ 1 ] as RequestInit;
+		expect( ( init.headers as Headers ).get( 'X-WP-Nonce' ) ).toBe( 'fresh-1' );
+
+		( window as unknown as {
+			openStationConfig?: { restNonce?: string };
+		} ).openStationConfig!.restNonce = 'fresh-2';
+		await listNotes();
+		init = fetchSpy.mock.calls[ 1 ][ 1 ] as RequestInit;
+		expect( ( init.headers as Headers ).get( 'X-WP-Nonce' ) ).toBe( 'fresh-2' );
 	} );
 
 	test( 'listNotes hits the collection URL verbatim — no trailing slash', async () => {
