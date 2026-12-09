@@ -215,6 +215,7 @@ The **Inkfall** game's word list (`assets/games/inkfall/words.txt`) is generated
 
 = 1.1.23 =
 * Compatibility: Tested with WordPress 7.2.
+* Dock: Menus that use a WordPress 7.2 icon name (for example `core/plus`) now show their icon instead of a generic gear.
 * Posts, Pages and Users: The windows now reopen on the layout you last picked, cards or the Details table.
 * Desktop files: Creating folders, moving, trashing, restoring and downloading no longer fail with an invalid-nonce error after the desktop has been open for a long time.
 * Touch devices: Buttons that only appeared on hover now show on tablets: deleting an uploaded theme, editing and closing desktops in Overview, the Pulse Monitor settings, and deleting an agent chat.
