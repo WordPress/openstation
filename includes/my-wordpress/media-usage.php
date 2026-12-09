@@ -44,6 +44,9 @@ function openstation_my_wordpress_register_media_usage_route() {
 			'methods'             => WP_REST_Server::READABLE,
 			'callback'            => 'openstation_my_wordpress_media_usage_callback',
 			'permission_callback' => static function ( $request ) {
+				if ( ! openstation_my_wordpress_user_can_use() ) {
+					return false;
+				}
 				$id = (int) $request->get_param( 'id' );
 				if ( $id <= 0 ) {
 					return false;
@@ -365,6 +368,9 @@ function openstation_my_wordpress_media_usage_build( $attachment, $rows_by_post 
 			continue;
 		}
 		if ( ! current_user_can( 'read_post', $post_id ) ) {
+			continue;
+		}
+		if ( post_password_required( $post ) ) {
 			continue;
 		}
 		$author_obj = get_userdata( (int) $post->post_author );
