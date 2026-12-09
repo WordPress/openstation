@@ -83,8 +83,9 @@ function openstation_build_dock_items() {
 		}
 
 		// Determine the icon. Menu entries can set `$item[6]` to anything
-		// — a dashicon class, a remote URL, a data:URI, 'none', or 'div'
-		// — so normalize before we serialize it for the shell JS.
+		// — a dashicon class, a remote URL, a data:URI, an icon-registry
+		// name, 'none', or 'div' — so normalize before we serialize it
+		// for the shell JS.
 		//
 		// A blanked value falls back to whatever the row carried before
 		// anything on `admin_menu` rewrote it, which is how plugin
@@ -97,7 +98,7 @@ function openstation_build_dock_items() {
 				$raw_icon = $snapshot[ $item[2] ];
 			}
 		}
-		$icon = openstation_sanitize_dock_icon( $raw_icon );
+		$icon = openstation_sanitize_dock_icon( openstation_resolve_menu_icon_name( $raw_icon ) );
 
 		// Build the full URL for the menu item.
 		//
@@ -659,6 +660,64 @@ foreach ( array( 11, 100, 1000, 99998, PHP_INT_MAX ) as $openstation_icon_snapsh
 	add_action( 'admin_menu', 'openstation_snapshot_menu_icons', $openstation_icon_snapshot_priority );
 }
 unset( $openstation_icon_snapshot_priority );
+
+/**
+ * Turns an icon-registry name in a menu row into an SVG data URI.
+ *
+ * WordPress 7.2 lets `add_menu_page()` (and a post type's `menu_icon`)
+ * name an icon from the icon registry — `core-admin/plugins`,
+ * `my-plugin/logo` — and renders its markup inline in the sidebar.
+ * The dock paints images, not markup, so a registered name becomes a
+ * `data:image/svg+xml;base64,` URI here: the shape most plugin artwork
+ * already arrives in, which {@see openstation_sanitize_dock_icon()}
+ * accepts and the dock masks to its glyph colour like any other
+ * plugin SVG.
+ *
+ * Every other value comes back untouched, and so does a name the
+ * registry cannot render (unregistered, or a file it could not read):
+ * the sanitizer lands that on the generic gear, the same blank Core
+ * leaves in its sidebar. Before WordPress 7.2 there is no icon-name
+ * API and every value passes straight through.
+ *
+ * @param string $icon Raw `$menu[ $i ][6]` value.
+ * @return string A data URI for a registered icon name, else `$icon`.
+ */
+function openstation_resolve_menu_icon_name( $icon ) {
+	if (
+		! function_exists( 'wp_is_valid_icon_name' )
+		|| ! function_exists( 'wp_get_icon' )
+		|| ! wp_is_valid_icon_name( $icon )
+	) {
+		return $icon;
+	}
+
+	$svg = wp_get_icon( $icon );
+	if ( '' === $svg ) {
+		return $icon;
+	}
+
+	// Core's sidebar parses this markup as HTML, which forgives two
+	// things an image does not: read as an image, an SVG is an XML
+	// document. Without the namespace it renders nothing, and attribute
+	// names are case-sensitive, so the `viewbox` Core's kses pass
+	// lowercases every plugin-registered icon to is ignored and the
+	// artwork is cropped to its top-left corner. Restore both; the
+	// registry's allowlist admits no other mixed-case attribute.
+	$processor = new WP_HTML_Tag_Processor( $svg );
+	if ( $processor->next_tag( 'svg' ) ) {
+		if ( null === $processor->get_attribute( 'xmlns' ) ) {
+			$processor->set_attribute( 'xmlns', 'http://www.w3.org/2000/svg' );
+		}
+		$view_box = $processor->get_attribute( 'viewBox' );
+		if ( is_string( $view_box ) ) {
+			// Rewrites the existing attribute in place, under this name.
+			$processor->set_attribute( 'viewBox', $view_box );
+		}
+		$svg = $processor->get_updated_html();
+	}
+
+	return 'data:image/svg+xml;base64,' . base64_encode( $svg );
+}
 
 /**
  * Sanitizes a dock icon value for safe injection into the shell JS.
