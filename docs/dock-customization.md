@@ -191,6 +191,25 @@ whole admin menu.
 
 ---
 
+## Menu icons
+
+An admin menu's tile wears the icon its `add_menu_page()` call (or a
+post type's `menu_icon`) gave it. The dock reads `$menu[ $i ][6]` and
+takes the shapes wp-admin's own sidebar takes:
+
+| Icon value | In the dock |
+|---|---|
+| `dashicons-*` | The Dashicon. |
+| `data:image/svg+xml;base64,…` | The SVG, flattened to the dock's glyph colour. |
+| `https://…` | The image, as is. |
+| An icon-registry name such as `my-plugin/logo` (WordPress 7.2 and newer) | The registered SVG, flattened like any other. The server resolves the name with `wp_get_icon()` and hands the shell a data URI, so a custom rail renderer receives the same `data:` shape. |
+| `'none'` / `'div'` | The icon the menu wore before it was blanked, or the one a stylesheet paints on the hidden admin menu, when the dock can find either. |
+
+Anything else, including a registry name nothing registered, falls
+back to the generic gear.
+
+---
+
 ## Live registration on plugin activation
 
 Both layers support live registration without an F5. Same pattern
