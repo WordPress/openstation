@@ -1420,6 +1420,7 @@
 .os-my-wordpress__footprint > * {
 	width: 100%;
 	max-width: 1080px;
+	box-sizing: border-box;
 }
 
 .os-my-wordpress__footprint-section {
@@ -1576,6 +1577,7 @@
 	column-gap: 3px;
 	row-gap: 3px;
 	width: max-content;
+	padding-inline-end: 20px;
 }
 
 .os-my-wordpress__footprint-month,
