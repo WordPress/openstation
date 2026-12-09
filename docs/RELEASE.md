@@ -150,6 +150,13 @@ Commit or stash your in-progress work first. The script refuses to bundle unrela
 **Workflow succeeded but `desktop.min.js` is missing from the zip**
 Shouldn't happen — `bin/package.sh` errors out if the build artifacts aren't present, and the release job runs `npm run build` before it. If you see this, the build probably produced zero-byte files; check the `Build` step log.
 
+**Plugin Check fails with `readme_parser_warnings_trimmed_section_changelog`**
+The `== Changelog ==` section of `readme.txt` is over the readme parser's limit. The message says 5,000 characters, but the parser counts **words**. WordPress.org truncates the section past that point anyway, so drop the oldest `= X.Y.Z =` entries until it fits; the "Earlier releases are on the GitHub releases page" line at the end covers them. Count with:
+
+```bash
+awk '/^== Changelog ==/{f=1;next} /^== /{f=0} f' readme.txt | wc -w
+```
+
 **Release created but with no notes / empty notes**
 `--generate-notes` pulls from merged PRs since the last tag. If there are none (first release, or only direct pushes to `trunk`), the notes will be sparse. Edit the Release in the GitHub UI after the fact.
 

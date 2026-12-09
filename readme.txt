@@ -633,40 +633,6 @@ The **Inkfall** game's word list (`assets/games/inkfall/words.txt`) is generated
 * Dock: Move the admin bar's jobs into the dock and a notch
 * Trash: Drop the desktop icon, and let a placeable tile choose its rail
 
-= 1.0.1 =
-* AI: the assistant answers over a single request again; live progress streaming is gone
-* Tile contrast, comments-window styling, Overview clicks, and preview refreshes
-* Always show the Agents section in WP Explorer
-* Windows: Preserve fullscreen state after leaving Overview
-* Decode HTML entities in plugin install toast
-* Settle a pending Overview exit before re-entering
-* AI: surface an empty final answer as an error instead of a silent success
-* Experimental: Set OpenStation windows free into real OS windows (Electron adapter)
-
-= 1.0.0 =
-* Desktop Mode is now OpenStation — new name, new look, same plugin. Settings, files, sessions and desktop layouts carry over untouched.
-* The site folder is now WP Explorer, and OS Settings is now OpenStation Preferences.
-* A new palette and typography, with four wallpapers: Galaxy (the new default), Space, Holomesh and Pulsemesh.
-* Desktop Mode (Legacy) — a built-in desktop theme that puts the previous look back in one click, WordPress blue included.
-* Mio — a soft-body desk companion that drifts across the wallpaper and gets pushed around by your windows. Off by default; turn it on from the dock.
-* Holographic controls, a new Switch component, and a searchable Components tab in OpenStation Preferences.
-* Multi-select everywhere: click, Ctrl-click, Shift-click, marquee and Cmd+A, with WordPress's own bulk actions and multi-item drag.
-* Custom post types now appear in WP Explorer, grouped by the plugin or theme that registered them.
-* Post tiles show their featured image instead of a generic icon.
-* WooCommerce — Orders, Products, Coupons and Customers as browsable folders, with stock and sale ribbons, customer lifetime spend, and coupon redemption views.
-* The editor's preview companion follows your typing in the classic editor too, and opens straight away instead of waiting on a save.
-* Many fixes: Media Library uploads, context menus near the screen edge, Quick Edit after list refreshes, revisions opening in-window, window state across refreshes.
-* The portal URL moved from `/desktop-mode/` to `/openstation/`. Reinstall the app if you added OpenStation to your home screen.
-* For plugin authors: `wp.desktop` is now `wp.os`, `<wpd-*>` components are `<os-*>`, PHP functions and hooks use the `openstation_` prefix, and activity channels moved to `os/<event>`. Stored data — options, meta, custom tables, REST namespaces and the WordPress.org slug — is unchanged.
-
-= 0.9.8 =
-* Desktop Themes — uploadable ZIP theme system
-* Drafts widget with an AI writing assistant, window corner-radius setting, live split-view editor preview
-* AI Agents framework: agents as WordPress users, abilities runner, chat with persisted conversations
-* Redesigned two-pane Comments window, Aero Peek dock previews, window reveal animations
-* Security: closed privilege-escalation and session-bypass paths; strict structured-output schemas at the provider boundary
-* Many smaller fixes and polish
-
 Earlier releases are on the [GitHub releases page](https://github.com/WordPress/openstation/releases).
 
 == Upgrade Notice ==
