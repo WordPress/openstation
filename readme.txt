@@ -217,6 +217,8 @@ The **Inkfall** game's word list (`assets/games/inkfall/words.txt`) is generated
 * Compatibility: Tested with WordPress 7.2.
 * Posts, Pages and Users: The windows now reopen on the layout you last picked, cards or the Details table.
 * Desktop files: Creating folders, moving, trashing, restoring and downloading no longer fail with an invalid-nonce error after the desktop has been open for a long time.
+* Touch devices: Buttons that only appeared on hover now show on tablets: deleting an uploaded theme, editing and closing desktops in Overview, the Pulse Monitor settings, and deleting an agent chat.
+* WP Explorer: A user's activity footprint no longer scrolls sideways on narrow windows, and the activity calendar keeps its right padding when scrolled.
 
 = 1.1.22 =
 * Security: Fix a stored cross-site scripting issue in pinned notes: a logged-in user could pin a public note whose Markdown ran script on other users' desktops. Sharing a note with everyone now takes the Contributor role or higher. See [GHSA-pf2p-cw9p-37rj](https://github.com/WordPress/openstation/security/advisories/GHSA-pf2p-cw9p-37rj). Update now.
