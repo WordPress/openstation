@@ -2,9 +2,9 @@
  * OpenStation — Focus Timer widget.
  *
  * A focus countdown you add from the widget picker. Pick a duration,
- * optionally link it to one of your open windows, and start. When time
- * is up the linked window shakes (via the public `Window.shake()`) and
- * an alarm rings until you press Stop. The timer itself lives in a
+ * optionally link it to a specific open window or the currently active
+ * window, and start. When time is up the target window shakes (via the
+ * public `Window.shake()`) and an alarm rings until you press Stop. The timer itself lives in a
  * page-wide runtime (`./timer`) so it keeps counting across re-renders
  * and page reloads; this file is only the view.
  */
@@ -14,8 +14,9 @@ import '../../ui/components/os-select/os-select';
 import '../../ui/components/os-checkbox-label/os-checkbox-label';
 import { __, sprintf } from '../../i18n';
 import type { WidgetContext, WidgetTeardown } from '../../widgets/types';
-import { listWindows, getWindow } from './desktop';
+import { listWindows, getWindow, getFocusedWindow } from './desktop';
 import {
+	ACTIVE_WINDOW,
 	focusTimer,
 	DURATION_BOUNDS,
 	type Phase,
@@ -89,6 +90,10 @@ const mount = (
 			{
 				value: NONE,
 				label: __( 'No window — just alarm', 'desktop-mode' ),
+			},
+			{
+				value: ACTIVE_WINDOW,
+				label: __( 'Active window', 'desktop-mode' ),
 			},
 		];
 		// Only currently-open windows are offered — a closed window is
@@ -274,6 +279,9 @@ const mount = (
 		if ( ! s.linkedWindowId ) {
 			return '';
 		}
+		if ( s.linkedWindowId === ACTIVE_WINDOW ) {
+			return getFocusedWindow()?.config.title || '';
+		}
 		return getWindow( s.linkedWindowId )?.config.title || '';
 	}
 
@@ -295,11 +303,15 @@ const mount = (
 		if ( subEl ) {
 			const title = linkedTitle( s );
 			if ( s.phase === 'running' ) {
-				/* translators: %s: window title. */
-				const linked = __( 'Linked to “%s”', 'desktop-mode' );
-				subEl.textContent = title
-					? sprintf( linked, title )
-					: __( 'No window linked', 'desktop-mode' );
+				if ( s.linkedWindowId === ACTIVE_WINDOW ) {
+					subEl.textContent = __( 'Shakes active window when done', 'desktop-mode' );
+				} else {
+					/* translators: %s: window title. */
+					const linked = __( 'Linked to “%s”', 'desktop-mode' );
+					subEl.textContent = title
+						? sprintf( linked, title )
+						: __( 'No window linked', 'desktop-mode' );
+				}
 			} else if ( s.phase === 'finished' ) {
 				/* translators: %s: window title. */
 				const shaking = __( 'Shaking “%s”', 'desktop-mode' );
