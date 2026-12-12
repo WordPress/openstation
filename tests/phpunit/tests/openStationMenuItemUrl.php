@@ -34,6 +34,21 @@ class Tests_OpenStation_MenuItemUrl extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Core stores the Customizer's Header and Background submenu hrefs
+	 * through `esc_url()`; an `&#038;` left in the URL swallows the
+	 * `autofocus` arg into `return`, and the Customizer opens on its root.
+	 */
+	public function test_decodes_html_escaped_customizer_submenu_href() {
+		$customize_url = add_query_arg( 'return', rawurlencode( '/wp-admin/themes.php' ), 'customize.php' );
+		$header_url    = add_query_arg( array( 'autofocus' => array( 'control' => 'header_image' ) ), $customize_url );
+
+		$this->assertSame(
+			esc_url_raw( admin_url( $header_url ) ),
+			openstation_menu_item_url( esc_url( $header_url ) )
+		);
+	}
+
+	/**
 	 * Plugin pages register their slug as a plain string without ".php";
 	 * those must be routed through admin.php?page=<slug>.
 	 */
