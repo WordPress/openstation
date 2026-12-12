@@ -3074,9 +3074,17 @@ function openstation_menu_admin_url( $path = '' ) {
  * @return string The full admin URL, sanitized via `esc_url_raw()`.
  */
 function openstation_menu_item_url( $slug ) {
+	// Core stores some submenu hrefs already escaped for HTML: the
+	// Customizer's Header and Background rows go through `esc_url()`,
+	// so their `&` arrives as `&#038;`. Classic admin prints the slug
+	// into an `href`, where the browser decodes it; this URL goes to JS
+	// instead, so decode it the same way. Only the branches that pass
+	// the slug through as a URL decode it: a plain page slug is still
+	// encoded into `page=` exactly as Core does.
+	//
 	// Already a full URL.
 	if ( str_starts_with( $slug, 'http://' ) || str_starts_with( $slug, 'https://' ) ) {
-		return esc_url_raw( $slug );
+		return esc_url_raw( wp_specialchars_decode( $slug ) );
 	}
 
 	// Strip path traversal sequences.
@@ -3106,7 +3114,7 @@ function openstation_menu_item_url( $slug ) {
 		false !== strpos( $slug, '.php' ) &&
 		( ! isset( $_parent_pages[ $slug ] ) || openstation_is_admin_file_slug( $slug ) )
 	) {
-		return esc_url_raw( openstation_menu_admin_url( $slug ) );
+		return esc_url_raw( openstation_menu_admin_url( wp_specialchars_decode( $slug ) ) );
 	}
 
 	// Plugin page slug with embedded query parameters
