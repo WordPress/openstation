@@ -61,7 +61,8 @@ export const activityStyles = css`
 .os-community__timeline li { position: relative; display: flex; gap: 12px; align-items: center; padding-block-end: 19px; }
 .os-community__timeline li:not(:last-child)::before { content: ''; position: absolute; inline-size: 1px; inset-inline-start: 16px; inset-block: 34px 0; background: var( --os-ui-border, #dcdcde ); }
 .os-community__timeline li > div { flex: 1; min-inline-size: 0; }
-.os-community__login-mark { color: var( --os-ui-fg-muted, #646970 ); }
+.os-community__login-mark { padding: 0; border: 0; background: transparent; font: inherit; color: var( --os-ui-fg-muted, #646970 ); cursor: pointer; }
+.os-community__login-mark:hover { color: var( --os-ui-fg, #1d2327 ); }
 .os-community__empty { margin: 24px 0; padding: 16px; border: 1px dashed var( --os-ui-border, #dcdcde ); border-radius: 10px; font-size: 12px; line-height: 1.6; color: var( --os-ui-fg-muted, #646970 ); }
 @container people (min-width: 900px) {
 	.os-community__work { grid-column: 1; grid-row: 1 / 3; }
