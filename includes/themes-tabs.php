@@ -13,7 +13,9 @@
  * the install flow — see assets/css/chromeless.css). This file
  * compensates by injecting an "Add Theme" tab at the front of the
  * Appearance window's submenu strip via the `openstation_dock_item`
- * filter.
+ * filter, and also strips Core's non-Customizer `custom-header` /
+ * `custom-background` fallbacks (which classic admin hides via CSS in
+ * `admin-menu.css`) when Customizer support applies.
  *
  * Resulting tab order: Appearance | Add Theme | Editor | Fonts | …
  *
@@ -73,6 +75,68 @@ function openstation_inject_appearance_tabs( $dock_item, $menu_slug ) {
 	return $dock_item;
 }
 add_filter( 'openstation_dock_item', 'openstation_inject_appearance_tabs', 10, 2 );
+
+/**
+ * Drops Core's non-Customizer Header and Background fallback tabs when the user can customize.
+ *
+ * For classic themes with `custom-header` or `custom-background` support,
+ * Core registers Customizer autofocus entries in `wp-admin/menu.php` and also
+ * calls `add_theme_page()` (`themes.php?page=custom-header` and `custom-background`)
+ * without a CSS class. Classic `wp-admin` hides the fallback links via CSS in
+ * `wp-admin/css/admin-menu.css` under `.customize-support`. Because OpenStation
+ * renders its own tab strip outside `#menu-appearance`, this filter mirrors
+ * that rule for `themes.php` without affecting third-party plugin pages.
+ *
+ * @param array  $dock_item The dock item data.
+ * @param string $menu_slug The menu slug — e.g. `themes.php`.
+ * @return array Filtered dock item.
+ */
+function openstation_filter_appearance_customize_fallbacks( $dock_item, $menu_slug ) {
+	if ( 'themes.php' !== $menu_slug ) {
+		return $dock_item;
+	}
+
+	if ( ! current_user_can( 'customize' ) ) {
+		return $dock_item;
+	}
+
+	$drop_header     = current_theme_supports( 'custom-header' );
+	$drop_background = current_theme_supports( 'custom-background' );
+	if ( ! $drop_header && ! $drop_background ) {
+		return $dock_item;
+	}
+
+	if ( empty( $dock_item['submenu'] ) || ! is_array( $dock_item['submenu'] ) ) {
+		return $dock_item;
+	}
+
+	$dock_item['submenu'] = array_values(
+		array_filter(
+			$dock_item['submenu'],
+			static function ( $entry ) use ( $drop_header, $drop_background ) {
+				if ( empty( $entry['url'] ) ) {
+					return true;
+				}
+				$query = wp_parse_url( (string) $entry['url'], PHP_URL_QUERY );
+				if ( ! is_string( $query ) || '' === $query ) {
+					return true;
+				}
+				parse_str( $query, $params );
+				$page = isset( $params['page'] ) ? $params['page'] : '';
+				if ( $drop_header && 'custom-header' === $page ) {
+					return false;
+				}
+				if ( $drop_background && 'custom-background' === $page ) {
+					return false;
+				}
+				return true;
+			}
+		)
+	);
+
+	return $dock_item;
+}
+add_filter( 'openstation_dock_item', 'openstation_filter_appearance_customize_fallbacks', 10, 2 );
 
 /**
  * Renders the orientation header for the chromeless Themes workspace.
