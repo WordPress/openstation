@@ -217,7 +217,7 @@ Extensions that are not bundled here, such as the Code Editor (`desktop-mode-cod
 
 ### Quick install
 
-Just want to try it? Grab the pre-built zip and upload it to any WordPress — [Studio by WordPress.com](https://developer.wordpress.com/studio/), [`wp-env`](https://developer.wordpress.org/block-editor/reference-guides/packages/packages-env/), or a hosted site. No Node, no build step.
+Just want to try it? Grab the pre-built zip and upload it to any WordPress — [WordPress Studio](https://wordpress.studio/), [`wp-env`](https://developer.wordpress.org/block-editor/reference-guides/packages/packages-env/), or a hosted site. No Node, no build step.
 
 1. Download [`openstation.zip`](https://github.com/WordPress/openstation/releases/latest/download/openstation.zip) from the latest release (or pick a specific version from the [releases page](https://github.com/WordPress/openstation/releases)).
 2. In WP Admin: **Plugins → Add New → Upload Plugin**, choose the zip, and activate.
