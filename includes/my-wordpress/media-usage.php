@@ -19,8 +19,10 @@
  *     ]
  *   }
  *
- * Rows are filtered per-row with `current_user_can( 'read_post' )`,
- * so subscribers never see drafts/private posts they can't read.
+ * Rows are filtered per-row with `current_user_can( 'read_post' )`
+ * and `post_password_required()` (unless the caller can `edit_post`),
+ * so callers never see drafts, private posts, or sealed password-protected
+ * posts they cannot read or edit.
  *
  * Only the viewer-independent reference scan (post id => usedAs map)
  * is cached in a transient keyed on the attachment id; the per-row
@@ -370,7 +372,7 @@ function openstation_my_wordpress_media_usage_build( $attachment, $rows_by_post 
 		if ( ! current_user_can( 'read_post', $post_id ) ) {
 			continue;
 		}
-		if ( post_password_required( $post ) ) {
+		if ( post_password_required( $post ) && ! current_user_can( 'edit_post', $post->ID ) ) {
 			continue;
 		}
 		$author_obj = get_userdata( (int) $post->post_author );
