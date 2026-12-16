@@ -4300,6 +4300,7 @@ wp.os.updateOsSettings(
 - **Persistence.** A `localStorage` cache write plus a debounced REST sync (250 ms window).
 - **Presentation keys apply live.** A patch touching `wallpaper`, `accent`, `customAccent`, `customGradient`, `customImage`, `dockSize`, `windowRadius`, `adminBarMode`, `desktopLayout`, `dockPlacement`, `dockBehavior`, `sideDockBehavior`, `dockRailRenderer` or `desktopTheme` also runs the shell's apply pass, so the change is visible immediately rather than on the next page load. `unfocusEffect` repaints too, through the subscriber above rather than the apply pass. `windowReveal` and `windowRevealDuration` reach the shell the same way, and take effect on the next window load. Every other key is state-only.
 - **The two performance flags are read-only.** `windowPrewarmEnabled` and `adminAssetCacheEnabled` mirror the site-wide `window_prewarm` and `admin_asset_cache` Extended options. `updateOsSettings()` ignores writes to these fields; `resetOsSettings()` preserves them. Administrators change them through Extended options, and each shell adopts the values on reload. See [Performance settings migration](./migration-performance-options.md).
+- **A locked wallpaper is left alone.** While an administrator has locked the site wallpaper, a patch from a user without `manage_options` has its `wallpaper`, `customImage`, `customGradient` and `wallpaperSettings` ignored. The rest of the patch applies. `wp.os.config.siteWallpaper?.locked` says whether it is locked for the current user, and the server ignores those keys too.
 - **Subscribers fire.** Both the top-level `wp.os.subscribeOsSettings( cb )` and every settings tab's `ctx.subscribeOsSettings` see the new snapshot.
 - **Observable save lifecycle.** Each phase fires on `document` as [`os-settings-save-lifecycle`](#os-settings-save-lifecycle--stable) (`'pending'` → `'saving'` → `'saved'` / `'failed'`), same as a built-in tab's save. `<os-save-status auto>` renders it for free.
 - **`opts.windowId`** attributes the in-flight REST sync to a specific window's activity phase (defaults to the OpenStation Preferences window).
@@ -4316,7 +4317,7 @@ Put every preference back to its default — the Preferences window's **Reset to
 wp.os.resetOsSettings();
 ```
 
-The uploaded custom image survives: it is a pointer at something the user made, not a preference, so the wallpaper goes back to the default and the upload stays in the picker one click from being chosen again. The reset persists, applies, and notifies subscribers exactly like a patch; `opts.windowId` attributes the save the same way.
+The uploaded custom image survives: it is a pointer at something the user made, not a preference, so the wallpaper goes back to the default and the upload stays in the picker one click from being chosen again. When an administrator set a site wallpaper, the reset goes to that one instead of the default, and if it is an image it takes the upload's place. While it is locked for the user, the reset leaves the wallpaper as it is. The reset persists, applies, and notifies subscribers exactly like a patch; `opts.windowId` attributes the save the same way.
 
 ---
 

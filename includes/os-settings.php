@@ -353,10 +353,13 @@ function openstation_default_os_settings() {
 }
 
 /**
- * Retrieves the saved OS settings for a user.
+ * Retrieves the OS settings a user sees.
  *
  * Always returns a fully-shaped array so the JS side doesn't need to
- * defend against partial or missing keys.
+ * defend against partial or missing keys. The site wallpaper stands in
+ * for the user's own when they have not chosen one, or when it is
+ * locked for them; {@see openstation_get_own_os_settings()} is what they
+ * have stored, and what a read-change-save must start from.
  *
  * @param int $user_id The user ID.
  * @return array
@@ -367,16 +370,46 @@ function openstation_get_os_settings( $user_id ) {
 		return openstation_sanitize_os_settings( array() );
 	}
 
-	$raw = get_user_meta( $user_id, OPENSTATION_OS_SETTINGS_META_KEY, true );
-	if ( ! is_array( $raw ) ) {
-		return openstation_sanitize_os_settings( array() );
-	}
+	return openstation_overlay_site_wallpaper( $user_id, openstation_get_own_os_settings( $user_id ) )
+		+ openstation_default_os_settings();
+}
 
-	return openstation_sanitize_os_settings( $raw );
+/**
+ * Retrieves the settings a user has stored, sanitized.
+ *
+ * Every key is there except `wallpaper`, which is missing until the
+ * user chooses one.
+ *
+ * @param int $user_id The user ID.
+ * @return array
+ */
+function openstation_get_own_os_settings( $user_id ) {
+	return openstation_sanitize_stored_os_settings(
+		get_user_meta( (int) $user_id, OPENSTATION_OS_SETTINGS_META_KEY, true )
+	);
+}
+
+/**
+ * Sanitizes OS settings into the shape user meta holds: the full one,
+ * without a `wallpaper` the raw settings do not name. A default stored
+ * there would read as the user's choice and hide the site wallpaper.
+ *
+ * @param mixed $raw Raw settings.
+ * @return array
+ */
+function openstation_sanitize_stored_os_settings( $raw ) {
+	$clean = openstation_sanitize_os_settings( $raw );
+	if ( ! isset( $raw['wallpaper'] ) ) {
+		unset( $clean['wallpaper'] );
+	}
+	return $clean;
 }
 
 /**
  * Saves sanitized OS settings for a user.
+ *
+ * Replaces the stored row: a key left out goes back to its default, and
+ * a `wallpaper` left out is not stored.
  *
  * @param int   $user_id  The user ID.
  * @param mixed $settings Raw settings payload from the client.
@@ -388,7 +421,7 @@ function openstation_save_os_settings( $user_id, $settings ) {
 		return false;
 	}
 
-	$clean = openstation_sanitize_os_settings( $settings );
+	$clean = openstation_sanitize_stored_os_settings( $settings );
 	return false !== update_user_meta( $user_id, OPENSTATION_OS_SETTINGS_META_KEY, $clean );
 }
 
@@ -1176,6 +1209,11 @@ function openstation_rest_get_os_settings() {
  * whole map — deep-merging them would leave no way to delete an
  * entry.
  *
+ * The merge starts from what the user has stored, never from what they
+ * see, so the site wallpaper is not written into their row. While it is
+ * locked for them the wallpaper keys are ignored and the rest is saved,
+ * see {@see openstation_apply_site_wallpaper_to_payload()}.
+ *
  * When the save leaves the caller keeping classic wp-admin on this
  * device (the `classic` Mobile layout, picked from a phone), the
  * response carries `X-OpenStation-Keeps-Classic: 1`. From the next
@@ -1211,9 +1249,10 @@ function openstation_rest_save_os_settings( WP_REST_Request $request ) {
 		$payload['mioEnabled'] = $payload['mioApiEnabled'];
 	}
 
+	$own = openstation_get_own_os_settings( $user_id );
 	openstation_save_os_settings(
 		$user_id,
-		array_merge( openstation_get_os_settings( $user_id ), $payload )
+		array_merge( $own, openstation_apply_site_wallpaper_to_payload( $user_id, $own, $payload ) )
 	);
 
 	$response = rest_ensure_response( openstation_get_os_settings( $user_id ) );

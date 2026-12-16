@@ -8,7 +8,7 @@
  * "already seeded" and "user changed it afterwards" case below is a
  * guard on that sentence.
  */
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { _resetAllSharedStoresForTests } from '../../src/shared-store';
 import {
 	RECOMMENDED_OS_SETTINGS_KEYS,
@@ -352,6 +352,19 @@ describe( 'applyThemeRecommendations', () => {
 			windowRadius: 'sharp',
 		} );
 		expect( state.windowRadius ).toBe( 'sharp' );
+	} );
+
+	test( 'leaves a locked site wallpaper alone, and does not report it as applied', () => {
+		installHooksStub();
+		registerWallpaper( { id: 'desktop-theme/acme-neon/dusk', label: 'Dusk', type: 'css', value: '#123', preview: '#123' } );
+		seedLibrary( { wallpaper: 'dusk', dockSize: 'large' } );
+		const state = structuredDefaults();
+		vi.stubGlobal( 'openStationConfig', { siteWallpaper: { wallpaper: 'space', locked: true } } );
+		const applied = applyThemeRecommendations( state, 'acme-neon' );
+		vi.unstubAllGlobals();
+		clearHooksStub();
+		expect( applied ).toEqual( { dockSize: 'large' } );
+		expect( state.wallpaper ).toBe( 'galaxy' );
 	} );
 
 	test( 'a theme already in the ledger does not pick up a NEW recommendation', () => {

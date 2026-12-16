@@ -124,6 +124,31 @@
 }
 
 /*
+ * A wallpaper shown rather than offered: the site wallpaper, to the
+ * administrator who sets it and to the people it is locked for. One
+ * tile at the grid's own size, with its name beside it.
+ */
+.os-settings__shown-wallpaper {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin: 0 0 16px;
+	overflow-wrap: anywhere;
+}
+
+.os-settings__shown-wallpaper os-swatch {
+	flex: 0 0 150px;
+	width: 150px;
+}
+
+.os-settings__site-wallpaper-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-block-end: 16px;
+}
+
+/*
  * Wallpaper preset label — sits above the gradient/image preview.
  * Presets span the full tonal range (graphite dark, mono near-
  * black, aurora blue, sunset hot pink) so neither pure white nor

@@ -12,6 +12,7 @@ import type { ViewContext } from '@openstation/app';
 import type { TemplateResult } from '@openstation/app';
 import type { OsSettingsState } from '../../../src/settings/types';
 import type { AiAssistantConfig } from '../../../src/settings/types';
+import type { WallpaperChoice } from '../../../src/settings/site-wallpaper';
 import type { DesktopSettingsTab } from '../../../src/settings/registry';
 import type { WallpaperTeardown } from '../../../src/wallpapers/types';
 import type { WallpaperPreviewManager } from '../../../src/wallpapers/preview-manager';
@@ -55,6 +56,8 @@ export interface AppData {
 	extendedOptions: ExtendedOptions | null;
 	/** Null for a non-admin, like the options above. */
 	roleNavigation: RoleNavigation | null;
+	/** Null for a non-admin; its `wallpaper` is empty when none is set. */
+	siteWallpaper: ( WallpaperChoice & { locked?: boolean } ) | null;
 	/** Null when the AI Copilot is not loaded. */
 	aiAssistant: AiAssistantConfig | null;
 }
@@ -117,6 +120,8 @@ export interface UiState {
 		/** The last flip that could not be saved, under the same key. */
 		failed: string;
 	};
+	/** `locked` is the switch's position while a save is running. */
+	siteWallpaper: { saving: boolean; failed: boolean; locked: boolean };
 	components: {
 		entries: ComponentEntry[] | null;
 		activeTag: string;
@@ -158,6 +163,7 @@ export const freshUi = (): UiState => ( {
 		extendedError: '',
 	},
 	roleMenus: { role: '', saving: new Map(), failed: '' },
+	siteWallpaper: { saving: false, failed: false, locked: false },
 	components: { entries: null, activeTag: '', query: '', paintedTag: '' },
 	about: null,
 	search: { query: '', index: null },

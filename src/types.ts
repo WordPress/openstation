@@ -2642,6 +2642,13 @@ export interface DesktopConfig {
 	 */
 	defaultWallpaper?: string;
 	/**
+	 * The wallpaper an administrator set for the site, with the image,
+	 * gradient or settings it needs, and whether it is locked for the
+	 * current user. `null` when none is set. `osSettings` already holds
+	 * it where it applies. See `src/settings/site-wallpaper.ts`.
+	 */
+	siteWallpaper?: import( './settings/site-wallpaper' ).SiteWallpaper | null;
+	/**
 	 * Saved OS settings for the current user, loaded from user meta by PHP
 	 * at boot. The JS layer reads this once to hydrate its local state,
 	 * then writes to localStorage for instant subsequent reads and POSTs

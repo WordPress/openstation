@@ -28,6 +28,7 @@ import {
 	resolveRecommendedOsSettings,
 	type RecommendedOsSettings,
 } from '../desktop-themes';
+import { withoutLockedWallpaper } from './site-wallpaper';
 import type { OsSettingsState } from './types';
 
 /** How many theme slugs the ledger remembers. Mirrors the PHP cap. */
@@ -109,9 +110,11 @@ export function applyThemeRecommendations(
 		return {};
 	}
 
-	const recommended = resolveRecommendedOsSettings(
-		isSystem ? SYSTEM_DEFAULT_RECOMMENDATIONS : theme!.recommendedOsSettings,
-		isSystem ? undefined : theme!.slug,
+	const recommended = withoutLockedWallpaper(
+		resolveRecommendedOsSettings(
+			isSystem ? SYSTEM_DEFAULT_RECOMMENDATIONS : theme!.recommendedOsSettings,
+			isSystem ? undefined : theme!.slug,
+		),
 	);
 	const keys = Object.keys( recommended );
 	if ( keys.length === 0 ) {
@@ -193,7 +196,9 @@ export function hasApplicableThemeRecommendations( themeId: string ): boolean {
 	}
 	return (
 		Object.keys(
-			resolveRecommendedOsSettings( theme.recommendedOsSettings, theme.slug ),
+			withoutLockedWallpaper(
+				resolveRecommendedOsSettings( theme.recommendedOsSettings, theme.slug ),
+			),
 		).length > 0
 	);
 }

@@ -11,7 +11,7 @@ import {
 } from '../../../src/settings/registry';
 import type { OsSettingsState } from '../../../src/settings/types';
 import { renderAppearance } from './appearance';
-import { wallpaperSection } from './wallpaper';
+import { siteWallpaperSection, wallpaperSection } from './wallpaper';
 import { renderWindows } from './windows';
 import { renderFeatures } from './features';
 import { renderThemes } from './themes';
@@ -99,7 +99,7 @@ export function pageRows( ctx: Ctx ): PageRow[] {
 			panel: ( s, c ) => html`${ pageHeader(
 				__( 'Appearance' ),
 				__( 'Personalize your desktop. Changes apply instantly and are saved to this browser.' ),
-			) }${ renderAppearance( s, wallpaperSection( s, c ), c ) }`,
+			) }${ renderAppearance( s, [ wallpaperSection( s, c ), siteWallpaperSection( s, c ) ], c ) }`,
 		},
 		{
 			// Between Appearance and the rest: a desktop theme is a

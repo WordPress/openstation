@@ -8,7 +8,7 @@
  * the seeded-theme ledger stays shell-owned. Presentation keys apply
  * as well as save; activating a theme seeds its recommendations once.
  */
-import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { installHooksStub } from './helpers/hooks-stub';
 import { OsSettings } from '../../src/settings';
 import type { WallpaperLayer } from '../../src/wallpapers/layer';
@@ -242,5 +242,27 @@ describe( 'resetOsSettings', () => {
 		expect( h.store.state.customImage ).toEqual( { id: 3, url: 'https://example.test/wall.jpg' } );
 		expect( h.save ).toHaveBeenCalledTimes( 1 );
 		expect( h.apply ).toHaveBeenCalledTimes( 1 );
+	} );
+} );
+
+describe( 'the site wallpaper', () => {
+	const site = ( locked: boolean ): void => {
+		vi.stubGlobal( 'openStationConfig', { siteWallpaper: { wallpaper: 'space', locked } } );
+	};
+	afterEach( () => vi.unstubAllGlobals() );
+
+	test( 'a lock keeps the wallpaper and lets the rest of a patch through', () => {
+		site( true );
+		h.api.updateOsSettings( { wallpaper: 'aurora', accent: 'teal' } );
+		expect( h.store.state.wallpaper ).toBe( 'galaxy' );
+		expect( h.store.state.accent ).toBe( 'teal' );
+	} );
+
+	test( 'a reset goes back to it instead of the default', () => {
+		h.api.updateOsSettings( { wallpaper: 'aurora', accent: 'teal' } );
+		site( false );
+		h.api.resetOsSettings();
+		expect( h.store.state.wallpaper ).toBe( 'space' );
+		expect( h.store.state.accent ).toBe( 'pulse' );
 	} );
 } );

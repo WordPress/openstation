@@ -493,6 +493,7 @@ function openstation_enqueue_assets() {
 	 *     @type array  $accentColors     Swatch list for the OS Settings accent picker. Filterable via `openstation_accent_colors`.
 	 *     @type array  $toastTypes       Toast-notification type map. Filterable via `openstation_toast_types`.
 	 *     @type string $defaultWallpaper Wallpaper slug applied on first boot. Filterable via `openstation_default_wallpaper`.
+	 *     @type array|null $siteWallpaper The wallpaper an administrator set for the site (`wallpaper`, the image, gradient or settings bag it needs, and `locked` for this user), or null.
 	 *     @type array  $session      Saved session (windows, focused, updated).
 	 *     @type string $sessionUrl       REST endpoint for saving the session.
 	 *     @type string $mediaUrl         REST endpoint for media uploads (wp/v2/media).
@@ -715,6 +716,10 @@ function openstation_enqueue_assets() {
 			// window and nothing else. See `OPENSTATION_SOLO_FLAG`.
 			'soloWindow'                    => openstation_solo_window_id(),
 			'osSettings'                    => openstation_get_os_settings( get_current_user_id() ),
+			// The site wallpaper, or null. Already laid over `osSettings`
+			// where it applies; the client reads this one for the lock
+			// and for the wallpaper Reset goes back to.
+			'siteWallpaper'                 => openstation_get_site_wallpaper_for_user( get_current_user_id() ),
 			'osSettingsUrl'                 => esc_url_raw( rest_url( 'desktop-mode/v1/os-settings' ) ),
 			'seenIntros'                    => openstation_get_seen_intros( get_current_user_id() ),
 			'seenIntrosUrl'                 => esc_url_raw( rest_url( 'desktop-mode/v1/intros' ) ),

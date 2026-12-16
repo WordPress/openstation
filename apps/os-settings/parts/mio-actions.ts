@@ -1,5 +1,6 @@
 /** Private, validated Preferences actions. No global command/ability registration. */
 import type { MioAbility } from '../../../src/mio/assistant/types';
+import { isWallpaperLocked } from '../../../src/settings/site-wallpaper';
 import type { OsSettingsState } from '../../../src/settings/types';
 import { settings, update, applyThemeRecommendations, spendMenuRefresh } from './store';
 import { type Ctx } from './types';
@@ -26,6 +27,22 @@ export const exactKeys = ( args: Record<string, unknown>, keys: string[] ): bool
 	keys.every( ( key ) => Object.prototype.hasOwnProperty.call( args, key ) );
 const hex = ( value: unknown ): value is string =>
 	typeof value === 'string' && /^#[0-9a-f]{6}$/i.test( value );
+
+/** Every action that changes the wallpaper, or opens what does. */
+const WALLPAPER_ACTIONS = new Set( [
+	'set_wallpaper',
+	'set_custom_gradient',
+	'select_wallpaper_image',
+	'clear_wallpaper_image',
+	'set_snow_settings',
+	'open_wallpaper_settings',
+	'open_image_picker',
+] );
+
+/** Still listed while the site wallpaper is locked, so Mio can say why. */
+const refuseLocked = async (): Promise< never > => {
+	throw new Error( 'An administrator locked the wallpaper for this site. Nothing was changed, and this user cannot change it.' );
+};
 
 /** The schema and execution validation are generated from the same live choices. */
 export function preferencesMioAbilities( ctx: Ctx ): MioAbility[] {
@@ -191,5 +208,9 @@ export function preferencesMioAbilities( ctx: Ctx ): MioAbility[] {
 		},
 		...extraMioActions( ctx, patch ),
 	];
-	return actions.map( ( action ) => ( { effect: 'write', ...action } ) );
+	return actions.map( ( action ) => ( {
+		effect: 'write',
+		...action,
+		...( isWallpaperLocked() && WALLPAPER_ACTIONS.has( action.name ) ? { run: refuseLocked } : {} ),
+	} ) );
 }

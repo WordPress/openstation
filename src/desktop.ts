@@ -298,6 +298,7 @@ import { toggleFullscreen } from './fullscreen';
 import { openShortcutsWith, SHORTCUTS_WINDOW_ID } from './shortcuts';
 import { maybeShowRebrandNotice } from './rebrand-notice';
 import { installShellTour } from './shell-tour/loader';
+import { isWallpaperLocked, withoutLockedWallpaper } from './settings/site-wallpaper';
 import { spendMenuRefresh } from './settings/spend-menu-refresh';
 import { maybeAskForUsageFeedback } from './usage-feedback/index';
 import { osConfirm } from './os-confirm';
@@ -2746,11 +2747,14 @@ function init(): void {
 	const currentWorkspaceLook = (): ReturnType<
 		typeof captureWorkspaceAppearance
 	> =>
-		captureWorkspaceAppearance(
-			osSettings.getOsSettingsSnapshot() as unknown as Record<
-				string,
-				unknown
-			>,
+		// A locked site wallpaper is not a look of this user's to keep.
+		withoutLockedWallpaper(
+			captureWorkspaceAppearance(
+				osSettings.getOsSettingsSnapshot() as unknown as Record<
+					string,
+					unknown
+				>,
+			),
 		);
 
 	/**
@@ -2783,12 +2787,15 @@ function init(): void {
 		enabledWidgetIds: widgetLayer?.getEnabledIds() ?? [],
 		// `preview` is the same CSS the Preferences swatches paint, so a
 		// wallpaper looks in the wizard the way it looks in the picker
-		// the user already knows.
-		wallpapers: listWallpaperDefs().map( ( def ) => ( {
-			id: def.id,
-			label: def.label,
-			preview: def.preview,
-		} ) ),
+		// the user already knows. None while the site wallpaper is
+		// locked: the wizard then leaves the wallpaper out.
+		wallpapers: isWallpaperLocked()
+			? []
+			: listWallpaperDefs().map( ( def ) => ( {
+				id: def.id,
+				label: def.label,
+				preview: def.preview,
+			} ) ),
 		accents: getAccents().map( ( a ) => ( {
 			id: a.id,
 			label: a.label,

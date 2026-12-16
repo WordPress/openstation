@@ -16,7 +16,7 @@ All in-tree routes register under `desktop-mode/v1`. Extensions are expected to 
 | `/default-window` | POST | `includes/default-window.php` | logged-in + OpenStation enabled + `read` |
 | `/intros/seen` | POST | `includes/seen-intros.php` | logged-in + OpenStation enabled + `read`; the two classic-admin slugs (`activation-welcome`, `activation-nudge`) are accepted from any logged-in `read` account, since both render only while OpenStation is off |
 | `/intros` | DELETE | `includes/seen-intros.php` | logged-in + OpenStation enabled + `read` |
-| `/os-settings` | GET / POST | `includes/os-settings.php` | logged-in + OpenStation enabled + `read` |
+| `/os-settings` | GET / POST | `includes/os-settings.php` | logged-in + OpenStation enabled + `read`. While the site wallpaper is locked, a POST from a user without `manage_options` has `wallpaper`, `customImage`, `customGradient` and `wallpaperSettings` ignored; the rest is saved |
 | `/extended-options` | GET / POST | `includes/extended-options.php` | `manage_options` |
 | `/pwa-state` | GET / POST | `includes/pwa.php` | logged-in + OpenStation enabled + `read` |
 | `/feedback/deactivation` | POST | `includes/feedback/rest.php` | `activate_plugins` + `openstation_deactivation_feedback_enabled()`; deliberately not `openstation_rest_require_enabled()` (the person deactivating usually has OpenStation off). No object-level checks: the route stores nothing on the site, it forwards an anonymous payload to the intake on openstation.blog and answers `{ sent }` |

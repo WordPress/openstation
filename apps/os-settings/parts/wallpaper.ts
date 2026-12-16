@@ -31,10 +31,11 @@ import '../../../src/ui/components/os-modal/os-modal';
 import '../../../src/ui/components/os-button/os-button';
 import { CUSTOM_GRADIENT_ID, CUSTOM_IMAGE_ID } from '../../../src/settings/constants';
 import { isPromise } from '../../../src/settings/utils';
+import { isWallpaperLocked, siteWallpaper, wallpaperChoiceDef, wallpaperOnScreen } from '../../../src/settings/site-wallpaper';
 import { customGradientCss } from '../../../src/settings/wallpaper-defs';
 import { customImageSection } from './custom-image';
-import { settings, update } from './store';
-import { pickedValue, uiOf, type Ctx, type Section } from './types';
+import { settings, shellConfig, update } from './store';
+import { pickedChecked, pickedValue, uiOf, type Ctx, type Section } from './types';
 
 const EDITOR_SLOT = '[data-os-editor-slot]';
 
@@ -265,6 +266,70 @@ export function openWallpaperConfigDialog( def: WallpaperDef ): void {
 	}
 }
 
+// -------------------------------------------------------------- site
+
+/** A wallpaper to look at, not to pick: the tile is a button, `inert` stops it. */
+const shownWallpaper = ( def: WallpaperDef | undefined ) =>
+	def
+		? html`<div class="os-settings__shown-wallpaper">
+			<os-swatch inert variant="wallpaper" label=${ def.label } preview=${ def.preview }></os-swatch>
+			<span>${ def.label }</span>
+		</div>`
+		: html`<p class="os-settings__shown-wallpaper">${ __( 'This wallpaper is not available right now. People see the default one.' ) }</p>`;
+
+/**
+ * Administrators only: the wallpaper everyone else starts with, and its
+ * lock. Choosing stays the grid's job, so this takes what is on screen.
+ */
+export const siteWallpaperSection: Section = ( s, ctx ) => {
+	const site = ctx.data.siteWallpaper;
+	if ( ! site ) {
+		return html``;
+	}
+	const ui = uiOf( ctx ).siteWallpaper;
+	const isSet = site.wallpaper !== '';
+	const save = async ( action: string, args: Record< string, unknown > ): Promise< void > => {
+		Object.assign( ui, { saving: true, failed: false, locked: args.locked ?? site.locked } );
+		ctx.repaint();
+		ui.failed = ! ( await ctx.dispatch( action, args ) );
+		ui.saving = false;
+		// What this window's own Reset goes back to.
+		const next = ctx.data.siteWallpaper;
+		shellConfig().siteWallpaper = next?.wallpaper ? { ...next, locked: false } : null;
+		ctx.repaint();
+	};
+	return html`
+		<os-section
+			heading=${ __( 'Site wallpaper' ) }
+			description=${ __( 'The wallpaper people start with when they have none saved, such as new accounts. Anyone with one saved keeps it, and that includes many people who never picked one. Lock it to show it to everyone who cannot manage this site’s options. Changes show the next time they load OpenStation.' ) }
+		>
+			${ isSet
+				? shownWallpaper( wallpaperChoiceDef( site ) )
+				: html`<p class="os-settings__shown-wallpaper">${ __( 'No site wallpaper set.' ) }</p>` }
+			<div class="os-settings__site-wallpaper-actions">
+				<os-button
+					variant="secondary"
+					?disabled=${ ui.saving }
+					@click=${ () => void save( 'site-wallpaper', { wallpaper: wallpaperOnScreen( s ) } ) }
+				>${ __( 'Use my current wallpaper for the site' ) }</os-button>
+				${ isSet
+					? html`<os-button variant="ghost" ?disabled=${ ui.saving } @click=${ () => void save( 'site-wallpaper', { wallpaper: null } ) }>
+						${ __( 'Clear site wallpaper' ) }
+					</os-button>`
+					: '' }
+			</div>
+			<os-switch
+				block
+				label=${ __( 'Lock it for everyone else' ) }
+				?checked=${ ui.saving ? ui.locked : site.locked }
+				?disabled=${ ui.saving || ! isSet }
+				@os-switch-change=${ ( e: Event ) => void save( 'site-wallpaper-lock', { locked: pickedChecked( e ) } ) }
+			></os-switch>
+			${ ui.failed ? html`<p class="os-ext__error" role="alert">${ __( 'The change could not be saved.' ) }</p>` : '' }
+		</os-section>
+	`;
+};
+
 // -------------------------------------------------------------- grid
 
 /**
@@ -279,6 +344,12 @@ export function openWallpaperConfigDialog( def: WallpaperDef ): void {
  * `data-expanded` the stylesheet animates from 0fr to 1fr.
  */
 export const wallpaperSection: Section = ( s, ctx ) => {
+	if ( isWallpaperLocked() ) {
+		return html`<os-section heading=${ __( 'Wallpaper' ) }>
+			${ shownWallpaper( wallpaperChoiceDef( siteWallpaper()! ) ) }
+			<os-notice tone="neutral" not-dismissible>${ __( 'An administrator set this wallpaper for the site. You cannot change it here.' ) }</os-notice>
+		</os-section>`;
+	}
 	const ui = uiOf( ctx );
 	const active = registry.get( s.wallpaper );
 	const hasConfig = typeof active?.renderConfig === 'function';

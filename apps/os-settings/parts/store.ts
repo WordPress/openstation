@@ -15,6 +15,7 @@
 import { OS_SETTINGS_WINDOW_ID } from '../../../src/settings/constants';
 import type { OsSettingsState } from '../../../src/settings/types';
 import type { OsSettingsSnapshot } from '../../../src/settings/registry';
+import type { SiteWallpaper } from '../../../src/settings/site-wallpaper';
 
 /** The window id — the app id, and a frozen identifier (AGENTS.md). */
 export const APP_ID = OS_SETTINGS_WINDOW_ID;
@@ -113,6 +114,7 @@ export interface ShellConfig {
 	/** Responsive-mode inputs; `tabBar` is the server's default phone pins. */
 	mode?: { tabBar?: string[] } | null;
 	multisite?: { isNetworkAdmin: boolean } | null;
+	siteWallpaper?: SiteWallpaper | null;
 	aiAssistant?: {
 		available: boolean;
 		providerConfigured: boolean;

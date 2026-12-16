@@ -6,7 +6,7 @@ import { all as listWallpapers } from '../../../src/wallpapers/registry';
 import { publishWallpaperSettings } from '../../../src/wallpapers/settings-store';
 import { pageRows } from './pages';
 import { searchSettings } from './search';
-import { getDefaultWallpaperId } from '../../../src/settings/constants';
+import { fallbackWallpaper } from '../../../src/settings/site-wallpaper';
 import { exactKeys, objectSchema } from './mio-actions';
 import { settings, shellConfig } from './store';
 import { extraOf, uiOf, type Ctx, type ExtendedOptions } from './types';
@@ -183,12 +183,12 @@ export function extraMioActions(
 		},
 		{
 			name: 'clear_wallpaper_image',
-			description: 'Clear the selected wallpaper image without deleting its media attachment. Active image wallpaper returns to the default wallpaper.',
+			description: 'Clear the selected wallpaper image without deleting its media attachment. Active image wallpaper returns to the site wallpaper, or the default one when none is set.',
 			parameters: objectSchema( {} ),
 			validate: ( args ) => exactKeys( args, [] ),
 			run: ( _args, signal ) => patch( {
 				customImage: null,
-				...( settings().wallpaper === 'custom-image' ? { wallpaper: getDefaultWallpaperId() } : {} ),
+				...( settings().wallpaper === 'custom-image' ? fallbackWallpaper( settings().wallpaperSettings ) : {} ),
 			}, signal ),
 		},
 		{

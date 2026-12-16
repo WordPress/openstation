@@ -67,6 +67,7 @@ import {
 	type WallpaperPreviewManager,
 } from '../wallpapers/preview-manager';
 import type { NavKind } from '../nav/types';
+import { WALLPAPER_KEYS } from '../settings/site-wallpaper';
 import type {
 	WorkspaceAppearance,
 	WorkspaceLaunch,
@@ -144,6 +145,7 @@ export interface WorkspaceWizardOptions {
 	widgets: WorkspaceWizardWidget[];
 	/** The user's own widget column — the starting point when a desk takes one over. */
 	enabledWidgetIds: string[];
+	/** Empty when the user cannot change the wallpaper: the Look step leaves it out. */
 	wallpapers: WorkspaceWizardWallpaper[];
 	accents: WorkspaceWizardAccent[];
 	/** Read a template against the live navigation. */
@@ -736,14 +738,28 @@ export function openWorkspaceWizard( options: WorkspaceWizardOptions ): void {
 
 	/** Wallpaper, accent, dock — a real picker, not a form. */
 	const renderLook = (): void => {
+		const hasWallpapers = options.wallpapers.length > 0;
 		pane.appendChild(
 			heading(
 				__( 'How does it look?' ),
-				__( 'A desk can wear its own wallpaper, accent and dock. Your own settings come back the moment you leave it.' ),
+				hasWallpapers
+					? __( 'A desk can wear its own wallpaper, accent and dock. Your own settings come back the moment you leave it.' )
+					: __( 'A desk can wear its own accent and dock. Your own settings come back the moment you leave it.' ),
 			),
 		);
 		const own = (): boolean =>
 			Object.keys( draft.appearance ?? {} ).length > 0;
+		// A capture leaves a locked wallpaper out, so a desk that already
+		// has one keeps it for when the lock comes off.
+		const captureLook = (): WorkspaceAppearance => {
+			const look = options.captureAppearance();
+			for ( const key of hasWallpapers ? [] : WALLPAPER_KEYS ) {
+				if ( draft.appearance && key in draft.appearance ) {
+					look[ key ] = draft.appearance[ key ];
+				}
+			}
+			return look;
+		};
 
 		const toggle = el( 'os-switch' );
 		toggle.setAttribute( 'label', __( 'Give this desk its own look' ) );
@@ -765,47 +781,49 @@ export function openWorkspaceWizard( options: WorkspaceWizardOptions ): void {
 			useNow.setAttribute( 'variant', 'ghost' );
 			useNow.textContent = __( 'Use the look I have now' );
 			useNow.addEventListener( 'click', () => {
-				draft.appearance = options.captureAppearance();
+				draft.appearance = captureLook();
 				paint();
 			} );
 			pickers.appendChild( useNow );
 
-			const walls = el( 'os-swatch-grid', `${ ROOT_CLASS }__wallpapers` );
-			walls.setAttribute( 'label', __( 'Wallpaper' ) );
-			// Six across, not four: the modal is narrower than the
-			// Preferences panel, and a wallpaper tile here is a
-			// swatch to recognise, not a preview to study.
-			walls.setAttribute( 'columns', '6' );
-			for ( const w of options.wallpapers ) {
-				const sw = el( 'os-swatch' );
-				sw.setAttribute( 'value', w.id );
-				sw.setAttribute( 'label', w.label );
-				sw.setAttribute( 'variant', 'wallpaper' );
-				sw.setAttribute( 'preview', w.preview );
-				// What the preview manager keys on.
-				sw.dataset.wallpaperId = w.id;
-				if ( a.wallpaper === w.id ) {
-					sw.setAttribute( 'selected', '' );
+			if ( hasWallpapers ) {
+				const walls = el( 'os-swatch-grid', `${ ROOT_CLASS }__wallpapers` );
+				walls.setAttribute( 'label', __( 'Wallpaper' ) );
+				// Six across, not four: the modal is narrower than the
+				// Preferences panel, and a wallpaper tile here is a
+				// swatch to recognise, not a preview to study.
+				walls.setAttribute( 'columns', '6' );
+				for ( const w of options.wallpapers ) {
+					const sw = el( 'os-swatch' );
+					sw.setAttribute( 'value', w.id );
+					sw.setAttribute( 'label', w.label );
+					sw.setAttribute( 'variant', 'wallpaper' );
+					sw.setAttribute( 'preview', w.preview );
+					// What the preview manager keys on.
+					sw.dataset.wallpaperId = w.id;
+					if ( a.wallpaper === w.id ) {
+						sw.setAttribute( 'selected', '' );
+					}
+					// The name, on the tile — a swatch of a gradient says
+					// nothing about which gradient it is. Same caption the
+					// Preferences grid paints.
+					const name = el( 'span', `${ ROOT_CLASS }__swatch-label` );
+					name.textContent = w.label;
+					sw.appendChild( name );
+					sw.addEventListener( 'os-pick', () => {
+						draft.appearance = { ...draft.appearance, wallpaper: w.id };
+						paint();
+					} );
+					walls.appendChild( sw );
 				}
-				// The name, on the tile — a swatch of a gradient says
-				// nothing about which gradient it is. Same caption the
-				// Preferences grid paints.
-				const name = el( 'span', `${ ROOT_CLASS }__swatch-label` );
-				name.textContent = w.label;
-				sw.appendChild( name );
-				sw.addEventListener( 'os-pick', () => {
-					draft.appearance = { ...draft.appearance, wallpaper: w.id };
-					paint();
-				} );
-				walls.appendChild( sw );
+				pickers.appendChild( labelled( __( 'Wallpaper' ), walls ) );
+				// A canvas wallpaper (the living tree, the snow) renders its
+				// own moving preview into the tile, exactly as it does in
+				// Preferences; a CSS one keeps its `preview` background.
+				// Same manager, same cap on live contexts.
+				previews ??= createWallpaperPreviewManager( pickers );
+				previews.sync();
 			}
-			pickers.appendChild( labelled( __( 'Wallpaper' ), walls ) );
-			// A canvas wallpaper (the living tree, the snow) renders its
-			// own moving preview into the tile, exactly as it does in
-			// Preferences; a CSS one keeps its `preview` background.
-			// Same manager, same cap on live contexts.
-			previews ??= createWallpaperPreviewManager( pickers );
-			previews.sync();
 
 			const accents = el( 'os-swatch-grid', `${ ROOT_CLASS }__accents` );
 			accents.setAttribute( 'label', __( 'Accent' ) );
@@ -857,7 +875,7 @@ export function openWorkspaceWizard( options: WorkspaceWizardOptions ): void {
 				// On with nothing stored yet starts from what is on
 				// screen, the only start that does not change the desk
 				// out from under the user at the moment they flip it.
-				draft.appearance = options.captureAppearance();
+				draft.appearance = captureLook();
 			}
 			paint();
 		} );

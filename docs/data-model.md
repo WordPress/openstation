@@ -262,7 +262,7 @@ profile screen). AI agents are ordinary `wp_users` rows flagged with
 |---|---|---|
 | `desktop_mode_mode` | Core | The user's opt-in: `1` turns the shell on. |
 | `openstation_enabled_at` | First run | Epoch seconds of the user's first enable; absent until then. Written by `openstation_record_user_enabled()` from the admin-bar toggle and the portal. |
-| `desktop_mode_os_settings` | Preferences | Every OpenStation Preferences value (appearance, windows, navigation, features), including `openWindowsAs` (`default`, `maximized`, `focused`; default `default`). REST-synced through `/wp-json/desktop-mode/v1/os-settings`. |
+| `desktop_mode_os_settings` | Preferences | Every OpenStation Preferences value (appearance, windows, navigation, features), including `openWindowsAs` (`default`, `maximized`, `focused`; default `default`). REST-synced through `/wp-json/desktop-mode/v1/os-settings`. `wallpaper` is stored only once the user chooses one: without it they see the site wallpaper (`openstation_site_wallpaper`), or the default one when none is set. |
 | `desktop_mode_session` | Session | Open windows and their geometry for restore. On multisite the key is suffixed: `_{blog_id}` on a secondary site, `_network` in the network admin. |
 | `desktop_mode_default_window` | Core | The window that opens on arrival. |
 | `desktop_mode_file_associations` | Files | Which app opens each file type. |
@@ -301,6 +301,7 @@ profile screen). AI agents are ordinary `wp_users` rows flagged with
 | `desktop_mode_migration_version` | Migrations | Last data migration applied (`includes/migrations.php`). |
 | `desktop_mode_extended_options` | Preferences | Site-wide extended options: Media Library enhancement, Games, AI agents, OpenStation Network, Pulse Monitor visitor counting (`pulse_visitors`, default `false`), plus `window_prewarm` and `admin_asset_cache` (both default `true`; administrator opt-outs apply on shell reload). |
 | `openstation_role_navigation` | Preferences | Admin menus hidden by role: role slug → list of dock item ids (`autoload = no`). A role with nothing hidden has no entry; ids and roles nothing registers right now are kept. Read and written through `includes/role-navigation.php`. |
+| `openstation_site_wallpaper` | Preferences | The wallpaper an administrator set for the site: `wallpaper` (its id), only what that id needs to look the same for everyone (`customImage.id`, `customGradient`, or its own bag in `wallpaperSettings`), and `locked`. The image's URL is not stored; it is read from the attachment. It counts as not set, and not locked, when the image is gone. Laid over a user's settings when they are read, never written into them. Read and written through `includes/site-wallpaper.php`. |
 | `desktop_mode_desktop_themes` | Desktop themes | Themes uploaded as ZIPs and the active selection; their files go to `uploads/desktop-mode-themes/`. |
 | `desktop_mode_agents_defaults_seeded` | Agents | Flag: default agents already created. |
 | `desktop_mode_media_dims_backfilled` | Media | Flag: dimensions backfill done. |

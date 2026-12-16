@@ -199,6 +199,15 @@ describe( 'workspace appearance — a view, never a write', () => {
 		expect( settings.state.wallpaperSettings ).toEqual( { 'living-tree': { density: 3 } } );
 	} );
 
+	test( 'a locked site wallpaper is not painted over; the rest of the look is', () => {
+		vi.stubGlobal( 'openStationConfig', { siteWallpaper: { wallpaper: 'space', locked: true } } );
+		settings.state.wallpaper = 'space';
+		settings.setWorkspaceAppearance( { wallpaper: 'mono', accent: 'rose' } );
+		vi.unstubAllGlobals();
+		expect( settings.state.wallpaper ).toBe( 'space' );
+		expect( settings.state.accent ).toBe( 'rose' );
+	} );
+
 	test( 'with no override active, save writes the state as-is', () => {
 		settings.state.wallpaper = 'sunset';
 		settings.save();

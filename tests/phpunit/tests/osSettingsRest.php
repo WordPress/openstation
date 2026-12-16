@@ -208,4 +208,137 @@ class Tests_OpenStation_OsSettingsRest extends WP_UnitTestCase {
 			'A junk payload must not reset stored settings to the defaults.'
 		);
 	}
+
+	/** An Author, signed in, with nothing saved. */
+	private function author() {
+		$id = self::factory()->user->create( array( 'role' => 'author' ) );
+		wp_set_current_user( $id );
+		return $id;
+	}
+
+	/**
+	 * Under the lock a save keeps what is not the wallpaper, and the
+	 * user's own wallpaper waits for the lock to come off.
+	 *
+	 * @covers ::openstation_rest_save_os_settings
+	 * @covers ::openstation_get_os_settings
+	 */
+	public function test_a_locked_site_wallpaper_ignores_a_wallpaper_and_saves_the_rest() {
+		$author = $this->author();
+		$this->post( array( 'wallpaper' => 'sunset' ) );
+		openstation_save_site_wallpaper( array( 'wallpaper' => 'space' ) );
+		openstation_lock_site_wallpaper( true );
+
+		$res = $this->post(
+			array(
+				'wallpaper' => 'aurora',
+				'accent'    => 'rose',
+			)
+		);
+
+		$this->assertSame( 200, $res->get_status() );
+		$this->assertSame( 'space', $res->get_data()['wallpaper'] );
+		$this->assertSame( 'rose', $res->get_data()['accent'] );
+		$this->assertSame( 'sunset', get_user_meta( $author, OPENSTATION_OS_SETTINGS_META_KEY, true )['wallpaper'] );
+
+		openstation_lock_site_wallpaper( false );
+		$this->assertSame( 'sunset', openstation_get_os_settings( $author )['wallpaper'] );
+	}
+
+	/**
+	 * Saving another setting is not choosing a wallpaper: the row does
+	 * not get one, so later site wallpapers still reach the user.
+	 *
+	 * @covers ::openstation_rest_save_os_settings
+	 * @covers ::openstation_save_os_settings
+	 */
+	public function test_saving_another_setting_keeps_following_the_site_wallpaper() {
+		$author = $this->author();
+		openstation_save_site_wallpaper( array( 'wallpaper' => 'space' ) );
+		$this->assertSame( 'space', openstation_get_os_settings( $author )['wallpaper'] );
+
+		$this->assertSame( 'space', $this->post( array( 'accent' => 'teal' ) )->get_data()['wallpaper'] );
+		$this->assertArrayNotHasKey( 'wallpaper', get_user_meta( $author, OPENSTATION_OS_SETTINGS_META_KEY, true ) );
+
+		openstation_save_site_wallpaper( array( 'wallpaper' => 'holomesh' ) );
+		$this->assertSame( 'holomesh', openstation_get_os_settings( $author )['wallpaper'] );
+
+		openstation_save_site_wallpaper( null );
+		$this->assertSame( 'galaxy', openstation_get_os_settings( $author )['wallpaper'] );
+		$this->assertSame( 'teal', openstation_get_os_settings( $author )['accent'] );
+	}
+
+	/**
+	 * The client sends only `customGradient` when someone edits the
+	 * gradient they follow, so the server has to make it their wallpaper.
+	 *
+	 * @covers ::openstation_rest_save_os_settings
+	 */
+	public function test_editing_the_sites_gradient_makes_it_the_users_own() {
+		$author = $this->author();
+		openstation_save_site_wallpaper(
+			array(
+				'wallpaper'      => 'custom-gradient',
+				'customGradient' => array(
+					'from'  => '#111111',
+					'to'    => '#222222',
+					'angle' => 90,
+				),
+			)
+		);
+		$own = array(
+			'from'  => '#111111',
+			'to'    => '#00cc44',
+			'angle' => 90,
+		);
+		$this->post( array( 'customGradient' => $own ) );
+		openstation_save_site_wallpaper( array( 'wallpaper' => 'space' ) );
+
+		$loaded = openstation_get_os_settings( $author );
+		$this->assertSame( 'custom-gradient', $loaded['wallpaper'] );
+		$this->assertEquals( $own, $loaded['customGradient'] );
+	}
+
+	/**
+	 * @covers ::openstation_get_os_settings
+	 */
+	public function test_an_administrator_keeps_their_wallpaper_under_the_lock() {
+		$this->post( array( 'wallpaper' => 'aurora' ) );
+		openstation_save_site_wallpaper( array( 'wallpaper' => 'space' ) );
+		openstation_lock_site_wallpaper( true );
+
+		$this->assertSame( 'aurora', openstation_get_os_settings( self::$user_id )['wallpaper'] );
+		$this->assertSame( 'sunset', $this->post( array( 'wallpaper' => 'sunset' ) )->get_data()['wallpaper'] );
+	}
+
+	/**
+	 * @covers ::openstation_get_site_wallpaper
+	 * @covers ::openstation_save_site_wallpaper
+	 */
+	public function test_a_site_image_must_be_an_image_and_ends_with_it() {
+		$file  = self::factory()->attachment->create_object( 'notes.pdf', 0, array( 'post_mime_type' => 'application/pdf' ) );
+		$image = self::factory()->attachment->create_object( 'desk.png', 0, array( 'post_mime_type' => 'image/png' ) );
+		$site  = static function ( $id ) {
+			return array(
+				'wallpaper'   => 'custom-image',
+				'customImage' => array(
+					'id'  => $id,
+					'url' => 'https://elsewhere.test/desk.png',
+				),
+			);
+		};
+		$this->assertFalse( openstation_save_site_wallpaper( $site( $file ) ) );
+		$this->assertFalse( openstation_save_site_wallpaper( $site( 0 ) ) );
+		$this->assertTrue( openstation_save_site_wallpaper( $site( $image ) ) );
+		openstation_lock_site_wallpaper( true );
+		$this->assertSame( array( 'id' => $image ), get_option( 'openstation_site_wallpaper' )['customImage'] );
+
+		$author = $this->author();
+		$this->assertSame( wp_get_attachment_url( $image ), openstation_get_os_settings( $author )['customImage']['url'] );
+
+		wp_delete_attachment( $image, true );
+		$this->assertNull( openstation_get_site_wallpaper() );
+		$this->assertSame( 'galaxy', openstation_get_os_settings( $author )['wallpaper'] );
+		$this->assertSame( 'aurora', $this->post( array( 'wallpaper' => 'aurora' ) )->get_data()['wallpaper'] );
+	}
 }

@@ -26,6 +26,11 @@ export function customGradientCss(
 	return `linear-gradient(${ angle }deg, ${ from }, ${ to })`;
 }
 
+/** Compose an uploaded image's CSS value. */
+export function customImageCss( url: string ): string {
+	return `url("${ encodeURI( url ) }") center/cover no-repeat, #1d2327`;
+}
+
 /**
  * Register the custom-gradient wallpaper. Its CSS value is resolved
  * on every apply from the state `read()` returns, so live edits
@@ -66,8 +71,7 @@ export function registerCustomImageIfPresent( state: OsSettingsState ): void {
 		}
 		return;
 	}
-	const safeUrl = encodeURI( state.customImage.url );
-	const value = `url("${ safeUrl }") center/cover no-repeat, #1d2327`;
+	const value = customImageCss( state.customImage.url );
 	const existing = registry.get( CUSTOM_IMAGE_ID );
 	if ( existing && existing.type === 'css' && existing.value === value ) {
 		return;

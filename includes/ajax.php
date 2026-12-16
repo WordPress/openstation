@@ -48,7 +48,7 @@ function openstation_ajax_save() {
 	 * sends them straight back to classic.
 	 */
 	if ( '1' === $enabled && openstation_mode_keeps_classic() ) {
-		$settings                 = openstation_get_os_settings( get_current_user_id() );
+		$settings                 = openstation_get_own_os_settings( get_current_user_id() );
 		$settings['mobileLayout'] = 'auto';
 		openstation_save_os_settings( get_current_user_id(), $settings );
 	}

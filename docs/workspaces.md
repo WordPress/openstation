@@ -134,9 +134,13 @@ A profile write to the desk on screen repaints the look only when it changed `ap
 
 Everything on the list is visual and instantly reversible, which is the test for belonging: switching desks must never leave the user somewhere they cannot get back from.
 
+**A locked site wallpaper wins over the desk's.** While an administrator has locked the wallpaper (Preferences → Appearance → Site wallpaper), a user without `manage_options` sees that one on every desk. The rest of the desk's look is painted, and its wallpaper stays in the profile, so it is painted again when the lock comes off.
+
 ### Picking a look
 
 The wizard's **Look** step is a real picker — wallpaper swatches (the same previews the Preferences grid paints), accent swatches, and the dock's behaviour — plus **"Use the look I have now"**, which captures the shell's current appearance into the profile. `wp.os.workspaces.captureAppearance()` is the same call. The desktop theme and the finer dock settings are not in the wizard; they are set in Preferences and captured from there.
+
+While the site wallpaper is locked for the user, the Look step has no wallpaper swatches and `captureAppearance()` leaves the wallpaper out. A desk that already has one keeps it.
 
 ## Provisioning runs once; a reload restores the definition
 

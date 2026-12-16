@@ -74,6 +74,13 @@ describe( 'Preferences private MIO integration', () => {
 		} );
 		expect( await action.run( { value: 'dark' }, signal, callContext ) ).toMatchObject( { saved: true, changed: false, changes: [] } );
 	} );
+	test( 'says the administrator locked the wallpaper, and writes nothing', async () => {
+		vi.stubGlobal( 'openStationConfig', { siteWallpaper: { wallpaper: 'space', locked: true } } );
+		const action = preferencesMioAbilities( ctx ).find( ( ability ) => ability.name === 'set_wallpaper' )!;
+		await expect( action.run( { value: 'dark' }, new AbortController().signal, callContext ) ).rejects.toThrow( /administrator locked/ );
+		expect( stub.updateOsSettings ).not.toHaveBeenCalled();
+		vi.unstubAllGlobals();
+	} );
 	test( 'does not mistake an earlier concurrent save for confirmation of its own change', async () => {
 		const before = { ...stub.state };
 		stub.updateOsSettings.mockImplementation( ( patch ) => {

@@ -80,9 +80,9 @@ class Tests_OpenStation_OsSettingsApp extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'currentColor', (string) $manifest['icon_svg'] );
 		// The page is the whole state.
 		$this->assertSame( array( 'tab' => 'appearance' ), $manifest['state'] );
-		// The server surface: the four site-truth writes, plus focus.
+		// The server surface: the six site-truth writes, plus focus.
 		$this->assertSame(
-			array( 'extended', 'role-menu', 'reset-intros', 'purge-shares', 'focus' ),
+			array( 'extended', 'role-menu', 'site-wallpaper', 'site-wallpaper-lock', 'reset-intros', 'purge-shares', 'focus' ),
 			$manifest['actions']
 		);
 		$this->assertSame( array( 'focus' ), $manifest['lifecycle'] );
@@ -164,6 +164,7 @@ class Tests_OpenStation_OsSettingsApp extends WP_UnitTestCase {
 		// their facts do not even travel.
 		$this->assertNull( $data['extendedOptions'] );
 		$this->assertNull( $data['roleNavigation'] );
+		$this->assertNull( $data['siteWallpaper'] );
 	}
 
 	/**
@@ -210,6 +211,42 @@ class Tests_OpenStation_OsSettingsApp extends WP_UnitTestCase {
 		$response = $this->dispatch( 'role-menu', array(), array_merge( $args, array( 'visible' => true ) ) );
 		$this->assertFalse( $response['ok'] );
 		$this->assertSame( array( 'author' => array( 'menu-tools' ) ), get_option( 'openstation_role_navigation' ) );
+	}
+
+	/**
+	 * @covers \OpenStation\App\Runtime::dispatch
+	 */
+	public function test_site_wallpaper_is_set_locked_and_cleared_by_an_admin_only() {
+		$this->assertSame( '', $this->dispatch( 'mount' )['data']['siteWallpaper']['wallpaper'] );
+		$response = $this->dispatch( 'site-wallpaper-lock', array(), array( 'locked' => true ) );
+		$this->assertFalse( $response['ok'], 'There is nothing to lock yet.' );
+
+		$set      = array( 'wallpaper' => array( 'wallpaper' => 'space' ) );
+		$response = $this->dispatch( 'site-wallpaper', array(), $set );
+		$this->assertTrue( $response['ok'] );
+		$this->assertTrue( $this->dispatch( 'site-wallpaper', array(), $set )['ok'], 'A save that changes nothing is a success.' );
+		$response = $this->dispatch( 'site-wallpaper-lock', array(), array( 'locked' => true ) );
+		$this->assertTrue( $response['ok'] );
+		$stored = array(
+			'wallpaper' => 'space',
+			'locked'    => true,
+		);
+		$this->assertSame( $stored, $response['data']['siteWallpaper'] );
+
+		// Nothing malformed is read as "clear", "unlock" or Galaxy.
+		foreach ( array( array(), array( 'wallpaper' => '' ), array( 'wallpaper' => array( 'wallpaper' => '' ) ) ) as $args ) {
+			$this->assertFalse( $this->dispatch( 'site-wallpaper', array(), $args )['ok'] );
+		}
+		$this->assertFalse( $this->dispatch( 'site-wallpaper-lock', array(), array( 'locked' => 0 ) )['ok'] );
+
+		wp_set_current_user( self::$editor_id );
+		$this->assertFalse( $this->dispatch( 'site-wallpaper', array(), array( 'wallpaper' => null ) )['ok'] );
+		$this->assertFalse( $this->dispatch( 'site-wallpaper-lock', array(), array( 'locked' => false ) )['ok'] );
+		$this->assertSame( $stored, get_option( 'openstation_site_wallpaper' ) );
+
+		wp_set_current_user( self::$admin_id );
+		$this->assertTrue( $this->dispatch( 'site-wallpaper', array(), array( 'wallpaper' => null ) )['ok'] );
+		$this->assertFalse( get_option( 'openstation_site_wallpaper' ) );
 	}
 
 	/**

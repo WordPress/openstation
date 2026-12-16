@@ -369,7 +369,13 @@ Three things this is not:
 
 A client that still posts the complete snapshot behaves exactly as it always did: every key is present, so every key wins.
 
-The merge lives in the REST handler, **not** in `openstation_save_os_settings()`. That function's contract is replace, and `includes/migrations.php` depends on it — migration 1 `unset()`s keys and re-saves precisely so the sanitizer backfills the new defaults. A saver that merged would turn that migration into a silent no-op, invisible to a test suite that builds fresh meta every run.
+**The wallpaper is the exception, because the site can have one too.** An administrator's site wallpaper (`includes/site-wallpaper.php`) is laid over a user's settings by `openstation_get_os_settings()`, when they have not chosen one or when it is locked for them. Saves start from `openstation_get_own_os_settings()`, what the user has stored, so it is never copied into their row:
+
+- **`wallpaper` is stored only when the user chose it.** A save that does not name one, from someone who has none, leaves the key out of the row. They go on seeing the site wallpaper, or the default one.
+- **Choosing stores all four wallpaper keys.** When someone without a wallpaper of their own sends `wallpaper`, `customImage`, `customGradient` or `wallpaperSettings`, the row gets what they were seeing with their change on top. Editing the site's gradient therefore keeps it as theirs, though the request never says `wallpaper`.
+- **Locked, those four keys are ignored** for anyone without `manage_options`. The rest of the request is saved, the response is a normal 200, and what they had stored comes back when the lock comes off.
+
+The merge itself lives in the REST handler, **not** in `openstation_save_os_settings()`. That function's contract is replace, and `includes/migrations.php` depends on it — migration 1 `unset()`s keys and re-saves precisely so the sanitizer backfills the new defaults. A saver that merged would turn that migration into a silent no-op, invisible to a test suite that builds fresh meta every run.
 
 ## Session persistence
 

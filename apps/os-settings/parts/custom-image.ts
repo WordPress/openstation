@@ -14,8 +14,8 @@ import {
 	HD_MIN_WIDTH,
 	MEDIA_PER_PAGE,
 	SEARCH_DEBOUNCE_MS,
-	getDefaultWallpaperId,
 } from '../../../src/settings/constants';
+import { fallbackWallpaper } from '../../../src/settings/site-wallpaper';
 import type { OsSettingsState } from '../../../src/settings/types';
 import { restErrorFromResponse } from '../../../src/core/api-client';
 import { describeRestFailure } from '../../../src/core/rest-failure';
@@ -196,11 +196,11 @@ const uploadPane: Section = ( s, ctx ) => {
 	const onRemove = ( e: Event ): void => {
 		e.stopPropagation();
 		// If the image was the active wallpaper, fall back to the
-		// default preset so the user isn't left with an unreadable
+		// site wallpaper or the default preset so the user isn't left with an unreadable
 		// blank desktop the moment they hit remove.
 		update( {
 			customImage: null,
-			...( s.wallpaper === CUSTOM_IMAGE_ID ? { wallpaper: getDefaultWallpaperId() } : {} ),
+			...( s.wallpaper === CUSTOM_IMAGE_ID ? fallbackWallpaper( s.wallpaperSettings ) : {} ),
 		} );
 	};
 	const onClick = (): void => {

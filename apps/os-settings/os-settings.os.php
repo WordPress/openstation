@@ -118,6 +118,9 @@ function data( State $state, Os $os ) {
 		'roleNavigation'         => $admin && function_exists( 'openstation_get_role_navigation' )
 			? role_navigation()
 			: null,
+		'siteWallpaper'          => $admin && function_exists( 'openstation_get_site_wallpaper' )
+			? openstation_get_site_wallpaper() ?? array( 'wallpaper' => '' )
+			: null,
 		'aiAssistant'            => function_exists( 'openstation_ai_assistant_config' )
 			? openstation_ai_assistant_config( $os->auth->user_id() )
 			: null,
@@ -160,6 +163,38 @@ function role_menu_action( State $state, Os $os, array $args ) {
 	// A request that does not say which way must not pick one.
 	if ( ! is_bool( $args['visible'] ?? null ) || ! openstation_save_role_menu( $role, $menu, $args['visible'] ) ) {
 		throw new \RuntimeException( esc_html__( 'That menu could not be changed for that role.', 'desktop-mode' ) );
+	}
+}
+
+/**
+ * Set the site wallpaper, or clear it and its lock with an explicit null.
+ *
+ * @param State               $state Unused.
+ * @param Os                  $os    Host handle.
+ * @param array<string,mixed> $args  `wallpaper` (settings-shaped array, or null).
+ * @return void
+ * @throws \RuntimeException When the change is refused or not stored.
+ */
+function site_wallpaper_action( State $state, Os $os, array $args ) {
+	require_admin( $os );
+	if ( ! array_key_exists( 'wallpaper', $args ) || ! openstation_save_site_wallpaper( $args['wallpaper'] ) ) {
+		throw new \RuntimeException( esc_html__( 'The site wallpaper could not be changed.', 'desktop-mode' ) );
+	}
+}
+
+/**
+ * Lock the site wallpaper for everyone else, or unlock it.
+ *
+ * @param State               $state Unused.
+ * @param Os                  $os    Host handle.
+ * @param array<string,mixed> $args  `locked` (bool).
+ * @return void
+ * @throws \RuntimeException When the change is refused or not stored.
+ */
+function site_wallpaper_lock_action( State $state, Os $os, array $args ) {
+	require_admin( $os );
+	if ( ! is_bool( $args['locked'] ?? null ) || ! openstation_lock_site_wallpaper( $args['locked'] ) ) {
+		throw new \RuntimeException( esc_html__( 'The site wallpaper could not be locked or unlocked.', 'desktop-mode' ) );
 	}
 }
 
@@ -221,6 +256,8 @@ return App::define( ID )
 	)
 	->action( 'extended', __NAMESPACE__ . '\extended_action' )
 	->action( 'role-menu', __NAMESPACE__ . '\role_menu_action' )
+	->action( 'site-wallpaper', __NAMESPACE__ . '\site_wallpaper_action' )
+	->action( 'site-wallpaper-lock', __NAMESPACE__ . '\site_wallpaper_lock_action' )
 	->action(
 		'reset-intros',
 		static function ( State $state, Os $os ) {

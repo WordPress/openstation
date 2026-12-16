@@ -58,6 +58,12 @@ import {
 } from './state';
 import { setActiveDockRailRenderer } from '../dock-rail';
 import { applyDesktopTheme } from '../desktop-themes/apply';
+import {
+	fallbackWallpaper,
+	siteWallpaper,
+	wallpaperChoiceDef,
+	withoutLockedWallpaper,
+} from './site-wallpaper';
 import { applyThemeRecommendations } from './theme-recommendations';
 import type { RecommendedOsSettings } from '../desktop-themes';
 import type { OsSettingsState } from './types';
@@ -283,13 +289,20 @@ export class OsSettings {
 		// image actually changed.
 		registerCustomImageIfPresent( this.state );
 
-		// Wallpaper — look up in the registry. Fall back to the
-		// server-declared default id (via `openstation_default_wallpaper`)
-		// if the saved wallpaper was registered by a plugin that's no
-		// longer loaded, then to the TS compile-time default as a last
-		// resort.
+		// Wallpaper — look up in the registry. If the saved wallpaper
+		// was registered by a plugin that's no longer loaded, fall back
+		// to the site wallpaper with its own image, gradient or settings,
+		// then to the server-declared default id (via
+		// `openstation_default_wallpaper`), then to the TS compile-time
+		// default as a last resort.
+		let saved = registry.get( this.state.wallpaper );
+		const site = saved ? null : siteWallpaper();
+		if ( site ) {
+			saved = wallpaperChoiceDef( site );
+			seedWallpaperSettings( { ...this.state.wallpaperSettings, ...site.wallpaperSettings } );
+		}
 		const def =
-			registry.get( this.state.wallpaper ) ||
+			saved ||
 			registry.get( getDefaultWallpaperId() ) ||
 			registry.get( DEFAULT_WALLPAPER_ID ) ||
 			registry.all()[ 0 ];
@@ -558,12 +571,16 @@ export class OsSettings {
 	 * patch lands on the user's settings rather than on the first
 	 * workspace's.
 	 *
-	 * @param patch Sparse appearance patch, or `null` to restore.
+	 * A wallpaper in the patch is not painted while the site wallpaper is
+	 * locked for this user; the rest of the look is.
+	 *
+	 * @param look Sparse appearance patch, or `null` to restore.
 	 */
 	public setWorkspaceAppearance(
-		patch: Partial< OsSettingsState > | null,
+		look: Partial< OsSettingsState > | null,
 	): void {
 		const base = this.baseState ?? this.state;
+		const patch = look && withoutLockedWallpaper( look );
 		const empty = ! patch || Object.keys( patch ).length === 0;
 		if ( empty ) {
 			// Nothing to restore and nothing to apply — a plain Space
@@ -671,12 +688,15 @@ export class OsSettings {
 	 * next page load. A patch that touches none of them skips the
 	 * apply pass — `unfocusEffect`, the reveals and the window-link
 	 * knobs reach their engines through the subscribers `save()` fires.
+	 *
+	 * The wallpaper keys are ignored while the site wallpaper is locked
+	 * for this user; the rest of the patch still lands.
 	 */
 	public update(
 		patch: Partial< OsSettingsState >,
 		opts: OsSettingsUpdateOptions = {},
 	): void {
-		const incoming: Record< string, unknown > = { ...patch };
+		const incoming: Record< string, unknown > = withoutLockedWallpaper( patch );
 		delete incoming.appliedThemeRecommendations;
 		// These snapshot fields are controlled by site-wide Extended options.
 		delete incoming.adminAssetCacheEnabled;
@@ -717,22 +737,25 @@ export class OsSettings {
 
 	/**
 	 * Put every preference back to its default — the Preferences
-	 * window's Reset button, and `wp.os.resetOsSettings()`.
+	 * window's Reset button, and `wp.os.resetOsSettings()`. The wallpaper
+	 * goes back to the site's when an administrator set one, and stays as
+	 * it is while that one is locked for this user.
 	 *
 	 * The uploaded image survives. It is a pointer at something the
 	 * user made, not a preference: putting the wallpaper back to the
 	 * default is the visible thing they asked for, and throwing away
 	 * the upload on the way would be a second, silent, destructive act
 	 * they did not. It stays in the picker, one click from being
-	 * chosen again.
+	 * chosen again. A site wallpaper that is an image takes its place:
+	 * there is one image slot.
 	 */
 	public reset( opts: OsSettingsUpdateOptions = {} ): void {
 		const next = structuredDefaults();
-		next.wallpaper = getDefaultWallpaperId();
 		next.customImage = this.state.customImage;
+		Object.assign( next, fallbackWallpaper( next.wallpaperSettings ) );
 		next.adminAssetCacheEnabled = this.state.adminAssetCacheEnabled;
 		next.windowPrewarmEnabled = this.state.windowPrewarmEnabled;
-		Object.assign( this.state, next );
+		Object.assign( this.state, withoutLockedWallpaper( next ) );
 		this.save( opts );
 		this.apply();
 	}

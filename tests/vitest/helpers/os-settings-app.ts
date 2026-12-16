@@ -11,6 +11,7 @@ export function appData( overrides: Partial< AppData > = {} ): AppData {
 		canManageDesktopThemes: true,
 		extendedOptions: { window_prewarm: true, admin_asset_cache: true, media_library_enhanced: true, games: false, agents: false, network: false, pulse_visitors: false },
 		roleNavigation: null,
+		siteWallpaper: null,
 		aiAssistant: null,
 		...overrides,
 	};
