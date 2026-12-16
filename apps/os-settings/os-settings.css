@@ -2740,7 +2740,8 @@ html[data-os-mode="mobile"] .os-features__danger-row {
 	min-height: 44px;
 }
 
-.os-nav-settings__row + .os-nav-settings__row {
+.os-nav-settings__row + .os-nav-settings__row,
+.os-nav-settings__error + .os-nav-settings__row {
 	border-block-start: 1px solid var( --os-ui-border, #dcdcde );
 }
 
@@ -2769,6 +2770,21 @@ html[data-os-mode="mobile"] .os-features__danger-row {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+/* "Menus by role": the switch carries the title, so a long one wraps
+   inside it instead of pushing the track out of the row. */
+.os-nav-settings__identity os-switch {
+	flex: 1;
+	min-width: 0;
+	font-size: inherit;
+	overflow-wrap: anywhere;
+}
+
+/* Under the row it is about: in line with its title, above the hairline. */
+.os-nav-settings__error {
+	margin: 0;
+	padding: 0 14px 10px 48px;
 }
 
 /* ------------------------------------------------------------------

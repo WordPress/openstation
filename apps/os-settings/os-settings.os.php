@@ -76,6 +76,26 @@ function require_admin( Os $os ) {
 }
 
 /**
+ * "Menus by role": the roles an administrator can hide menus for, and
+ * what each one hides.
+ *
+ * @return array{roles: array<int,array{slug: string, name: string}>, hidden: array<string,string[]>}
+ */
+function role_navigation() {
+	$roles = array();
+	foreach ( openstation_role_navigation_roles() as $slug => $name ) {
+		$roles[] = array(
+			'slug' => $slug,
+			'name' => $name,
+		);
+	}
+	return array(
+		'roles'  => $roles,
+		'hidden' => openstation_get_role_navigation(),
+	);
+}
+
+/**
  * The server facts the client view paints from — the ones that can
  * change while the window is open. The `focus` lifecycle action
  * recomputes them whenever the window regains focus, which is how the
@@ -94,6 +114,9 @@ function data( State $state, Os $os ) {
 			&& $os->can( openstation_desktop_theme_upload_capability() ),
 		'extendedOptions'        => $admin && function_exists( 'openstation_get_extended_options' )
 			? openstation_get_extended_options()
+			: null,
+		'roleNavigation'         => $admin && function_exists( 'openstation_get_role_navigation' )
+			? role_navigation()
 			: null,
 		'aiAssistant'            => function_exists( 'openstation_ai_assistant_config' )
 			? openstation_ai_assistant_config( $os->auth->user_id() )
@@ -118,6 +141,25 @@ function extended_action( State $state, Os $os, array $args ) {
 		openstation_save_extended_options( isset( $args['options'] ) && is_array( $args['options'] ) ? $args['options'] : array() );
 	}
 	$os->refresh_menu();
+}
+
+/**
+ * Show or hide one admin menu for one role. No menu refresh: it never
+ * changes the acting administrator's own menu.
+ *
+ * @param State               $state Unused.
+ * @param Os                  $os    Host handle.
+ * @param array<string,mixed> $args  `role`, `menu` (dock item id), `visible` (bool).
+ * @return void
+ * @throws \RuntimeException When the change is refused or not stored.
+ */
+function role_menu_action( State $state, Os $os, array $args ) {
+	require_admin( $os );
+	$role = isset( $args['role'] ) && is_string( $args['role'] ) ? $args['role'] : '';
+	$menu = isset( $args['menu'] ) && is_string( $args['menu'] ) ? $args['menu'] : '';
+	if ( ! openstation_save_role_menu( $role, $menu, ! empty( $args['visible'] ) ) ) {
+		throw new \RuntimeException( esc_html__( 'That menu could not be changed for that role.', 'desktop-mode' ) );
+	}
 }
 
 /**
@@ -177,6 +219,7 @@ return App::define( ID )
 		}
 	)
 	->action( 'extended', __NAMESPACE__ . '\extended_action' )
+	->action( 'role-menu', __NAMESPACE__ . '\role_menu_action' )
 	->action(
 		'reset-intros',
 		static function ( State $state, Os $os ) {

@@ -10,6 +10,18 @@ In Split, a core menu's rail is the sidebar; other items use the dock. In Unifie
 
 Locked or transient launchers cannot be moved by MIO. Some system tiles are deliberately not placeable; they do not appear in its catalog. Hiding a launcher does not deactivate its plugin or delete its contents. The Mio tile can be hidden independently of whether the companion is enabled.
 
+## Menus by role
+
+Administrators get one more section at the end of Navigation. Pick a role, then switch off the admin menus that role should not see. The change is saved at once, applies to everyone in the role, and shows the next time they load OpenStation: the menu leaves their dock, sidebar, desktop, phone home screen and command palette.
+
+It hides the menu and does not block the page, which still opens from a link or a typed address. To keep people out of a page, change what the role is allowed to do.
+
+- Anyone who can manage the site's options always sees every menu, so roles that can are not in the list.
+- Someone with several roles loses a menu only when every one of their roles hides it.
+- People who cannot list users have “Profile” where an administrator has “Users”. It is the same menu to WordPress, so switching off “Users” for their role hides their “Profile”.
+
+This is a site setting, not a personal one. MIO has no action for it, and “Reset to defaults” leaves it alone.
+
 ## Phone layout
 
 `set_mobile_layout` accepts `auto`, `desktop`, `mobile`, or `classic`. Automatic follows the viewport. Desktop forces the desktop experience, including on a phone. Mobile forces the phone interface, including on a large screen for previewing. Classic keeps plain wp-admin on a phone (judged from the browser's user agent) and follows the viewport everywhere else; set from a phone, the shell leaves for classic admin as soon as the setting is saved. Changing modes may alter or hide the current desktop conversation surface; completed settings writes remain in effect.
