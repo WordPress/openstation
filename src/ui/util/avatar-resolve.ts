@@ -14,6 +14,11 @@
  * `Access-Control-Allow-Origin: *`, so the canvas readback works as
  * long as the image is loaded with `crossOrigin = 'anonymous'`.
  *
+ * An `http:` Gravatar URL is upgraded to `https:` before the probe:
+ * Gravatar redirects it to HTTPS without a CORS header, so a
+ * `crossOrigin` image fails on it in any browser that doesn't
+ * already upgrade the host itself (HSTS preload list).
+ *
  * Two exports:
  *
  *   - {@link resolveAvatarUrl} — async; resolves to the URL to use
@@ -54,10 +59,16 @@ export async function resolveAvatarUrl(
 	} catch {
 		return raw;
 	}
-	if ( ! /gravatar\.com$/i.test( parsed.hostname ) ) {
+	if ( ! /(^|\.)gravatar\.com$/i.test( parsed.hostname ) ) {
 		// Non-Gravatar URL — assume the producer knows what it's
 		// doing and hand it straight through.
 		return raw;
+	}
+
+	let url = raw;
+	if ( parsed.protocol === 'http:' ) {
+		parsed.protocol = 'https:';
+		url = parsed.toString();
 	}
 
 	// Canonical cache key: drop the per-call `d=` / `s=` params so
@@ -72,7 +83,7 @@ export async function resolveAvatarUrl(
 		return cached instanceof Promise ? cached : cached;
 	}
 
-	const probeUrl = new URL( raw, window.location.href );
+	const probeUrl = new URL( url, window.location.href );
 	probeUrl.searchParams.set( 'd', 'blank' );
 	const probe = new Promise< string | null >( ( resolve ) => {
 		const img = new Image();
@@ -89,22 +100,22 @@ export async function resolveAvatarUrl(
 				// the pattern across the page-wide chorus of avatar resolves.
 				const ctx = canvas.getContext( '2d', { willReadFrequently: true } );
 				if ( ! ctx ) {
-					// No 2D context — fall back to the original URL so
+					// No 2D context — fall back to the avatar URL so
 					// real avatars still render. Worst case: the
 					// occasional mystery-person silhouette slips
 					// through on exotic browsers.
-					resolve( raw );
+					resolve( url );
 					return;
 				}
 				ctx.drawImage( img, 0, 0, 1, 1 );
 				const pixel = ctx.getImageData( 0, 0, 1, 1 ).data;
-				resolve( pixel[ 3 ] === 0 ? null : raw );
+				resolve( pixel[ 3 ] === 0 ? null : url );
 			} catch {
 				// Tainted canvas (CORS slip), security exception —
 				// the image already loaded successfully, so it's safe
 				// to use as-is. Better a known-real avatar than an
 				// empty tile.
-				resolve( raw );
+				resolve( url );
 			}
 		};
 		img.onerror = () => resolve( null );
