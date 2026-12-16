@@ -123,11 +123,12 @@ function openstation_role_hidden_menu_ids( $user_id ) {
 	}
 
 	$map    = openstation_get_role_navigation();
-	$hidden = array();
+	$hidden = null;
 	foreach ( $user->roles as $role ) {
-		$hidden[] = $map[ sanitize_key( $role ) ] ?? array();
+		$ids    = $map[ sanitize_key( $role ) ] ?? array();
+		$hidden = null === $hidden ? $ids : array_intersect( $hidden, $ids );
 	}
-	return array_values( array_intersect( ...$hidden ) );
+	return array_values( $hidden );
 }
 
 /**
@@ -150,3 +151,29 @@ function openstation_filter_role_dock_items( $items ) {
 // Late, so it also covers items plugins add at the default priority, with
 // room after it for a site that wants the last word.
 add_filter( 'openstation_dock_items', 'openstation_filter_role_dock_items', 100 );
+
+/**
+ * The dock items the role setting took away from the current user.
+ *
+ * A hidden menu's page still opens, as the first window among others,
+ * and the dock list is where that window gets its title and icon.
+ *
+ * @return array[] Dock items.
+ */
+function openstation_role_hidden_dock_items() {
+	$hidden = openstation_role_hidden_menu_ids( get_current_user_id() );
+	if ( ! $hidden || ! remove_filter( 'openstation_dock_items', 'openstation_filter_role_dock_items', 100 ) ) {
+		return array();
+	}
+	$items = openstation_build_dock_items();
+	add_filter( 'openstation_dock_items', 'openstation_filter_role_dock_items', 100 );
+
+	return array_values(
+		array_filter(
+			$items,
+			static function ( $item ) use ( $hidden ) {
+				return in_array( sanitize_key( $item['id'] ?? '' ), $hidden, true );
+			}
+		)
+	);
+}

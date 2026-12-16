@@ -458,7 +458,12 @@ function openstation_enqueue_assets() {
 	// reports its own title once it lands either way.
 	$current_title = wp_strip_all_tags( (string) $title );
 	if ( openstation_is_shell_screen_request() ) {
-		$boot_meta     = openstation_shell_boot_target_meta( $current_page, $dock_items );
+		$boot_meta = openstation_shell_boot_target_meta( $current_page, $dock_items );
+		if ( '' === $boot_meta['title'] ) {
+			// A menu hidden for the user's role is off the dock, but its
+			// page still opens and still needs a name.
+			$boot_meta = openstation_shell_boot_target_meta( $current_page, openstation_role_hidden_dock_items() );
+		}
 		$current_title = wp_strip_all_tags( $boot_meta['title'] );
 		if ( '' !== $boot_meta['icon'] ) {
 			$menu_icon = $boot_meta['icon'];

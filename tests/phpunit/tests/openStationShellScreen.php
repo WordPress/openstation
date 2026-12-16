@@ -584,6 +584,57 @@ class Tests_OpenStation_ShellScreen extends WP_UnitTestCase {
 		$this->assertSame( 'dashicons-admin-post', $received['currentIcon'] );
 	}
 
+	/**
+	 * A menu hidden for the user's role is off the dock, but its page
+	 * still opens as the first window, which needs its title and icon.
+	 *
+	 * @covers ::openstation_role_hidden_dock_items
+	 * @covers ::openstation_enqueue_assets
+	 */
+	public function test_a_boot_target_hidden_for_the_role_keeps_its_title_and_icon() {
+		wp_set_current_user( self::$subscriber_id );
+		update_user_meta( self::$subscriber_id, 'desktop_mode_mode', '1' );
+		openstation_save_role_menu( 'subscriber', 'menu-tools', false );
+
+		set_current_screen( OPENSTATION_SHELL_SCREEN_ID );
+		global $menu, $submenu, $title;
+		$menu_backup    = $menu;
+		$submenu_backup = $submenu;
+		$title_backup   = $title;
+		$menu           = array(
+			array( 'Profile', 'read', 'profile.php', '', '', 'menu-users', 'dashicons-admin-users' ),
+			array( 'Tools', 'read', 'tools.php', '', '', 'menu-tools', 'dashicons-admin-tools' ),
+		);
+		$submenu        = array();
+		$title          = 'OpenStation';
+
+		$_GET[ OPENSTATION_SHELL_TARGET_ARG ] = '/wp-admin/tools.php';
+
+		$received = null;
+		add_filter(
+			'openstation_shell_config',
+			function ( $config ) use ( &$received ) {
+				$received = $config;
+				return $config;
+			}
+		);
+		try {
+			openstation_enqueue_assets();
+			$after = wp_list_pluck( openstation_build_dock_items(), 'id' );
+		} finally {
+			$menu    = $menu_backup;
+			$submenu = $submenu_backup;
+			$title   = $title_backup;
+			remove_all_filters( 'openstation_shell_config' );
+		}
+
+		$this->assertSame( 'Tools', $received['currentTitle'] );
+		$this->assertSame( 'dashicons-admin-tools', $received['currentIcon'] );
+		// Naming the window puts nothing back on the dock.
+		$this->assertSame( array( 'menu-users' ), wp_list_pluck( $received['dockItems'], 'id' ) );
+		$this->assertSame( array( 'menu-users' ), $after );
+	}
+
 	/* ---------------------------------------------------------------
 	 * Why the screen exists.
 	 * ------------------------------------------------------------ */
