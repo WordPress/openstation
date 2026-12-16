@@ -10,4 +10,5 @@ export * from './defaults';
 export * from './order';
 export * from './compute';
 export * from './registry';
+export * from './role-hidden';
 export * from './config';

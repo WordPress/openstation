@@ -16,9 +16,10 @@
  * item either.
  *
  * "Menus by role", last on the page and for administrators only, is the
- * other question: not where a menu goes for me, but whether a role gets
- * it at all. That answer is the site's, so it is saved by an app action
- * rather than written to the settings store.
+ * other question: not where an item goes for me, but whether a role gets
+ * it at all. It lists the same items, in the same order. The answer is
+ * the site's, so it is saved by an app action rather than written to the
+ * settings store.
  */
 
 import { __, html } from '@openstation/app';
@@ -27,6 +28,7 @@ import { slotForTileId } from '../../../src/desktop-themes/slots';
 import {
 	railFor,
 	resolvePlacement,
+	roleNavKey,
 	sortByOrder,
 	type NavItem,
 	type NavKind,
@@ -157,9 +159,6 @@ const row = ( item: NavItem, s: OsSettingsState ) => html`<div class="os-nav-set
 	</os-select>
 </div>`;
 
-/** The id a menu is stored under: the server's `sanitize_key()`. */
-const menuKey = ( id: string ): string => id.toLowerCase().replace( /[^a-z0-9_-]/g, '' );
-
 /**
  * Save one flip. Until its own answer lands, a flip outranks the stored
  * map: the answer to an earlier one knows nothing about it yet. Dropping
@@ -186,14 +185,11 @@ async function saveRoleMenu( ctx: Ctx, role: string, menu: string, visible: bool
 	ctx.repaint();
 }
 
-/** Admin-only: which admin menus each role sees. */
+/** Admin-only: which of the items listed above each role sees. */
 const roleSection = ( items: NavItem[], ctx: Ctx ) => {
 	const nav = ctx.data.roleNavigation;
-	const menus = ( [ 'core', 'plugin' ] as const ).flatMap( ( kind ) =>
-		sortByOrder( items.filter( ( item ) => item.menu && item.kind === kind ) ),
-	);
 	// The network admin's menus are the network's, not the site's.
-	if ( ! nav || ! nav.roles.length || ! menus.length || shellConfig().multisite?.isNetworkAdmin ) {
+	if ( ! nav || ! nav.roles.length || ! items.length || shellConfig().multisite?.isNetworkAdmin ) {
 		return '';
 	}
 	const ui = uiOf( ctx ).roleMenus;
@@ -204,7 +200,7 @@ const roleSection = ( items: NavItem[], ctx: Ctx ) => {
 		<os-section
 			class="os-nav-settings"
 			heading=${ __( 'Menus by role' ) }
-			description=${ __( 'Switch off the admin menus a role should not see. This applies to everyone in the role, the next time they load OpenStation. It hides the menu and does not block the page, which still opens from a link.' ) }
+			description=${ __( 'Switch off the menus, apps and controls a role should not see. This applies to everyone in the role, the next time they load OpenStation. It hides the item and does not block what it opens.' ) }
 		>
 			<div class="os-nav-settings__row">
 				<div class="os-nav-settings__identity">
@@ -222,8 +218,8 @@ const roleSection = ( items: NavItem[], ctx: Ctx ) => {
 					${ nav.roles.map( ( r ) => html`<os-option value=${ r.slug }>${ r.name }</os-option>` ) }
 				</os-select>
 			</div>
-			${ menus.map( ( item ) => {
-				const menu = menuKey( item.id );
+			${ items.map( ( item ) => {
+				const menu = roleNavKey( item.id );
 				return html`<div class="os-nav-settings__row" data-menu-id=${ menu }>
 					<div class="os-nav-settings__identity">
 						${ iconOf( item ) }
@@ -267,6 +263,6 @@ export const renderNavigation: Section = ( s, ctx ) => {
 					</os-section>
 				`,
 			) }
-		${ roleSection( items, ctx ) }
+		${ roleSection( groups.flatMap( ( group ) => group.rows ), ctx ) }
 	`;
 };

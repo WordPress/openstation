@@ -1,8 +1,8 @@
 <?php
 /**
- * Tests for the admin menus hidden by role
- * (`includes/role-navigation.php`): what is stored, and who loses what
- * from the dock items.
+ * Tests for the navigation items hidden by role
+ * (`includes/role-navigation.php`): what is stored, who loses what from
+ * the dock items, and what the shell is told.
  *
  * @package WordPress
  * @subpackage UnitTests
@@ -69,6 +69,19 @@ class Tests_OpenStation_RoleNavigation extends WP_UnitTestCase {
 		$this->assertSame( array( 'menu-posts' ), $this->dock_ids_for( 'author', 'editor' ) );
 		// No role at all is not "every role hides it".
 		$this->assertSame( array(), openstation_role_hidden_menu_ids( self::factory()->user->create( array( 'role' => '' ) ) ) );
+	}
+
+	/**
+	 * @covers ::openstation_role_navigation_inject_shell_config
+	 */
+	public function test_the_shell_is_told_what_the_role_does_not_get() {
+		openstation_save_role_menu( 'author', 'desktop-mode-content-graph', false );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
+		$this->assertSame( array( 'desktop-mode-content-graph' ), apply_filters( 'openstation_shell_config', array() )['roleHiddenNav'] );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->assertSame( array(), apply_filters( 'openstation_shell_config', array() )['roleHiddenNav'] );
 	}
 
 	/**

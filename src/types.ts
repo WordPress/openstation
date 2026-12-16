@@ -2085,6 +2085,13 @@ export interface DesktopConfig {
 	 */
 	dockItems: DockItemConfig[];
 	/**
+	 * Navigation item ids an administrator hid for the user's role, as
+	 * stored (`sanitize_key()`). Empty for anyone who can manage the
+	 * site's options. The navigation model drops the apps and controls
+	 * it names; hidden admin menus are already off `dockItems`.
+	 */
+	roleHiddenNav?: string[];
+	/**
 	 * Server-declared native windows (from `openstation_register_window()`).
 	 * Shell auto-registers system tiles at boot + syncs them on every
 	 * live menu refresh so plugin activate / deactivate maps to tile

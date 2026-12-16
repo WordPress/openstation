@@ -151,6 +151,17 @@ Two exclusions keep that from producing tiles the rail already has. **Admin page
 
 **One thing registered twice is still one thing.** `openstation_register_icon()` and `openstation_register_window()` are orthogonal and an app may legitimately use both, so `buildNavItems()` collapses them by id (and by the window an icon names) into a single item with a single default. Before the navigation model each surface asked its own registration where an item lived, and for Games — a native window with a dock tile *and* a desktop icon — they answered differently until the user picked a value explicitly: Preferences said "On the desktop" while the dock painted a tile anyway.
 
+### Hidden by role
+
+An administrator can hide any item the Navigation page lists for a role (Preferences → Navigation → Menus by role; stored by `includes/role-navigation.php`). The rule is applied before `computeNav()`, in two places, because the items come from two places:
+
+- **Admin menus, on the server.** An `openstation_dock_items` callback at priority 100 drops them, so a later callback has the last word. The shell never filters an item with a `menu` source again.
+- **Apps and controls, in the shell.** They are registered in the browser, so the hidden ids travel in the boot config as `roleHiddenNav`, and the dispatcher's `recompute()` drops them with `withoutRoleHidden()` right after `buildNavItems()`. Every surface that reads the navigation loses them at once.
+
+It hides launchers and changes nothing else. Exit OpenStation is `locked` and always stays. Nothing is unregistered, so an open window of a hidden app keeps its tile like any other running window. The person's own `navPlacement` and `navOrder` are never written, so an item that is switched back on returns where they had it.
+
+The files layer needs the removed items too. The server hydrates a placement for every registered icon, and `syncDesktopShortcuts()` only pulls out the icons it is told about, so `src/desktop.ts` passes it `getNavItems()` plus the dispatcher's internal `getRoleHiddenNavItems()`.
+
 ### Preferences
 
 Two per-user fields inside the OpenStation Preferences blob, REST-synced to user meta:

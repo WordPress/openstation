@@ -76,7 +76,7 @@ function require_admin( Os $os ) {
 }
 
 /**
- * "Menus by role": the roles an administrator can hide menus for, and
+ * "Menus by role": the roles an administrator can hide items for, and
  * what each one hides.
  *
  * @return array{roles: array<int,array{slug: string, name: string}>, hidden: array<string,string[]>}
@@ -144,12 +144,12 @@ function extended_action( State $state, Os $os, array $args ) {
 }
 
 /**
- * Show or hide one admin menu for one role. No menu refresh: it never
- * changes the acting administrator's own menu.
+ * Show or hide one navigation item for one role. No menu refresh: it
+ * never changes the acting administrator's own navigation.
  *
  * @param State               $state Unused.
  * @param Os                  $os    Host handle.
- * @param array<string,mixed> $args  `role`, `menu` (dock item id), `visible` (bool).
+ * @param array<string,mixed> $args  `role`, `menu` (navigation item id), `visible` (bool).
  * @return void
  * @throws \RuntimeException When the change is refused or not stored.
  */
@@ -159,7 +159,7 @@ function role_menu_action( State $state, Os $os, array $args ) {
 	$menu = isset( $args['menu'] ) && is_string( $args['menu'] ) ? $args['menu'] : '';
 	// A request that does not say which way must not pick one.
 	if ( ! is_bool( $args['visible'] ?? null ) || ! openstation_save_role_menu( $role, $menu, $args['visible'] ) ) {
-		throw new \RuntimeException( esc_html__( 'That menu could not be changed for that role.', 'desktop-mode' ) );
+		throw new \RuntimeException( esc_html__( 'That item could not be changed for that role.', 'desktop-mode' ) );
 	}
 }
 

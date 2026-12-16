@@ -318,14 +318,18 @@ describe( 'OpenStation Preferences — Navigation › Menus by role', () => {
 		( window as unknown as { wp: { os: Record< string, unknown > } } ).wp.os.getNavItems = () => [
 			menuItem( 'menu-media', 'Media' ),
 			menuItem( 'menu-tools', 'Tools' ),
-			{ id: 'app', title: 'An app', icon: '', kind: 'app', entry: {} },
+			{ id: 'os-exit', title: 'Exit', icon: '', kind: 'control', locked: true, tile: { placeable: true } },
+			{ id: 'os-overview', title: 'Workspaces', icon: '', kind: 'control', tile: { placeable: true } },
+			{ id: 'My.App', title: 'An app', icon: '', kind: 'app', entry: {} },
 		];
 		paint();
 		ctx.data.roleNavigation = { roles: [ { slug: 'author', name: 'Author' } ], hidden: {} };
 		const answers: Array< ( ok: boolean ) => void > = [];
 		ctx.dispatch = vi.fn( () => new Promise< boolean >( ( resolve ) => answers.push( resolve ) ) );
 		ctx.repaint();
-		expect( root.querySelectorAll( '[data-menu-id]' ) ).toHaveLength( 2 );
+		// The page's own groups, in their order; never a locked item.
+		expect( Array.from( root.querySelectorAll< HTMLElement >( '[data-menu-id]' ), ( el ) => el.dataset.menuId ) )
+			.toEqual( [ 'menu-media', 'menu-tools', 'myapp', 'os-overview' ] );
 
 		flip( 'menu-media', false );
 		flip( 'menu-tools', false );
@@ -353,6 +357,9 @@ describe( 'OpenStation Preferences — Navigation › Menus by role', () => {
 		answers[ 3 ]( true );
 		await flush();
 		expect( root.querySelector( '.os-ext__error' ) ).toBeNull();
+
+		flip( 'myapp', false );
+		expect( ctx.dispatch ).toHaveBeenLastCalledWith( 'role-menu', { role: 'author', menu: 'myapp', visible: false } );
 	} );
 } );
 

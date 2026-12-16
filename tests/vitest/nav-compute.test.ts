@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from 'vitest';
-import { buildNavItems, computeNav } from '../../src/nav';
+import { buildNavItems, computeNav, withoutRoleHidden } from '../../src/nav';
 import type {
 	NavItem,
 	NavKind,
@@ -522,5 +522,42 @@ describe( 'buildNavItems', () => {
 		expect( items[ 0 ].locked ).toBe( true );
 		expect( items[ 0 ].kind ).toBe( 'control' );
 		expect( items[ 1 ].kind ).toBe( 'app' );
+	} );
+} );
+
+describe( 'items hidden for the user’s role', () => {
+	const items = [
+		item( 'menu-posts', 'core', { menu: { id: 'menu-posts' } as DockItem } ),
+		item( 'games', 'app', { windowId: 'games-window' } ),
+		item( 'My.Plugin/App', 'app' ),
+		item( 'os-overview', 'control' ),
+		item( 'os-exit', 'control', { locked: true } ),
+	];
+
+	test( 'apps and controls leave; a menu and a locked item stay', () => {
+		const left = withoutRoleHidden( items, [
+			'menu-posts',
+			'games',
+			// What `sanitize_key()` makes of `My.Plugin/App`.
+			'mypluginapp',
+			'os-overview',
+			'os-exit',
+		] );
+		expect( ids( left ) ).toEqual( [ 'menu-posts', 'os-exit' ] );
+	} );
+
+	test( 'an open window of a hidden app still gets a dock tile', () => {
+		const nav = run( withoutRoleHidden( items, [ 'games' ] ), {
+			open: [
+				{
+					id: 'games-window',
+					title: 'Games',
+					icon: 'dashicons-games',
+					fromAdminUrl: false,
+				},
+			],
+		} );
+		expect( ids( nav.desktop ) ).not.toContain( 'games' );
+		expect( ids( nav.dock.apps ) ).toEqual( [ 'games-window' ] );
 	} );
 } );

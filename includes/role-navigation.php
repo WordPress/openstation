@@ -1,22 +1,23 @@
 <?php
 /**
- * OpenStation — admin menus hidden by role.
+ * OpenStation — navigation items hidden by role.
  *
- * An administrator picks the admin menus a role should not see
- * (Preferences → Navigation → Menus by role). A hidden menu leaves the
- * dock items and the command palette's menu map, and with them every
- * surface that lists launchers.
+ * An administrator picks the admin menus, apps and OpenStation controls
+ * a role should not see (Preferences → Navigation → Menus by role). A
+ * hidden menu leaves the dock items and the command palette's menu map
+ * here. Apps and controls are registered in the browser, so their ids
+ * travel in the shell config and `src/nav/` drops them.
  *
  * This hides launchers and nothing else: no capability changes and no
- * request is blocked, so the page still opens from a link or a typed
- * URL. Keeping people out of a page is a capability's job.
+ * request is blocked, so the page or app still opens from a link, a
+ * command or code. Keeping people out is a capability's job.
  *
  * @package OpenStation
  */
 
 defined( 'ABSPATH' ) || exit;
 
-/** The `wp_options` key: role slug => list of hidden dock item ids. */
+/** The `wp_options` key: role slug => list of hidden navigation item ids. */
 const OPENSTATION_ROLE_NAVIGATION_KEY = 'openstation_role_navigation';
 
 /** How many roles, and how many ids per role, the option holds. */
@@ -25,10 +26,10 @@ const OPENSTATION_ROLE_NAVIGATION_MAX_IDS   = 256;
 
 /**
  * The stored map, sanitized. Ids and roles nothing registers right now
- * are kept: a deactivated plugin's menu is still hidden when the plugin
+ * are kept: a deactivated plugin's item is still hidden when the plugin
  * comes back.
  *
- * @return array<string,string[]> Role slug => hidden dock item ids.
+ * @return array<string,string[]> Role slug => hidden navigation item ids.
  */
 function openstation_get_role_navigation() {
 	$raw = get_option( OPENSTATION_ROLE_NAVIGATION_KEY, array() );
@@ -53,7 +54,7 @@ function openstation_get_role_navigation() {
 }
 
 /**
- * The roles a menu can be hidden for: every registered role that does
+ * The roles an item can be hidden for: every registered role that does
  * not hold `manage_options`, in WordPress's own order.
  *
  * @return array<string,string> Role slug => translated name.
@@ -69,12 +70,12 @@ function openstation_role_navigation_roles() {
 }
 
 /**
- * Show or hide one menu for one role. Everything else in the stored map
- * stays as it is.
+ * Show or hide one navigation item for one role. Everything else in the
+ * stored map stays as it is.
  *
  * @param string $role    Role slug.
- * @param string $menu_id Dock item id.
- * @param bool   $visible Whether the role sees the menu.
+ * @param string $menu_id Navigation item id.
+ * @param bool   $visible Whether the role sees the item.
  * @return bool Whether the stored map now says so. False when the role
  *              cannot be configured, the id is empty or a cap is reached.
  */
@@ -107,14 +108,14 @@ function openstation_save_role_menu( $role, $menu_id, $visible ) {
 }
 
 /**
- * The menus hidden for a user.
+ * The navigation items hidden for a user.
  *
  * Someone who holds `manage_options` is never filtered, so an
  * administrator always configures from the full list. Someone with
- * several roles loses a menu only when every one of them hides it.
+ * several roles loses an item only when every one of them hides it.
  *
  * @param int $user_id User id.
- * @return string[] Dock item ids.
+ * @return string[] Navigation item ids.
  */
 function openstation_role_hidden_menu_ids( $user_id ) {
 	$user = get_userdata( $user_id );
@@ -177,3 +178,19 @@ function openstation_role_hidden_dock_items() {
 		)
 	);
 }
+
+/**
+ * Tells the shell which navigation items the current user's role does not
+ * get, so it can drop the apps and controls among them.
+ *
+ * @param array $config Shell config blob.
+ * @return array
+ */
+function openstation_role_navigation_inject_shell_config( $config ) {
+	if ( ! is_array( $config ) ) {
+		return $config;
+	}
+	$config['roleHiddenNav'] = openstation_role_hidden_menu_ids( get_current_user_id() );
+	return $config;
+}
+add_filter( 'openstation_shell_config', 'openstation_role_navigation_inject_shell_config', 20 );
