@@ -156,9 +156,14 @@ Two exclusions keep that from producing tiles the rail already has. **Admin page
 An administrator can hide any item the Navigation page lists for a role (Preferences → Navigation → Navigation by role; stored by `includes/role-navigation.php`). The rule is applied before `computeNav()`, in two places, because the items come from two places:
 
 - **Admin menus, on the server.** An `openstation_dock_items` callback at priority 100 drops them, so a later callback has the last word. The shell never filters an item with a `menu` source again.
-- **Apps and controls, in the shell.** They are registered in the browser, so the hidden ids travel in the boot config as `roleHiddenNav`, and the dispatcher's `recompute()` drops them with `withoutRoleHidden()` right after `buildNavItems()`. Every surface that reads the navigation loses them at once.
+- **Apps and controls, in the shell.** They are registered in the browser, so their hidden ids travel in the boot config as `roleHiddenNav`, and the dispatcher's `recompute()` drops them with `withoutRoleHidden()` right after `buildNavItems()`. Every surface that reads the navigation loses them at once. Hidden admin menus are never in `roleHiddenNav`: an id can name a plugin or post type the user has no access to. The administrator's shell says which kind an item is when it saves (`shell` on the `role-menu` action), because the server cannot list the tiles JavaScript registers.
 
-It hides launchers and changes nothing else. Exit OpenStation is `locked` and always stays. Nothing is unregistered, so an open window of a hidden app keeps its tile like any other running window. The person's own `navPlacement` and `navOrder` are never written, so an item that is switched back on returns where they had it.
+It hides launchers and blocks nothing. Exit OpenStation is `locked` and always stays. Nothing is unregistered, so an open window of a hidden app keeps its tile like any other running window. The rule never writes the person's own `navPlacement` and `navOrder`, so an item that is switched back on returns to the surfaces they had it on. Its position can differ: dragging a tile saves the order of the tiles on screen, so a person who reorders the dock while an item is hidden can find it in another place.
+
+Two side effects to know about:
+
+- **A workspace does not open a hidden item.** `resolveLaunches()` looks its launch list up in `getNavItems()` and skips an entry that matches nothing, as it does for an app that is not installed.
+- **A desktop folder keeps it.** The files-layer sync only handles the top level of the desktop, so an app icon the person moved into a desktop folder stays there and still opens. "Hidden" in a person's own Navigation settings has the same limit.
 
 The files layer needs the removed items too. The server hydrates a placement for every registered icon, and `syncDesktopShortcuts()` only pulls out the icons it is told about, so `src/desktop.ts` passes it `getNavItems()` plus the dispatcher's internal `getRoleHiddenNavItems()`.
 

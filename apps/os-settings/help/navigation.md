@@ -17,7 +17,9 @@ Administrators get one more section at the end of Navigation. Pick a role, then 
 It hides the item and does not block what it opens. A page still opens from a link or a typed address, and an app still opens from a command. To keep people out of a page, change what the role is allowed to do. While the window of a hidden app is open, it has a tile on the dock like any other window. A page opened from a hidden menu has no tabs for the menu's other pages, and a role with “Dashboard” switched off still starts on the Dashboard.
 
 - Switching off “System” takes away that role's dock route to Preferences and Log out. “Exit OpenStation” is not in the list and always stays.
-- An item that is switched back on returns to where each person had it.
+- An app icon that someone moved into a desktop folder stays in that folder and still opens.
+- A workspace that lists a hidden item does not open it for that role.
+- An item that is switched back on returns to the dock, sidebar or desktop, wherever each person had it. If they reordered the dock or sidebar in the meantime, it can come back in a different position.
 - Anyone who can manage the site's options always sees everything, so roles that can are not in the list.
 - Someone with several roles loses an item only when every one of their roles hides it.
 - People who cannot list users have “Profile” where an administrator has “Users”. It is the same menu to WordPress, so switching off “Users” for their role hides their “Profile”.
