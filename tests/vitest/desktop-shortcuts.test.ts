@@ -588,6 +588,19 @@ describe( 'installDesktopArrowShortcuts — keydown gate', () => {
 		expect( win.state ).not.toBe( 'minimized' );
 	} );
 
+	test( 'Up and Right on a focused dock tile leave the desktop alone', () => {
+		host.innerHTML = `
+			<nav role="toolbar"><div><button type="button">Posts</button></div></nav>
+		`;
+		host.querySelector( 'button' )!.focus();
+
+		press( 'ArrowUp' );
+		press( 'ArrowRight' );
+
+		expect( manager._overviewActive ).toBe( false );
+		expect( manager.getActiveDesktopId() ).toBe( 'desktop-1' );
+	} );
+
 	test( 'Right with focus on the body switches the desktop', () => {
 		( document.activeElement as HTMLElement | null )?.blur();
 
