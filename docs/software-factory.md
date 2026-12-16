@@ -206,7 +206,7 @@ The checks themselves are two bash scripts. `checks.sh` is the sequence the gate
 4. Otherwise it starts the job's PHPUnit wp-env stack on `FACTORY_PORT + 1` and runs `test:php`, `test:php:multisite` and `lint:php`.
 5. Finally `smoke.sh`, again the main checkout's copy.
 
-`smoke.sh` is the real-site check. It starts the job's QA wp-env on `FACTORY_PORT`, turns the shell on for `admin`, clears `debug.log`, and drives a headless browser through `agent-browser`: log in, open wp-admin, wait for the shell to boot. It fails on a shell that never boots, a plugin PHP error in `debug.log`, or a JavaScript error on the page. It leaves the site running for the job's reviewers and for the maintainer who reviews the PR.
+`smoke.sh` is the real-site check. It starts the job's QA wp-env on `FACTORY_PORT`, turns the shell on for `admin`, clears `debug.log`, and drives a headless browser through `factory/bin/browser`: log in, open wp-admin, wait for the shell to boot. It fails on a shell that never boots, a plugin PHP error in `debug.log`, or a JavaScript error on the page. It leaves the site running for the job's reviewers and for the maintainer who reviews the PR.
 
 Plugin Check is deliberately not in the gate. It runs in CI on the job's PR, and `job ci` waits for it.
 
@@ -242,7 +242,9 @@ Job `n` (from the numeric prefix of its id) gets port `ports.base + ports.step Ã
 
 ## Running it
 
-**Requirements**: Docker running, the `agent-browser` CLI, `gh` authenticated as the operator, and Python 3. The orchestrator checks Docker and `agent-browser` before starting any job.
+**Requirements**: Docker running, Google Chrome, `gh` authenticated as the operator, and Python 3. The orchestrator checks Docker and the browser before starting any job.
+
+**The browser** is `factory/bin/browser`, the Playwright CLI at the exact version `package.json` pins as a dev dependency. Nothing is installed globally, so changing Node version doesn't affect it. The smoke test and every agent call the main checkout's copy, so a job's branch can't change what it is tested with. `factory/bin/browser setup` installs that version when `node_modules` is missing it or has another, and checks that Chrome opens; `guide` prints Playwright's own guide to the CLI. The script's `PLAYWRIGHT_MCP_BROWSER` line is the one place that picks the browser.
 
 **The factory has one home: the main checkout.** Open a Claude Code session on the repository's own folder, with no worktree, and run `/factory` there. Every job's state is in its `factory/jobs/`, every job's worktree in its `factory/worktrees/`, and the trunk site in `factory/worktrees/trunk`, so tomorrow's `/factory run` from the same folder picks up every job where today's stopped. A session opened on the repository usually gets a linked worktree under `.claude/worktrees/`; from there, every `job` command refuses and names the main checkout, because a run there would keep a second, empty set of jobs. `FACTORY_ANY_CHECKOUT=1` lifts the refusal, for working on the factory itself.
 

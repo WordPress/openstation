@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# The factory's browser: the Playwright CLI, at the version package.json pins.
+#
+# Usage:
+#   factory/bin/browser setup                         install the pinned Playwright if needed and check the browser opens
+#   factory/bin/browser guide                         print Playwright's own guide to the CLI, for agents
+#   factory/bin/browser -s=<session> <command> [...]  run a CLI command, such as open, click, snapshot or close
+#
+# It runs the Playwright of the checkout this script is in, whatever folder it
+# is called from. The factory calls the main checkout's copy, so every job is
+# tested with the same browser and a branch can't change it. A session is keyed
+# to that checkout too, so it stays open when an agent changes folder.
+set -euo pipefail
+
+repo="$(cd "$(dirname "$0")/../.." && pwd)"
+cli="$repo/node_modules/playwright/cli.js"
+
+# The one place that picks the browser: the installed Google Chrome, so there
+# is nothing to download.
+export PLAYWRIGHT_MCP_BROWSER=chrome
+
+pinned="$(node -p 'require( process.argv[ 1 ] ).devDependencies.playwright' "$repo/package.json")"
+installed="$(node -p 'require( process.argv[ 1 ] ).version' "$repo/node_modules/playwright/package.json" 2>/dev/null || true)"
+
+if [ "${1:-}" = setup ]; then
+	if [ "$installed" != "$pinned" ]; then
+		(cd "$repo" && npm ci --prefer-offline --no-audit --no-fund)
+	fi
+	session="factory-setup-$$"
+	trap 'node "$cli" cli "-s=$session" close >/dev/null 2>&1 || true' EXIT
+	if ! out="$(node "$cli" cli "-s=$session" open about:blank 2>&1)"; then
+		echo "$out" >&2
+		echo "browser: Playwright $pinned could not open Google Chrome. Is it installed?" >&2
+		exit 1
+	fi
+	echo "browser: Playwright $pinned opens Google Chrome"
+	exit 0
+fi
+
+if [ "$installed" != "$pinned" ]; then
+	echo "browser: Playwright $pinned is not installed in $repo (found: ${installed:-none}). Run $repo/factory/bin/browser setup" >&2
+	exit 1
+fi
+
+if [ "${1:-}" = guide ]; then
+	skill="$repo/node_modules/playwright-core/lib/tools/skills/playwright-cli"
+	echo "Where this guide says \`playwright-cli\`, run $repo/factory/bin/browser. Its references/ files are in $skill/."
+	echo
+	cat "$skill/SKILL.md"
+	exit 0
+fi
+
+exec node "$cli" cli "$@"

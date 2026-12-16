@@ -29,8 +29,8 @@ Bash command with `cd <worktree> && ` (the job) or `cd <trunk folder> && `
 | The job | `http://localhost:<port>/wp-admin/` | the job's branch (on a PR job, the PR merged with that same trunk) |
 
 If the job's site doesn't answer, bring it up as AGENTS.md's software factory
-section says. If either site is missing, or `agent-browser` isn't installed,
-write no file and reply with one line saying so: the orchestrator stops the
+section says. If either site is missing, or `<repo>/factory/bin/browser` fails
+to open one, write no file and reply with one line saying so: the orchestrator stops the
 job rather than pass a change nobody used.
 
 ## 1. Reproduce on trunk, before reading anyone's claims
@@ -57,14 +57,14 @@ native-window opt-ins are keys there (`nativeCommentsEnabled`,
 Preferences.
 
 Then **reproduce the bug on trunk**, on the reporter's surface, with real
-clicks: `agent-browser --session <job-id>-runtime-trunk`. Run
-`agent-browser skills get core` first to learn the CLI. If trunk doesn't show
+clicks: `<repo>/factory/bin/browser -s=<job-id>-runtime-trunk`, the Playwright
+CLI. Run `<repo>/factory/bin/browser guide` first to learn it. If trunk doesn't show
 the bug, stop and say so: that's a finding, not a failure. The change may fix
 nothing, or something trunk already fixed.
 
 ## 2. Confirm on the job's site
 
-Do the same steps on the job's site (`--session <job-id>-runtime`) and confirm
+Do the same steps on the job's site (`-s=<job-id>-runtime`) and confirm
 the change does what it claims. Then try the states around the happy path, as
 far as they apply:
 
@@ -82,7 +82,7 @@ far as they apply:
 
 **Check the source of truth**, not only the pixels: database rows through
 WP-CLI (`cd <site folder> && npx wp-env run cli wp …`), REST status codes, and
-request counts from `agent-browser network requests`. A loop is a request
+request counts from the CLI's `requests` command. A loop is a request
 count; a lost save is a row that didn't change.
 
 **For bugs that last a few hundred milliseconds**, sample the state every
@@ -103,11 +103,9 @@ test at real size; responsive UIs hide controls under a width (Gutenberg's
 back button below about 782 px); coordinates move between runs, so locate
 elements again before every click; a fresh site has the shell off until the
 `desktop_mode_mode` user meta is `1`; WooCommerce sends the first login to
-wc-admin; `agent-browser` can't hold a modifier during a click (Shift+click
-arrives with `shiftKey: false`) and its mouse wheel fires at the page's corner,
-so send those through the session's CDP connection
-(`Input.dispatchMouseEvent`, `Input.dispatchMouseWheelEvent`) and confirm the
-event the page received.
+wc-admin; the CLI has no wait command, so wait with
+`run-code "async page => { await page.waitForFunction( () => … ); }"`;
+`mousewheel` scrolls whatever is under the pointer, so `mousemove` there first.
 
 **Screenshots for the PR.** For each behaviour a person can see, save one
 pair in `<job folder>/round-<N>/runtime/`: `before-<name>.png` taken on trunk
