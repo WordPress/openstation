@@ -44,7 +44,8 @@ Removing an image selection and deleting uploaded data are intentionally outside
 An administrator (`manage_options`) can set a wallpaper for the whole site in Preferences → Appearance → Site wallpaper. "Use my current wallpaper for the site" takes the one they see now, "Clear site wallpaper" removes it and its lock, and "Lock it for everyone else" turns the lock on or off. MIO has no action to set, lock or clear it; it can open the page.
 
 - **Unlocked**, it reaches only people with no wallpaper saved, such as new accounts. Anyone with one saved keeps it, and that includes many people who never picked one. They can choose another at any time.
+- **The wallpaper's own settings go with it.** If it has any, such as Snow's wind and background, everyone gets the ones the administrator has, and every user's browser can read them.
 - **Locked**, everyone without `manage_options` sees it, whatever they have saved. Their Wallpaper section shows it without a picker, and every wallpaper action here fails and says an administrator locked it. Say so to the user; do not try another way around it.
-- **Their own wallpaper is not lost.** It comes back when the administrator unlocks or clears the site wallpaper, or deletes its image.
+- **Their own wallpaper is not lost.** It comes back when an administrator unlocks or clears the site wallpaper. It also comes back when the site wallpaper is an image and someone deletes it from the Media Library, which anyone allowed to delete that image can do, not only an administrator.
 
-Other people see a change the next time they load OpenStation. "Reset to defaults", and removing an active image, go back to the site wallpaper when there is one.
+Other people see a change the next time they load OpenStation. "Reset to defaults", and removing an active image, go back to the site wallpaper when there is one. Removing the very image the site uses goes to the default wallpaper instead.

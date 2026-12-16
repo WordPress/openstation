@@ -31,10 +31,11 @@ import '../../../src/ui/components/os-modal/os-modal';
 import '../../../src/ui/components/os-button/os-button';
 import { CUSTOM_GRADIENT_ID, CUSTOM_IMAGE_ID } from '../../../src/settings/constants';
 import { isPromise } from '../../../src/settings/utils';
-import { isWallpaperLocked, siteWallpaper, wallpaperChoiceDef, wallpaperOnScreen } from '../../../src/settings/site-wallpaper';
+import { adoptSiteWallpaper, isWallpaperLocked, siteWallpaper, wallpaperChoiceDef, wallpaperOnScreen } from '../../../src/settings/site-wallpaper';
 import { customGradientCss } from '../../../src/settings/wallpaper-defs';
+import { holdFocus } from '../../../src/ui/util/hold-focus';
 import { customImageSection } from './custom-image';
-import { settings, shellConfig, update } from './store';
+import { settings, update } from './store';
 import { pickedChecked, pickedValue, uiOf, type Ctx, type Section } from './types';
 
 const EDITOR_SLOT = '[data-os-editor-slot]';
@@ -269,13 +270,13 @@ export function openWallpaperConfigDialog( def: WallpaperDef ): void {
 // -------------------------------------------------------------- site
 
 /** A wallpaper to look at, not to pick: the tile is a button, `inert` stops it. */
-const shownWallpaper = ( def: WallpaperDef | undefined ) =>
+const shownWallpaper = ( def: WallpaperDef | undefined, missing: string ) =>
 	def
 		? html`<div class="os-settings__shown-wallpaper">
 			<os-swatch inert variant="wallpaper" label=${ def.label } preview=${ def.preview }></os-swatch>
 			<span>${ def.label }</span>
 		</div>`
-		: html`<p class="os-settings__shown-wallpaper">${ __( 'This wallpaper is not available right now. People see the default one.' ) }</p>`;
+		: html`<p class="os-settings__shown-wallpaper">${ missing }</p>`;
 
 /**
  * Administrators only: the wallpaper everyone else starts with, and its
@@ -289,22 +290,23 @@ export const siteWallpaperSection: Section = ( s, ctx ) => {
 	const ui = uiOf( ctx ).siteWallpaper;
 	const isSet = site.wallpaper !== '';
 	const save = async ( action: string, args: Record< string, unknown > ): Promise< void > => {
+		const refocus = holdFocus( ctx.root, '.os-settings__site-wallpaper-actions os-button' );
 		Object.assign( ui, { saving: true, failed: false, locked: args.locked ?? site.locked } );
 		ctx.repaint();
 		ui.failed = ! ( await ctx.dispatch( action, args ) );
 		ui.saving = false;
 		// What this window's own Reset goes back to.
-		const next = ctx.data.siteWallpaper;
-		shellConfig().siteWallpaper = next?.wallpaper ? { ...next, locked: false } : null;
+		adoptSiteWallpaper( ctx.data.siteWallpaper );
 		ctx.repaint();
+		refocus();
 	};
 	return html`
 		<os-section
 			heading=${ __( 'Site wallpaper' ) }
-			description=${ __( 'The wallpaper people start with when they have none saved, such as new accounts. Anyone with one saved keeps it, and that includes many people who never picked one. Lock it to show it to everyone who cannot manage this site’s options. Changes show the next time they load OpenStation.' ) }
+			description=${ __( 'The wallpaper people start with when they have none saved, such as new accounts. Anyone with one saved keeps it, and that includes many people who never picked one. Lock it to show it to everyone who cannot manage this site’s options. Your settings for that wallpaper, if it has any, are shared too. Changes show the next time they load OpenStation.' ) }
 		>
 			${ isSet
-				? shownWallpaper( wallpaperChoiceDef( site ) )
+				? shownWallpaper( wallpaperChoiceDef( site ), __( 'This wallpaper is not available right now. People see the default one.' ) )
 				: html`<p class="os-settings__shown-wallpaper">${ __( 'No site wallpaper set.' ) }</p>` }
 			<div class="os-settings__site-wallpaper-actions">
 				<os-button
@@ -346,7 +348,7 @@ export const siteWallpaperSection: Section = ( s, ctx ) => {
 export const wallpaperSection: Section = ( s, ctx ) => {
 	if ( isWallpaperLocked() ) {
 		return html`<os-section heading=${ __( 'Wallpaper' ) }>
-			${ shownWallpaper( wallpaperChoiceDef( siteWallpaper()! ) ) }
+			${ shownWallpaper( wallpaperChoiceDef( siteWallpaper()! ), __( 'The wallpaper for this site is not available right now, so you see the default one.' ) ) }
 			<os-notice tone="neutral" not-dismissible>${ __( 'An administrator set this wallpaper for the site. You cannot change it here.' ) }</os-notice>
 		</os-section>`;
 	}
