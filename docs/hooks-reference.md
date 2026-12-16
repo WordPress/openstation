@@ -1402,6 +1402,8 @@ Items built from the admin menu also carry `selfLabel`, `multi`, `placement`, `i
 
 **Rows a host hid stay hidden, unless dropping them would lose the page.** A `$menu` / `$submenu` row carrying the `hide-if-js` class is out of the classic sidebar and out of the dock too. WordPress.com is why the rule has an exception: rather than repoint a Core entry at wordpress.com, Jetpack marks the wp-admin original `hide-if-js` and appends a Calypso duplicate beside it. When the duplicate is dropped as off-site, the original takes its place in the list — so Appearance → Themes, Plugins → Add Plugin and Users → All Users open the wp-admin screens Core registered.
 
+**Menus hidden by role are removed here, at priority 100.** The setting in Preferences → Navigation → Menus by role is a callback on this filter: it drops the items hidden for the current user's role, including ones a plugin added at an earlier priority. A callback at a later priority has the last word. The command palette's "Go to" rows are built from the admin menu rather than from this list, so the same setting is applied there separately and this filter does not affect them.
+
 **Example — add a virtual dock item:**
 
 ```php

@@ -1311,8 +1311,15 @@ function openstation_build_command_menu_map() {
 		return trim( wp_strip_all_tags( $label ) );
 	};
 
+	$hidden = openstation_role_hidden_menu_ids( get_current_user_id() );
+
 	foreach ( $menu as $menu_item ) {
 		if ( empty( $menu_item[0] ) || ! is_string( $menu_item[0] ) ) {
+			continue;
+		}
+		// Hidden for the user's role: this walks `$menu` itself, so the
+		// `openstation_dock_items` filter never reaches it.
+		if ( in_array( openstation_dock_item_id( $menu_item ), $hidden, true ) ) {
 			continue;
 		}
 		if ( ! empty( $menu_item[1] ) && ! current_user_can( $menu_item[1] ) ) {

@@ -132,4 +132,37 @@ class Tests_OpenStation_CommandMenuMap extends WP_UnitTestCase {
 		$this->assertNotNull( $post_types, 'expected the ACF Post Types submenu entry in the command map' );
 		$this->assertSame( 'edit.php?post_type=acf-post-type', $post_types['url'] );
 	}
+
+	/**
+	 * The map walks `$menu` itself, so a menu hidden for a role has to
+	 * be dropped here too, along with its submenu rows.
+	 */
+	public function test_menu_hidden_for_the_users_role_is_absent_with_its_submenu() {
+		global $menu, $submenu;
+		$menu_backup    = $menu;
+		$submenu_backup = $submenu;
+
+		$menu    = array(
+			array( 'Posts', 'read', 'edit.php', '', '', 'menu-posts', '' ),
+			array( 'Tools', 'read', 'tools.php', '', '', 'menu-tools', '' ),
+		);
+		$submenu = array(
+			'tools.php' => array(
+				array( 'Available Tools', 'read', 'tools.php' ),
+				array( 'Import', 'read', 'import.php' ),
+			),
+		);
+		openstation_save_role_menu( 'author', 'menu-tools', false );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
+		$author = wp_list_pluck( openstation_build_command_menu_map(), 'name' );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$admin = wp_list_pluck( openstation_build_command_menu_map(), 'name' );
+
+		$menu    = $menu_backup;
+		$submenu = $submenu_backup;
+
+		$this->assertSame( array( 'edit.php' ), $author );
+		$this->assertSame( array( 'edit.php', 'tools.php', 'tools.php-tools.php', 'tools.php-import.php' ), $admin );
+	}
 }
