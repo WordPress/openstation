@@ -80,9 +80,9 @@ class Tests_OpenStation_OsSettingsApp extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'currentColor', (string) $manifest['icon_svg'] );
 		// The page is the whole state.
 		$this->assertSame( array( 'tab' => 'appearance' ), $manifest['state'] );
-		// The server surface: the three site-truth writes, plus focus.
+		// The server surface: the four site-truth writes, plus focus.
 		$this->assertSame(
-			array( 'extended', 'reset-intros', 'purge-shares', 'focus' ),
+			array( 'extended', 'role-menu', 'reset-intros', 'purge-shares', 'focus' ),
 			$manifest['actions']
 		);
 		$this->assertSame( array( 'focus' ), $manifest['lifecycle'] );
@@ -163,6 +163,7 @@ class Tests_OpenStation_OsSettingsApp extends WP_UnitTestCase {
 		// The admin-only sections are never painted for an editor —
 		// their facts do not even travel.
 		$this->assertNull( $data['extendedOptions'] );
+		$this->assertNull( $data['roleNavigation'] );
 	}
 
 	/**
@@ -180,6 +181,35 @@ class Tests_OpenStation_OsSettingsApp extends WP_UnitTestCase {
 		// A key the payload omits keeps its stored value.
 		$this->assertTrue( openstation_get_extended_options()['media_library_enhanced'] );
 		$this->assertContains( 'refresh_menu', wp_list_pluck( $response['effects'], 'type' ) );
+	}
+
+	/**
+	 * @covers \OpenStation\App\Runtime::dispatch
+	 */
+	public function test_role_menu_saves_one_menu_for_one_role() {
+		$args     = array(
+			'role'    => 'author',
+			'menu'    => 'menu-tools',
+			'visible' => false,
+		);
+		$response = $this->dispatch( 'role-menu', array(), $args );
+		$this->assertTrue( $response['ok'] );
+		$this->assertSame( array( 'author' => array( 'menu-tools' ) ), $response['data']['roleNavigation']['hidden'] );
+		$slugs = wp_list_pluck( $response['data']['roleNavigation']['roles'], 'slug' );
+		$this->assertContains( 'author', $slugs );
+		$this->assertNotContains( 'administrator', $slugs );
+
+		$response = $this->dispatch( 'role-menu', array(), array_merge( $args, array( 'role' => 'administrator' ) ) );
+		$this->assertFalse( $response['ok'] );
+
+		unset( $args['visible'] );
+		$response = $this->dispatch( 'role-menu', array(), array_merge( $args, array( 'menu' => 'menu-posts' ) ) );
+		$this->assertFalse( $response['ok'], 'A request that does not say which way must not hide the menu.' );
+
+		wp_set_current_user( self::$editor_id );
+		$response = $this->dispatch( 'role-menu', array(), array_merge( $args, array( 'visible' => true ) ) );
+		$this->assertFalse( $response['ok'] );
+		$this->assertSame( array( 'author' => array( 'menu-tools' ) ), get_option( 'openstation_role_navigation' ) );
 	}
 
 	/**
