@@ -2085,10 +2085,10 @@ export interface DesktopConfig {
 	 */
 	dockItems: DockItemConfig[];
 	/**
-	 * Navigation item ids an administrator hid for the user's role, as
-	 * stored (`sanitize_key()`). Empty for anyone who can manage the
-	 * site's options. The navigation model drops the apps and controls
-	 * it names; hidden admin menus are already off `dockItems`.
+	 * Ids of the apps and controls an administrator hid for the user's
+	 * role, as stored (`sanitize_key()`). Empty for anyone who can manage
+	 * the site's options. The navigation model drops them. Hidden admin
+	 * menus are never in it: they are already off `dockItems`.
 	 */
 	roleHiddenNav?: string[];
 	/**

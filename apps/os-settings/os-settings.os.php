@@ -149,7 +149,7 @@ function extended_action( State $state, Os $os, array $args ) {
  *
  * @param State               $state Unused.
  * @param Os                  $os    Host handle.
- * @param array<string,mixed> $args  `role`, `menu` (navigation item id), `visible` (bool).
+ * @param array<string,mixed> $args  `role`, `menu` (navigation item id), `visible` (bool), `shell` (bool: an app or a control, not only an admin menu).
  * @return void
  * @throws \RuntimeException When the change is refused or not stored.
  */
@@ -157,8 +157,9 @@ function role_menu_action( State $state, Os $os, array $args ) {
 	require_admin( $os );
 	$role = isset( $args['role'] ) && is_string( $args['role'] ) ? $args['role'] : '';
 	$menu = isset( $args['menu'] ) && is_string( $args['menu'] ) ? $args['menu'] : '';
-	// A request that does not say which way must not pick one.
-	if ( ! is_bool( $args['visible'] ?? null ) || ! openstation_save_role_menu( $role, $menu, $args['visible'] ) ) {
+	// A request that does not say which way, or what it names, must not pick one.
+	$says = is_bool( $args['visible'] ?? null ) && is_bool( $args['shell'] ?? null );
+	if ( ! $says || ! openstation_save_role_menu( $role, $menu, $args['visible'], $args['shell'] ) ) {
 		throw new \RuntimeException( esc_html__( 'That item could not be changed for that role.', 'desktop-mode' ) );
 	}
 }

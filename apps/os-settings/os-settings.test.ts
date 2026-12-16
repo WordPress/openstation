@@ -333,7 +333,7 @@ describe( 'OpenStation Preferences — Navigation › Navigation by role', () =>
 
 		flip( 'menu-media', false );
 		flip( 'menu-tools', false );
-		expect( ctx.dispatch ).toHaveBeenLastCalledWith( 'role-menu', { role: 'author', menu: 'menu-tools', visible: false } );
+		expect( ctx.dispatch ).toHaveBeenLastCalledWith( 'role-menu', { role: 'author', menu: 'menu-tools', visible: false, shell: false } );
 
 		// The first answer knows nothing about the second flip.
 		ctx.data.roleNavigation.hidden = { author: [ 'menu-media' ] };
@@ -359,7 +359,7 @@ describe( 'OpenStation Preferences — Navigation › Navigation by role', () =>
 		expect( root.querySelector( '.os-ext__error' ) ).toBeNull();
 
 		flip( 'myapp', false );
-		expect( ctx.dispatch ).toHaveBeenLastCalledWith( 'role-menu', { role: 'author', menu: 'myapp', visible: false } );
+		expect( ctx.dispatch ).toHaveBeenLastCalledWith( 'role-menu', { role: 'author', menu: 'myapp', visible: false, shell: true } );
 	} );
 } );
 

@@ -15,9 +15,9 @@
  * placement while an EXTERNAL writer (the right-click menu) moves an
  * item either.
  *
- * "Navigation by role", last on the page and for administrators only, is the
- * other question: not where an item goes for me, but whether a role gets
- * it at all. It lists the same items, in the same order. The answer is
+ * "Navigation by role", last on the page and for administrators only, is
+ * the other question: not where an item goes for me, but whether a role
+ * gets it at all. It lists the same items, in the same order. The answer is
  * the site's, so it is saved by an app action rather than written to the
  * settings store.
  */
@@ -165,14 +165,17 @@ const row = ( item: NavItem, s: OsSettingsState ) => html`<div class="os-nav-set
  * it afterwards leaves what the server holds, which on a failure is the
  * switch's previous position.
  */
-async function saveRoleMenu( ctx: Ctx, role: string, menu: string, visible: boolean ): Promise< void > {
+async function saveRoleMenu( ctx: Ctx, role: string, item: NavItem, visible: boolean ): Promise< void > {
 	const ui = uiOf( ctx ).roleMenus;
+	const menu = roleNavKey( item.id );
+	// The server hides admin menus itself and tells the shell the rest.
+	const shell = Boolean( item.tile || item.entry );
 	const key = `${ role }/${ menu }`;
 	const flip = { visible };
 	ui.saving.set( key, flip );
 	ui.failed = '';
 	ctx.repaint();
-	const ok = await ctx.dispatch( 'role-menu', { role, menu, visible } );
+	const ok = await ctx.dispatch( 'role-menu', { role, menu, visible, shell } );
 	if ( ui.saving.get( key ) === flip ) {
 		ui.saving.delete( key );
 	}
@@ -227,7 +230,7 @@ const roleSection = ( items: NavItem[], ctx: Ctx ) => {
 							block
 							label=${ item.title }
 							?checked=${ sees( menu ) }
-							@os-switch-change=${ ( e: Event ) => void saveRoleMenu( ctx, role, menu, pickedChecked( e ) ) }
+							@os-switch-change=${ ( e: Event ) => void saveRoleMenu( ctx, role, item, pickedChecked( e ) ) }
 						></os-switch>
 					</div>
 				</div>

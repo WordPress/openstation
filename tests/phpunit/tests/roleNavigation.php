@@ -74,8 +74,10 @@ class Tests_OpenStation_RoleNavigation extends WP_UnitTestCase {
 	/**
 	 * @covers ::openstation_role_navigation_inject_shell_config
 	 */
-	public function test_the_shell_is_told_what_the_role_does_not_get() {
-		openstation_save_role_menu( 'author', 'desktop-mode-content-graph', false );
+	public function test_the_shell_is_told_the_hidden_apps_and_never_a_hidden_menu() {
+		openstation_save_role_menu( 'author', 'desktop-mode-content-graph', false, true );
+		// A menu the role never had: its id names a plugin.
+		openstation_save_role_menu( 'author', 'toplevel_page_secret', false );
 
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
 		$this->assertSame( array( 'desktop-mode-content-graph' ), apply_filters( 'openstation_shell_config', array() )['roleHiddenNav'] );
