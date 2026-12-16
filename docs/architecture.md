@@ -385,7 +385,7 @@ Three things this is not:
 
 A client that still posts the complete snapshot behaves exactly as it always did: every key is present, so every key wins.
 
-**The wallpaper is the exception, because the site can have one too.** An administrator's site wallpaper (`includes/site-wallpaper.php`) is laid over a user's settings by `openstation_get_os_settings()`, when they have not chosen one or when it is locked for them. Saves start from `openstation_get_own_os_settings()`, what the user has stored, so it is never copied into their row:
+**The wallpaper is the exception, because the site can have one too.** An administrator's site wallpaper (`includes/site-wallpaper.php`) is laid over a user's settings by `openstation_get_os_settings()`, when they have not chosen one or when it is locked for them. If it is an image that was deleted, they get the default wallpaper instead, and the lock stays on. Saves start from `openstation_get_own_os_settings()`, what the user has stored, so it is never copied into their row:
 
 - **`wallpaper` is stored only when the user chose it.** A save that does not name one, from someone who has none, leaves the key out of the row. They go on seeing the site wallpaper, or the default one.
 - **Choosing stores all four wallpaper keys.** When someone without a wallpaper of their own sends `wallpaper`, `customImage`, `customGradient` or `wallpaperSettings`, the row gets what they were seeing with their change on top. Editing the site's gradient therefore keeps it as theirs, though the request never says `wallpaper`.

@@ -494,7 +494,7 @@ function openstation_enqueue_assets() {
 	 *     @type array  $accentColors     Swatch list for the OS Settings accent picker. Filterable via `openstation_accent_colors`.
 	 *     @type array  $toastTypes       Toast-notification type map. Filterable via `openstation_toast_types`.
 	 *     @type string $defaultWallpaper Wallpaper slug applied on first boot. Filterable via `openstation_default_wallpaper`.
-	 *     @type array|null $siteWallpaper The wallpaper an administrator set for the site (`wallpaper`, the image, gradient or settings bag it needs, and `locked` for this user), or null.
+	 *     @type array|null $siteWallpaper The wallpaper an administrator set for the site (`wallpaper`, the image, gradient or settings bag it needs, and `locked` for this user), or null. The image's `url` is empty when the image was deleted.
 	 *     @type array  $session      Saved session (windows, focused, updated).
 	 *     @type string $sessionUrl       REST endpoint for saving the session.
 	 *     @type string $mediaUrl         REST endpoint for media uploads (wp/v2/media).

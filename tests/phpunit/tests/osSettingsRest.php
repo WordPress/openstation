@@ -312,10 +312,13 @@ class Tests_OpenStation_OsSettingsRest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Anyone allowed to delete the image could end the lock otherwise.
+	 *
 	 * @covers ::openstation_get_site_wallpaper
 	 * @covers ::openstation_save_site_wallpaper
+	 * @covers ::openstation_lock_site_wallpaper
 	 */
-	public function test_a_site_image_must_be_an_image_and_ends_with_it() {
+	public function test_a_site_image_must_be_an_image_and_deleting_it_keeps_the_lock() {
 		$file  = self::factory()->attachment->create_object( 'notes.pdf', 0, array( 'post_mime_type' => 'application/pdf' ) );
 		$image = self::factory()->attachment->create_object( 'desk.png', 0, array( 'post_mime_type' => 'image/png' ) );
 		$site  = static function ( $id ) {
@@ -337,8 +340,25 @@ class Tests_OpenStation_OsSettingsRest extends WP_UnitTestCase {
 		$this->assertSame( wp_get_attachment_url( $image ), openstation_get_os_settings( $author )['customImage']['url'] );
 
 		wp_delete_attachment( $image, true );
-		$this->assertNull( openstation_get_site_wallpaper() );
-		$this->assertSame( 'galaxy', openstation_get_os_settings( $author )['wallpaper'] );
+		$gone = array(
+			'wallpaper'   => 'custom-image',
+			'customImage' => array(
+				'id'  => $image,
+				'url' => '',
+			),
+			'locked'      => true,
+		);
+		$this->assertSame( $gone, openstation_get_site_wallpaper() );
+		$this->assertSame( 'galaxy', $this->post( array( 'wallpaper' => 'aurora' ) )->get_data()['wallpaper'] );
+
+		// It can still be unlocked and locked, and the next one is locked too.
+		$this->assertTrue( openstation_lock_site_wallpaper( false ) );
 		$this->assertSame( 'aurora', $this->post( array( 'wallpaper' => 'aurora' ) )->get_data()['wallpaper'] );
+		$this->assertTrue( openstation_lock_site_wallpaper( true ) );
+		$this->assertTrue( openstation_save_site_wallpaper( array( 'wallpaper' => 'space' ) ) );
+		$this->assertSame( 'space', openstation_get_os_settings( $author )['wallpaper'] );
+
+		openstation_save_site_wallpaper( null );
+		$this->assertSame( 'aurora', openstation_get_os_settings( $author )['wallpaper'] );
 	}
 }

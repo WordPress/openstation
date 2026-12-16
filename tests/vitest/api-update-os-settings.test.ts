@@ -11,7 +11,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { installHooksStub } from './helpers/hooks-stub';
 import { OsSettings } from '../../src/settings';
-import { withoutCustomImage, wallpaperOnScreen, type SiteWallpaper } from '../../src/settings/site-wallpaper';
+import { fallbackWallpaper, wallpaperChoiceDef, withoutCustomImage, wallpaperOnScreen, type SiteWallpaper } from '../../src/settings/site-wallpaper';
 import * as wallpapers from '../../src/wallpapers/registry';
 import type { WallpaperLayer } from '../../src/wallpapers/layer';
 import type { BuildPublicApiDeps } from '../../src/api/facade';
@@ -286,6 +286,15 @@ describe( 'the site wallpaper', () => {
 		expect( wallpaperOnScreen( h.store.state ) ).toEqual( { wallpaper: 'galaxy' } );
 		h.api.resetOsSettings();
 		expect( h.store.state.wallpaper ).toBe( 'galaxy' );
+	} );
+
+	test( 'a deleted image is the default one, never the user’s own image', () => {
+		wallpapers.register( { id: 'custom-image', label: 'Mine', type: 'css', value: '#111', preview: '#111' } );
+		const gone = { wallpaper: 'custom-image', customImage: { id: 7, url: '' } };
+		site( gone, true );
+		expect( wallpaperChoiceDef( gone ) ).toBeUndefined();
+		expect( fallbackWallpaper( {} ) ).toEqual( { wallpaper: 'galaxy' } );
+		wallpapers.unregister( 'custom-image' );
 	} );
 
 	test( 'removing your image goes to it, unless it is that same image', () => {

@@ -1838,7 +1838,7 @@ apply_filters( 'openstation_default_wallpaper', string $id );
 add_filter( 'openstation_default_wallpaper', fn () => 'aurora' );
 ```
 
-A site wallpaper set in Preferences → Appearance → Site wallpaper wins over this filter, both for a user who has not chosen a wallpaper and as the fallback for one whose wallpaper is gone.
+A site wallpaper set in Preferences → Appearance → Site wallpaper wins over this filter, both for a user who has not chosen a wallpaper and as the fallback for one whose wallpaper is gone. When the site wallpaper is an image that was deleted, people get this default instead.
 
 ---
 

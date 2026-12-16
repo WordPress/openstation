@@ -77,14 +77,26 @@ function openstation_resolve_site_wallpaper( $settings ) {
  * The site wallpaper, with its image URL resolved and whether it is
  * locked.
  *
- * @return array|null Null when none is set, the option is malformed, or
- *                    the image it names is gone.
+ * One whose image is gone is still set, with an empty URL, and keeps its
+ * lock: anyone allowed to delete the image could end the lock otherwise.
+ *
+ * @return array|null Null when none is set, or the option is malformed.
  */
 function openstation_get_site_wallpaper() {
 	$raw  = get_option( OPENSTATION_SITE_WALLPAPER_KEY );
 	$site = openstation_resolve_site_wallpaper( $raw );
 	if ( null === $site ) {
-		return null;
+		$image_id = is_array( $raw ) && 'custom-image' === ( $raw['wallpaper'] ?? null ) ? ( $raw['customImage']['id'] ?? 0 ) : 0;
+		if ( ! is_int( $image_id ) || $image_id <= 0 ) {
+			return null;
+		}
+		$site = array(
+			'wallpaper'   => 'custom-image',
+			'customImage' => array(
+				'id'  => $image_id,
+				'url' => '',
+			),
+		);
 	}
 	$site['locked'] = true === ( $raw['locked'] ?? false );
 	return $site;
@@ -157,7 +169,7 @@ function openstation_lock_site_wallpaper( $locked ) {
  * for them or they have not chosen one.
  *
  * The user's own settings for that wallpaper are left out, so it looks
- * the same for everyone.
+ * the same for everyone. When its image is gone they get the default one.
  *
  * @param int   $user_id User id.
  * @param array $own     Their stored settings, without `wallpaper` when
@@ -168,6 +180,9 @@ function openstation_overlay_site_wallpaper( $user_id, array $own ) {
 	$site = openstation_get_site_wallpaper_for_user( $user_id );
 	if ( null === $site || ( ! $site['locked'] && isset( $own['wallpaper'] ) ) ) {
 		return $own;
+	}
+	if ( '' === ( $site['customImage']['url'] ?? null ) ) {
+		return array_merge( $own, array( 'wallpaper' => openstation_get_default_wallpaper() ) );
 	}
 	unset( $site['locked'], $own['wallpaperSettings'][ $site['wallpaper'] ] );
 	$site['wallpaperSettings'] = ( $site['wallpaperSettings'] ?? array() ) + $own['wallpaperSettings'];

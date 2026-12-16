@@ -4317,7 +4317,7 @@ Put every preference back to its default — the Preferences window's **Reset to
 wp.os.resetOsSettings();
 ```
 
-The uploaded custom image survives: it is a pointer at something the user made, not a preference, so the wallpaper goes back to the default and the upload stays in the picker one click from being chosen again. When an administrator set a site wallpaper and something registers it, the reset goes to that one instead of the default, and if it is an image it takes the upload's place. While it is locked for the user, the reset leaves the wallpaper as it is. The reset persists, applies, and notifies subscribers exactly like a patch; `opts.windowId` attributes the save the same way.
+The uploaded custom image survives: it is a pointer at something the user made, not a preference, so the wallpaper goes back to the default and the upload stays in the picker one click from being chosen again. When an administrator set a site wallpaper that can still be shown (its image was not deleted, and something registers it), the reset goes to that one instead of the default, and if it is an image it takes the upload's place. While it is locked for the user, the reset leaves the wallpaper as it is. The reset persists, applies, and notifies subscribers exactly like a patch; `opts.windowId` attributes the save the same way.
 
 ---
 

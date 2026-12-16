@@ -39,6 +39,7 @@ export const WALLPAPER_KEYS = [
 /** One wallpaper, with only the values its id needs to look the same. */
 export type WallpaperChoice = Pick< OsSettingsState, 'wallpaper' > &
 	Partial< Pick< OsSettingsState, 'customGradient' | 'wallpaperSettings' > > & {
+		/** The site's has an empty `url` when the image is gone. */
 		customImage?: NonNullable< OsSettingsState[ 'customImage' ] >;
 	};
 
@@ -56,7 +57,7 @@ export function siteWallpaper(): SiteWallpaper | null {
 }
 
 /**
- * Keep the page config in step with what an administrator just stored.
+ * Keep the page config in step with what the server says now.
  * Never locked: they hold `manage_options`.
  *
  * @param site The stored value, its `wallpaper` empty when none is set.
@@ -67,6 +68,21 @@ export function adoptSiteWallpaper( site: WallpaperChoice | null ): void {
 	if ( config ) {
 		config.siteWallpaper = site?.wallpaper ? { ...site, locked: false } : null;
 	}
+}
+
+/** Whether the site wallpaper is an image that was deleted. */
+export function isSiteImageGone( site: WallpaperChoice ): boolean {
+	return site.customImage?.url === '';
+}
+
+/** What an administrator reads in place of a site wallpaper that cannot be shown. */
+export function missingSiteWallpaperText( site: WallpaperChoice & { locked?: boolean } ): string {
+	if ( ! isSiteImageGone( site ) ) {
+		return __( 'This wallpaper is not available right now. People see the default one.' );
+	}
+	return site.locked
+		? __( 'The image for the site wallpaper was deleted. The lock is still on, so people see the default wallpaper. Pick another wallpaper above and use it for the site, or clear the site wallpaper.' )
+		: __( 'The image for the site wallpaper was deleted. People with no wallpaper saved see the default one. Pick another wallpaper above and use it for the site, or clear the site wallpaper.' );
 }
 
 /** Whether this user has to keep the site wallpaper. */
@@ -96,9 +112,9 @@ function defaultWallpaper(): WallpaperChoice {
 
 /**
  * The wallpaper to go back to, as a settings patch: the site wallpaper
- * with the values it needs, or the default one when none is set or
- * nothing registers it. `OsSettings.apply()` paints this same answer, so
- * what a control writes is what is on screen.
+ * with the values it needs, or the default one when none is set, its
+ * image is gone or nothing registers it. `OsSettings.apply()` paints this
+ * same answer, so what a control writes is what is on screen.
  *
  * @param bags The per-wallpaper settings the patch is added to.
  */
@@ -153,9 +169,12 @@ export function wallpaperOnScreen( state: OsSettingsState ): WallpaperChoice {
  * The def that paints a wallpaper from its OWN image or gradient. The
  * registered `custom-image` and `custom-gradient` read the user's.
  *
- * @return `undefined` when nothing registers that wallpaper.
+ * @return `undefined` when its image is gone or nothing registers it.
  */
 export function wallpaperChoiceDef( choice: WallpaperChoice ): WallpaperDef | undefined {
+	if ( isSiteImageGone( choice ) ) {
+		return undefined;
+	}
 	if ( choice.customImage ) {
 		const value = customImageCss( choice.customImage.url );
 		return { id: CUSTOM_IMAGE_ID, label: __( 'Custom image' ), type: 'css', value, preview: value };
