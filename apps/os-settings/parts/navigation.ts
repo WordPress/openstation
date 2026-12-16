@@ -179,6 +179,9 @@ async function saveRoleMenu( ctx: Ctx, role: string, menu: string, visible: bool
 	}
 	if ( ! ok ) {
 		ui.failed = key;
+	} else if ( ui.failed === key ) {
+		// An earlier flip of this switch failed while this one waited.
+		ui.failed = '';
 	}
 	ctx.repaint();
 }

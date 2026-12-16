@@ -14,7 +14,7 @@ Locked or transient launchers cannot be moved by MIO. Some system tiles are deli
 
 Administrators get one more section at the end of Navigation. Pick a role, then switch off the admin menus that role should not see. The change is saved at once, applies to everyone in the role, and shows the next time they load OpenStation: the menu leaves their dock, sidebar, desktop, phone home screen and command palette.
 
-It hides the menu and does not block the page, which still opens from a link or a typed address. To keep people out of a page, change what the role is allowed to do.
+It hides the menu and does not block the page, which still opens from a link or a typed address. To keep people out of a page, change what the role is allowed to do. A window opened that way has no tabs for the menu's other pages, and a role with “Dashboard” switched off still starts on the Dashboard.
 
 - Anyone who can manage the site's options always sees every menu, so roles that can are not in the list.
 - Someone with several roles loses a menu only when every one of their roles hides it.

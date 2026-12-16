@@ -202,6 +202,10 @@ class Tests_OpenStation_OsSettingsApp extends WP_UnitTestCase {
 		$response = $this->dispatch( 'role-menu', array(), array_merge( $args, array( 'role' => 'administrator' ) ) );
 		$this->assertFalse( $response['ok'] );
 
+		unset( $args['visible'] );
+		$response = $this->dispatch( 'role-menu', array(), array_merge( $args, array( 'menu' => 'menu-posts' ) ) );
+		$this->assertFalse( $response['ok'], 'A request that does not say which way must not hide the menu.' );
+
 		wp_set_current_user( self::$editor_id );
 		$response = $this->dispatch( 'role-menu', array(), array_merge( $args, array( 'visible' => true ) ) );
 		$this->assertFalse( $response['ok'] );

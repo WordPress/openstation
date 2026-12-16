@@ -157,7 +157,8 @@ function role_menu_action( State $state, Os $os, array $args ) {
 	require_admin( $os );
 	$role = isset( $args['role'] ) && is_string( $args['role'] ) ? $args['role'] : '';
 	$menu = isset( $args['menu'] ) && is_string( $args['menu'] ) ? $args['menu'] : '';
-	if ( ! openstation_save_role_menu( $role, $menu, ! empty( $args['visible'] ) ) ) {
+	// A request that does not say which way must not pick one.
+	if ( ! is_bool( $args['visible'] ?? null ) || ! openstation_save_role_menu( $role, $menu, $args['visible'] ) ) {
 		throw new \RuntimeException( esc_html__( 'That menu could not be changed for that role.', 'desktop-mode' ) );
 	}
 }

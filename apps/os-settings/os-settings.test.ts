@@ -343,6 +343,16 @@ describe( 'OpenStation Preferences — Navigation › Menus by role', () => {
 		expect( toggle( 'menu-media' ).hasAttribute( 'checked' ) ).toBe( false );
 		expect( toggle( 'menu-tools' ).hasAttribute( 'checked' ) ).toBe( true );
 		expect( root.querySelector( '[data-menu-id="menu-tools"] + .os-ext__error' ) ).not.toBeNull();
+
+		// Off and straight back on: the first save fails after the second
+		// flip started, and the second one settles it.
+		flip( 'menu-tools', false );
+		flip( 'menu-tools', true );
+		answers[ 2 ]( false );
+		await flush();
+		answers[ 3 ]( true );
+		await flush();
+		expect( root.querySelector( '.os-ext__error' ) ).toBeNull();
 	} );
 } );
 
