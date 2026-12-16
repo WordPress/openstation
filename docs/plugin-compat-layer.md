@@ -94,6 +94,12 @@ The override re-applies the two-column rules between 796px and 850px — 763px o
 
 The reservation is written flow-relative (`margin-inline-end`, `float: inline-end` behind a `float: right` fallback) because Core ships the mirrored values in a separate `edit-rtl.css` and `chromeless.css` has no RTL build.
 
+**The classic editor's pinned right column.** `wp-admin/js/editor-expand.js` pins the right column and the editor toolbar while a long post scrolls, and it assumes three pieces of chrome a window does not show.
+
+- **The footer.** On scroll-up, Core keeps the column above `$( '#wpfooter' ).offset().top`. The chromeless hide (`display: none`) makes that `0`, so the column moves above the page and Publish, Categories and Tags disappear. On classic two-column metabox screens, `chromeless.css` keeps `#wpfooter` laid out but invisible and zero-height, so Core measures the real bottom of the page. Every other window keeps `display: none`.
+- **The admin bar.** `getHeights()` reads `$( '#wpadminbar' ).outerHeight()` with no `|| 0`, and a window has no admin bar. The `undefined` turns into `NaN`: the column jumps out of view when it leaves its top pin, and the editor toolbar never sticks to the top. `openstation_chromeless_admin_bar_placeholder()` (`includes/core/routing.php`) prints an empty, hidden, zero-height `#wpadminbar`, so Core measures `0`. It is part of the server's HTML because Core looks the element up as the script loads, and it is printed only where `editor-expand` is enqueued, because other scripts take the element's presence to mean there is an admin bar. It becomes inert if Core adds the `|| 0`.
+- **The page heading.** Core pins the top of the column at 56px and releases it only when `#post-body` starts at least that far down the page. With the admin bar and the heading gone it starts at 10px, so Core never releases the pin and the column rests 46px too low at the top of the page. `chromeless.css` moves the pinned `top` from 10px to 56px over the first 46px of scroll with a scroll-driven animation. A browser without `animation-timeline` keeps Core's 56px.
+
 ## The dock side: menu data adaptations
 
 Some plugins register WordPress admin menu entries in shapes that our dock can't naively render. These adaptations live in `includes/core/payload.php` (`openstation_build_dock_items()`, `openstation_menu_item_url()`) and have PHPUnit coverage.
