@@ -26,6 +26,7 @@
  */
 
 import { applyFilters, doAction } from '../hooks';
+import { liveRestNonce } from '../rest-nonce';
 import { FILE_DROP_HOOKS } from './hooks';
 import type {
 	DropContext,
@@ -82,7 +83,7 @@ export async function uploadFile(
 		const xhr = new XMLHttpRequest();
 		xhr.open( 'POST', args.mediaUrl, true );
 		xhr.withCredentials = true;
-		xhr.setRequestHeader( 'X-WP-Nonce', args.restNonce );
+		xhr.setRequestHeader( 'X-WP-Nonce', liveRestNonce( args.restNonce ) );
 		xhr.responseType = 'text';
 
 		let aborted = false;
@@ -307,7 +308,7 @@ function deleteAttachment(
 	// POST + override, as `wp.os.fetch` sends it: see `rest-method-override.ts`.
 	cleanup.open( 'POST', url, true );
 	cleanup.withCredentials = true;
-	cleanup.setRequestHeader( 'X-WP-Nonce', restNonce );
+	cleanup.setRequestHeader( 'X-WP-Nonce', liveRestNonce( restNonce ) );
 	cleanup.setRequestHeader( 'X-HTTP-Method-Override', 'DELETE' );
 	return new Promise( ( resolve ) => {
 		cleanup.addEventListener( 'loadend', () => {

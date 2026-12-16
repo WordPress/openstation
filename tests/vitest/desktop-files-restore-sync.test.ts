@@ -59,6 +59,10 @@ function fetchSpy( responses: MockResponse[] ): ReturnType< typeof vi.fn > {
 	} );
 }
 
+function headerValue( init: RequestInit, name: string ): string | null {
+	return new Headers( init.headers as HeadersInit ).get( name );
+}
+
 describe( 'files restore-sync', () => {
 	beforeEach( () => {
 		installHooksStub();
@@ -70,6 +74,8 @@ describe( 'files restore-sync', () => {
 		store.__resetFilesStoreForTests();
 		clearHooksStub();
 		vi.unstubAllGlobals();
+		delete ( window as unknown as { openStationConfig?: unknown } )
+			.openStationConfig;
 	} );
 
 	test( 'untrashed broadcast refetches folders + every hydrated placement folder', async () => {
@@ -179,6 +185,72 @@ describe( 'files restore-sync', () => {
 		expect(
 			state.placementsByFolder.get( 0 )?.map( ( p ) => p.id ),
 		).toEqual( [ 42 ] );
+	} );
+
+	test( 'files REST client reads the live shell nonce on every call', async () => {
+		const { store, rest } = await load();
+		store.__resetFilesStoreForTests();
+		rest.installRestDeps( {
+			baseUrl: 'https://example.test/files',
+			nonce: 'boot-time',
+		} );
+		( window as unknown as {
+			openStationConfig?: { restNonce?: string };
+		} ).openStationConfig = { restNonce: 'fresh-1' };
+
+		const spy = fetchSpy( [
+			{ body: { placements: [], folderId: 0 } },
+			{ body: { placements: [], folderId: 0 } },
+		] );
+		vi.stubGlobal( 'fetch', spy );
+
+		await rest.listPlacements();
+		expect(
+			headerValue( spy.mock.calls[ 0 ][ 1 ] as RequestInit, 'X-WP-Nonce' ),
+		).toBe( 'fresh-1' );
+
+		( window as unknown as {
+			openStationConfig?: { restNonce?: string };
+		} ).openStationConfig!.restNonce = 'fresh-2';
+		await rest.listPlacements();
+		expect(
+			headerValue( spy.mock.calls[ 1 ][ 1 ] as RequestInit, 'X-WP-Nonce' ),
+		).toBe( 'fresh-2' );
+	} );
+
+	test( 'recycle-bin restore sends the live shell nonce', async () => {
+		const { store, rest } = await load();
+		store.__resetFilesStoreForTests();
+		rest.installRestDeps( {
+			baseUrl: 'https://example.test/files',
+			nonce: 'boot-time',
+		} );
+		( window as unknown as {
+			openStationConfig?: { restNonce?: string };
+		} ).openStationConfig = { restNonce: 'fresh-1' };
+
+		const spy = fetchSpy( [ { body: { ok: [ 5 ], errors: [] } } ] );
+		vi.stubGlobal( 'fetch', spy );
+
+		await rest.restoreTrashedItem( 5, 'placement' );
+		expect(
+			headerValue( spy.mock.calls[ 0 ][ 1 ] as RequestInit, 'X-WP-Nonce' ),
+		).toBe( 'fresh-1' );
+	} );
+
+	test( 'minted download URLs carry the live shell nonce', async () => {
+		const { store, rest } = await load();
+		store.__resetFilesStoreForTests();
+		rest.installRestDeps( {
+			baseUrl: 'https://example.test/files',
+			nonce: 'boot-time',
+		} );
+		( window as unknown as {
+			openStationConfig?: { restNonce?: string };
+		} ).openStationConfig = { restNonce: 'fresh-1' };
+
+		expect( rest.getUploadDownloadUrl( 7 ) ).toContain( '_wpnonce=fresh-1' );
+		expect( rest.getFolderZipUrl( 9 ) ).toContain( '_wpnonce=fresh-1' );
 	} );
 
 	test( 'subscribes to placement/shortcut/folder topics', async () => {

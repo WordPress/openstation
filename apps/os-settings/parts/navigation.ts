@@ -14,6 +14,12 @@
  * app repaints on every settings change, a row never shows a stale
  * placement while an EXTERNAL writer (the right-click menu) moves an
  * item either.
+ *
+ * "Navigation by role", last on the page and for administrators only, is
+ * the other question: not where an item goes for me, but whether a role
+ * gets it at all. It lists the same items, in the same order. The answer is
+ * the site's, so it is saved by an app action rather than written to the
+ * settings store.
  */
 
 import { __, html } from '@openstation/app';
@@ -22,6 +28,7 @@ import { slotForTileId } from '../../../src/desktop-themes/slots';
 import {
 	railFor,
 	resolvePlacement,
+	roleNavKey,
 	sortByOrder,
 	type NavItem,
 	type NavKind,
@@ -29,8 +36,8 @@ import {
 	type NavPlacement,
 } from '../../../src/nav';
 import type { OsSettingsState } from '../../../src/settings/types';
-import { update } from './store';
-import { pickedValue, type Section } from './types';
+import { shellConfig, update } from './store';
+import { pickedChecked, pickedValue, uiOf, type Ctx, type Section } from './types';
 
 /**
  * The groups, in the order they are listed. The two menu kinds are
@@ -122,14 +129,17 @@ const optionsFor = ( kind: NavKind, layout: NavLayout ): Array< { id: NavPlaceme
 	{ id: 'hidden', label: __( 'Hidden' ) },
 ];
 
+const iconOf = ( item: NavItem ) =>
+	renderIcon( item.icon, {
+		title: item.title,
+		className: 'os-nav-settings__icon',
+		// Preview the themed icon so this list matches the rail.
+		slot: slotForTileId( item.id ),
+	} );
+
 const row = ( item: NavItem, s: OsSettingsState ) => html`<div class="os-nav-settings__row" data-item-id=${ item.id }>
 	<div class="os-nav-settings__identity">
-		${ renderIcon( item.icon, {
-			title: item.title,
-			className: 'os-nav-settings__icon',
-			// Preview the themed icon so this list matches the rail.
-			slot: slotForTileId( item.id ),
-		} ) }
+		${ iconOf( item ) }
 		<div class="os-nav-settings__title">${ item.title }</div>
 	</div>
 	<os-select
@@ -149,7 +159,90 @@ const row = ( item: NavItem, s: OsSettingsState ) => html`<div class="os-nav-set
 	</os-select>
 </div>`;
 
-export const renderNavigation: Section = ( s ) => {
+/**
+ * Save one flip. Until its own answer lands, a flip outranks the stored
+ * map: the answer to an earlier one knows nothing about it yet. Dropping
+ * it afterwards leaves what the server holds, which on a failure is the
+ * switch's previous position.
+ */
+async function saveRoleMenu( ctx: Ctx, role: string, item: NavItem, visible: boolean ): Promise< void > {
+	const ui = uiOf( ctx ).roleMenus;
+	const menu = roleNavKey( item.id );
+	// The server hides admin menus itself and tells the shell the rest.
+	const shell = Boolean( item.tile || item.entry );
+	const key = `${ role }/${ menu }`;
+	const flip = { visible };
+	ui.saving.set( key, flip );
+	ui.failed = '';
+	ctx.repaint();
+	const ok = await ctx.dispatch( 'role-menu', { role, menu, visible, shell } );
+	if ( ui.saving.get( key ) === flip ) {
+		ui.saving.delete( key );
+	}
+	if ( ! ok ) {
+		ui.failed = key;
+	} else if ( ui.failed === key ) {
+		// An earlier flip of this switch failed while this one waited.
+		ui.failed = '';
+	}
+	ctx.repaint();
+}
+
+/** Admin-only: which of the items listed above each role sees. */
+const roleSection = ( items: NavItem[], ctx: Ctx ) => {
+	const nav = ctx.data.roleNavigation;
+	// The network admin's menus are the network's, not the site's.
+	if ( ! nav || ! nav.roles.length || ! items.length || shellConfig().multisite?.isNetworkAdmin ) {
+		return '';
+	}
+	const ui = uiOf( ctx ).roleMenus;
+	const role = ( nav.roles.find( ( r ) => r.slug === ui.role ) ?? nav.roles[ 0 ] ).slug;
+	const sees = ( menu: string ): boolean =>
+		ui.saving.get( `${ role }/${ menu }` )?.visible ?? ! nav.hidden[ role ]?.includes( menu );
+	return html`
+		<os-section
+			class="os-nav-settings"
+			heading=${ __( 'Navigation by role' ) }
+			description=${ __( 'Switch off the menus, apps and controls a role should not see. This applies to everyone in the role, the next time they load OpenStation. It hides the item and does not block what it opens.' ) }
+		>
+			<div class="os-nav-settings__row">
+				<div class="os-nav-settings__identity">
+					<div class="os-nav-settings__title">${ __( 'Role' ) }</div>
+				</div>
+				<os-select
+					plain
+					label=${ __( 'Role' ) }
+					value=${ role }
+					@os-pick=${ ( e: Event ) => {
+						ui.role = pickedValue( e );
+						ctx.repaint();
+					} }
+				>
+					${ nav.roles.map( ( r ) => html`<os-option value=${ r.slug }>${ r.name }</os-option>` ) }
+				</os-select>
+			</div>
+			${ items.map( ( item ) => {
+				const menu = roleNavKey( item.id );
+				return html`<div class="os-nav-settings__row" data-menu-id=${ menu }>
+					<div class="os-nav-settings__identity">
+						${ iconOf( item ) }
+						<os-switch
+							block
+							label=${ item.title }
+							?checked=${ sees( menu ) }
+							@os-switch-change=${ ( e: Event ) => void saveRoleMenu( ctx, role, item, pickedChecked( e ) ) }
+						></os-switch>
+					</div>
+				</div>
+				${ ui.failed === `${ role }/${ menu }`
+					? html`<p class="os-ext__error os-nav-settings__error" role="alert">${ __( 'The change could not be saved.' ) }</p>`
+					: '' }`;
+			} ) }
+		</os-section>
+	`;
+};
+
+export const renderNavigation: Section = ( s, ctx ) => {
 	const items = readNavItems().filter( isListed );
 	// The rail's own baseline order, not alphabetical: for the two
 	// menu groups that IS the admin menu's order (Dashboard, Posts,
@@ -173,5 +266,6 @@ export const renderNavigation: Section = ( s ) => {
 					</os-section>
 				`,
 			) }
+		${ roleSection( groups.flatMap( ( group ) => group.rows ), ctx ) }
 	`;
 };

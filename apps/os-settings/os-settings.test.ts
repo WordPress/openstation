@@ -303,6 +303,66 @@ describe( 'OpenStation Preferences — the frame', () => {
 	} );
 } );
 
+describe( 'OpenStation Preferences — Navigation › Navigation by role', () => {
+	const flush = (): Promise< void > => new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+	const toggle = ( menu: string ): HTMLElement =>
+		root.querySelector< HTMLElement >( `[data-menu-id="${ menu }"] os-switch` )!;
+	// What the component does on a click: move its own attribute, then say so.
+	const flip = ( menu: string, checked: boolean ): void => {
+		toggle( menu ).toggleAttribute( 'checked', checked );
+		toggle( menu ).dispatchEvent( new CustomEvent( 'os-switch-change', { detail: { checked } } ) );
+	};
+
+	test( 'flips survive the answers to earlier ones, and a failed one goes back', async () => {
+		const menuItem = ( id: string, title: string ) => ( { id, title, icon: '', kind: 'core', menu: { id } } );
+		( window as unknown as { wp: { os: Record< string, unknown > } } ).wp.os.getNavItems = () => [
+			menuItem( 'menu-media', 'Media' ),
+			menuItem( 'menu-tools', 'Tools' ),
+			{ id: 'os-exit', title: 'Exit', icon: '', kind: 'control', locked: true, tile: { placeable: true } },
+			{ id: 'os-overview', title: 'Workspaces', icon: '', kind: 'control', tile: { placeable: true } },
+			{ id: 'My.App', title: 'An app', icon: '', kind: 'app', entry: {} },
+		];
+		paint();
+		ctx.data.roleNavigation = { roles: [ { slug: 'author', name: 'Author' } ], hidden: {} };
+		const answers: Array< ( ok: boolean ) => void > = [];
+		ctx.dispatch = vi.fn( () => new Promise< boolean >( ( resolve ) => answers.push( resolve ) ) );
+		ctx.repaint();
+		// The page's own groups, in their order; never a locked item.
+		expect( Array.from( root.querySelectorAll< HTMLElement >( '[data-menu-id]' ), ( el ) => el.dataset.menuId ) )
+			.toEqual( [ 'menu-media', 'menu-tools', 'myapp', 'os-overview' ] );
+
+		flip( 'menu-media', false );
+		flip( 'menu-tools', false );
+		expect( ctx.dispatch ).toHaveBeenLastCalledWith( 'role-menu', { role: 'author', menu: 'menu-tools', visible: false, shell: false } );
+
+		// The first answer knows nothing about the second flip.
+		ctx.data.roleNavigation.hidden = { author: [ 'menu-media' ] };
+		answers[ 0 ]( true );
+		await flush();
+		expect( toggle( 'menu-media' ).hasAttribute( 'checked' ) ).toBe( false );
+		expect( toggle( 'menu-tools' ).hasAttribute( 'checked' ) ).toBe( false );
+
+		answers[ 1 ]( false );
+		await flush();
+		expect( toggle( 'menu-media' ).hasAttribute( 'checked' ) ).toBe( false );
+		expect( toggle( 'menu-tools' ).hasAttribute( 'checked' ) ).toBe( true );
+		expect( root.querySelector( '[data-menu-id="menu-tools"] + .os-ext__error' ) ).not.toBeNull();
+
+		// Off and straight back on: the first save fails after the second
+		// flip started, and the second one settles it.
+		flip( 'menu-tools', false );
+		flip( 'menu-tools', true );
+		answers[ 2 ]( false );
+		await flush();
+		answers[ 3 ]( true );
+		await flush();
+		expect( root.querySelector( '.os-ext__error' ) ).toBeNull();
+
+		flip( 'myapp', false );
+		expect( ctx.dispatch ).toHaveBeenLastCalledWith( 'role-menu', { role: 'author', menu: 'myapp', visible: false, shell: true } );
+	} );
+} );
+
 describe( 'OpenStation Preferences — Appearance › Desktop layout', () => {
 	const cards = (): HTMLElement[] => Array.from( root.querySelectorAll< HTMLElement >( '.os-settings__layout-card' ) );
 

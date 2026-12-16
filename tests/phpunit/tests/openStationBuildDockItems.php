@@ -660,6 +660,51 @@ class Tests_OpenStation_BuildDockItems extends WP_UnitTestCase {
 	}
 
 	/**
+	 * WordPress 7.2 lets a menu name an icon from the icon registry
+	 * (`my-plugin/logo`), which Core's sidebar renders as inline SVG.
+	 * The dock gets that artwork as an SVG data URI instead of the gear,
+	 * repaired for being read as an image: the namespace the registered
+	 * markup left out, and the `viewBox` Core's sanitizer lowercased.
+	 * A name nothing registered still lands on the gear.
+	 *
+	 * @covers ::openstation_resolve_menu_icon_name
+	 */
+	public function test_icon_registry_name_resolves_to_svg_data_uri() {
+		if ( ! function_exists( 'wp_is_valid_icon_name' ) ) {
+			$this->markTestSkipped( 'Icon names in admin menus landed in WordPress 7.2.' );
+		}
+
+		wp_register_icon_collection( 'os-dock-test', array( 'label' => 'Dock test' ) );
+		wp_register_icon(
+			'os-dock-test/logo',
+			array(
+				'label'   => 'Logo',
+				'content' => '<svg viewBox="0 0 512 512"><path fill="currentColor" d="M64 64h384v384H64z" /></svg>',
+			)
+		);
+
+		global $menu;
+		$menu = array(
+			$this->make_menu_row( 'Logo', 'read', 'logo.php', '', '', 'hook-logo', 'os-dock-test/logo' ),
+			$this->make_menu_row( 'Ghost', 'read', 'ghost.php', '', '', 'hook-ghost', 'os-dock-test/missing' ),
+		);
+
+		$items = openstation_build_dock_items();
+
+		// Takes the collection's icons with it.
+		wp_unregister_icon_collection( 'os-dock-test' );
+
+		$prefix = 'data:image/svg+xml;base64,';
+		$this->assertStringStartsWith( $prefix, $items[0]['icon'] );
+		$svg = base64_decode( substr( $items[0]['icon'], strlen( $prefix ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- Reading back the data URI under test.
+		$this->assertStringContainsString( 'xmlns="http://www.w3.org/2000/svg"', $svg );
+		$this->assertStringContainsString( 'viewBox="0 0 512 512"', $svg );
+		$this->assertStringContainsString( 'd="M64 64h384v384H64z"', $svg );
+
+		$this->assertSame( 'dashicons-admin-generic', $items[1]['icon'] );
+	}
+
+	/**
 	 * A `javascript:` URL from a hostile plugin would execute as soon as
 	 * the shell wrote it to an `<img src>` or anchor. Must be dropped to
 	 * the fallback icon, not passed through.

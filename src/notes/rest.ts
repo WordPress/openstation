@@ -8,6 +8,7 @@
 
 import { joinRestUrl } from '../rest-url';
 import { createFeatureClient } from '../core/api-client';
+import { liveRestNonce } from '../rest-nonce';
 import type { Note } from './types';
 
 export interface NotesRestDeps {
@@ -29,25 +30,6 @@ function ensureDeps(): NotesRestDeps {
 		);
 	}
 	return deps;
-}
-
-/**
- * The nonce to send RIGHT NOW. The heartbeat nonce-refresh
- * (`src/nonce-refresh.ts`) rewrites `window.openStationConfig.restNonce`
- * in place when the 24h `nonce_life` boundary rolls over — a nonce
- * captured once at install time would go stale and 403 every note
- * operation in a long-lived session. Fall back to the installed value
- * (tests, headless contexts without the config global).
- */
-function liveNonce( installed: string ): string {
-	const cfg = (
-		window as unknown as {
-			openStationConfig?: { restNonce?: unknown };
-		}
-	).openStationConfig;
-	return typeof cfg?.restNonce === 'string' && cfg.restNonce
-		? cfg.restNonce
-		: installed;
 }
 
 /**
@@ -84,7 +66,7 @@ const call = createFeatureClient( {
 		const { baseUrl } = ensureDeps();
 		return path ? joinRestUrl( baseUrl, path ) : baseUrl;
 	},
-	nonce: () => liveNonce( ensureDeps().nonce ),
+	nonce: () => liveRestNonce( ensureDeps().nonce ),
 	conflict: ( body ) => {
 		const current = ( body as { data?: { current?: Note } } | null )?.data?.current;
 		return new NotesConflictError( current ?? null );

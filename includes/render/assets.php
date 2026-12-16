@@ -458,7 +458,12 @@ function openstation_enqueue_assets() {
 	// reports its own title once it lands either way.
 	$current_title = wp_strip_all_tags( (string) $title );
 	if ( openstation_is_shell_screen_request() ) {
-		$boot_meta     = openstation_shell_boot_target_meta( $current_page, $dock_items );
+		$boot_meta = openstation_shell_boot_target_meta( $current_page, $dock_items );
+		if ( '' === $boot_meta['title'] ) {
+			// A menu hidden for the user's role is off the dock, but its
+			// page still opens and still needs a name.
+			$boot_meta = openstation_shell_boot_target_meta( $current_page, openstation_role_hidden_dock_items() );
+		}
 		$current_title = wp_strip_all_tags( $boot_meta['title'] );
 		if ( '' !== $boot_meta['icon'] ) {
 			$menu_icon = $boot_meta['icon'];
@@ -477,6 +482,7 @@ function openstation_enqueue_assets() {
 	 *     @type string $adminUrl     The base admin URL.
 	 *     @type string $colorScheme  The active admin color scheme.
 	 *     @type array  $dockItems    Dock items derived from the admin menu. Core WordPress pages (Dashboard, Posts, Plugins, Users, Settings, CPTs…) are ordered first; plugin-contributed top-level routes (admin.php?page=*) follow. Items hidden via `openstation_dock_placement` are omitted.
+	 *     @type string[] $roleHiddenNav Ids of the apps and controls an administrator hid for the user's role (Preferences → Navigation → Navigation by role). Empty for anyone with `manage_options`. Hidden admin menus are never in it: they are already off `dockItems`.
 	 *     @type array  $nativeWindows Server-declared native windows (via `openstation_register_window`). Shell registers + syncs tiles based on this list — activation/deactivation is a diff without shell reload.
 	 *     @type array  $serverWidgets Server-declared right-column widgets (via `openstation_register_widget`). Shell syncs the widget registry + dynamically loads plugin scripts so widgets appear in the picker without a shell reload.
 	 *     @type array  $serverWallpapers Server-declared wallpapers (via `openstation_register_wallpaper`). Same lifecycle — shell loads the plugin's JS, reads the full `WallpaperDef` from `window.openStationWallpapers[id]`, and registers / unregisters as plugins activate / deactivate.
@@ -1311,8 +1317,15 @@ function openstation_build_command_menu_map() {
 		return trim( wp_strip_all_tags( $label ) );
 	};
 
+	$hidden = openstation_role_hidden_menu_ids( get_current_user_id() );
+
 	foreach ( $menu as $menu_item ) {
 		if ( empty( $menu_item[0] ) || ! is_string( $menu_item[0] ) ) {
+			continue;
+		}
+		// Hidden for the user's role: this walks `$menu` itself, so the
+		// `openstation_dock_items` filter never reaches it.
+		if ( in_array( openstation_dock_item_id( $menu_item ), $hidden, true ) ) {
 			continue;
 		}
 		if ( ! empty( $menu_item[1] ) && ! current_user_can( $menu_item[1] ) ) {

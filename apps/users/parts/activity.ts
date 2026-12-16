@@ -60,7 +60,7 @@ export function activityView( rows: UserListItem[] | ActivitySnapshot, actions: 
 			<section class="os-community__panel os-community__checkins">
 				<header><div><span class="os-community__eyebrow">${ __( 'FAMILIAR FACES' ) }</span><h3>${ __( 'Latest check-ins' ) }</h3></div><span class="dashicons dashicons-clock" aria-hidden="true"></span></header>
 				<p class="os-community__description">${ __( 'One latest recorded sign-in per person.' ) }</p>
-				<ol class="os-community__timeline">${ model.logins.slice( 0, 6 ).map( ( row ) => html`<li>${ avatar( row, 34 ) }<div>${ person( row, actions ) }<p><os-relative-time datetime=${ new Date( row.openstation_last_login! * 1000 ).toISOString() }></os-relative-time></p></div><span class="os-community__login-mark" aria-hidden="true">↗</span></li>` ) }</ol>
+				<ol class="os-community__timeline">${ model.logins.slice( 0, 6 ).map( ( row ) => html`<li>${ avatar( row, 34 ) }<div>${ person( row, actions ) }<p><os-relative-time datetime=${ new Date( row.openstation_last_login! * 1000 ).toISOString() }></os-relative-time></p></div><button type="button" class="os-community__login-mark" tabindex="-1" aria-hidden="true" @click=${ () => openProfile( row.id, actions ) }>↗</button></li>` ) }</ol>
 				${ model.logins.length ? '' : html`<p class="os-community__empty">${ __( 'No sign-ins recorded across this site yet.' ) }</p>` }
 				<p class="os-community__footnote">${ sprintf( /* translators: %d: users without a recorded login. */ __( '%d profiles have no recorded sign-in. This is not a complete login history.' ), model.unrecorded ) }</p>
 			</section>

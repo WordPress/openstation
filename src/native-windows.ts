@@ -74,6 +74,15 @@ import {
 	type WindowChannelCb,
 } from './window-channels';
 
+/** The page's `openStationWindowConfig` map, when there is one. */
+function windowConfigs(): Record< string, unknown > | undefined {
+	const map = ( window as unknown as { openStationWindowConfig?: unknown } )
+		.openStationWindowConfig;
+	return map && typeof map === 'object'
+		? ( map as Record< string, unknown > )
+		: undefined;
+}
+
 /**
  * Scoped lifecycle handlers a caller passes to `onWindow( id, … )`.
  * Each slot is optional — subscribers pick the events they care
@@ -1645,9 +1654,24 @@ export function createNativeWindowSync(
 			...( script.scriptBefore ?? [] ),
 			...( script.scriptAfter ?? [] ),
 		];
+		const configsBefore = { ...( windowConfigs() ?? {} ) };
 		for ( const code of blobs ) {
 			if ( typeof code === 'string' && code !== '' ) {
 				injectInlineScript( code );
+			}
+		}
+		// The replay fills in configs that are MISSING; one already in
+		// the tab stays the same object. An open app session holds that
+		// object, and the Heartbeat nonce refresh rewrites its nonces in
+		// place; a page-load copy swapped in here would leave the
+		// session on a nonce nothing refreshes any more, and hand every
+		// other window a nonce older than the one it had.
+		const configsAfter = windowConfigs();
+		if ( configsAfter ) {
+			for ( const [ id, config ] of Object.entries( configsBefore ) ) {
+				if ( config !== undefined ) {
+					configsAfter[ id ] = config;
+				}
 			}
 		}
 	};

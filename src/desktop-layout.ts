@@ -52,6 +52,7 @@ import {
 	buildNavItems,
 	computeNav,
 	NAV_ZONES,
+	withoutRoleHidden,
 	type NavItem,
 	type NavResult,
 	type NavSystemTile,
@@ -102,6 +103,11 @@ export interface LayoutDispatcherDeps {
 	 * it was.
 	 */
 	getWorkspaceProfile?: () => WorkspaceProfile | null;
+	/**
+	 * Ids an administrator hid for the user's role
+	 * (`config.roleHiddenNav`). Omitting it removes nothing.
+	 */
+	roleHiddenNav?: readonly string[];
 }
 
 /**
@@ -193,9 +199,16 @@ export interface LayoutDispatcher {
 	getMenuItems(): DockItem[];
 	/**
 	 * Every navigable thing the shell knows about, whatever surface it
-	 * is currently on. What OpenStation Preferences → Navigation lists.
+	 * is currently on, minus the items hidden for the user's role. What
+	 * OpenStation Preferences → Navigation lists.
 	 */
 	getNavItems(): NavItem[];
+	/**
+	 * The items left out of {@link getNavItems} because an administrator
+	 * hid them for the user's role. Internal: the files layer needs them
+	 * to take their registered icons off the desktop.
+	 */
+	getRoleHiddenNavItems(): NavItem[];
 	/**
 	 * The current computed navigation — which zone holds what, which
 	 * rail an item is on, and which tiles are present only because
@@ -241,6 +254,7 @@ export function createLayoutDispatcher(
 	const systemTiles = new Map< string, SystemDockItem >();
 
 	let navItems: NavItem[] = [];
+	let roleHiddenNavItems: NavItem[] = [];
 	let nav: NavResult = computeNav( {
 		items: [],
 		config: { placement: {}, order: [] },
@@ -315,12 +329,16 @@ export function createLayoutDispatcher(
 				locked: item.locked,
 			} );
 		}
-		navItems = buildNavItems( {
+		const registered = buildNavItems( {
 			menuItems,
 			systemTiles: tiles,
 			icons: serverIcons,
 			resolveMenuWindowId,
 		} );
+		navItems = withoutRoleHidden( registered, deps.roleHiddenNav ?? [] );
+		roleHiddenNavItems = registered.filter(
+			( item ) => ! navItems.includes( item ),
+		);
 		const settings = readSettings();
 		nav = computeNav( {
 			items: navItems,
@@ -833,6 +851,7 @@ export function createLayoutDispatcher(
 			systemTiles.get( id ) ?? null,
 		getMenuItems: () => menuItems.slice(),
 		getNavItems: () => navItems.slice(),
+		getRoleHiddenNavItems: () => roleHiddenNavItems.slice(),
 		getNav: () => nav,
 		refresh: paint,
 		destroy: (): void => {

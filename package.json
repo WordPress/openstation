@@ -1,6 +1,6 @@
 {
 	"name": "openstation",
-	"version": "1.1.22",
+	"version": "1.1.23",
 	"private": true,
 	"type": "module",
 	"description": "WordPress admin as a desktop OS — draggable, resizable windows on a desktop with a dock.",
@@ -129,6 +129,7 @@
 		"eslint-import-resolver-typescript": "^4.4.4",
 		"eslint-plugin-local-rules": "^3.0.2",
 		"jsdom": "^25.0.1",
+		"playwright": "1.66.0",
 		"rollup-plugin-visualizer": "^7.0.1",
 		"typescript": "5.9.3",
 		"vite": "^5.4.10",

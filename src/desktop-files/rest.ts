@@ -9,6 +9,7 @@
 import { trackedFetch } from '../tracked-fetch';
 import { createFeatureClient, restErrorFromResponse } from '../core/api-client';
 import { joinRestUrl } from '../rest-url';
+import { liveRestNonce } from '../rest-nonce';
 import { createSharedStore } from '../shared-store';
 
 export interface RestPlacementShape {
@@ -132,13 +133,13 @@ function ensureDeps(): FilesRestDeps {
 }
 
 /**
- * Read-only view of the installed deps. Used by the desktop-storage
- * upload/download paths, which need the raw base URL + nonce (XHR
- * progress uploads and `_wpnonce`-in-query download navigations
- * can't ride the JSON `call()` wrapper).
+ * Read-only view of the installed deps for cross-bundle consumers.
+ * The nonce is resolved for this call, so do not cache the returned
+ * object across a nonce tick.
  */
 export function getFilesRestDeps(): FilesRestDeps {
-	return ensureDeps();
+	const { baseUrl, nonce } = ensureDeps();
+	return { baseUrl, nonce: liveRestNonce( nonce ) };
 }
 
 /**
@@ -174,7 +175,7 @@ const call = createFeatureClient( {
 	prefix: '[openstation] files REST',
 	source: 'desktop-mode/files',
 	url: ( path ) => joinRestUrl( ensureDeps().baseUrl, path ),
-	nonce: () => ensureDeps().nonce,
+	nonce: () => liveRestNonce( ensureDeps().nonce ),
 	conflict: ( body ) => {
 		const data = ( body as { data?: { data?: FilesConflictDetail } } | null )?.data?.data ??
 			( body as { data?: FilesConflictDetail } | null )?.data;
@@ -248,7 +249,7 @@ export async function restoreTrashedItem(
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json',
-				'X-WP-Nonce': nonce,
+				'X-WP-Nonce': liveRestNonce( nonce ),
 			},
 			credentials: 'same-origin',
 			body: JSON.stringify( { items: [ { id, type } ] } ),
@@ -637,7 +638,7 @@ export function ensureUploadPath(
 export function getUploadDownloadUrl( fileId: number ): string {
 	const { baseUrl, nonce } = ensureDeps();
 	const base = joinRestUrl( baseUrl, `/uploads/${ fileId }/download` );
-	return `${ base }${ base.includes( '?' ) ? '&' : '?' }_wpnonce=${ encodeURIComponent( nonce ) }`;
+	return `${ base }${ base.includes( '?' ) ? '&' : '?' }_wpnonce=${ encodeURIComponent( liveRestNonce( nonce ) ) }`;
 }
 
 /**
@@ -647,5 +648,5 @@ export function getUploadDownloadUrl( fileId: number ): string {
 export function getFolderZipUrl( folderId: number ): string {
 	const { baseUrl, nonce } = ensureDeps();
 	const base = joinRestUrl( baseUrl, `/folders/${ folderId }/download` );
-	return `${ base }${ base.includes( '?' ) ? '&' : '?' }_wpnonce=${ encodeURIComponent( nonce ) }`;
+	return `${ base }${ base.includes( '?' ) ? '&' : '?' }_wpnonce=${ encodeURIComponent( liveRestNonce( nonce ) ) }`;
 }

@@ -122,18 +122,15 @@ of the code.
 - **Verify on the job's real site.** Every criterion a user can see or do is
   checked in a browser, not inferred from the code. Bring up the job's site on
   your port as AGENTS.md's software factory section says, then use the
-  `agent-browser` CLI (run `agent-browser skills get core` first to learn it).
-  Pass `--session <job-id>-builder` on every `agent-browser` call, so other
-  jobs never drive your browser, and close it with
-  `agent-browser --session <job-id>-builder close` when you're done. Record
-  what you did and what the page showed. `agent-browser` can't hold a
-  modifier during a click (Shift+click arrives with `shiftKey: false`) and its
-  mouse wheel fires at the page's corner: send those through the same
-  session's CDP connection (`Input.dispatchMouseEvent`,
-  `Input.dispatchMouseWheelEvent`) and confirm the event the page received.
-  Leave the site running for the
-  reviewers. If `agent-browser` or Docker isn't available, write BLOCKED: the
-  job can't be verified.
+  Playwright CLI through `<repo>/factory/bin/browser` (run
+  `<repo>/factory/bin/browser guide` first to learn it). Pass
+  `-s=<job-id>-builder` on every call, so other jobs never drive your browser,
+  and close it with `<repo>/factory/bin/browser -s=<job-id>-builder close` when
+  you're done. Record what you did and what the page showed. The CLI has no
+  wait command: wait with
+  `run-code "async page => { await page.waitForFunction( () => … ); }"`.
+  Leave the site running for the reviewers. If the browser or Docker isn't
+  available, write BLOCKED: the job can't be verified.
 - **Look at the whole surface, not only your control.** When you added a
   control to a surface that already had some (a card, a pane's footer, a table
   row), screenshot that surface at the window's default size, with every menu

@@ -14,6 +14,7 @@
 
 import { __ } from '../i18n';
 import { RestError, restErrorFromResponse } from '../core/api-client';
+import { liveRestNonce } from '../rest-nonce';
 import { toastRestFailure } from '../core/rest-failure';
 import {
 	CAPTURED_EVENTS,
@@ -120,6 +121,35 @@ export function setSessionDebug( windowId: string, on = true ): void {
  * every render would bury the console it is trying to help.
  */
 const warnedOnce = new Set< string >();
+const NONCE_RETRY_TIMEOUT_MS = 2000;
+const NONCE_RETRY_STEP_MS = 100;
+
+/** Ask Heartbeat for a tick now; the nonce refresh rides the response. */
+function requestHeartbeatTick(): void {
+	try {
+		(
+			window as unknown as {
+				wp?: { heartbeat?: { connectNow?: () => void } };
+			}
+		).wp?.heartbeat?.connectNow?.();
+	} catch {
+		/* Heartbeat is unavailable; the regular schedule still applies. */
+	}
+}
+
+/** True for the server's stale-cookie nonce refusal, not every 403. */
+async function isInvalidNonceResponse( response: Response ): Promise< boolean > {
+	if ( response.status !== 403 ) {
+		return false;
+	}
+	try {
+		const body = ( await response.clone().json() ) as { code?: unknown };
+		return body?.code === 'rest_cookie_invalid_nonce';
+	} catch {
+		return false;
+	}
+}
+
 function warnOnce( key: string, message: string ): void {
 	if ( warnedOnce.has( key ) ) {
 		return;
@@ -143,6 +173,8 @@ export function createSession( deps: SessionDeps ): Session {
 	let disposed = false;
 	let paused = false;
 	let inFlight = 0;
+	let mountedOnce = false;
+	let cancelNonceWait: ( () => void ) | null = null;
 	let chain: Promise< unknown > = Promise.resolve();
 	let pointer = { x: 0, y: 0 };
 	const debounces = new Map< string, number >();
@@ -201,6 +233,44 @@ export function createSession( deps: SessionDeps ): Session {
 
 	// ------------------------------------------------------- transport
 
+	/**
+	 * Wait for the Heartbeat refresh after a stale-nonce refusal, bounded
+	 * to two seconds and cancelled by dispose or the window's abort.
+	 */
+	const waitForNonceChange = ( stale: string ): Promise< string > =>
+		new Promise( ( resolve ) => {
+			const deadline = Date.now() + NONCE_RETRY_TIMEOUT_MS;
+			let timer = 0;
+			const settle = ( value: string ): void => {
+				if ( cancelNonceWait === settle ) {
+					cancelNonceWait = null;
+				}
+				if ( timer ) {
+					window.clearTimeout( timer );
+				}
+				signal?.removeEventListener( 'abort', onAbort );
+				resolve( value );
+			};
+			const onAbort = (): void => settle( stale );
+			const tick = (): void => {
+				if ( disposed || signal?.aborted ) {
+					settle( stale );
+					return;
+				}
+				const fromConfig = config.restNonce ?? '';
+				const live =
+					fromConfig !== stale ? fromConfig : liveRestNonce( stale );
+				if ( live !== stale || Date.now() >= deadline ) {
+					settle( live );
+					return;
+				}
+				timer = window.setTimeout( tick, NONCE_RETRY_STEP_MS );
+			};
+			cancelNonceWait = onAbort;
+			signal?.addEventListener( 'abort', onAbort, { once: true } );
+			tick();
+		} );
+
 	const send = async ( action: string, args: Record< string, unknown >, trigger: Element | null ): Promise< boolean > => {
 		if ( disposed ) {
 			return false;
@@ -232,6 +302,7 @@ export function createSession( deps: SessionDeps ): Session {
 				}
 				if ( warmed ) {
 					apply( warmed, sentState );
+					mountedOnce = true;
 					return true;
 				}
 			}
@@ -239,26 +310,53 @@ export function createSession( deps: SessionDeps ): Session {
 				Accept: 'application/json',
 				'Content-Type': 'application/json',
 			};
-			if ( config.restNonce ) {
-				headers[ 'X-WP-Nonce' ] = config.restNonce;
+			const sentNonce = config.restNonce ?? '';
+			if ( sentNonce ) {
+				headers[ 'X-WP-Nonce' ] = sentNonce;
 			}
-			const response = await host.fetch(
-				config.endpoint,
-				{
-					method: 'POST',
-					headers,
-					body: JSON.stringify( {
-						action,
-						view,
-						state: sentState,
-						args,
-						params,
-						client: { width: root.clientWidth, height: root.clientHeight },
-					} ),
-					signal,
-				},
-				{ windowId, source: `openstation/app/${ config.id }` },
-			);
+			const body = JSON.stringify( {
+				action,
+				view,
+				state: sentState,
+				args,
+				params,
+				client: { width: root.clientWidth, height: root.clientHeight },
+			} );
+			const sendWithNonce = ( nonce: string ): Promise< Response > => {
+				const sendHeaders = { ...headers };
+				if ( nonce ) {
+					sendHeaders[ 'X-WP-Nonce' ] = nonce;
+				}
+				return host.fetch(
+					config.endpoint,
+					{ method: 'POST', headers: sendHeaders, body, signal },
+					{ windowId, source: `openstation/app/${ config.id }` },
+				);
+			};
+			let response = await sendWithNonce( sentNonce );
+			// A restored tab can reach its first mount before the next
+			// Heartbeat tick has refreshed the nonce. The framework fetch
+			// has already asked for a tick; wait for it and retry that
+			// mount once. Other actions are not replayed.
+			if (
+				! mountedOnce &&
+				action === 'mount' &&
+				view === 'main' &&
+				( await isInvalidNonceResponse( response ) )
+			) {
+				requestHeartbeatTick();
+				const refreshed = await waitForNonceChange( sentNonce );
+				if ( disposed || signal?.aborted ) {
+					return false;
+				}
+				if ( refreshed !== sentNonce ) {
+					const superseded = response;
+					response = await sendWithNonce( refreshed );
+					if ( superseded.body ) {
+						void superseded.body.cancel().catch( () => undefined );
+					}
+				}
+			}
 			if ( ! response.ok ) {
 				throw await restErrorFromResponse( response );
 			}
@@ -293,6 +391,9 @@ export function createSession( deps: SessionDeps ): Session {
 				} );
 			}
 			apply( payload, sentState );
+			if ( action === 'mount' && view === 'main' ) {
+				mountedOnce = true;
+			}
 			if ( debugging() ) {
 				const changed = Object.keys( state ).filter( ( key ) => state[ key ] !== sentState[ key ] );
 				// eslint-disable-next-line no-console
@@ -820,6 +921,8 @@ export function createSession( deps: SessionDeps ): Session {
 		},
 		dispose() {
 			disposed = true;
+			cancelNonceWait?.();
+			cancelNonceWait = null;
 			if ( typeof clientTeardown === 'function' ) {
 				clientTeardown();
 			}

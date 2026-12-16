@@ -1101,6 +1101,44 @@ describe( 'desktop-layout dispatcher', () => {
 		} );
 	} );
 
+	test( 'items hidden for the role leave the navigation but stay reachable', () => {
+		const { deps, renderIcons } = makeDeps( {
+			roleHiddenNav: [ 'corkboard', 'os-system' ],
+		} );
+		const dispatcher = createLayoutDispatcher(
+			deps,
+			'unified',
+			[ dashboard ],
+			[
+				{
+					id: 'corkboard',
+					title: 'Corkboard',
+					icon: 'dashicons-networking',
+					window: 'corkboard',
+					url: '',
+					position: 10,
+				},
+			],
+		);
+		dispatcher.appendSystemTile( controlTile );
+
+		expect( dispatcher.getNavItems().map( ( i ) => i.id ) ).toEqual( [
+			'index.php',
+		] );
+		expect( renderIcons.mock.calls.at( -1 )![ 0 ] ).toEqual( [] );
+		// The files layer pulls a registered icon off the desktop only
+		// when it is told about it.
+		const hidden = dispatcher.getRoleHiddenNavItems();
+		expect( hidden.map( ( i ) => i.id ).sort() ).toEqual( [
+			'corkboard',
+			'os-system',
+		] );
+		expect( hidden.some( ( i ) => 'corkboard' === i.entry?.id ) ).toBe(
+			true,
+		);
+		expect( dispatcher.getSystemTile( 'os-system' ) ).toBe( controlTile );
+	} );
+
 	test( 'destroy: tears down both docks and removes the side dock element', () => {
 		const { deps } = makeDeps();
 		const dispatcher = createLayoutDispatcher(

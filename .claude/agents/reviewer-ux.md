@@ -50,12 +50,12 @@ site runs on your port (AGENTS.md's software factory section says how to bring
 it up if it isn't). Sign in only to that local site, as AGENTS.md says, and
 nowhere else.
 
-Use the `agent-browser` CLI (run `agent-browser skills get core` first). Pass
-`--session <job-id>-ux` on every `agent-browser` call, so other jobs'
+Use the Playwright CLI through `<repo>/factory/bin/browser` (run
+`<repo>/factory/bin/browser guide` first). Pass `-s=<job-id>-ux` on every call, so other jobs'
 reviewers never drive your browser. Don't submit forms that send anything
 off the machine. When you're done, run
-`agent-browser --session <job-id>-ux close`; leave the site running. If
-`agent-browser` or the site isn't available, write no file and reply with one
+`<repo>/factory/bin/browser -s=<job-id>-ux close`; leave the site running. If
+the browser or the site isn't available, write no file and reply with one
 line saying so: the orchestrator stops the job rather than pass a change no
 one looked at.
 

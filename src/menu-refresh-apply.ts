@@ -324,13 +324,14 @@ export function createApplyPayload(
 		const serverDesktopThemes = payload.serverDesktopThemes;
 		const desktopIcons = payload.desktopIcons;
 
-		// Guard: an empty `dockItems` list is NEVER legitimate —
-		// WordPress Core always ships Dashboard, which lands on the
-		// dock by default. An empty response means the server side
-		// failed to build the menu (e.g. the `$menu` global wasn't
-		// populated in REST context and our bootstrap didn't kick
-		// in). Skip the swap entirely rather than wipe the user's
-		// sidebar.
+		// Guard: an empty `dockItems` list almost always means the
+		// server side failed to build the menu (e.g. the `$menu` global
+		// wasn't populated in REST context and our bootstrap didn't
+		// kick in), because WordPress Core always ships Dashboard. Skip
+		// the swap entirely rather than wipe the user's sidebar. The
+		// one legitimate case is a user whose role has every menu
+		// hidden (`includes/role-navigation.php`), and the two look the
+		// same from here: that user gets the refresh on the next load.
 		if ( ! Array.isArray( dockItems ) || dockItems.length === 0 ) {
 			return;
 		}

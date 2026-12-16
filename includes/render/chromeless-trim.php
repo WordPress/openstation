@@ -4,7 +4,7 @@
  *
  * A window renders a real admin page with the admin bar suppressed:
  * `show_admin_bar` returns false and `wp_admin_bar_render` is removed
- * from `in_admin_header` (see `includes/helpers.php`), so `#wpadminbar`
+ * from `in_admin_header` (see `includes/helpers.php`), so the bar
  * never reaches the DOM inside a chromeless iframe. WordPress and the
  * host still enqueue the bar's scripts and styles, which then load,
  * parse and execute against markup that does not exist — once per

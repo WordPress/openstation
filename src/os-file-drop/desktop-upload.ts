@@ -18,6 +18,7 @@
  */
 
 import { applyFilters, doAction } from '../hooks';
+import { liveRestNonce } from '../rest-nonce';
 import { FILE_DROP_HOOKS } from './hooks';
 import { UploadAbortedError, UploadCancelledError } from './upload';
 import { ingestCreatedFolders, upsertPlacement } from '../desktop-files/store';
@@ -93,7 +94,7 @@ export async function uploadFileToDesktop(
 		const xhr = new XMLHttpRequest();
 		xhr.open( 'POST', url, true );
 		xhr.withCredentials = true;
-		xhr.setRequestHeader( 'X-WP-Nonce', args.restNonce );
+		xhr.setRequestHeader( 'X-WP-Nonce', liveRestNonce( args.restNonce ) );
 		xhr.responseType = 'text';
 
 		let aborted = false;

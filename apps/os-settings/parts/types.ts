@@ -36,6 +36,13 @@ export interface ExtendedOptions {
 	pulse_visitors: boolean;
 }
 
+/** "Navigation by role": who can be configured, and what each role hides. */
+export interface RoleNavigation {
+	roles: Array< { slug: string; name: string } >;
+	/** Role slug → ids of the navigation items hidden for it. */
+	hidden: Record< string, string[] >;
+}
+
 /** What `data()` returns — the server facts that can change mid-session. */
 export interface AppData {
 	/** `manage_options` — gates the admin-only sections. */
@@ -46,6 +53,8 @@ export interface AppData {
 	canManageDesktopThemes: boolean;
 	/** Null for a non-admin: the section is never painted for them. */
 	extendedOptions: ExtendedOptions | null;
+	/** Null for a non-admin, like the options above. */
+	roleNavigation: RoleNavigation | null;
 	/** Null when the AI Copilot is not loaded. */
 	aiAssistant: AiAssistantConfig | null;
 }
@@ -100,6 +109,14 @@ export interface UiState {
 		extendedSaving: boolean;
 		extendedError: string;
 	};
+	roleMenus: {
+		/** The picked role; '' until the user picks one (the first is shown). */
+		role: string;
+		/** Flips still being saved: `role/menu id` → whether the role sees it. */
+		saving: Map< string, { visible: boolean } >;
+		/** The last flip that could not be saved, under the same key. */
+		failed: string;
+	};
 	components: {
 		entries: ComponentEntry[] | null;
 		activeTag: string;
@@ -140,6 +157,7 @@ export const freshUi = (): UiState => ( {
 		extendedSaving: false,
 		extendedError: '',
 	},
+	roleMenus: { role: '', saving: new Map(), failed: '' },
 	components: { entries: null, activeTag: '', query: '', paintedTag: '' },
 	about: null,
 	search: { query: '', index: null },

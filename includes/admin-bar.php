@@ -79,7 +79,7 @@ function openstation_enqueue_toggle_assets() {
 
 	// Inside a chromeless window the admin bar is suppressed outright
 	// (`show_admin_bar` + the `wp_admin_bar_render` removal in
-	// helpers.php), so `#wpadminbar` never reaches the DOM. Every byte
+	// helpers.php), so the bar never reaches the DOM. Every byte
 	// below — the toggle bundle, its inline config, the node styling —
 	// would load and run against markup that does not exist. See
 	// `includes/render/chromeless-trim.php`, which drops the rest of

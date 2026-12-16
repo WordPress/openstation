@@ -13,6 +13,7 @@
  * @group openstation
  *
  * @covers ::openstation_inject_appearance_tabs
+ * @covers ::openstation_filter_appearance_customize_fallbacks
  * @covers ::openstation_render_themes_workspace_intro
  * @covers ::openstation_theme_install_active_tab_script
  */
@@ -47,6 +48,10 @@ class Tests_OpenStation_InjectAppearanceTabs extends WP_UnitTestCase {
 	public function tear_down() {
 		unset( $_GET['openstation_chromeless'], $GLOBALS['pagenow'] );
 		delete_user_meta( self::$admin_id, 'desktop_mode_mode' );
+		unset(
+			$GLOBALS['_wp_theme_features']['custom-header'],
+			$GLOBALS['_wp_theme_features']['custom-background']
+		);
 		set_current_screen( 'front' );
 		parent::tear_down();
 	}
@@ -268,5 +273,84 @@ class Tests_OpenStation_InjectAppearanceTabs extends WP_UnitTestCase {
 		unset( $_GET['openstation_chromeless'] );
 		unset( $GLOBALS['pagenow'] );
 		delete_user_meta( self::$admin_id, 'desktop_mode_mode' );
+	}
+
+	/**
+	 * Drops Core's non-Customizer Header and Background fallback entries
+	 * when the user can customize and the theme supports those features,
+	 * while leaving third-party slugs such as `custom-header-pro` intact.
+	 *
+	 * @covers ::openstation_filter_appearance_customize_fallbacks
+	 */
+	public function test_drops_custom_header_and_background_fallbacks_when_user_can_customize() {
+		add_theme_support( 'custom-header' );
+		add_theme_support( 'custom-background' );
+
+		$dock_item = $this->make_dock_item(
+			array(
+				'submenu' => array(
+					array( 'title' => 'Header', 'url' => admin_url( 'customize.php?autofocus%5Bcontrol%5D=header_image' ) ),
+					array( 'title' => 'Background', 'url' => admin_url( 'customize.php?autofocus%5Bcontrol%5D=background_image' ) ),
+					array( 'title' => 'Header', 'url' => admin_url( 'themes.php?page=custom-header' ) ),
+					array( 'title' => 'Background', 'url' => admin_url( 'themes.php?page=custom-background' ) ),
+					array( 'title' => 'Custom Header Pro', 'url' => admin_url( 'themes.php?page=custom-header-pro' ) ),
+				),
+			)
+		);
+
+		$result = openstation_filter_appearance_customize_fallbacks( $dock_item, 'themes.php' );
+
+		$urls = wp_list_pluck( $result['submenu'], 'url' );
+		$this->assertCount( 3, $urls );
+		$this->assertNotContains( admin_url( 'themes.php?page=custom-header' ), $urls );
+		$this->assertNotContains( admin_url( 'themes.php?page=custom-background' ), $urls );
+		$this->assertContains( admin_url( 'themes.php?page=custom-header-pro' ), $urls );
+	}
+
+	/**
+	 * Preserves the Header and Background fallback entries when the current
+	 * user lacks the `customize` capability, matching classic `wp-admin`.
+	 *
+	 * @covers ::openstation_filter_appearance_customize_fallbacks
+	 */
+	public function test_keeps_custom_header_and_background_fallbacks_when_user_cannot_customize() {
+		add_theme_support( 'custom-header' );
+		add_theme_support( 'custom-background' );
+		wp_set_current_user( self::$subscriber_id );
+
+		$dock_item = $this->make_dock_item(
+			array(
+				'submenu' => array(
+					array( 'title' => 'Header', 'url' => admin_url( 'themes.php?page=custom-header' ) ),
+					array( 'title' => 'Background', 'url' => admin_url( 'themes.php?page=custom-background' ) ),
+				),
+			)
+		);
+
+		$result = openstation_filter_appearance_customize_fallbacks( $dock_item, 'themes.php' );
+
+		$this->assertCount( 2, $result['submenu'] );
+	}
+
+	/**
+	 * Preserves `custom-header` and `custom-background` entries when the
+	 * active theme does not declare `custom-header` or `custom-background`
+	 * support, since Core never registers Customizer duplicates for them.
+	 *
+	 * @covers ::openstation_filter_appearance_customize_fallbacks
+	 */
+	public function test_keeps_fallbacks_when_theme_does_not_support_custom_header_or_background() {
+		$dock_item = $this->make_dock_item(
+			array(
+				'submenu' => array(
+					array( 'title' => 'Header', 'url' => admin_url( 'themes.php?page=custom-header' ) ),
+					array( 'title' => 'Background', 'url' => admin_url( 'themes.php?page=custom-background' ) ),
+				),
+			)
+		);
+
+		$result = openstation_filter_appearance_customize_fallbacks( $dock_item, 'themes.php' );
+
+		$this->assertCount( 2, $result['submenu'] );
 	}
 }

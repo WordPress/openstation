@@ -19,13 +19,15 @@ class Tests_OpenStation_MyWordpressMediaUsage extends WP_UnitTestCase {
 
 	private $admin_id;
 	private $subscriber_id;
+	private $contributor_id;
 	private $attachment_id;
 
 	public function set_up() {
 		parent::set_up();
 
 		$this->admin_id      = self::factory()->user->create( array( 'role' => 'administrator' ) );
-		$this->subscriber_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$this->subscriber_id  = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$this->contributor_id = self::factory()->user->create( array( 'role' => 'contributor' ) );
 
 		wp_set_current_user( $this->admin_id );
 
@@ -123,7 +125,7 @@ class Tests_OpenStation_MyWordpressMediaUsage extends WP_UnitTestCase {
 		// Subscriber needs `read` cap on the attachment to call the
 		// endpoint. The attachment status `inherit` is publicly
 		// readable, so that gate passes.
-		wp_set_current_user( $this->subscriber_id );
+		wp_set_current_user( $this->contributor_id );
 
 		$response = $this->dispatch( $this->attachment_id );
 		$this->assertSame( 200, $response->get_status() );
@@ -164,7 +166,7 @@ class Tests_OpenStation_MyWordpressMediaUsage extends WP_UnitTestCase {
 
 		// Same warm cache, different viewer: the Subscriber shares
 		// the 'read' bucket but must not inherit the Author's rows.
-		wp_set_current_user( $this->subscriber_id );
+		wp_set_current_user( $this->contributor_id );
 		$second = $this->dispatch( $this->attachment_id );
 		$this->assertSame( 200, $second->get_status() );
 		$this->assertNotContains( $draft, wp_list_pluck( $second->get_data()['usedIn'], 'postId' ) );
@@ -363,5 +365,72 @@ class Tests_OpenStation_MyWordpressMediaUsage extends WP_UnitTestCase {
 	public function test_unknown_attachment_returns_403_via_permission_gate() {
 		$response = $this->dispatch( 999999 );
 		$this->assertSame( 403, $response->get_status() );
+	}
+
+	public function test_subscriber_is_denied() {
+		wp_set_current_user( $this->subscriber_id );
+
+		$response = $this->dispatch( $this->attachment_id );
+		$this->assertSame( 403, $response->get_status() );
+	}
+
+	public function test_module_gate_filter_denies_access() {
+		add_filter( 'openstation_my_wordpress_user_can_use', '__return_false' );
+		$response = $this->dispatch( $this->attachment_id );
+		remove_filter( 'openstation_my_wordpress_user_can_use', '__return_false' );
+
+		$this->assertSame( 403, $response->get_status() );
+	}
+
+	public function test_password_protected_post_is_hidden_from_author() {
+		$public_post = self::factory()->post->create(
+			array(
+				'post_status' => 'publish',
+				'post_title'  => 'Public Post',
+				'post_author' => $this->admin_id,
+			)
+		);
+		set_post_thumbnail( $public_post, $this->attachment_id );
+
+		$protected_post = self::factory()->post->create(
+			array(
+				'post_status'   => 'publish',
+				'post_title'    => 'Secret Password Post',
+				'post_password' => 'secret123',
+				'post_author'   => $this->admin_id,
+			)
+		);
+		set_post_thumbnail( $protected_post, $this->attachment_id );
+
+		$author_id = self::factory()->user->create( array( 'role' => 'author' ) );
+		wp_set_current_user( $author_id );
+
+		$response = $this->dispatch( $this->attachment_id );
+		$this->assertSame( 200, $response->get_status() );
+
+		$ids = wp_list_pluck( $response->get_data()['usedIn'], 'postId' );
+		$this->assertContains( $public_post, $ids );
+		$this->assertNotContains( $protected_post, $ids );
+	}
+
+	public function test_password_protected_post_is_visible_to_editor() {
+		$protected_post = self::factory()->post->create(
+			array(
+				'post_status'   => 'publish',
+				'post_title'    => 'Secret Password Post',
+				'post_password' => 'secret123',
+				'post_author'   => $this->admin_id,
+			)
+		);
+		set_post_thumbnail( $protected_post, $this->attachment_id );
+
+		$editor_id = self::factory()->user->create( array( 'role' => 'editor' ) );
+		wp_set_current_user( $editor_id );
+
+		$response = $this->dispatch( $this->attachment_id );
+		$this->assertSame( 200, $response->get_status() );
+
+		$ids = wp_list_pluck( $response->get_data()['usedIn'], 'postId' );
+		$this->assertContains( $protected_post, $ids );
 	}
 }
