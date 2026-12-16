@@ -298,7 +298,10 @@ class FocusTimer {
 		// Ring + shake the linked window until dismissed.
 		this.alarm.start();
 		this.doShake();
-		this.shaker = setInterval( () => this.doShake(), SHAKE_MS );
+		this.shaker = setInterval( () => {
+			this.doShake();
+			this.notify();
+		}, SHAKE_MS );
 		this.notify();
 	}
 

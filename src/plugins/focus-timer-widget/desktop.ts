@@ -22,6 +22,7 @@ interface WindowManager {
 	getAll(): DesktopWindow[];
 	getById( id: string ): DesktopWindow | undefined;
 	getFocused?(): DesktopWindow | undefined;
+	isActive( id: string ): boolean;
 }
 
 interface DesktopApi {
@@ -50,10 +51,14 @@ export function getWindow( id: string ): DesktopWindow | undefined {
 	}
 }
 
-/** Currently focused (topmost) window, or undefined if none is focused. */
+/** Currently focused and active window, or undefined if it is not visible. */
 export function getFocusedWindow(): DesktopWindow | undefined {
 	try {
-		return desktopApi()?.windowManager?.getFocused?.();
+		const manager = desktopApi()?.windowManager;
+		const focused = manager?.getFocused?.();
+		return manager && focused && manager.isActive( focused.id )
+			? focused
+			: undefined;
 	} catch {
 		return undefined;
 	}
