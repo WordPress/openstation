@@ -10,7 +10,7 @@ In Split, a core menu's rail is the sidebar; other items use the dock. In Unifie
 
 Locked or transient launchers cannot be moved by MIO. Some system tiles are deliberately not placeable; they do not appear in its catalog. Hiding a launcher does not deactivate its plugin or delete its contents. The Mio tile can be hidden independently of whether the companion is enabled.
 
-## Menus by role
+## Navigation by role
 
 Administrators get one more section at the end of Navigation. Pick a role, then switch off the admin menus, apps and OpenStation controls that role should not see. The list is the one above it, in the same order. The change is saved at once, applies to everyone in the role, and shows the next time they load OpenStation: the item leaves their dock, sidebar, desktop, phone home screen and their own Navigation page. A menu also leaves their command palette; commands for apps and controls stay there.
 

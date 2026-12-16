@@ -3,7 +3,7 @@
  * OpenStation — navigation items hidden by role.
  *
  * An administrator picks the admin menus, apps and OpenStation controls
- * a role should not see (Preferences → Navigation → Menus by role). A
+ * a role should not see (Preferences → Navigation → Navigation by role). A
  * hidden menu leaves the dock items and the command palette's menu map
  * here. Apps and controls are registered in the browser, so their ids
  * travel in the shell config and `src/nav/` drops them.

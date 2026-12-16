@@ -36,7 +36,7 @@ export interface ExtendedOptions {
 	pulse_visitors: boolean;
 }
 
-/** "Menus by role": who can be configured, and what each role hides. */
+/** "Navigation by role": who can be configured, and what each role hides. */
 export interface RoleNavigation {
 	roles: Array< { slug: string; name: string } >;
 	/** Role slug → ids of the navigation items hidden for it. */

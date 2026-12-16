@@ -4461,7 +4461,7 @@ Each entry:
 | `windowId` | `string?` | The native-window id it opens, when it opens one. |
 | `menu` / `tile` / `entry` | object? | The sources that produced it. An app registered as both a native window and a desktop icon carries a `tile` and an `entry`, and is still **one** item. |
 
-Items an administrator hid for the user's role (Preferences → Navigation → Menus by role) are left out. Exit OpenStation never is. Nothing is unregistered: [`listSystemTiles()`](#listsystemtiles--stable) and [`getSystemTile()`](#getsystemtile-id---stable) still return a hidden app's or control's tile, and its window still opens.
+Items an administrator hid for the user's role (Preferences → Navigation → Navigation by role) are left out. Exit OpenStation never is. Nothing is unregistered: [`listSystemTiles()`](#listsystemtiles--stable) and [`getSystemTile()`](#getsystemtile-id---stable) still return a hidden app's or control's tile, and its window still opens.
 
 Returns a defensive copy of the array.
 

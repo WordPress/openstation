@@ -2772,7 +2772,7 @@ html[data-os-mode="mobile"] .os-features__danger-row {
 	white-space: nowrap;
 }
 
-/* "Menus by role": the switch carries the title, so a long one wraps
+/* "Navigation by role": the switch carries the title, so a long one wraps
    inside it instead of pushing the track out of the row. */
 .os-nav-settings__identity os-switch {
 	flex: 1;

@@ -15,7 +15,7 @@
  * placement while an EXTERNAL writer (the right-click menu) moves an
  * item either.
  *
- * "Menus by role", last on the page and for administrators only, is the
+ * "Navigation by role", last on the page and for administrators only, is the
  * other question: not where an item goes for me, but whether a role gets
  * it at all. It lists the same items, in the same order. The answer is
  * the site's, so it is saved by an app action rather than written to the
@@ -199,7 +199,7 @@ const roleSection = ( items: NavItem[], ctx: Ctx ) => {
 	return html`
 		<os-section
 			class="os-nav-settings"
-			heading=${ __( 'Menus by role' ) }
+			heading=${ __( 'Navigation by role' ) }
 			description=${ __( 'Switch off the menus, apps and controls a role should not see. This applies to everyone in the role, the next time they load OpenStation. It hides the item and does not block what it opens.' ) }
 		>
 			<div class="os-nav-settings__row">

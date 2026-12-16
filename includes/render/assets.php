@@ -482,7 +482,7 @@ function openstation_enqueue_assets() {
 	 *     @type string $adminUrl     The base admin URL.
 	 *     @type string $colorScheme  The active admin color scheme.
 	 *     @type array  $dockItems    Dock items derived from the admin menu. Core WordPress pages (Dashboard, Posts, Plugins, Users, Settings, CPTs…) are ordered first; plugin-contributed top-level routes (admin.php?page=*) follow. Items hidden via `openstation_dock_placement` are omitted.
-	 *     @type string[] $roleHiddenNav Navigation item ids an administrator hid for the user's role (Preferences → Navigation → Menus by role). Empty for anyone with `manage_options`. The shell drops the apps and controls it names; hidden admin menus are already off `dockItems`.
+	 *     @type string[] $roleHiddenNav Navigation item ids an administrator hid for the user's role (Preferences → Navigation → Navigation by role). Empty for anyone with `manage_options`. The shell drops the apps and controls it names; hidden admin menus are already off `dockItems`.
 	 *     @type array  $nativeWindows Server-declared native windows (via `openstation_register_window`). Shell registers + syncs tiles based on this list — activation/deactivation is a diff without shell reload.
 	 *     @type array  $serverWidgets Server-declared right-column widgets (via `openstation_register_widget`). Shell syncs the widget registry + dynamically loads plugin scripts so widgets appear in the picker without a shell reload.
 	 *     @type array  $serverWallpapers Server-declared wallpapers (via `openstation_register_wallpaper`). Same lifecycle — shell loads the plugin's JS, reads the full `WallpaperDef` from `window.openStationWallpapers[id]`, and registers / unregisters as plugins activate / deactivate.

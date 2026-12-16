@@ -153,7 +153,7 @@ Two exclusions keep that from producing tiles the rail already has. **Admin page
 
 ### Hidden by role
 
-An administrator can hide any item the Navigation page lists for a role (Preferences → Navigation → Menus by role; stored by `includes/role-navigation.php`). The rule is applied before `computeNav()`, in two places, because the items come from two places:
+An administrator can hide any item the Navigation page lists for a role (Preferences → Navigation → Navigation by role; stored by `includes/role-navigation.php`). The rule is applied before `computeNav()`, in two places, because the items come from two places:
 
 - **Admin menus, on the server.** An `openstation_dock_items` callback at priority 100 drops them, so a later callback has the last word. The shell never filters an item with a `menu` source again.
 - **Apps and controls, in the shell.** They are registered in the browser, so the hidden ids travel in the boot config as `roleHiddenNav`, and the dispatcher's `recompute()` drops them with `withoutRoleHidden()` right after `buildNavItems()`. Every surface that reads the navigation loses them at once.

@@ -76,7 +76,7 @@ function require_admin( Os $os ) {
 }
 
 /**
- * "Menus by role": the roles an administrator can hide items for, and
+ * "Navigation by role": the roles an administrator can hide items for, and
  * what each one hides.
  *
  * @return array{roles: array<int,array{slug: string, name: string}>, hidden: array<string,string[]>}

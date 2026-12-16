@@ -303,7 +303,7 @@ describe( 'OpenStation Preferences — the frame', () => {
 	} );
 } );
 
-describe( 'OpenStation Preferences — Navigation › Menus by role', () => {
+describe( 'OpenStation Preferences — Navigation › Navigation by role', () => {
 	const flush = (): Promise< void > => new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 	const toggle = ( menu: string ): HTMLElement =>
 		root.querySelector< HTMLElement >( `[data-menu-id="${ menu }"] os-switch` )!;
