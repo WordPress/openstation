@@ -284,8 +284,8 @@ to a specific layer reaches for these instead of DOM scraping. All
 | `wp.os.listSystemTiles()` | `Array<{ id, title, icon, navKind, placeable, locked }>` | Enumerate every JS-registered system tile (Mio toggle, the Trash, plugin native-window launchers). Compose your own launcher palette without scraping the DOM. |
 | `wp.os.getSystemTile( id )` | `SystemDockItem \| null` | Fetch a specific tile to invoke its `onOpen()` callback. |
 | `wp.os.getMenuItems()` | `DockItem[]` | The complete admin-menu list, regardless of how the active layout would partition it. Renderer-agnostic alternative to `mount-deps.fullMenu`. |
-| `wp.os.getNavItems()` | `NavItem[]` | Every navigable thing — admin menus, app launchers, registered icons, OpenStation's controls — as one list, each carrying the `kind` that decides its default placement and its zone. |
-| `wp.os.getNav()` | `NavResult \| null` | The computed navigation: the dock's three zones, the sidebar, the wallpaper, and the ids present only because their window is open. Read this rather than re-deriving placement. |
+| `wp.os.getNavItems()` | `NavItem[]` | Every navigable thing — admin menus, app launchers, registered icons, OpenStation's controls — as one list, each carrying the `kind` that decides its default placement and its zone. Items an administrator hid for the user's role are left out; `listSystemTiles()` and `getSystemTile()` still return their tiles. |
+| `wp.os.getNav()` | `NavResult \| null` | The computed navigation: the dock's three zones, the sidebar, the wallpaper, and the ids present only because their window is open. Leaves out the items hidden for the user's role, apart from the dock tile of an open window. Read this rather than re-deriving placement. |
 | `wp.os.deriveWindowId( url )` | `string` | The same id the default renderer uses to open a tile. Custom renderers that build their own window configs use this so switching renderer mid-session preserves open windows. |
 
 ```js

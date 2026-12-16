@@ -192,6 +192,7 @@ class Tests_OpenStation_OsSettingsApp extends WP_UnitTestCase {
 			'role'    => 'author',
 			'menu'    => 'menu-tools',
 			'visible' => false,
+			'shell'   => false,
 		);
 		$response = $this->dispatch( 'role-menu', array(), $args );
 		$this->assertTrue( $response['ok'] );

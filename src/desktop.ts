@@ -3317,6 +3317,7 @@ function init(): void {
 					modeController.api.isMobile()
 						? null
 						: getActiveWorkspaceProfile( manager ),
+				roleHiddenNav: config.roleHiddenNav,
 			},
 			initialLayout,
 			config.dockItems,
@@ -4764,6 +4765,10 @@ function init(): void {
 	 * placements: the wallpaper and the rails have to agree about what
 	 * is on the wallpaper, and the only way to guarantee that is for
 	 * both to read the same answer.
+	 *
+	 * The items hidden for the user's role go along: the server still
+	 * hydrates a placement for each of their registered icons, and the
+	 * sync only pulls out icons it is told about.
 	 */
 	const syncShortcutsNow = (): void => {
 		if ( ! layoutDispatcher ) {
@@ -4771,7 +4776,10 @@ function init(): void {
 		}
 		syncDesktopShortcuts(
 			layoutDispatcher.getNav().desktop,
-			layoutDispatcher.getNavItems(),
+			[
+				...layoutDispatcher.getNavItems(),
+				...layoutDispatcher.getRoleHiddenNavItems(),
+			],
 			osSettings.getOsSettingsSnapshot().dockPromotedPositions,
 		);
 	};
