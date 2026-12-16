@@ -11,6 +11,8 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { installHooksStub } from './helpers/hooks-stub';
 import { OsSettings } from '../../src/settings';
+import { withoutCustomImage, wallpaperOnScreen, type SiteWallpaper } from '../../src/settings/site-wallpaper';
+import * as wallpapers from '../../src/wallpapers/registry';
 import type { WallpaperLayer } from '../../src/wallpapers/layer';
 import type { BuildPublicApiDeps } from '../../src/api/facade';
 
@@ -246,13 +248,23 @@ describe( 'resetOsSettings', () => {
 } );
 
 describe( 'the site wallpaper', () => {
-	const site = ( locked: boolean ): void => {
-		vi.stubGlobal( 'openStationConfig', { siteWallpaper: { wallpaper: 'space', locked } } );
+	const site = ( siteWallpaper: Omit< SiteWallpaper, 'locked' >, locked = false ): void => {
+		vi.stubGlobal( 'openStationConfig', { siteWallpaper: { ...siteWallpaper, locked } } );
 	};
-	afterEach( () => vi.unstubAllGlobals() );
+	const image = { id: 7, url: 'https://example.test/site.jpg' };
+	beforeEach( () => {
+		for ( const id of [ 'galaxy', 'space' ] ) {
+			wallpapers.register( { id, label: id, type: 'css', value: '#000', preview: '#000' } );
+		}
+	} );
+	afterEach( () => {
+		vi.unstubAllGlobals();
+		wallpapers.unregister( 'galaxy' );
+		wallpapers.unregister( 'space' );
+	} );
 
 	test( 'a lock keeps the wallpaper and lets the rest of a patch through', () => {
-		site( true );
+		site( { wallpaper: 'space' }, true );
 		h.api.updateOsSettings( { wallpaper: 'aurora', accent: 'teal' } );
 		expect( h.store.state.wallpaper ).toBe( 'galaxy' );
 		expect( h.store.state.accent ).toBe( 'teal' );
@@ -260,9 +272,31 @@ describe( 'the site wallpaper', () => {
 
 	test( 'a reset goes back to it instead of the default', () => {
 		h.api.updateOsSettings( { wallpaper: 'aurora', accent: 'teal' } );
-		site( false );
+		site( { wallpaper: 'space' } );
 		h.api.resetOsSettings();
 		expect( h.store.state.wallpaper ).toBe( 'space' );
 		expect( h.store.state.accent ).toBe( 'pulse' );
+	} );
+
+	test( 'one nothing registers is neither on screen nor what a reset goes to', () => {
+		// The plugin that registered it is gone, and the administrator
+		// who set it still has it saved: the desk shows the default.
+		site( { wallpaper: 'acme/x' } );
+		h.store.state.wallpaper = 'acme/x';
+		expect( wallpaperOnScreen( h.store.state ) ).toEqual( { wallpaper: 'galaxy' } );
+		h.api.resetOsSettings();
+		expect( h.store.state.wallpaper ).toBe( 'galaxy' );
+	} );
+
+	test( 'removing your image goes to it, unless it is that same image', () => {
+		h.store.state.wallpaper = 'custom-image';
+		h.store.state.customImage = { id: 3, url: 'https://example.test/mine.jpg' };
+		site( { wallpaper: 'custom-image', customImage: image } );
+		h.api.updateOsSettings( withoutCustomImage( h.store.state ) );
+		expect( h.store.state.customImage ).toEqual( image );
+
+		h.api.updateOsSettings( withoutCustomImage( h.store.state ) );
+		expect( h.store.state.wallpaper ).toBe( 'galaxy' );
+		expect( h.store.state.customImage ).toBeNull();
 	} );
 } );

@@ -16,7 +16,12 @@ import { __ } from '../i18n';
 import type { DesktopConfig } from '../types';
 import * as registry from '../wallpapers/registry';
 import type { WallpaperDef } from '../wallpapers/types';
-import { CUSTOM_GRADIENT_ID, CUSTOM_IMAGE_ID, getDefaultWallpaperId } from './constants';
+import {
+	CUSTOM_GRADIENT_ID,
+	CUSTOM_IMAGE_ID,
+	DEFAULT_WALLPAPER_ID,
+	getDefaultWallpaperId,
+} from './constants';
 import type { OsSettingsState } from './types';
 import { customGradientCss, customImageCss } from './wallpaper-defs';
 
@@ -50,6 +55,20 @@ export function siteWallpaper(): SiteWallpaper | null {
 	return config?.siteWallpaper ?? null;
 }
 
+/**
+ * Keep the page config in step with what an administrator just stored.
+ * Never locked: they hold `manage_options`.
+ *
+ * @param site The stored value, its `wallpaper` empty when none is set.
+ */
+export function adoptSiteWallpaper( site: WallpaperChoice | null ): void {
+	const config = ( window as unknown as { openStationConfig?: DesktopConfig } )
+		.openStationConfig;
+	if ( config ) {
+		config.siteWallpaper = site?.wallpaper ? { ...site, locked: false } : null;
+	}
+}
+
 /** Whether this user has to keep the site wallpaper. */
 export function isWallpaperLocked(): boolean {
 	return siteWallpaper()?.locked === true;
@@ -67,22 +86,47 @@ export function withoutLockedWallpaper< T extends object >( patch: T ): T {
 }
 
 /**
+ * The default wallpaper: the server's, or the built-in one when the
+ * plugin that registers the server's is gone.
+ */
+function defaultWallpaper(): WallpaperChoice {
+	const id = getDefaultWallpaperId();
+	return { wallpaper: registry.get( id ) ? id : DEFAULT_WALLPAPER_ID };
+}
+
+/**
  * The wallpaper to go back to, as a settings patch: the site wallpaper
- * with the values it needs, or the default one when none is set.
+ * with the values it needs, or the default one when none is set or
+ * nothing registers it. `OsSettings.apply()` paints this same answer, so
+ * what a control writes is what is on screen.
  *
  * @param bags The per-wallpaper settings the patch is added to.
  */
 export function fallbackWallpaper(
 	bags: OsSettingsState[ 'wallpaperSettings' ],
-): Partial< OsSettingsState > {
+): WallpaperChoice {
 	const site = siteWallpaper();
-	if ( ! site ) {
-		return { wallpaper: getDefaultWallpaperId() };
+	if ( ! site || ! wallpaperChoiceDef( site ) ) {
+		return defaultWallpaper();
 	}
 	const { locked: _locked, wallpaperSettings, ...patch } = site;
 	return wallpaperSettings
 		? { ...patch, wallpaperSettings: { ...bags, ...wallpaperSettings } }
 		: patch;
+}
+
+/**
+ * The patch that removes the user's own image. When it is the active
+ * wallpaper they go back to the site's, unless that is the very image
+ * they are removing: then to the default one.
+ */
+export function withoutCustomImage( state: OsSettingsState ): Partial< OsSettingsState > {
+	if ( state.wallpaper !== CUSTOM_IMAGE_ID ) {
+		return { customImage: null };
+	}
+	const next = fallbackWallpaper( state.wallpaperSettings );
+	const isSame = next.customImage && next.customImage.id === state.customImage?.id;
+	return { customImage: null, ...( isSame ? defaultWallpaper() : next ) };
 }
 
 /**

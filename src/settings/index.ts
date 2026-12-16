@@ -31,13 +31,11 @@ import { seedWallpaperSettings } from '../wallpapers/settings-store';
 import {
 	ADMIN_BAR_MODES,
 	CUSTOM_ACCENT_ID,
-	DEFAULT_WALLPAPER_ID,
 	DOCK_BEHAVIORS,
 	DOCK_SIZES,
 	OS_SETTINGS_WINDOW_ID,
 	WINDOW_RADII,
 	getAccents,
-	getDefaultWallpaperId,
 } from './constants';
 import { refreshWorkArea } from '../work-area';
 import {
@@ -60,7 +58,6 @@ import { setActiveDockRailRenderer } from '../dock-rail';
 import { applyDesktopTheme } from '../desktop-themes/apply';
 import {
 	fallbackWallpaper,
-	siteWallpaper,
 	wallpaperChoiceDef,
 	withoutLockedWallpaper,
 } from './site-wallpaper';
@@ -295,17 +292,12 @@ export class OsSettings {
 		// then to the server-declared default id (via
 		// `openstation_default_wallpaper`), then to the TS compile-time
 		// default as a last resort.
-		let saved = registry.get( this.state.wallpaper );
-		const site = saved ? null : siteWallpaper();
-		if ( site ) {
-			saved = wallpaperChoiceDef( site );
-			seedWallpaperSettings( { ...this.state.wallpaperSettings, ...site.wallpaperSettings } );
+		let def = registry.get( this.state.wallpaper );
+		if ( ! def ) {
+			const fallback = fallbackWallpaper( this.state.wallpaperSettings );
+			seedWallpaperSettings( fallback.wallpaperSettings ?? this.state.wallpaperSettings );
+			def = wallpaperChoiceDef( fallback ) || registry.all()[ 0 ];
 		}
-		const def =
-			saved ||
-			registry.get( getDefaultWallpaperId() ) ||
-			registry.get( DEFAULT_WALLPAPER_ID ) ||
-			registry.all()[ 0 ];
 		if ( def ) {
 			this.layer.apply( def );
 		}

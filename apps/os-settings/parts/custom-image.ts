@@ -15,7 +15,7 @@ import {
 	MEDIA_PER_PAGE,
 	SEARCH_DEBOUNCE_MS,
 } from '../../../src/settings/constants';
-import { fallbackWallpaper } from '../../../src/settings/site-wallpaper';
+import { withoutCustomImage } from '../../../src/settings/site-wallpaper';
 import type { OsSettingsState } from '../../../src/settings/types';
 import { restErrorFromResponse } from '../../../src/core/api-client';
 import { describeRestFailure } from '../../../src/core/rest-failure';
@@ -195,13 +195,9 @@ const uploadPane: Section = ( s, ctx ) => {
 		ctx.root.querySelector< HTMLInputElement >( '[data-os-upload-input]' );
 	const onRemove = ( e: Event ): void => {
 		e.stopPropagation();
-		// If the image was the active wallpaper, fall back to the
-		// site wallpaper or the default preset so the user isn't left with an unreadable
-		// blank desktop the moment they hit remove.
-		update( {
-			customImage: null,
-			...( s.wallpaper === CUSTOM_IMAGE_ID ? fallbackWallpaper( s.wallpaperSettings ) : {} ),
-		} );
+		// Never leaves the user with an unreadable blank desktop: an
+		// active image gives way to the site wallpaper or the default.
+		update( withoutCustomImage( s ) );
 	};
 	const onClick = (): void => {
 		if ( lib.uploading ) {
