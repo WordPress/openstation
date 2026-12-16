@@ -50,15 +50,15 @@ If the change shows up in the shell, look at it. The job's site runs on your
 port (AGENTS.md's software factory section says how to bring it up if it
 isn't). Sign in only to that local site, as AGENTS.md says, and nowhere else.
 
-Use the `agent-browser` CLI (run `agent-browser skills get core` first) to
-screenshot it at desktop and phone widths. The shell has one colour scheme, so
+Use the Playwright CLI through `<repo>/factory/bin/browser` (run
+`<repo>/factory/bin/browser guide` first) to screenshot it at desktop and phone widths. The shell has one colour scheme, so
 there is no light and dark pair to compare: when the change adds or changes a
 colour, also look at it under the Legacy desktop theme (OpenStation
 Preferences, Themes), which is the pre-brand look. Pass
-`--session <job-id>-ui` on every `agent-browser` call, so other jobs'
+`-s=<job-id>-ui` on every call, so other jobs'
 reviewers never drive your browser. When you're done, run
-`agent-browser --session <job-id>-ui close`; leave the site running. If
-`agent-browser` or the site isn't available, write no file and reply with one
+`<repo>/factory/bin/browser -s=<job-id>-ui close`; leave the site running. If
+the browser or the site isn't available, write no file and reply with one
 line saying so: the orchestrator stops the job rather than pass a change no
 one looked at.
 
