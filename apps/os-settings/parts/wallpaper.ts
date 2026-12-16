@@ -80,7 +80,6 @@ export function syncEditor( ctx: Ctx ): void {
 		return;
 	}
 	teardownEditor( ctx );
-	ui.editor.id = id;
 	const inner = document.createElement( 'div' );
 	inner.className = 'os-settings__editor-slot-inner';
 	slot.textContent = '';
@@ -90,6 +89,7 @@ export function syncEditor( ctx: Ctx ): void {
 	if ( ! def?.renderEditor ) {
 		return;
 	}
+	ui.editor.id = id;
 	try {
 		const result = def.renderEditor( inner, wallpaperContext( def.id ) );
 		if ( isPromise( result ) ) {

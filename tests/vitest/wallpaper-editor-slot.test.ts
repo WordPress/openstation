@@ -98,6 +98,16 @@ describe( 'wallpaper editor slot', () => {
 		expect( slot().querySelector( '.test-editor' ) ).toBeNull();
 	} );
 
+	test( 'an editor registered after the first paint mounts on the next one', () => {
+		// Preferences adds the custom gradient's editor once it has
+		// painted, and it may open with that wallpaper already active.
+		registry.register( { ...plainDef, id: 'test-editable' } );
+		syncEditor( ctx );
+		registry.register( editableDef() );
+		syncEditor( ctx );
+		expect( slot().querySelector( '.test-editor' )?.textContent ).toBe( 'controls' );
+	} );
+
 	test( 're-selecting the editable wallpaper re-renders its content', () => {
 		registry.register( editableDef() );
 		syncEditor( ctx );

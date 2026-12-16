@@ -178,6 +178,7 @@ export default defineApp< AppState, AppData >( APP_ID, {
 		// shell registered it without one so the colour and range
 		// fields never reach the boot bundle; "late registrations win".
 		registerCustomGradient( settings, renderGradientEditor );
+		syncEditor( ctx );
 		ui.previews = createWallpaperPreviewManager( ctx.root );
 		// Pull in the bundles for every wallpaper still registered as a
 		// metadata-only stub: live tile previews, the inline editor and
