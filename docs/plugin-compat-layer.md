@@ -94,6 +94,12 @@ The override re-applies the two-column rules between 796px and 850px — 763px o
 
 The reservation is written flow-relative (`margin-inline-end`, `float: inline-end` behind a `float: right` fallback) because Core ships the mirrored values in a separate `edit-rtl.css` and `chromeless.css` has no RTL build.
 
+**The classic editor's pinned right column.** `wp-admin/js/editor-expand.js` pins the right column and the editor toolbar while a long post scrolls, and it assumes three pieces of chrome a window does not show.
+
+- **The footer.** On scroll-up, Core keeps the column above `$( '#wpfooter' ).offset().top`. The chromeless hide (`display: none`) makes that `0`, so the column moves above the page and Publish, Categories and Tags disappear. On classic two-column metabox screens, `chromeless.css` keeps `#wpfooter` laid out but invisible and zero-height, so Core measures the real bottom of the page. Every other window keeps `display: none`.
+- **The admin bar.** `getHeights()` reads `$( '#wpadminbar' ).outerHeight()` with no `|| 0`, and a window has no admin bar. The `undefined` turns into `NaN`: the column jumps out of view when it leaves its top pin, and the editor toolbar never sticks to the top. `openstation_chromeless_admin_bar_placeholder()` (`includes/core/routing.php`) prints an empty, hidden, zero-height `#wpadminbar`, so Core measures `0`. It is part of the server's HTML because Core looks the element up as the script loads, and it is printed only where `editor-expand` is enqueued, because other scripts take the element's presence to mean there is an admin bar. It becomes inert if Core adds the `|| 0`.
+- **The page heading.** Core pins the column 56px from the top, and puts it back in its normal place only when `#post-body` starts at least that far down the page. In wp-admin the admin bar and the heading guarantee that. In a window the editor starts at 10px, unless a notice pushes it down, so the column could stay too low at the top of the page, or above it with Publish out of reach. `openstation_chromeless_editor_top()` (`includes/core/routing.php`) makes `#post-body` report a top of at least 56px, so Core resets the column at the top of the page. It changes a measurement that Core uses only for this column, not the layout.
+
 ## The dock side: menu data adaptations
 
 Some plugins register WordPress admin menu entries in shapes that our dock can't naively render. These adaptations live in `includes/core/payload.php` (`openstation_build_dock_items()`, `openstation_menu_item_url()`) and have PHPUnit coverage.

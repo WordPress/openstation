@@ -21,6 +21,8 @@
  *   - {@see openstation_is_subresource_request()} — sub-resource fetch detection
  *   - {@see openstation_chromeless_hide_admin_bar()} — `show_admin_bar` filter
  *   - {@see openstation_chromeless_suppress_admin_bar()} — `admin_init` action
+ *   - {@see openstation_chromeless_admin_bar_placeholder()} — `in_admin_header` action
+ *   - {@see openstation_chromeless_editor_top()} — `in_admin_header` action
  *   - {@see openstation_chromeless_preserve_redirect()} — `wp_redirect` filter
  *   - {@see openstation_classic_preserve_redirect()}    — `wp_redirect` filter
  *   - {@see openstation_is_admin_redirect_target()}     — internal predicate
@@ -509,6 +511,75 @@ function openstation_chromeless_suppress_admin_bar() {
 	}
 }
 add_action( 'admin_init', 'openstation_chromeless_suppress_admin_bar' );
+
+/**
+ * Prints an empty `#wpadminbar` for the classic editor to measure.
+ *
+ * `wp-admin/js/editor-expand.js` pins the editor toolbar and the right
+ * column while the page scrolls. It reads the admin bar's height in
+ * `getHeights()` (line 153), the one height there without `|| 0`:
+ *
+ *     adminBarHeight: ( windowWidth > 600 ? $adminBar.outerHeight() : 0 ),
+ *
+ * A window has no admin bar, so `outerHeight()` answers `undefined` and
+ * everything computed from it is `NaN`: the right column jumps out of
+ * view when it leaves the top pin, and the editor toolbar never sticks.
+ * An empty bar of height 0 gives Core the number it expects.
+ *
+ * `$adminBar` is captured when the script loads, so the element has to
+ * be in the server's HTML. It is printed only where Core enqueued that
+ * script, because other scripts read `#wpadminbar` as "there is an
+ * admin bar". If Core adds the `|| 0`, this becomes inert.
+ */
+function openstation_chromeless_admin_bar_placeholder() {
+	if ( openstation_is_chromeless_request() && wp_script_is( 'editor-expand', 'enqueued' ) ) {
+		echo '<div id="wpadminbar" style="height:0" hidden></div>';
+	}
+}
+add_action( 'in_admin_header', 'openstation_chromeless_admin_bar_placeholder', 0 );
+
+/**
+ * Lets the classic editor's right column return to the top of the page.
+ *
+ * `wp-admin/js/editor-expand.js` pins the column 56px from the top and
+ * puts it back in its normal place only when the editor starts at least
+ * that far down the page:
+ *
+ *     if ( windowPos + pinnedToolsTop <= postBodyTop ) {
+ *         $sideSortables.attr( 'style', '' );
+ *
+ * In wp-admin the admin bar and the page heading guarantee the 56px. A
+ * window has neither, so the editor starts at 10px and Core never gets
+ * there: the column stays pinned too low at the top of the page or,
+ * after a jump from far down (Cmd+Up in the text), above it with
+ * Publish out of reach.
+ *
+ * Core reads `postBodyTop` from `#post-body`, and only to place this
+ * column. So that one element reports a top of at least 56px, and the
+ * reset runs at the top of the page. Nothing moves, and an editor that
+ * already starts lower, under a notice, reports its real position.
+ */
+function openstation_chromeless_editor_top() {
+	if ( ! openstation_is_chromeless_request() || ! wp_script_is( 'editor-expand', 'enqueued' ) ) {
+		return;
+	}
+	wp_add_inline_script(
+		'editor-expand',
+		"( function () {
+	const postBody = document.getElementById( 'post-body' );
+	if ( ! postBody ) {
+		return;
+	}
+	postBody.getBoundingClientRect = function () {
+		const rect = Element.prototype.getBoundingClientRect.call( this );
+		const top = Math.max( rect.top, 56 - window.scrollY );
+		return new DOMRect( rect.left, top, rect.width, rect.height );
+	};
+} )();",
+		'before'
+	);
+}
+add_action( 'in_admin_header', 'openstation_chromeless_editor_top' );
 
 /**
  * Stops a window from BUILDING the admin bar it never draws.

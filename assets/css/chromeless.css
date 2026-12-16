@@ -455,6 +455,52 @@ html.wp-toolbar:has( body.os-chromeless ) {
 }
 
 /* ---------------------------------------------------------------
+ * Classic editor — the right column is clamped against the footer.
+ *
+ * Core pins a right column taller than the viewport while the page
+ * scrolls. When the column leaves the bottom pin on scroll-up,
+ * `adjust()` in `wp-admin/js/editor-expand.js` keeps it above the
+ * footer:
+ *
+ *   sidebarTop = $sideSortables.offset().top - sidebarBottom;
+ *   footerTop = $footer.offset().top;
+ *   if ( footerTop < sidebarTop + heights.sideSortablesHeight + sidebarBottom ) {
+ *       sidebarTop = footerTop - heights.sideSortablesHeight - 12;
+ *   }
+ *
+ * `$footer` is `#wpfooter`, which the rule at the top of this file
+ * sets to `display: none`. An element with no box has an offset of
+ * 0, so the clamp always fires and puts the column at a negative
+ * `top`, above the page: Publish, Categories and Tags disappear.
+ *
+ * So the footer gets its box back here, and only its box: invisible,
+ * zero-height, still at Core's `position: absolute; bottom: 0`. Core
+ * then measures the real bottom of the page and no scroll height is
+ * added. One rule, no script, nothing added to or removed from the
+ * DOM, and only on the two-column classic screens Core pins.
+ *
+ * The same script also measures the admin bar and the page heading;
+ * see `openstation_chromeless_admin_bar_placeholder()` and
+ * `openstation_chromeless_editor_top()`.
+ *
+ * Verifying: open a post with a few thousand words in the classic
+ * editor, in a window ~1200px wide and shorter than the right
+ * column. Scroll to the very bottom, then up a few notches: the
+ * column stays in view and scrolls with the page. Keep going up
+ * until it pins, then down one notch: it does not jump. Then click
+ * in the text and press Cmd+Down, Cmd+Up (Ctrl+End, Ctrl+Home):
+ * Publish lines up with the title field again.
+ * --------------------------------------------------------------- */
+.os-chromeless:not( .block-editor-page ):has( #post-body.columns-2 #side-sortables ) #wpfooter {
+	display: block !important;
+	visibility: hidden;
+	height: 0;
+	padding: 0;
+	border: 0;
+	overflow: hidden;
+}
+
+/* ---------------------------------------------------------------
  * Block Editor — hide Gutenberg chrome that would break the window.
  *
  * The fullscreen-mode close button (the "W" logo top-left of the editor)
