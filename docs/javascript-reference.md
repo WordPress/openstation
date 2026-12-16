@@ -4461,6 +4461,8 @@ Each entry:
 | `windowId` | `string?` | The native-window id it opens, when it opens one. |
 | `menu` / `tile` / `entry` | object? | The sources that produced it. An app registered as both a native window and a desktop icon carries a `tile` and an `entry`, and is still **one** item. |
 
+Items an administrator hid for the user's role (Preferences → Navigation → Navigation by role) are left out. Exit OpenStation never is. Nothing is unregistered: [`listSystemTiles()`](#listsystemtiles--stable) and [`getSystemTile()`](#getsystemtile-id---stable) still return a hidden app's or control's tile, and its window still opens.
+
 Returns a defensive copy of the array.
 
 ---
@@ -4478,6 +4480,8 @@ nav.sidebar;        // NavItem[] — the split layout's WordPress menus
 nav.desktop;        // NavItem[] — wallpaper icons
 nav.ephemeral;      // Set<string> — ids on the dock only because their window is open
 ```
+
+It is computed from [`getNavItems()`](#getnavitems--stable), so an item hidden for the user's role is on no surface. If its window is open, the window still has its tile in `dock.apps`, listed in `ephemeral`.
 
 Read it rather than re-deriving placement: a surface that answers "where does this live?" for itself is how the dock and OpenStation Preferences came to disagree about Games.
 

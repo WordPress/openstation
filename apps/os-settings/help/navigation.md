@@ -10,14 +10,18 @@ In Split, a core menu's rail is the sidebar; other items use the dock. In Unifie
 
 Locked or transient launchers cannot be moved by MIO. Some system tiles are deliberately not placeable; they do not appear in its catalog. Hiding a launcher does not deactivate its plugin or delete its contents. The Mio tile can be hidden independently of whether the companion is enabled.
 
-## Menus by role
+## Navigation by role
 
-Administrators get one more section at the end of Navigation. Pick a role, then switch off the admin menus that role should not see. The change is saved at once, applies to everyone in the role, and shows the next time they load OpenStation: the menu leaves their dock, sidebar, desktop, phone home screen and command palette.
+Administrators get one more section at the end of Navigation. Pick a role, then switch off the admin menus, apps and OpenStation controls that role should not see. The list is the one above it, in the same order. The change is saved at once, applies to everyone in the role, and shows the next time they load OpenStation: the item leaves their dock, sidebar, desktop, phone home screen and their own Navigation page. A menu also leaves their command palette; commands for apps and controls stay there.
 
-It hides the menu and does not block the page, which still opens from a link or a typed address. To keep people out of a page, change what the role is allowed to do. A window opened that way has no tabs for the menu's other pages, and a role with “Dashboard” switched off still starts on the Dashboard.
+It hides the item and does not block what it opens. A page still opens from a link or a typed address, and an app still opens from a command. To keep people out of a page, change what the role is allowed to do. While the window of a hidden app is open, it has a tile on the dock like any other window. A page opened from a hidden menu has no tabs for the menu's other pages, and a role with “Dashboard” switched off still starts on the Dashboard.
 
-- Anyone who can manage the site's options always sees every menu, so roles that can are not in the list.
-- Someone with several roles loses a menu only when every one of their roles hides it.
+- Switching off “System” takes away that role's dock route to Preferences and Log out. “Exit OpenStation” is not in the list and always stays.
+- An app icon that someone moved into a desktop folder stays in that folder and still opens.
+- A workspace that lists a hidden item does not open it for that role.
+- An item that is switched back on returns to the dock, sidebar or desktop, wherever each person had it. If they reordered the dock or sidebar in the meantime, it can come back in a different position.
+- Anyone who can manage the site's options always sees everything, so roles that can are not in the list.
+- Someone with several roles loses an item only when every one of their roles hides it.
 - People who cannot list users have “Profile” where an administrator has “Users”. It is the same menu to WordPress, so switching off “Users” for their role hides their “Profile”.
 
 This is a site setting, not a personal one. MIO has no action for it, and “Reset to defaults” leaves it alone.

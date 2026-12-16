@@ -300,7 +300,8 @@ profile screen). AI agents are ordinary `wp_users` rows flagged with
 | `desktop_mode_games_schema_version` | Games | Same, for the two Games tables. |
 | `desktop_mode_migration_version` | Migrations | Last data migration applied (`includes/migrations.php`). |
 | `desktop_mode_extended_options` | Preferences | Site-wide extended options: Media Library enhancement, Games, AI agents, OpenStation Network, Pulse Monitor visitor counting (`pulse_visitors`, default `false`), plus `window_prewarm` and `admin_asset_cache` (both default `true`; administrator opt-outs apply on shell reload). |
-| `openstation_role_navigation` | Preferences | Admin menus hidden by role: role slug → list of dock item ids (`autoload = no`). A role with nothing hidden has no entry; ids and roles nothing registers right now are kept. Read and written through `includes/role-navigation.php`. |
+| `openstation_role_navigation` | Preferences | Navigation items hidden by role, whether admin menus, apps or OpenStation controls: role slug → list of navigation item ids (`autoload = no`). A role with nothing hidden has no entry; ids and roles nothing registers right now are kept. Read and written through `includes/role-navigation.php`. |
+| `openstation_role_navigation_shell_ids` | Preferences | Which of the ids above are apps or OpenStation controls, as a flat list (`autoload = no`). Only these reach the browser, as `roleHiddenNav`. Written by the same save when such an item is hidden. |
 | `desktop_mode_desktop_themes` | Desktop themes | Themes uploaded as ZIPs and the active selection; their files go to `uploads/desktop-mode-themes/`. |
 | `desktop_mode_agents_defaults_seeded` | Agents | Flag: default agents already created. |
 | `desktop_mode_media_dims_backfilled` | Media | Flag: dimensions backfill done. |
