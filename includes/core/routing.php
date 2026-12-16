@@ -22,6 +22,7 @@
  *   - {@see openstation_chromeless_hide_admin_bar()} — `show_admin_bar` filter
  *   - {@see openstation_chromeless_suppress_admin_bar()} — `admin_init` action
  *   - {@see openstation_chromeless_admin_bar_placeholder()} — `in_admin_header` action
+ *   - {@see openstation_chromeless_editor_top()} — `in_admin_header` action
  *   - {@see openstation_chromeless_preserve_redirect()} — `wp_redirect` filter
  *   - {@see openstation_classic_preserve_redirect()}    — `wp_redirect` filter
  *   - {@see openstation_is_admin_redirect_target()}     — internal predicate
@@ -536,6 +537,49 @@ function openstation_chromeless_admin_bar_placeholder() {
 	}
 }
 add_action( 'in_admin_header', 'openstation_chromeless_admin_bar_placeholder', 0 );
+
+/**
+ * Lets the classic editor's right column return to the top of the page.
+ *
+ * `wp-admin/js/editor-expand.js` pins the column 56px from the top and
+ * puts it back in its normal place only when the editor starts at least
+ * that far down the page:
+ *
+ *     if ( windowPos + pinnedToolsTop <= postBodyTop ) {
+ *         $sideSortables.attr( 'style', '' );
+ *
+ * In wp-admin the admin bar and the page heading guarantee the 56px. A
+ * window has neither, so the editor starts at 10px and Core never gets
+ * there: the column stays pinned too low at the top of the page or,
+ * after a jump from far down (Cmd+Up in the text), above it with
+ * Publish out of reach.
+ *
+ * Core reads `postBodyTop` from `#post-body`, and only to place this
+ * column. So that one element reports a top of at least 56px, and the
+ * reset runs at the top of the page. Nothing moves, and an editor that
+ * already starts lower, under a notice, reports its real position.
+ */
+function openstation_chromeless_editor_top() {
+	if ( ! openstation_is_chromeless_request() || ! wp_script_is( 'editor-expand', 'enqueued' ) ) {
+		return;
+	}
+	wp_add_inline_script(
+		'editor-expand',
+		"( function () {
+	const postBody = document.getElementById( 'post-body' );
+	if ( ! postBody ) {
+		return;
+	}
+	postBody.getBoundingClientRect = function () {
+		const rect = Element.prototype.getBoundingClientRect.call( this );
+		const top = Math.max( rect.top, 56 - window.scrollY );
+		return new DOMRect( rect.left, top, rect.width, rect.height );
+	};
+} )();",
+		'before'
+	);
+}
+add_action( 'in_admin_header', 'openstation_chromeless_editor_top' );
 
 /**
  * Stops a window from BUILDING the admin bar it never draws.

@@ -479,14 +479,17 @@ html.wp-toolbar:has( body.os-chromeless ) {
  * added. One rule, no script, nothing added to or removed from the
  * DOM, and only on the two-column classic screens Core pins.
  *
- * The same script also needs a height for the admin bar; see
- * `openstation_chromeless_admin_bar_placeholder()`.
+ * The same script also measures the admin bar and the page heading;
+ * see `openstation_chromeless_admin_bar_placeholder()` and
+ * `openstation_chromeless_editor_top()`.
  *
  * Verifying: open a post with a few thousand words in the classic
  * editor, in a window ~1200px wide and shorter than the right
  * column. Scroll to the very bottom, then up a few notches: the
  * column stays in view and scrolls with the page. Keep going up
- * until it pins, then down one notch: it does not jump.
+ * until it pins, then down one notch: it does not jump. Then click
+ * in the text and press Cmd+Down, Cmd+Up (Ctrl+End, Ctrl+Home):
+ * Publish lines up with the title field again.
  * --------------------------------------------------------------- */
 .os-chromeless:not( .block-editor-page ):has( #post-body.columns-2 #side-sortables ) #wpfooter {
 	display: block !important;
@@ -495,32 +498,6 @@ html.wp-toolbar:has( body.os-chromeless ) {
 	padding: 0;
 	border: 0;
 	overflow: hidden;
-}
-
-/*
- * Core pins the top of the column at 56px and lets go only when
- * `#post-body` is at least that far down the page. In a window it
- * starts at 10px (`#poststuff`'s padding), because the admin bar and
- * the page heading are gone, so Core never lets go and the column
- * rests 46px too low at the top of the page. Cover those 46px as the
- * page scrolls. From there on the pin is Core's own.
- *
- * Verifying: after the steps above, scroll all the way up. Publish
- * lines up with the title field again, not 46px below its top.
- */
-@keyframes os-chromeless-side-sortables-pin {
-	from {
-		top: 10px;
-	}
-	to {
-		top: 56px;
-	}
-}
-
-.os-chromeless:not( .block-editor-page ) #post-body.columns-2 #side-sortables[style*="top: 56px"] {
-	animation: os-chromeless-side-sortables-pin linear both;
-	animation-timeline: scroll( root );
-	animation-range: 0 46px;
 }
 
 /* ---------------------------------------------------------------
