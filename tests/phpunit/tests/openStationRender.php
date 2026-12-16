@@ -388,6 +388,30 @@ class Tests_OpenStation_Render extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Core's `editor-expand` needs a `#wpadminbar` to measure; every
+	 * other script reads one as "there is an admin bar". So the
+	 * placeholder is printed only in a window that enqueued the script.
+	 *
+	 * @covers ::openstation_chromeless_admin_bar_placeholder
+	 */
+	public function test_admin_bar_placeholder_only_where_editor_expand_runs_in_a_window() {
+		update_user_meta( self::$admin_id, 'desktop_mode_mode', '1' );
+
+		wp_enqueue_script( 'editor-expand' );
+		$outside_window = get_echo( 'openstation_chromeless_admin_bar_placeholder' );
+
+		$_GET['openstation_chromeless'] = '1';
+		$in_window                      = get_echo( 'openstation_chromeless_admin_bar_placeholder' );
+
+		wp_dequeue_script( 'editor-expand' );
+		$other_window = get_echo( 'openstation_chromeless_admin_bar_placeholder' );
+
+		$this->assertSame( '', $outside_window );
+		$this->assertSame( '<div id="wpadminbar" style="height:0" hidden></div>', $in_window );
+		$this->assertSame( '', $other_window );
+	}
+
+	/**
 	 * Chromeless iframes must not load core's session-expired login
 	 * modal — the parent shell owns the single prompt (DESKMOD-49).
 	 *

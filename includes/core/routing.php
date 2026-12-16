@@ -21,6 +21,7 @@
  *   - {@see openstation_is_subresource_request()} — sub-resource fetch detection
  *   - {@see openstation_chromeless_hide_admin_bar()} — `show_admin_bar` filter
  *   - {@see openstation_chromeless_suppress_admin_bar()} — `admin_init` action
+ *   - {@see openstation_chromeless_admin_bar_placeholder()} — `in_admin_header` action
  *   - {@see openstation_chromeless_preserve_redirect()} — `wp_redirect` filter
  *   - {@see openstation_classic_preserve_redirect()}    — `wp_redirect` filter
  *   - {@see openstation_is_admin_redirect_target()}     — internal predicate
@@ -509,6 +510,32 @@ function openstation_chromeless_suppress_admin_bar() {
 	}
 }
 add_action( 'admin_init', 'openstation_chromeless_suppress_admin_bar' );
+
+/**
+ * Prints an empty `#wpadminbar` for the classic editor to measure.
+ *
+ * `wp-admin/js/editor-expand.js` pins the editor toolbar and the right
+ * column while the page scrolls. It reads the admin bar's height in
+ * `getHeights()` (line 153), the one height there without `|| 0`:
+ *
+ *     adminBarHeight: ( windowWidth > 600 ? $adminBar.outerHeight() : 0 ),
+ *
+ * A window has no admin bar, so `outerHeight()` answers `undefined` and
+ * everything computed from it is `NaN`: the right column jumps out of
+ * view when it leaves the top pin, and the editor toolbar never sticks.
+ * An empty bar of height 0 gives Core the number it expects.
+ *
+ * `$adminBar` is captured when the script loads, so the element has to
+ * be in the server's HTML. It is printed only where Core enqueued that
+ * script, because other scripts read `#wpadminbar` as "there is an
+ * admin bar". If Core adds the `|| 0`, this becomes inert.
+ */
+function openstation_chromeless_admin_bar_placeholder() {
+	if ( openstation_is_chromeless_request() && wp_script_is( 'editor-expand', 'enqueued' ) ) {
+		echo '<div id="wpadminbar" style="height:0" hidden></div>';
+	}
+}
+add_action( 'in_admin_header', 'openstation_chromeless_admin_bar_placeholder', 0 );
 
 /**
  * Stops a window from BUILDING the admin bar it never draws.
