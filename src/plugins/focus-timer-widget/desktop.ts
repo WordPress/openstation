@@ -1,8 +1,8 @@
 /**
  * Focus Timer — a thin, typed accessor over the slice of OpenStation's
  * public runtime API this widget uses: the window manager, to list open
- * windows for the "link a window" picker and to shake the linked one
- * when time is up.
+ * windows for the "link a window" picker, look up the currently focused
+ * window, and shake the target window when time is up.
  *
  * A widget bundle talks to the shell through the `window.wp.os`
  * runtime global rather than importing the shell's singletons directly,
@@ -21,6 +21,8 @@ export interface DesktopWindow {
 interface WindowManager {
 	getAll(): DesktopWindow[];
 	getById( id: string ): DesktopWindow | undefined;
+	getFocused?(): DesktopWindow | undefined;
+	isActive( id: string ): boolean;
 }
 
 interface DesktopApi {
@@ -44,6 +46,19 @@ export function listWindows(): DesktopWindow[] {
 export function getWindow( id: string ): DesktopWindow | undefined {
 	try {
 		return desktopApi()?.windowManager?.getById( id );
+	} catch {
+		return undefined;
+	}
+}
+
+/** Currently focused and active window, or undefined if it is not visible. */
+export function getFocusedWindow(): DesktopWindow | undefined {
+	try {
+		const manager = desktopApi()?.windowManager;
+		const focused = manager?.getFocused?.();
+		return manager && focused && manager.isActive( focused.id )
+			? focused
+			: undefined;
 	} catch {
 		return undefined;
 	}
