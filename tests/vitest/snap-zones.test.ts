@@ -184,6 +184,19 @@ describe( 'snap-zones — manager lifecycle', async () => {
 		expect( log.some( ( e ) => e.name === 'os.snap.zone-pending' ) ).toBe( false );
 	} );
 
+	test( 'the preview sits over the other windows and under the dragged one', async () => {
+		const below = await manager.open( openConfig( 'below' ) );
+		const dragged = await manager.open( openConfig( 'dragged' ) );
+
+		updateSnapZoneForDrag( manager, dragged, 10, 200 );
+
+		const preview = desktop.querySelector< HTMLElement >( '.os-snap-preview' )!;
+		const z = ( el: HTMLElement ): number => Number( el.style.zIndex );
+		expect( z( preview ) ).toBeGreaterThan( z( below.element ) );
+		expect( z( preview ) ).toBe( z( dragged.element ) );
+		expect( preview.nextElementSibling ).toBe( dragged.element );
+	} );
+
 	test( 'updateSnapZoneForDrag is idempotent within the same zone', async () => {
 		const win = await manager.open( openConfig( 'a' ) );
 		const log = recordActions( hooks, SNAP_HOOKS );
