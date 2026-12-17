@@ -257,6 +257,17 @@
 }
 
 /*
+ * As many columns as fit, the same rule as the Preferences grid: four
+ * at the dialog's full width, fewer on a narrow screen. The floor is a
+ * length on purpose. A bare `1fr` never goes below its content, so one
+ * long wallpaper name widened every column and pushed the last tiles
+ * out of the pane, which clips sideways.
+ */
+.os-workspace-wizard__wallpapers {
+	grid-template-columns: repeat( auto-fill, minmax( 150px, 1fr ) );
+}
+
+/*
  * The wallpaper's name, on its tile. The swatch's wallpaper variant
  * slots content at the bottom-left; this is the same caption the
  * Preferences grid paints, at the same weight, so the same wallpaper
