@@ -772,10 +772,6 @@ export function openWorkspaceWizard( options: WorkspaceWizardOptions ): void {
 
 			const walls = el( 'os-swatch-grid', `${ ROOT_CLASS }__wallpapers` );
 			walls.setAttribute( 'label', __( 'Wallpaper' ) );
-			// Six across, not four: the modal is narrower than the
-			// Preferences panel, and a wallpaper tile here is a
-			// swatch to recognise, not a preview to study.
-			walls.setAttribute( 'columns', '6' );
 			for ( const w of options.wallpapers ) {
 				const sw = el( 'os-swatch' );
 				sw.setAttribute( 'value', w.id );
