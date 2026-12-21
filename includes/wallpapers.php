@@ -36,8 +36,8 @@ function openstation_register_builtin_wallpapers() {
 	 * point survives a crop on either axis, `fixed` so the desk does
 	 * not shift under a window drag.
 	 *
-	 * Galaxy is the default desk — see the `wallpaper` default in
-	 * `openstation_default_os_settings()`.
+	 * Galaxy is the default desk — see
+	 * `openstation_get_default_wallpaper()`.
 	 */
 	$brand = array(
 		array(

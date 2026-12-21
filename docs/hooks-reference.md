@@ -1826,7 +1826,9 @@ add_filter( 'openstation_toast_types', function ( $types ) {
 
 ### `openstation_default_wallpaper` — Stable
 
-Chooses the wallpaper slug applied on first boot for a new user (and as the fallback when a user's saved wallpaper was registered by a plugin that's since been deactivated). Return a registered wallpaper id. Output is normalised with `sanitize_key()`.
+Chooses the wallpaper slug applied on first boot for a new user (and as the fallback when a user's saved wallpaper was registered by a plugin that's since been deactivated). Return a registered wallpaper id. Output is normalised with `sanitize_key()`; when it comes out empty, the default is `galaxy`.
+
+The filter reaches every user with no wallpaper stored. Saving any OpenStation preference stores the wallpaper the user has at that moment, so a user who saved before the filter was added keeps that wallpaper.
 
 ```php
 apply_filters( 'openstation_default_wallpaper', string $id );
