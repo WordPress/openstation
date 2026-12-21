@@ -325,6 +325,8 @@ interface in `src/desktop.ts`. To add a method:
   `.os-{component}__{element}--{modifier}`.
 - **PHP**: WordPress standards (tabs, Yoda conditions, `snake_case`),
   `defined( 'ABSPATH' ) || exit;` at the top of every file.
+- **Shell**: `bin/*.sh` should work on macOS Bash 3.2. No `mapfile` or
+  `declare -A`.
 - **Comments**: the "why", not the "what". If a workaround exists for
   a browser quirk or a subtle invariant, note it inline. Otherwise
   let the code speak.
