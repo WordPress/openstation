@@ -292,6 +292,32 @@ class Tests_OpenStation_FilesStore extends WP_UnitTestCase {
 	/**
 	 * @covers ::openstation_files_auto_place_orphans
 	 */
+	public function test_auto_place_does_not_revive_trashed_shortcut_placement() {
+		global $wpdb;
+		openstation_register_icon( 'unified-test', array(
+			'title'  => 'Unified',
+			'icon'   => 'dashicons-star-filled',
+			'window' => 'unified-test-window',
+		) );
+
+		$pid = openstation_files_place( self::$admin_id, 0, 'shortcut', 'unified-test' );
+		$this->assertIsInt( $pid );
+		$this->assertTrue( openstation_files_trash_placement( self::$admin_id, $pid ) );
+
+		$placed = openstation_files_auto_place_orphans( self::$admin_id );
+		$this->assertSame( 0, $placed );
+		$this->assertSame( array(), openstation_files_get_for_user_folder( self::$admin_id, 0 ) );
+
+		$tables   = openstation_files_table_names();
+		$trashed = $wpdb->get_var(
+			$wpdb->prepare( "SELECT trashed_at_ms FROM {$tables['placements']} WHERE id = %d", $pid )
+		);
+		$this->assertNotEmpty( $trashed );
+	}
+
+	/**
+	 * @covers ::openstation_files_auto_place_orphans
+	 */
 	public function test_orphan_folder_gets_auto_placed_at_root() {
 		$folder_id = openstation_files_create_folder( self::$admin_id, array( 'name' => 'Orphan' ) );
 		// Pre-condition: no placements anywhere.
@@ -329,6 +355,47 @@ class Tests_OpenStation_FilesStore extends WP_UnitTestCase {
 		$placed = openstation_files_auto_place_orphan_folders( self::$admin_id );
 		// Only the parent itself qualifies as orphan; the nested folder is already placed.
 		$this->assertSame( 1, $placed );
+	}
+
+	/**
+	 * @covers ::openstation_files_auto_place_orphans
+	 */
+	public function test_auto_place_does_not_revive_trashed_folder_placement() {
+		global $wpdb;
+		$folder_id = openstation_files_create_folder( self::$admin_id, array( 'name' => 'Recycled' ) );
+		$pid       = openstation_files_place( self::$admin_id, 0, 'folder', (string) $folder_id );
+		$this->assertIsInt( $pid );
+		$this->assertTrue( openstation_files_trash_placement( self::$admin_id, $pid ) );
+
+		$placed = openstation_files_auto_place_orphans( self::$admin_id );
+		$this->assertSame( 0, $placed );
+		$this->assertSame( array(), openstation_files_get_for_user_folder( self::$admin_id, 0 ) );
+
+		$tables   = openstation_files_table_names();
+		$trashed = $wpdb->get_var(
+			$wpdb->prepare( "SELECT trashed_at_ms FROM {$tables['placements']} WHERE id = %d", $pid )
+		);
+		$this->assertNotEmpty( $trashed );
+	}
+
+	/**
+	 * @covers ::openstation_files_auto_place_orphans
+	 */
+	public function test_auto_place_ignores_recipients_trashed_folder_placement() {
+		$folder_id = openstation_files_create_folder( self::$admin_id, array(
+			'name'       => 'Shared folder',
+			'share_mode' => 'all',
+		) );
+		$this->assertIsInt( $folder_id );
+		$pid = openstation_files_place( self::$other_id, 0, 'folder', (string) $folder_id );
+		$this->assertIsInt( $pid );
+		$this->assertSame( 1, openstation_files_trash_folder_for_user( $folder_id, self::$other_id ) );
+
+		$this->assertSame( 1, openstation_files_auto_place_orphans( self::$admin_id ) );
+		$rows = openstation_files_get_for_user_folder( self::$admin_id, 0 );
+		$this->assertSame( array( (string) $folder_id ), wp_list_pluck( $rows, 'file_ref' ) );
+		$this->assertSame( array(), openstation_files_get_for_user_folder( self::$other_id, 0 ) );
+		$this->assertNotNull( openstation_files_get_placement( $pid ) );
 	}
 
 	/**
