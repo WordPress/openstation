@@ -338,7 +338,7 @@ describe( 'the pages view', () => {
 			new Response( JSON.stringify( body ), { status, headers: { 'Content-Type': 'application/json', ...headers } } );
 
 		/** Core's answers to the two reads, and `save` for the write. */
-		function stubRest( save: () => Response ) {
+		function stubRest( save: () => Response, template = '' ) {
 			return vi.spyOn( globalThis, 'fetch' ).mockImplementation( async ( input, init ) => {
 				if ( init?.method === 'POST' ) {
 					return save();
@@ -346,7 +346,7 @@ describe( 'the pages view', () => {
 				if ( String( input ).startsWith( 'wp/v2/pages/5?' ) ) {
 					return json( {
 						id: 5, title: { raw: 'Scratch' }, slug: 'scratch', status: 'publish', parent: 0,
-						menu_order: 0, template: '', comment_status: 'open', _links: { 'wp:action-publish': [ { href: 'x' } ] },
+						menu_order: 0, template, comment_status: 'open', _links: { 'wp:action-publish': [ { href: 'x' } ] },
 					} );
 				}
 				return json( [ { id: 5, title: { rendered: 'Scratch' }, parent: 0, menu_order: 0 } ], 200, { 'X-WP-TotalPages': '1' } );
@@ -405,6 +405,24 @@ describe( 'the pages view', () => {
 			const save = modal.querySelector( '[data-os-pages-quick-edit-save]' )!;
 			expect( save.hasAttribute( 'busy' ) || save.hasAttribute( 'disabled' ) ).toBe( false );
 			expect( dispatch ).not.toHaveBeenCalledWith( 'refresh' );
+		} );
+
+		it( 'shows the template selector when the page still has a template from a previous theme', async () => {
+			const fetch = stubRest( () => json( { id: 5 } ), 'old-theme-template.php' );
+			const { root } = mount( [ row( 5, { template: 'old-theme-template.php' } ) ] );
+			const modal = await openOn( root );
+			const select = modal.querySelector( '[data-field="template"]' );
+			expect( select ).not.toBeNull();
+			expect( select!.getAttribute( 'value' ) ).toBe( 'old-theme-template.php' );
+			const options = Array.from( select!.querySelectorAll( 'os-option' ) ).map( ( el ) => [ el.getAttribute( 'value' ), el.textContent ] );
+			expect( options ).toEqual( [ [ '', 'Default template' ], [ 'old-theme-template.php', 'old-theme-template.php' ] ] );
+			select!.dispatchEvent( new CustomEvent( 'os-pick', { detail: { value: '' } } ) );
+			( modal.querySelector( '[data-os-pages-quick-edit-save]' ) as HTMLElement ).click();
+			await flush();
+			const post = fetch.mock.calls.filter( ( [ , init ] ) => init?.method === 'POST' );
+			expect( post ).toHaveLength( 1 );
+			expect( post[ 0 ][ 0 ] ).toBe( 'wp/v2/pages/5' );
+			expect( JSON.parse( String( post[ 0 ][ 1 ]!.body ) ) ).toEqual( { template: '' } );
 		} );
 	} );
 
