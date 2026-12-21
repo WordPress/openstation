@@ -102,6 +102,27 @@ function isDesktopFilePayload(
 	return session.payload.type === 'desktop-file';
 }
 
+/**
+ * Whether one placement may be dropped on the bin.
+ *
+ * Registered shortcuts (`file.type === 'shortcut'`) are framework /
+ * plugin icons, not user data: the tile menu offers "Hide from desktop"
+ * instead of a trash action, and the drag path has to agree. The bin
+ * itself is one of those shortcuts, so it can never be trashed into
+ * itself either. `canTrash === false` is the server's explicit veto;
+ * `undefined` falls through for legacy payloads and the REST 403 still
+ * backstops it.
+ */
+function isTrashablePlacement( placement: RestPlacementShape ): boolean {
+	if ( placement.file?.ref === RECYCLE_BIN_WINDOW_ID ) {
+		return false;
+	}
+	if ( placement.file?.type === 'shortcut' ) {
+		return false;
+	}
+	return placement.canTrash !== false;
+}
+
 function isShortcutPayload(
 	session: DragSession,
 ): session is DragSession & { payload: { type: 'shortcut'; data: ShortcutDragData } } {
@@ -155,38 +176,13 @@ function registerOn(
 				if ( ! placement ) {
 					return false;
 				}
-				// A multi-drag is accepted only when EVERY item can be
-				// trashed. Half-trashing a set the user dropped as one
-				// gesture is the kind of partial success that reads as
-				// total success.
+				// Accept only when EVERY item can be trashed. Half-trashing
+				// a set the user dropped as one gesture is the kind of
+				// partial success that reads as total success.
 				const set = dragPlacements(
 					data as unknown as DesktopFileDragData,
 				);
-				if ( set.length > 1 ) {
-					return set.every(
-						( p ) =>
-							p.file?.ref !== RECYCLE_BIN_WINDOW_ID &&
-							p.canTrash !== false,
-					);
-				}
-				// Never trash the recycle bin into itself. Both drop
-				// surfaces (the bin's wallpaper tile + the bin window
-				// body) share this `accept`, so dragging the bin onto
-				// either one used to land on `trashByFileType` →
-				// `trashPlacementWithUndo` and the bin's own placement
-				// got soft-trashed. Visible result: the bin vanished
-				// from the desktop, with no obvious way back short of
-				// a reload (which re-auto-placed it because the orphan
-				// backfill only counts non-trashed placements).
-				if ( placement.file?.ref === RECYCLE_BIN_WINDOW_ID ) {
-					return false;
-				}
-				// `canTrash === false` is an explicit veto from the
-				// server. `undefined` (legacy clients / older payloads
-				// that pre-date the flag) defaults to "let it through"
-				// — the existing REST 403 path still backstops anything
-				// that slips past this check.
-				return placement.canTrash !== false;
+				return set.length > 0 && set.every( isTrashablePlacement );
 			}
 			// `'shortcut'` payloads originate from My WordPress entity
 			// tiles (and any plugin that builds the same shape). The
