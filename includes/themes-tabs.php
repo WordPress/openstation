@@ -216,30 +216,25 @@ function openstation_render_themes_workspace_intro() {
 add_action( 'admin_notices', 'openstation_render_themes_workspace_intro', 0 );
 
 /**
- * Fixes the visible "active tab" state inside chromeless
- * theme-install.php iframes.
+ * Sanitizes the `browse` sort parameter inside chromeless
+ * theme-install.php iframes before WordPress Core routes it.
  *
  * Background: WP's installer JS uses a Backbone router whose pattern
  * `theme-install.php?browse=:sort` greedy-captures everything past
  * `browse=` ([^/?]+ matches `&` too). Inside chromeless the URL also
  * carries `openstation_chromeless=1`, so `:sort` ends up as
- * `popular&openstation_chromeless=1`. WP's `view.sort()` then runs
- * with that polluted value and the `[data-sort]` selector finds
- * nothing — leaving every tab in the unselected state even though
- * the popular themes ARE the rendered listing.
+ * `popular&openstation_chromeless=1`. That polluted value is passed
+ * into `wp.themes.view.Installer.prototype.sort()`, which breaks:
+ *   1. The `query-themes` AJAX request (WordPress.org returns zero
+ *      themes, showing "No themes found. Try a different search.").
+ *   2. The `[data-sort]` active tab highlight (`current` / `aria-current`).
+ *   3. `block-themes` tag translation, `favorites` form toggle, and
+ *      `themes.router.selectedTab` restoration on preview close.
  *
- * Reordering query params or re-encoding doesn't help: any URL that
- * exposes `browse=` to the router matches the route, and any URL
- * that hides it falls through to a redirect that strips the
- * chromeless flag (which would re-render the iframe with full admin
- * chrome on next paint).
- *
- * The minimum-viable shim: inline JS that reads the real `browse`
- * value dynamically via URLSearchParams on every check, finds the
- * matching `[data-sort]` tab, and sets `current` + `aria-current` on it.
- * A MutationObserver on `.filter-links` keeps the tab synced when WP's
- * router fires or state changes (e.g. switching tabs to Latest or
- * returning via pushState).
+ * Attached via `wp_add_inline_script( 'theme', ..., 'after' )` on
+ * `admin_enqueue_scripts` so it executes right after `theme.js`
+ * defines `wp.themes.view.Installer` and before
+ * `themes.RunInstaller.init()` runs on DOM ready.
  */
 function openstation_theme_install_active_tab_script() {
 	if ( ! openstation_is_chromeless_request() ) {
@@ -248,77 +243,29 @@ function openstation_theme_install_active_tab_script() {
 	if ( ! isset( $GLOBALS['pagenow'] ) || 'theme-install.php' !== $GLOBALS['pagenow'] ) {
 		return;
 	}
+	if ( ! wp_script_is( 'theme', 'enqueued' ) ) {
+		return;
+	}
 
-	$js = <<<'JS'
-( function () {
-    function getBrowseParam() {
-        return new URLSearchParams( window.location.search ).get( 'browse' );
-    }
-    if ( ! getBrowseParam() ) {
-        return;
-    }
-    function applyActiveTab() {
-        var browseParam = getBrowseParam();
-        if ( ! browseParam ) {
-            return true;
-        }
-        var match = document.querySelector(
-            '.filter-links li > a[data-sort="' + browseParam + '"]'
-        );
-        if ( ! match ) {
-            return false;
-        }
-        var tabs = document.querySelectorAll( '.filter-links li > a[data-sort]' );
-        var alreadyCorrect =
-            match.classList.contains( 'current' ) &&
-            Array.prototype.every.call( tabs, function ( a ) {
-                return a === match || ! a.classList.contains( 'current' );
-            } );
-        if ( alreadyCorrect ) {
-            return true;
-        }
-        Array.prototype.forEach.call( tabs, function ( a ) {
-            a.classList.remove( 'current' );
-            a.removeAttribute( 'aria-current' );
-        } );
-        match.classList.add( 'current' );
-        match.setAttribute( 'aria-current', 'page' );
-        return true;
-    }
-    function init() {
-        if ( ! applyActiveTab() ) {
-            window.requestAnimationFrame( init );
-            return;
-        }
-        var container = document.querySelector( '.filter-links' );
-        if ( ! container ) {
-            return;
-        }
-        var pending = false;
-        var observer = new MutationObserver( function () {
-            if ( pending ) {
-                return;
-            }
-            pending = true;
-            window.requestAnimationFrame( function () {
-                pending = false;
-                applyActiveTab();
-            } );
-        } );
-        observer.observe( container, {
-            attributes: true,
-            subtree: true,
-            attributeFilter: [ 'class', 'aria-current' ],
-        } );
-    }
-    if ( document.readyState === 'loading' ) {
-        document.addEventListener( 'DOMContentLoaded', init );
-    } else {
-        init();
-    }
-} )();
-JS;
+	// Concatenated single-quoted string for Plugin Check compliance
+	// (PluginCheck.CodeAnalysis.Heredoc.NotAllowed).
+	$js  = '( function () {' . "\n";
+	$js .= "\tif ( ! window.wp || ! wp.themes || ! wp.themes.view || ! wp.themes.view.Installer ) {\n";
+	$js .= "\t\treturn;\n";
+	$js .= "\t}\n";
+	$js .= "\tvar originalSort = wp.themes.view.Installer.prototype.sort;\n";
+	$js .= "\tif ( typeof originalSort !== 'function' ) {\n";
+	$js .= "\t\treturn;\n";
+	$js .= "\t}\n";
+	$js .= "\twp.themes.view.Installer.prototype.sort = function ( sort ) {\n";
+	$js .= "\t\tvar clean = String( sort || '' ).split( '&' )[0];\n";
+	$js .= "\t\tif ( ! clean || clean.indexOf( '=' ) !== -1 ) {\n";
+	$js .= "\t\t\tclean = new URLSearchParams( window.location.search ).get( 'browse' ) || 'popular';\n";
+	$js .= "\t\t}\n";
+	$js .= "\t\treturn originalSort.call( this, clean );\n";
+	$js .= "\t};\n";
+	$js .= '} )();';
 
-	wp_print_inline_script_tag( $js );
+	wp_add_inline_script( 'theme', $js, 'after' );
 }
-add_action( 'admin_footer', 'openstation_theme_install_active_tab_script', 100 );
+add_action( 'admin_enqueue_scripts', 'openstation_theme_install_active_tab_script', 20 );
