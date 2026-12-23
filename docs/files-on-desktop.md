@@ -658,7 +658,9 @@ targets:
   - The layer host (`#os-area` for the wallpaper, the
     folder window's body for sub-folders) — accepts `'desktop-file'`
     moves and `'shortcut'` creations. On drop, computes the snapped
-    grid cell and `PATCH`/`POST`s.
+    grid cell and `PATCH`/`POST`s. The snapped cell is the nearest
+    one whose tile box fits the canvas, so a drop at the edge the
+    dock covers lands in the last row in view.
   - Each folder tile — accepts the same payloads but routes them
     INTO that folder (sets `parentId` on the move, or POSTs a new
     placement with `parentId = folderId`). Both branches also
