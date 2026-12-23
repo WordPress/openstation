@@ -335,7 +335,12 @@ import { startFilesHeartbeat } from './desktop-files/heartbeat';
 import { startFilesRestoreSync } from './desktop-files/restore-sync';
 import { listPlacements } from './desktop-files/rest';
 import { setFolderPlacements } from './desktop-files/store';
-import { buildOccupiedSet, snapToEmptyCell } from './desktop-files/grid';
+import {
+	buildOccupiedSet,
+	cellToPos,
+	gridRows,
+	snapToEmptyCell,
+} from './desktop-files/grid';
 import {
 	buildMenuItems as buildWallpaperMenuItems,
 	closeWallpaperMenu,
@@ -5586,20 +5591,16 @@ function init(): void {
 		// measured height — the desktop area minus the band the dock
 		// pill covers — so columns wrap above the dock, not under it.
 		const canvas = workAreaRectOf( desktopArea );
-		const rowsPerCol = Math.max(
-			1,
-			Math.floor( ( canvas.height - 16 ) / 110 ),
-		);
-		const occupied = new Set< string >();
+		// One grid, one pitch: rows and cell positions come from the
+		// shared grid module rather than a private 96 × 110 copy that
+		// disagreed with the layer laying the tiles out.
+		const rowsPerCol = gridRows( canvas );
 		let i = 0;
 		for ( const p of ordered ) {
-			const cell = snapToEmptyCell(
-				16 + Math.floor( i / rowsPerCol ) * 96,
-				16 + ( i % rowsPerCol ) * 110,
-				occupied,
-				canvas,
+			const cell = cellToPos(
+				Math.floor( i / rowsPerCol ),
+				i % rowsPerCol,
 			);
-			occupied.add( `${ cell.col },${ cell.row }` );
 			i++;
 			if ( p.x === cell.x && p.y === cell.y ) {
 				continue;
