@@ -233,6 +233,14 @@ export class WindowManager {
 	private _openingBaseIds = new Set< string >();
 
 	/**
+	 * In-flight `open()` promises keyed by `${ activeDesktopId }:${ baseId }`.
+	 * Coalesces concurrent `open()` calls for the same window while its
+	 * lazy bundles are still loading so two identical windows are never
+	 * created.
+	 */
+	private _openingPromises = new Map< string, Promise< Window > >();
+
+	/**
 	 * The one prewarmed (hidden, speculative) window, if any — built by
 	 * {@link prewarm} ahead of an anticipated open so the iframe's
 	 * document TTFB and parse are already paid when the user clicks.
@@ -751,6 +759,16 @@ export class WindowManager {
 			return existing;
 		}
 
+		// No instance on the current desktop — if an `open()` for this
+		// baseId is already in flight on this desktop, coalesce onto it
+		// so concurrent calls before lazy bundles resolve don't create
+		// duplicate windows with the same id.
+		const openingKey = `${ this._activeDesktopId }:${ baseId }`;
+		const inFlight = this._openingPromises.get( openingKey );
+		if ( inFlight ) {
+			return inFlight;
+		}
+
 		// No instance on the current desktop — but a prewarmed hidden
 		// window might already be loading this exact page. Adopt it
 		// (reveal + focus + announce) instead of building a new one.
@@ -766,7 +784,11 @@ export class WindowManager {
 		const id = this.getByBaseId( baseId )
 			? this.nextInstanceId( baseId )
 			: config.id;
-		return this.createWindow( { ...config, id, baseId } );
+		const opening = this.createWindow( { ...config, id, baseId } ).finally( () => {
+			this._openingPromises.delete( openingKey );
+		} );
+		this._openingPromises.set( openingKey, opening );
+		return opening;
 	}
 
 	/**
