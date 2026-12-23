@@ -104,11 +104,25 @@ const OPENSTATION_OS_SETTINGS_REVEAL_DURATION_MAX = 4000;
  * Mirrors the TypeScript `DEFAULTS` constant so a fresh user account
  * gets the same starting state in both environments.
  *
+ * The wallpaper is the one runtime value: it comes from
+ * `openstation_get_default_wallpaper()`, as `liveDefaults()` in
+ * `src/settings/state.ts` does on the client. These settings reach
+ * the shell as `osSettings`, which it reads as the user's own choice,
+ * so a hard-coded slug here would hide the `openstation_default_wallpaper`
+ * filter from every user with nothing saved.
+ *
  * @return array
  */
 function openstation_default_os_settings() {
+	// Galaxy when the filter returns nothing usable: the same last
+	// resort the shell falls back to.
+	$wallpaper = openstation_get_default_wallpaper();
+	if ( '' === $wallpaper ) {
+		$wallpaper = 'galaxy';
+	}
+
 	return array(
-		'wallpaper'                   => 'galaxy',
+		'wallpaper'                   => $wallpaper,
 		// Pulse, the brand's signature. Mirrors `DEFAULTS` in
 		// `src/settings/constants.ts`.
 		'accent'                      => 'pulse',

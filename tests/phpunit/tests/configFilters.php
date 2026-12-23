@@ -247,4 +247,37 @@ class Tests_OpenStation_ConfigFilters extends WP_UnitTestCase {
 
 		$this->assertSame( 'my-pluginbrand', openstation_get_default_wallpaper() );
 	}
+
+	/**
+	 * The shell reads `osSettings.wallpaper` as the user's own choice,
+	 * so the filter only reaches a user with nothing saved if the
+	 * settings default is the filtered value. A saved choice still wins.
+	 *
+	 * @covers ::openstation_default_os_settings
+	 * @covers ::openstation_get_os_settings
+	 */
+	public function test_default_wallpaper_filter_reaches_user_with_nothing_saved() {
+		add_filter( 'openstation_default_wallpaper', static function () {
+			return 'aurora';
+		} );
+
+		$new_user = self::factory()->user->create();
+		$this->assertSame( 'aurora', openstation_get_os_settings( $new_user )['wallpaper'] );
+
+		$saved_user = self::factory()->user->create();
+		openstation_save_os_settings( $saved_user, array( 'wallpaper' => 'space' ) );
+		$this->assertSame( 'space', openstation_get_os_settings( $saved_user )['wallpaper'] );
+	}
+
+	/**
+	 * A filter that returns nothing usable leaves Galaxy in the
+	 * settings, never an empty wallpaper that would be stored on save.
+	 *
+	 * @covers ::openstation_default_os_settings
+	 */
+	public function test_default_wallpaper_filter_invalid_keeps_galaxy_in_settings() {
+		add_filter( 'openstation_default_wallpaper', '__return_empty_string' );
+
+		$this->assertSame( 'galaxy', openstation_default_os_settings()['wallpaper'] );
+	}
 }
