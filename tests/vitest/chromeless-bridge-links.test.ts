@@ -750,6 +750,131 @@ describe( 'chromeless bridge: the referer stamp on unowned links', () => {
 	} );
 } );
 
+describe( 'chromeless bridge: preserving openstation_chromeless on form submits', () => {
+	function submitWith(
+		html: string,
+		submitterSelector?: string
+	): HTMLFormElement {
+		document.body.innerHTML = html;
+		const form = document.querySelector( 'form' ) as HTMLFormElement;
+		const submitter = submitterSelector
+			? ( form.querySelector( submitterSelector ) as HTMLElement )
+			: undefined;
+		form.dispatchEvent(
+			new SubmitEvent( 'submit', {
+				bubbles: true,
+				cancelable: true,
+				submitter,
+			} )
+		);
+		return form;
+	}
+
+	function chromelessInputs( form: HTMLFormElement ): NodeListOf< HTMLInputElement > {
+		return form.querySelectorAll( 'input[name="openstation_chromeless"]' );
+	}
+
+	test( 'a GET form rewrites action and appends a hidden chromeless input', () => {
+		// Theme/Plugin File Editor switchers submit over GET; browsers
+		// discard `action`'s query string and send only form inputs.
+		const form = submitWith(
+			'<form action="theme-editor.php" method="get">' +
+				'<select name="theme"><option value="twentytwentyfour" selected>TT4</option></select>' +
+				'<input type="submit" name="Submit" value="Select">' +
+				'</form>'
+		);
+
+		expect( form.getAttribute( 'action' ) ).toContain( 'openstation_chromeless=1' );
+		expect( chromelessInputs( form ) ).toHaveLength( 1 );
+		expect( chromelessInputs( form )[ 0 ].type ).toBe( 'hidden' );
+		expect( chromelessInputs( form )[ 0 ].value ).toBe( '1' );
+	} );
+
+	test( 'a GET form whose action already has openstation_chromeless=1 still gets the hidden input', () => {
+		const form = submitWith(
+			'<form action="/wp-admin/plugin-editor.php?openstation_chromeless=1" method="get">' +
+				'<select name="plugin"><option value="foo/foo.php" selected>Foo</option></select>' +
+				'</form>'
+		);
+
+		expect( chromelessInputs( form ) ).toHaveLength( 1 );
+		expect( chromelessInputs( form )[ 0 ].value ).toBe( '1' );
+	} );
+
+	test.each( [
+		[ 'missing method', '<form action="edit.php"><input name="s"></form>' ],
+		[ 'invalid method', '<form action="edit.php" method="invalid"><input name="s"></form>' ],
+	] )( 'a form with %s defaults to GET and gets the hidden input', ( _label, html ) => {
+		const form = submitWith( html );
+
+		expect( form.getAttribute( 'action' ) ).toContain( 'openstation_chromeless=1' );
+		expect( chromelessInputs( form ) ).toHaveLength( 1 );
+	} );
+
+	test( 'a POST form submitted via a button with formmethod="get" gets the hidden input', () => {
+		const form = submitWith(
+			'<form action="edit.php" method="post">' +
+				'<button type="submit" formmethod="get" id="go">Go</button>' +
+				'</form>',
+			'#go'
+		);
+
+		expect( form.getAttribute( 'action' ) ).toContain( 'openstation_chromeless=1' );
+		expect( chromelessInputs( form ) ).toHaveLength( 1 );
+	} );
+
+	test( 'a submitter with formaction rewrites formaction instead of form.action', () => {
+		const form = submitWith(
+			'<form action="edit.php" method="get">' +
+				'<button type="submit" formaction="theme-editor.php" id="switch">Select</button>' +
+				'</form>',
+			'#switch'
+		);
+		const button = form.querySelector( '#switch' ) as HTMLButtonElement;
+
+		expect( button.getAttribute( 'formaction' ) ).toContain( 'openstation_chromeless=1' );
+		expect( form.getAttribute( 'action' ) ).toBe( 'edit.php' );
+		expect( chromelessInputs( form ) ).toHaveLength( 1 );
+	} );
+
+	test( 'a POST form rewrites action without injecting a hidden input', () => {
+		const form = submitWith(
+			'<form action="options.php" method="post"><input name="blogname"></form>'
+		);
+
+		expect( form.getAttribute( 'action' ) ).toContain( 'openstation_chromeless=1' );
+		expect( chromelessInputs( form ) ).toHaveLength( 0 );
+	} );
+
+	test( 'a dialog form does not inject a hidden input', () => {
+		const form = submitWith(
+			'<form action="edit.php" method="dialog"><button type="submit">Close</button></form>'
+		);
+
+		expect( chromelessInputs( form ) ).toHaveLength( 0 );
+	} );
+
+	test.each( [
+		[ 'front-end URL', '<form action="/" method="get"><input name="s"></form>' ],
+		[ 'cross-origin URL', '<form action="https://example.org/wp-admin/edit.php" method="get"></form>' ],
+		[ 'network admin URL', '<form action="/wp-admin/network/plugins.php" method="get"></form>' ],
+	] )( 'a GET form targeting a %s is left alone', ( _label, html ) => {
+		const form = submitWith( html );
+
+		expect( form.getAttribute( 'action' ) ).not.toContain( 'openstation_chromeless=1' );
+		expect( chromelessInputs( form ) ).toHaveLength( 0 );
+	} );
+
+	test( 'submitting the same GET form twice does not duplicate the hidden input', () => {
+		const form = submitWith(
+			'<form action="theme-editor.php" method="get"><input name="theme" value="a"></form>'
+		);
+		form.dispatchEvent( new SubmitEvent( 'submit', { bubbles: true, cancelable: true } ) );
+
+		expect( chromelessInputs( form ) ).toHaveLength( 1 );
+	} );
+} );
+
 describe( 'chromeless bridge: which submits light the status ring', () => {
 	/*
 	 * The fetch + XHR wrappers miss the admin's most common save, a
