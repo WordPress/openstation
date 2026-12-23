@@ -4,7 +4,7 @@ Tags: admin dashboard, notes, sticky notes, dashboard notes, custom dashboard
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.23
+Stable tag: 1.1.24
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -213,6 +213,19 @@ The **Inkfall** game's word list (`assets/games/inkfall/words.txt`) is generated
 
 == Changelog ==
 
+= 1.1.24 =
+* Tests: check the read-gate helpers against Core across every combination
+* Users: make latest check-ins arrow open user profile
+* Fix duplicate Header and Background tabs in Appearance for classic themes
+* Appearance: open the Customizer's Header and Background panels from their tabs
+* Factory: Drive the browser with a pinned Playwright dev dependency
+* Gate media-usage route and protected posts
+* Avatars: Upgrade Gravatar URLs to HTTPS before the probe
+* Classic editor: keep the right column on screen when scrolling in a window
+* Navigation: let an administrator hide admin menus by role
+* Navigation: let an administrator hide apps and OpenStation controls by role
+* Add opt-in "Active window" option to Focus Timer
+
 = 1.1.23 =
 * Compatibility: Tested with WordPress 7.2.
 * Dock: Menus that use a WordPress 7.2 icon name (for example `core/plus`) now show their icon instead of a generic gear.
@@ -227,7 +240,7 @@ The **Inkfall** game's word list (`assets/games/inkfall/words.txt`) is generated
 * Security: Fix authorization and file-handling gaps found in a security review: download paths, theme package file types, user and content read paths, folder sharing and games. See [GHSA-6675-4v72-vqrj](https://github.com/WordPress/openstation/security/advisories/GHSA-6675-4v72-vqrj).
 
 = 1.1.21 =
-* Prevent layout overflow in narrow windows. 
+* Prevent layout overflow in narrow windows.
 * Pages and Posts: Shift+click a checkbox to select a range of rows or cards
 * Shell: Leave the arrow keys to a focused control that uses them
 * Pages: Quick edit a page's title, slug, status, parent, order, template and comments
