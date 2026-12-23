@@ -527,6 +527,67 @@ describe( 'recycle-bin dock icon drop (user regression)', () => {
 		expect( remaining.find( ( p ) => p.id === 99 ) ).toBeDefined();
 	} );
 
+	test( 'dragging a registered shortcut onto the bin is rejected — shortcuts hide, not trash', async () => {
+		const { store, rest, binTargets } = await load();
+		store.__resetFilesStoreForTests();
+		rest.installRestDeps( { baseUrl: 'https://example.test/files', nonce: 'n' } );
+		const fetchSpy = vi.fn( async () =>
+			new Response( JSON.stringify( { deleted: true } ), { status: 200 } ),
+		);
+		vi.stubGlobal( 'fetch', fetchSpy );
+
+		const manager = new DragManager();
+		installManagerOnWindow( manager );
+		const dockTile = document.createElement( 'div' );
+		dockTile.classList.add( 'os-dock__item', 'os-dock__item--system' );
+		dockTile.dataset.systemId = 'desktop-mode-recycle-bin';
+		const innerBtn = document.createElement( 'button' );
+		innerBtn.classList.add( 'os-dock__item-primary' );
+		dockTile.appendChild( innerBtn );
+		document.body.appendChild( dockTile );
+		binTargets.installRecycleBinDropTargets( manager );
+
+		const games = placement( 98, 'shortcut' );
+		games.file.ref = 'desktop-mode-games';
+		store.setFolderPlacements( 0, [ games ] );
+		const sourceTile = document.createElement( 'div' );
+		sourceTile.className = 'os-file-tile';
+		document.body.appendChild( sourceTile );
+		document.elementFromPoint = ( x, y ) =>
+			x >= 280 && x < 340 && y >= 280 && y < 340 ? innerBtn : null;
+
+		const onCommit = vi.fn();
+		manager.start( {
+			payload: {
+				type: 'desktop-file',
+				source: sourceTile,
+				data: {
+					placement: games,
+					sourceFolderId: 0,
+				},
+				ghost: { offsetX: 30, offsetY: 30 },
+			},
+			origin: pointerEvent( 'pointerdown', 100, 100, sourceTile ),
+			onCommit,
+		} );
+		document.dispatchEvent( pointerEvent( 'pointermove', 110, 100 ) );
+		document.dispatchEvent( pointerEvent( 'pointermove', 300, 300 ) );
+		expect(
+			dockTile.hasAttribute( 'data-os-trash-drop-active' ),
+		).toBe( false );
+		document.dispatchEvent( pointerEvent( 'pointerup', 300, 300 ) );
+		expect( onCommit ).not.toHaveBeenCalled();
+		await new Promise( ( r ) => setTimeout( r, 20 ) );
+
+		const deletes = fetchSpy.mock.calls.filter( ( call ) => {
+			const init = call[ 1 ] as RequestInit | undefined;
+			return init?.method === 'DELETE';
+		} );
+		expect( deletes.length ).toBe( 0 );
+		const remaining = store.getFilesState().placementsByFolder.get( 0 ) ?? [];
+		expect( remaining.find( ( p ) => p.id === 98 ) ).toBeDefined();
+	} );
+
 	test( 'bin drop target re-registers after a dock re-render', async () => {
 		const { store, rest, binTargets } = await load();
 		store.__resetFilesStoreForTests();
