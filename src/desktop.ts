@@ -328,6 +328,7 @@ import {
 	isSyntheticPlacement,
 	mountFilesLayer,
 	settleArrivedShortcuts,
+	buildVisualOccupiedSet,
 } from './desktop-files/layer';
 import { installRecycleBinDropTargets } from './desktop-files/recycle-bin-targets';
 import { installAgentTileDropHandlers } from './desktop-files/agent-drop-targets';
@@ -336,8 +337,8 @@ import { startFilesRestoreSync } from './desktop-files/restore-sync';
 import { listPlacements } from './desktop-files/rest';
 import { setFolderPlacements } from './desktop-files/store';
 import {
-	buildOccupiedSet,
 	cellToPos,
+	clampToCanvas,
 	gridRows,
 	snapToEmptyCell,
 } from './desktop-files/grid';
@@ -5862,16 +5863,19 @@ function init(): void {
 			// clean cell aligned with the grid.
 			const cellAtClick = (): { x: number; y: number } => {
 				const rect = desktopArea.getBoundingClientRect();
-				const rawX = Math.max( 0, dropClient.x - rect.left );
-				const rawY = Math.max( 0, dropClient.y - rect.top );
-				const occupied = buildOccupiedSet(
+				const canvas = workAreaRectOf( desktopArea );
+				const rawX = Math.max( 0, dropClient.x - rect.left - canvas.x );
+				const rawY = Math.max( 0, dropClient.y - rect.top - canvas.y );
+				const occupied = buildVisualOccupiedSet(
 					filesApi.store.getState().placementsByFolder.get( 0 ) ?? [],
+					undefined,
+					canvas,
 				);
-				return snapToEmptyCell(
-					rawX,
-					rawY,
-					occupied,
-					workAreaRectOf( desktopArea ),
+				return (
+					snapToEmptyCell( rawX, rawY, occupied, canvas ) ??
+					// Canvas is full — stack on the clicked cell so the
+					// new item stays visible.
+					clampToCanvas( rawX, rawY, canvas )
 				);
 			};
 			const createUrlPlacement = (

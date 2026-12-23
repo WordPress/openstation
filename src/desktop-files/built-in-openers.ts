@@ -21,7 +21,11 @@ import { registerOpener } from './openers';
 import { ensureDeferredStyle } from '../deferred-styles';
 import type { DesktopFile } from './file';
 import { openAgentChatWindow } from '../agents-dispatch';
-import { mountFilesLayer, orderForFolder } from './layer';
+import {
+	mountFilesLayer,
+	orderForFolder,
+	buildVisualOccupiedSet,
+} from './layer';
 import { mountFolderStatusBar } from './folder-status-bar';
 import { attachIconCanvasMenu } from '../icon-canvas/menu';
 import {
@@ -31,9 +35,7 @@ import {
 import { openCreateFolderDialog } from './create-folder-dialog';
 import { rest as filesRest, store as filesStoreApi } from './layer-deps';
 import {
-	buildOccupiedSet,
-	GRID_PADDING,
-	snapToEmptyCell,
+	nextFreeCell,
 } from './grid';
 import {
 	renderPlacementPreview,
@@ -455,16 +457,21 @@ export function registerBuiltInFileOpeners(): void {
 															.placementsByFolder.get(
 																route.folderId,
 															) ?? [];
-													const occupied =
-														buildOccupiedSet( peers );
-													const cell = snapToEmptyCell(
-														GRID_PADDING,
-														GRID_PADDING,
-														occupied,
-														layerHost,
+													const order =
 														orderForFolder(
 															route.folderId,
-														),
+														);
+													const occupied =
+														buildVisualOccupiedSet(
+															peers,
+															undefined,
+															layerHost,
+															order,
+														);
+													const cell = nextFreeCell(
+														occupied,
+														order,
+														layerHost,
 													);
 													const placement =
 														await filesRest.createPlacement( {

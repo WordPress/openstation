@@ -38,6 +38,8 @@ import {
 	canvasSize,
 	cellKey,
 	cellToPos,
+	clampToCanvas,
+	gridRows,
 	nextFreeCell,
 	packCells,
 	pointToCell,
@@ -46,6 +48,7 @@ import {
 	TILE_W,
 	type GridCanvas,
 	type GridOrder,
+	type GridPos,
 } from './grid';
 import { workAreaRectOf } from '../work-area';
 import type { RestPlacementShape } from './rest';
@@ -749,9 +752,21 @@ export function mountFilesLayer( host: HTMLElement, folderId = 0 ): FilesLayer {
 				filesStoreApi
 					.getState()
 					.placementsByFolder.get( folderId ) ?? [];
-			const occupied = buildVisualOccupiedSet( peers, movingId );
+			const occupied = buildVisualOccupiedSet(
+				peers,
+				movingId,
+				canvas,
+				order,
+			);
 			const cell = snapToEmptyCell( rawX, rawY, occupied, canvas, order );
-			previewEl.style.transform = `translate3d(${ cell.x }px, ${ cell.y }px, 0)`;
+			if ( cell ) {
+				previewEl.style.display = '';
+				previewEl.style.transform = `translate3d(${ cell.x }px, ${ cell.y }px, 0)`;
+			} else {
+				// No cell on the canvas can take the tile — showing the
+				// outline somewhere would promise a drop that reverts.
+				previewEl.style.display = 'none';
+			}
 		};
 
 		// Prime the preview position before the first `pointermove`
@@ -868,7 +883,15 @@ export function mountFilesLayer( host: HTMLElement, folderId = 0 ): FilesLayer {
 				const movingIds = new Set( moving.map( ( p ) => p.id ) );
 				// Every tile in the set vacates its cell, so none of
 				// them counts as occupied while we place the others.
-				const occupied = buildVisualOccupiedSet( peers, movingIds );
+				const occupied = buildVisualOccupiedSet(
+					peers,
+					movingIds,
+					canvas,
+					order,
+				);
+				const { displaced } = computeLayout( peers );
+				const paintedAt = ( p: RestPlacementShape ) =>
+					displaced.get( p.id ) ?? p;
 				const primaryCell = snapToEmptyCell(
 					rawX,
 					rawY,
@@ -876,27 +899,47 @@ export function mountFilesLayer( host: HTMLElement, folderId = 0 ): FilesLayer {
 					canvas,
 					order,
 				);
+				if ( ! primaryCell ) {
+					// Every cell the canvas can show is taken. Leave the
+					// tile (or set) where it was instead of saving an
+					// out-of-bounds position the rescue pass would then
+					// repack the whole desktop around.
+					return;
+				}
 				occupied.add( cellKey( primaryCell.col, primaryCell.row ) );
 
+				const targets = new Map< number, GridPos >();
+				targets.set( data.placement.id, primaryCell );
 				for ( const placement of moving ) {
-					let cell = primaryCell;
-					if ( placement.id !== data.placement.id ) {
-						// Keep the set's shape: each tile lands the same
-						// distance from the grabbed one as it started,
-						// then snaps to the nearest free cell. Dropping
-						// three icons in a row gives you three icons in
-						// a row, which is what the ghost implied.
-						const dx = placement.x - data.placement.x;
-						const dy = placement.y - data.placement.y;
-						cell = snapToEmptyCell(
-							Math.max( 0, primaryCell.x + dx ),
-							Math.max( 0, primaryCell.y + dy ),
-							occupied,
-							canvas,
-							order,
-						);
-						occupied.add( cellKey( cell.col, cell.row ) );
+					if ( placement.id === data.placement.id ) {
+						continue;
 					}
+					// Keep the set's shape: each tile lands the same
+					// distance from the grabbed one as it started,
+					// then snaps to the nearest free cell. Dropping
+					// three icons in a row gives you three icons in
+					// a row, which is what the ghost implied.
+					const from = paintedAt( data.placement );
+					const dx = paintedAt( placement ).x - from.x;
+					const dy = paintedAt( placement ).y - from.y;
+					const cell = snapToEmptyCell(
+						Math.max( 0, primaryCell.x + dx ),
+						Math.max( 0, primaryCell.y + dy ),
+						occupied,
+						canvas,
+						order,
+					);
+					if ( ! cell ) {
+						// Not enough room for the whole set — move none of
+						// it, so no member is left stranded off-canvas.
+						return;
+					}
+					occupied.add( cellKey( cell.col, cell.row ) );
+					targets.set( placement.id, cell );
+				}
+
+				for ( const placement of moving ) {
+					const cell = targets.get( placement.id ) ?? primaryCell;
 					const next: RestPlacementShape = {
 						...placement,
 						x: cell.x,
@@ -1157,67 +1200,26 @@ export function mountFilesLayer( host: HTMLElement, folderId = 0 ): FilesLayer {
 	};
 
 	/**
-	 * If any tile would render past the canvas's edge given its
-	 * stored (x, y), compact them all back into view. Doesn't persist
-	 * — once the user drags a tile after the reflow, that single drag
-	 * is what sticks. Repaints clobber the visual reflow on the next
-	 * store change, so we apply positions directly via DOM mutation.
+	 * Re-apply the layout after the canvas changed size. See
+	 * {@link rescueStranded} for which tiles move.
 	 *
-	 * Both edges count. The layer is `position: absolute; inset: 0`
-	 * and does not scroll, so a tile past the BOTTOM edge isn't
-	 * below the fold — there is no fold — it is unreachable. That
-	 * is how a tile filed into a folder from low down on the
-	 * desktop went missing: stored at a `y` no folder window is
-	 * tall enough to show. Filing now re-packs (see the folder-tile
-	 * drop handler), but rows written before that, or by any other
-	 * route, still need rescuing on sight.
-	 *
-	 * **A rescue keeps the canvas's reading order.** This used to
-	 * pack row-major whatever it was rescuing, so a wallpaper with
-	 * one tile out of range came back as a row of icons across the
-	 * top — and because the pass is deliberately not persisted, it
-	 * re-derived that verdict on every load, flipping between rows
-	 * and columns as the window height crossed the threshold. The
-	 * user is entitled to see the same desktop twice.
+	 * **A rescue keeps the canvas's reading order.** The user is
+	 * entitled to see the same desktop twice.
 	 */
 	const reflow = (): void => {
 		const live = filesStoreApi.getState().placementsByFolder.get( folderId );
 		if ( ! live || live.length === 0 ) {
 			return;
 		}
-		const size = canvasSize( canvas );
-		const w = size.width > 0 ? size.width : Infinity;
-		const h = size.height > 0 ? size.height : Infinity;
-		// The TILE box, not the cell box. A cell carries the gap that
-		// separates it from the next one, and a tile in the last row
-		// has nothing after it — asking whether its gap fits condemns
-		// a fully-visible tile and repacks the whole canvas around it.
-		// That off-by-one-gap is most of how a desktop that fit
-		// perfectly well decided it was overflowing.
-		const overflowing = live.some(
-			( p ) => p.x + TILE_W > w || p.y + TILE_H > h,
-		);
-		if ( ! overflowing ) {
-			return;
-		}
-		// Pinned tiles keep their slot — see `sort` above for the
-		// same recipe.
-		const pinned = live.filter( ( p ) => isPinned( p ) );
-		const draggable = live.filter( ( p ) => ! isPinned( p ) );
-		const cells = packCells(
-			draggable.length,
-			reservedCells( pinned.length ),
-			order,
-			canvas,
-		);
-		draggable.forEach( ( p, i ) => {
+		const { pinnedSlots, displaced } = computeLayout( live );
+		for ( const p of live ) {
 			const tile = container.querySelector< HTMLElement >(
 				`[data-placement-id="${ p.id }"]`,
 			);
 			if ( tile ) {
-				setTilePosition( tile, cells[ i ].x, cells[ i ].y );
+				applyTilePosition( tile, p, pinnedSlots, displaced );
 			}
-		} );
+		}
 	};
 
 	// Watch the host for size changes — fire `reflow` whenever a
@@ -1389,10 +1391,69 @@ function computeTileLayout(
 			canvas,
 			order,
 		);
+		if ( ! free ) {
+			// Canvas is full — nowhere to displace to. Leave the tile
+			// stacked where it is; it cannot be moved into view anyway.
+			continue;
+		}
 		occupiedCells.add( cellKey( free.col, free.row ) );
 		displaced.set( placement.id, { x: free.x, y: free.y } );
 	}
+	rescueStranded( list, canvas, order, { pinnedSlots, displaced } );
 	return { pinnedSlots, displaced };
+}
+
+/**
+ * Move the tiles the canvas cannot show into free cells, leaving every
+ * other tile where it is. Layout only, never persisted, so a tile
+ * returns to its stored spot once the canvas is large enough again.
+ *
+ * A `'row'` canvas scrolls down, so there a tile below the fold is
+ * stranded only when an empty row separates it from the rest.
+ */
+function rescueStranded(
+	list: readonly RestPlacementShape[],
+	canvas: GridCanvas,
+	order: GridOrder,
+	{ pinnedSlots, displaced }: TileLayout,
+): void {
+	const size = canvasSize( canvas );
+	const w = size.width > 0 ? size.width : Infinity;
+	const h = size.height > 0 ? size.height : Infinity;
+	const painted = ( p: RestPlacementShape ) =>
+		pinnedSlots.get( p.id ) ?? displaced.get( p.id ) ?? p;
+	const cellOf = ( p: RestPlacementShape ) =>
+		pointToCell( painted( p ).x, painted( p ).y );
+
+	const usedRows = new Set( list.map( ( p ) => cellOf( p ).row ) );
+	let reachableRows = gridRows( canvas );
+	while ( usedRows.has( reachableRows ) ) {
+		reachableRows += 1;
+	}
+
+	const occupied = new Set< string >();
+	const stranded: RestPlacementShape[] = [];
+	for ( const p of list ) {
+		const at = painted( p );
+		const below =
+			'row' === order
+				? size.height > 0 && cellOf( p ).row >= reachableRows
+				: at.y + TILE_H > h;
+		if ( ! pinnedSlots.has( p.id ) && ( at.x + TILE_W > w || below ) ) {
+			stranded.push( p );
+			continue;
+		}
+		const cell = cellOf( p );
+		occupied.add( cellKey( cell.col, cell.row ) );
+	}
+	for ( const p of stranded ) {
+		const near = clampToCanvas( p.x, p.y, canvas );
+		const cell = occupied.has( cellKey( near.col, near.row ) )
+			? nextFreeCell( occupied, order, canvas )
+			: near;
+		occupied.add( cellKey( cell.col, cell.row ) );
+		displaced.set( p.id, { x: cell.x, y: cell.y } );
+	}
 }
 
 /**
@@ -1528,23 +1589,10 @@ function shouldRejectTileDrops( placement: RestPlacementShape ): boolean {
 }
 
 /**
- * Build an occupied-cells set that reflects what's actually painted
- * on the grid — including pinned tiles' assigned visual slots.
- *
- * `grid.ts`'s `buildOccupiedSet` only consults each placement's
- * stored `(x, y)`, but the repaint deliberately IGNORES those for
- * pinned tiles (`openstation_register_icon( …, [ 'pinned' => true ] )`),
- * anchoring them to column 0, rows 0..N-1 in the order they appear.
- * So a tile pinned at the top of the column has stored coords that
- * could be anywhere — and the plain occupied set would miss it
- * entirely, letting drop snaps land on top of the pinned slot.
- *
- * Symptom this fixes: in a column rendered as
- * `My WordPress | empty | Icon A | Icon B`, dragging Icon B at the
- * empty cell used to highlight My WordPress's slot because
- * `snapToEmptyCell` thought (0, 0) was free.
+ * The cells the tiles are PAINTED in, which is not always where they
+ * are stored: pinned slots, collisions and rescued tiles all differ.
  */
-function buildVisualOccupiedSet(
+export function buildVisualOccupiedSet(
 	placements: ReadonlyArray< RestPlacementShape >,
 	/**
 	 * Id (or ids) to treat as absent — the tiles being dragged. They
@@ -1553,36 +1601,26 @@ function buildVisualOccupiedSet(
 	 * scatter a multi-drag around its own footprint.
 	 */
 	excludeId?: number | ReadonlySet< number >,
+	canvas?: GridCanvas,
+	order: GridOrder = 'column',
 ): Set< string > {
 	const excluded =
 		typeof excludeId === 'number'
 			? new Set( [ excludeId ] )
 			: excludeId ?? null;
-	// Sort pinned-first to mirror the repaint's iteration order, so
-	// pinned-slot indices match what's on screen. `Array.sort` is
-	// stable across all engines we support — within the pinned
-	// group, original placement order is preserved.
-	const sorted = placements.slice().sort( ( a, b ) => {
-		const ap = isPinned( a ) ? 0 : 1;
-		const bp = isPinned( b ) ? 0 : 1;
-		return ap - bp;
-	} );
+	const sorted = placements
+		.slice()
+		.sort( ( a, b ) => ( isPinned( a ) ? 0 : 1 ) - ( isPinned( b ) ? 0 : 1 ) );
+	const { pinnedSlots, displaced } = computeTileLayout( sorted, canvas, order );
 
 	const set = new Set< string >();
-	let pinnedIdx = 0;
 	for ( const p of sorted ) {
 		if ( excluded?.has( p.id ) ) {
 			continue;
 		}
-		if ( isPinned( p ) ) {
-			// Visual slot: column 0, row = position in the pinned
-			// sequence. Stored coords ignored, same as the repaint.
-			set.add( cellKey( 0, pinnedIdx ) );
-			pinnedIdx += 1;
-		} else {
-			const cell = pointToCell( p.x, p.y );
-			set.add( cellKey( cell.col, cell.row ) );
-		}
+		const at = pinnedSlots.get( p.id ) ?? displaced.get( p.id ) ?? p;
+		const cell = pointToCell( at.x, at.y );
+		set.add( cellKey( cell.col, cell.row ) );
 	}
 	return set;
 }
@@ -1617,8 +1655,13 @@ function fileShortcutEntities(
 ): void {
 	const peers =
 		filesStoreApi.getState().placementsByFolder.get( parentId ) ?? [];
-	const occupied = buildVisualOccupiedSet( peers );
 	const order = orderForFolder( parentId );
+	const occupied = buildVisualOccupiedSet(
+		peers,
+		undefined,
+		gridCanvasFor( host, parentId ),
+		order,
+	);
 	for ( const entity of entities ) {
 		const cell = nextFreeCell( occupied, order, gridCanvasFor( host, parentId ) );
 		occupied.add( cellKey( cell.col, cell.row ) );
@@ -2026,8 +2069,13 @@ function registerFolderDropTarget(
 					filesStoreApi
 						.getState()
 						.placementsByFolder.get( targetFolderId ) ?? [];
-				const occupied = buildVisualOccupiedSet( peers );
 				const targetOrder = orderForFolder( targetFolderId );
+				const occupied = buildVisualOccupiedSet(
+					peers,
+					undefined,
+					undefined,
+					targetOrder,
+				);
 				for ( const placement of dragPlacements( data ) ) {
 					const cell = nextFreeCell( occupied, targetOrder );
 					occupied.add( cellKey( cell.col, cell.row ) );
