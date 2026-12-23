@@ -6,12 +6,19 @@
  *   - Tile drag → recycle bin window body (trash + REST DELETE).
  *   - Tile drag → arbitrary admin window (rejected, no REST).
  *   - Pinned tile pointerdown → bump animation, no drag session.
+ *   - Drops at the canvas edge and on a full canvas.
+ *   - Layout and occupancy when a tile does not fit the canvas.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { installHooksStub, clearHooksStub } from './helpers/hooks-stub';
 import { DragManager } from '../../src/drag/manager';
 import { __resetRecoveryForTests } from '../../src/drag/recovery';
-import { GRID_CELL_H, GRID_PADDING } from '../../src/desktop-files/grid';
+import {
+	GRID_CELL_H,
+	GRID_PADDING,
+	TILE_H,
+	TILE_W,
+} from '../../src/desktop-files/grid';
 
 type LayerModule = typeof import( '../../src/desktop-files/layer' );
 type StoreModule = typeof import( '../../src/desktop-files/store' );
@@ -107,6 +114,82 @@ function installManagerOnWindow(): DragManager {
 	wp.os = ( wp.os as Record< string, unknown > | undefined ) ?? {};
 	( wp.os as { dragManager: DragManager } ).dragManager = manager;
 	return manager;
+}
+
+function sized(
+	el: HTMLElement,
+	width: number,
+	height: number,
+): HTMLElement {
+	Object.defineProperty( el, 'clientWidth', { value: width, configurable: true } );
+	Object.defineProperty( el, 'clientHeight', { value: height, configurable: true } );
+	Object.defineProperty( el, 'getBoundingClientRect', {
+		value: () =>
+			( {
+				left: 0,
+				top: 0,
+				right: width,
+				bottom: height,
+				width,
+				height,
+				x: 0,
+				y: 0,
+				toJSON: () => ( {} ),
+			} ) as DOMRect,
+		configurable: true,
+	} );
+	return el;
+}
+
+function positionTile( tile: HTMLElement, x: number, y: number ): void {
+	tile.style.left = `${ x }px`;
+	tile.style.top = `${ y }px`;
+	Object.defineProperty( tile, 'getBoundingClientRect', {
+		value: () =>
+			( {
+				left: x,
+				top: y,
+				right: x + TILE_W,
+				bottom: y + TILE_H,
+				width: TILE_W,
+				height: TILE_H,
+				x,
+				y,
+				toJSON: () => ( {} ),
+			} ) as DOMRect,
+		configurable: true,
+	} );
+}
+
+function makeRestStub(): ReturnType< typeof vi.fn > {
+	return vi.fn(
+		async ( url: unknown, init: RequestInit | undefined ) => {
+			const body = init?.body
+				? ( JSON.parse( init.body as string ) as Record< string, unknown > )
+				: {};
+			const match = /placements\/(\d+)/.exec( String( url ) );
+			if ( init?.method === 'PATCH' && match ) {
+				return new Response(
+					JSON.stringify( {
+						...placement( Number( match[ 1 ] ) ),
+						...body,
+						updatedAtMs: 2,
+					} ),
+					{
+						status: 200,
+						headers: { 'Content-Type': 'application/json' },
+					},
+				);
+			}
+			return new Response(
+				JSON.stringify( { placements: [], folderId: 0 } ),
+				{
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				},
+			);
+		},
+	);
 }
 
 describe( 'desktop-files drag (DragManager-backed)', () => {
@@ -737,5 +820,168 @@ describe( 'desktop-files drag (DragManager-backed)', () => {
 		} );
 
 		handle.dispose();
+	} );
+
+	test( 'lands in a visible cell above the edge and leaves other icons draggable', async () => {
+		const { layer, store, rest } = await load();
+		store.__resetFilesStoreForTests();
+		rest.installRestDeps( { baseUrl: 'https://example.test/files', nonce: 'n' } );
+		const fetchSpy = makeRestStub();
+		vi.stubGlobal( 'fetch', fetchSpy );
+		installManagerOnWindow();
+
+		store.setFolderPlacements( 0, [
+			placement( 1, { x: GRID_PADDING, y: GRID_PADDING, sortOrder: 0 } ),
+			placement( 2, {
+				x: GRID_PADDING + 108,
+				y: GRID_PADDING,
+				sortOrder: 1,
+			} ),
+		] );
+
+		// 1024 × 400 holds three rows on the shared 108 × 120 pitch.
+		const host = sized( document.createElement( 'div' ), 1024, 400 );
+		document.body.appendChild( host );
+		const handle = layer.mountFilesLayer( host, 0 );
+		const tile1 = host.querySelector< HTMLElement >( '[data-placement-id="1"]' )!;
+		const tile2 = host.querySelector< HTMLElement >( '[data-placement-id="2"]' )!;
+		positionTile( tile1, GRID_PADDING, GRID_PADDING );
+		positionTile(
+			tile2,
+			GRID_PADDING + 108,
+			GRID_PADDING,
+		);
+		document.elementFromPoint = () => host;
+
+		// Drop tile 1 at the very bottom edge of the area.
+		tile1.dispatchEvent( pointerEvent( 'pointerdown', 60, 60, tile1 ) );
+		document.dispatchEvent( pointerEvent( 'pointermove', 60, 395 ) );
+		document.dispatchEvent( pointerEvent( 'pointerup', 60, 395 ) );
+		await new Promise( ( r ) => setTimeout( r, 10 ) );
+
+		const dropped = store
+			.getFilesState()
+			.placementsByFolder.get( 0 )!
+			.find( ( p ) => p.id === 1 )!;
+		expect( dropped.y ).toBe( GRID_PADDING + 2 * GRID_CELL_H );
+		expect( dropped.y + TILE_H ).toBeLessThanOrEqual( 400 );
+
+		// The other icon still drags on its own — the rescue pass has
+		// nothing to repack because nothing is stored out of bounds.
+		tile2.dispatchEvent( pointerEvent( 'pointerdown', 168, 60, tile2 ) );
+		document.dispatchEvent( pointerEvent( 'pointermove', 168, 250 ) );
+		document.dispatchEvent( pointerEvent( 'pointerup', 168, 250 ) );
+		await new Promise( ( r ) => setTimeout( r, 10 ) );
+
+		const moved = store
+			.getFilesState()
+			.placementsByFolder.get( 0 )!
+			.find( ( p ) => p.id === 2 )!;
+		expect( moved.y ).toBeGreaterThan( GRID_PADDING );
+		expect( moved.y + TILE_H ).toBeLessThanOrEqual( 400 );
+
+		handle.dispose();
+	} );
+
+	test( 'stays at its old spot when every visible cell is taken', async () => {
+		const { layer, store, rest } = await load();
+		store.__resetFilesStoreForTests();
+		rest.installRestDeps( { baseUrl: 'https://example.test/files', nonce: 'n' } );
+		const fetchSpy = makeRestStub();
+		vi.stubGlobal( 'fetch', fetchSpy );
+		installManagerOnWindow();
+
+		// 200 × 200 is one column × one row. Another tile holds that
+		// single visible cell; the dragged tile's stored spot is a
+		// legacy out-of-bounds coordinate (the shape the old drop bug
+		// left behind), so there is nowhere on canvas it can go.
+		store.setFolderPlacements( 0, [
+			placement( 1, { x: GRID_PADDING, y: GRID_PADDING } ),
+			placement( 2, { x: GRID_PADDING, y: 300, sortOrder: 1 } ),
+		] );
+		const host = sized( document.createElement( 'div' ), 200, 200 );
+		document.body.appendChild( host );
+		const handle = layer.mountFilesLayer( host, 0 );
+		const tile1 = host.querySelector< HTMLElement >( '[data-placement-id="1"]' )!;
+		const tile = host.querySelector< HTMLElement >( '[data-placement-id="2"]' )!;
+		positionTile( tile1, GRID_PADDING, GRID_PADDING );
+		positionTile( tile, GRID_PADDING, 300 );
+		document.elementFromPoint = () => host;
+		fetchSpy.mockClear();
+
+		tile.dispatchEvent( pointerEvent( 'pointerdown', 60, 340, tile ) );
+		document.dispatchEvent( pointerEvent( 'pointermove', 60, 100 ) );
+		document.dispatchEvent( pointerEvent( 'pointerup', 60, 100 ) );
+		await new Promise( ( r ) => setTimeout( r, 10 ) );
+
+		const stored = store
+			.getFilesState()
+			.placementsByFolder.get( 0 )!
+			.find( ( p ) => p.id === 2 )!;
+		expect( stored.x ).toBe( GRID_PADDING );
+		expect( stored.y ).toBe( 300 );
+		const patches = fetchSpy.mock.calls.filter(
+			( call ) => ( call[ 1 ] as RequestInit | undefined )?.method === 'PATCH',
+		);
+		expect( patches ).toHaveLength( 0 );
+
+		handle.dispose();
+	} );
+
+	test( 'a shrunk canvas moves only the stranded tile, and growing it puts that tile back', async () => {
+		const { layer, store, rest } = await load();
+		store.__resetFilesStoreForTests();
+		rest.installRestDeps( { baseUrl: 'https://example.test/files', nonce: 'n' } );
+		vi.stubGlobal( 'fetch', makeRestStub() );
+		installManagerOnWindow();
+
+		store.setFolderPlacements( 0, [
+			placement( 1, { x: GRID_PADDING + 216, y: GRID_PADDING } ),
+			placement( 2, { x: GRID_PADDING, y: 616, sortOrder: 1 } ),
+		] );
+		const host = sized( document.createElement( 'div' ), 1024, 800 );
+		document.body.appendChild( host );
+		const handle = layer.mountFilesLayer( host, 0 );
+		const at = ( id: number ) => {
+			const tile = host.querySelector< HTMLElement >( `[data-placement-id="${ id }"]` )!;
+			return [ tile.style.left, tile.style.top ];
+		};
+		const untouched = [ `${ GRID_PADDING + 216 }px`, `${ GRID_PADDING }px` ];
+
+		sized( host, 1024, 400 );
+		handle.reflow();
+		expect( at( 1 ) ).toEqual( untouched );
+		expect( at( 2 ) ).toEqual( [ `${ GRID_PADDING }px`, `${ GRID_PADDING + 2 * GRID_CELL_H }px` ] );
+
+		sized( host, 1024, 800 );
+		handle.reflow();
+		expect( at( 1 ) ).toEqual( untouched );
+		expect( at( 2 ) ).toEqual( [ `${ GRID_PADDING }px`, '616px' ] );
+
+		handle.dispose();
+	} );
+
+	test( 'occupancy follows where a rescued tile is painted', async () => {
+		const { layer } = await load();
+		const occupied = layer.buildVisualOccupiedSet(
+			[ placement( 1, { x: GRID_PADDING, y: 616 } ) ],
+			undefined,
+			{ width: 1024, height: 400 },
+		);
+		expect( [ ...occupied ] ).toEqual( [ '0,2' ] );
+	} );
+
+	test( 'a folder keeps rows below the fold that follow on without a gap', async () => {
+		const { layer } = await load();
+		const rows = [ 0, 1, 2, 3 ].map( ( row ) =>
+			placement( row + 1, { x: GRID_PADDING, y: GRID_PADDING + row * GRID_CELL_H } ),
+		);
+		const occupied = layer.buildVisualOccupiedSet(
+			rows,
+			undefined,
+			{ width: 1024, height: 400 },
+			'row',
+		);
+		expect( occupied.has( '0,3' ) ).toBe( true );
 	} );
 } );

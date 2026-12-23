@@ -21,6 +21,7 @@ import {
 	GRID_FALLBACK_COLS,
 	GRID_FALLBACK_ROWS,
 	GRID_PADDING,
+	TILE_H,
 	cellKey,
 	gridCols,
 	gridRows,
@@ -119,6 +120,96 @@ describe( 'a scan is bounded by the canvas', () => {
 		for ( const cell of cells ) {
 			expect( cell.x + GRID_CELL_W ).toBeLessThanOrEqual( 250 );
 		}
+	} );
+} );
+
+describe( 'a drop past the canvas edge', () => {
+	// 1200 × 400 holds 10 columns × 3 rows on the shared 108 × 120
+	// pitch: 16 + 3 × 120 = 376 fits in 400, 16 + 4 × 120 = 496 does not.
+	const canvas = host( 1200, 400 );
+
+	test( 'clamps to the nearest visible cell instead of accepting the out-of-bounds target', () => {
+		const cell = snapToEmptyCell(
+			GRID_PADDING,
+			900,
+			new Set< string >(),
+			canvas,
+			'column',
+		);
+		expect( cell ).not.toBeNull();
+		expect( [ cell!.col, cell!.row ] ).toEqual( [ 0, 2 ] );
+		// The tile box, not just the cell, fits inside the canvas.
+		expect( cell!.y + TILE_H ).toBeLessThanOrEqual( 400 );
+	} );
+
+	test( 'finds another visible cell when the clamped one is taken', () => {
+		const occupied = new Set< string >( [ cellKey( 0, 2 ) ] );
+		const cell = snapToEmptyCell(
+			GRID_PADDING,
+			900,
+			occupied,
+			canvas,
+			'column',
+		);
+		expect( cell ).not.toBeNull();
+		expect( cell!.col ).toBeLessThan( gridCols( canvas ) );
+		expect( cell!.row ).toBeLessThan( gridRows( canvas ) );
+		expect( occupied.has( cellKey( cell!.col, cell!.row ) ) ).toBe( false );
+	} );
+
+	test( 'allows a last row whose tile fits without its gap', () => {
+		const cell = snapToEmptyCell(
+			GRID_PADDING,
+			900,
+			new Set< string >(),
+			host( 1200, GRID_PADDING + 3 * 120 + TILE_H ),
+			'column',
+		);
+		expect( cell!.row ).toBe( 3 );
+	} );
+
+	test( 'returns null when every visible cell is taken', () => {
+		const occupied = new Set< string >();
+		for ( let col = 0; col < gridCols( canvas ); col += 1 ) {
+			for ( let row = 0; row < gridRows( canvas ); row += 1 ) {
+				occupied.add( cellKey( col, row ) );
+			}
+		}
+		expect(
+			snapToEmptyCell( GRID_PADDING, 900, occupied, canvas, 'column' ),
+		).toBeNull();
+	} );
+} );
+
+describe( 'a drop on a scrolling folder canvas', () => {
+	const canvas = host( 500, 400 );
+
+	test( 'keeps a row below the fold that already holds tiles', () => {
+		const cell = snapToEmptyCell(
+			GRID_PADDING,
+			900,
+			new Set( [ cellKey( 1, 5 ) ] ),
+			canvas,
+			'row',
+		);
+		expect( [ cell!.col, cell!.row ] ).toEqual( [ 0, 5 ] );
+	} );
+
+	test( 'grows a row when every visible cell is taken', () => {
+		const occupied = new Set< string >();
+		for ( let col = 0; col < gridCols( canvas ); col += 1 ) {
+			for ( let row = 0; row < gridRows( canvas ); row += 1 ) {
+				occupied.add( cellKey( col, row ) );
+			}
+		}
+		const cell = snapToEmptyCell(
+			GRID_PADDING,
+			GRID_PADDING,
+			occupied,
+			canvas,
+			'row',
+		);
+		expect( [ cell!.col, cell!.row ] ).toEqual( [ 0, gridRows( canvas ) ] );
 	} );
 } );
 

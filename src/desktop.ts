@@ -328,6 +328,7 @@ import {
 	isSyntheticPlacement,
 	mountFilesLayer,
 	settleArrivedShortcuts,
+	buildVisualOccupiedSet,
 } from './desktop-files/layer';
 import { installRecycleBinDropTargets } from './desktop-files/recycle-bin-targets';
 import { installAgentTileDropHandlers } from './desktop-files/agent-drop-targets';
@@ -335,7 +336,12 @@ import { startFilesHeartbeat } from './desktop-files/heartbeat';
 import { startFilesRestoreSync } from './desktop-files/restore-sync';
 import { listPlacements } from './desktop-files/rest';
 import { setFolderPlacements } from './desktop-files/store';
-import { buildOccupiedSet, snapToEmptyCell } from './desktop-files/grid';
+import {
+	cellToPos,
+	clampToCanvas,
+	gridRows,
+	snapToEmptyCell,
+} from './desktop-files/grid';
 import {
 	buildMenuItems as buildWallpaperMenuItems,
 	closeWallpaperMenu,
@@ -5586,20 +5592,16 @@ function init(): void {
 		// measured height — the desktop area minus the band the dock
 		// pill covers — so columns wrap above the dock, not under it.
 		const canvas = workAreaRectOf( desktopArea );
-		const rowsPerCol = Math.max(
-			1,
-			Math.floor( ( canvas.height - 16 ) / 110 ),
-		);
-		const occupied = new Set< string >();
+		// One grid, one pitch: rows and cell positions come from the
+		// shared grid module rather than a private 96 × 110 copy that
+		// disagreed with the layer laying the tiles out.
+		const rowsPerCol = gridRows( canvas );
 		let i = 0;
 		for ( const p of ordered ) {
-			const cell = snapToEmptyCell(
-				16 + Math.floor( i / rowsPerCol ) * 96,
-				16 + ( i % rowsPerCol ) * 110,
-				occupied,
-				canvas,
+			const cell = cellToPos(
+				Math.floor( i / rowsPerCol ),
+				i % rowsPerCol,
 			);
-			occupied.add( `${ cell.col },${ cell.row }` );
 			i++;
 			if ( p.x === cell.x && p.y === cell.y ) {
 				continue;
@@ -5861,16 +5863,19 @@ function init(): void {
 			// clean cell aligned with the grid.
 			const cellAtClick = (): { x: number; y: number } => {
 				const rect = desktopArea.getBoundingClientRect();
-				const rawX = Math.max( 0, dropClient.x - rect.left );
-				const rawY = Math.max( 0, dropClient.y - rect.top );
-				const occupied = buildOccupiedSet(
+				const canvas = workAreaRectOf( desktopArea );
+				const rawX = Math.max( 0, dropClient.x - rect.left - canvas.x );
+				const rawY = Math.max( 0, dropClient.y - rect.top - canvas.y );
+				const occupied = buildVisualOccupiedSet(
 					filesApi.store.getState().placementsByFolder.get( 0 ) ?? [],
+					undefined,
+					canvas,
 				);
-				return snapToEmptyCell(
-					rawX,
-					rawY,
-					occupied,
-					workAreaRectOf( desktopArea ),
+				return (
+					snapToEmptyCell( rawX, rawY, occupied, canvas ) ??
+					// Canvas is full — stack on the clicked cell so the
+					// new item stays visible.
+					clampToCanvas( rawX, rawY, canvas )
 				);
 			};
 			const createUrlPlacement = (
