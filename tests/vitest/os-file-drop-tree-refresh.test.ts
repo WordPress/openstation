@@ -9,6 +9,10 @@
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { clearHooksStub, installHooksStub } from './helpers/hooks-stub';
+import { doAction } from '../../src/hooks';
+import { FILE_DROP_HOOKS } from '../../src/os-file-drop/hooks';
+import { mountMediaLibraryRefresher } from '../../src/os-file-drop/library-refresher';
+import { recordFrameLocation } from '../../src/window/frame-location';
 
 const listFolders = vi.fn();
 const listPlacements = vi.fn();
@@ -200,5 +204,36 @@ describe( 'tree upload desktop refresh', () => {
 		expect( listFolders ).not.toHaveBeenCalled();
 		const roots = store.getFilesState().placementsByFolder.get( 0 ) ?? [];
 		expect( roots.some( ( p ) => p.file?.type === 'upload' ) ).toBe( true );
+	} );
+} );
+
+describe( 'Media Library refresh after an upload', () => {
+	afterEach( () => {
+		clearHooksStub();
+		document.body.innerHTML = '';
+	} );
+
+	test( 'an isolated grid reloads where it reported being, not its src', () => {
+		// WordPress sends the grid with `Document-Isolation-Policy`: the
+		// shell cannot read or reload the frame. This one was opened on
+		// Settings, went to the library, and ran a search there.
+		const admin = window.location.origin + '/wp-admin/';
+		const frame = document.createElement( 'iframe' );
+		document.body.append( frame );
+		Object.defineProperty( frame, 'contentWindow', {
+			value: {
+				get location(): never {
+					throw new DOMException( 'Blocked', 'SecurityError' );
+				},
+			},
+		} );
+		frame.src = admin + 'options-media.php?openstation_chromeless=1';
+		recordFrameLocation( frame, admin + 'upload.php?search=cat' );
+
+		installHooksStub();
+		mountMediaLibraryRefresher();
+		doAction( FILE_DROP_HOOKS.AFTER_UPLOAD, {} );
+
+		expect( frame.src ).toBe( admin + 'upload.php?search=cat&openstation_chromeless=1' );
 	} );
 } );
