@@ -67,18 +67,18 @@ class Tests_OpenStation_AgentsDefaults extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Migration 9 rewrites the misspelled slug in a stored allowlist and
+	 * The slug migration rewrites stale slugs in a stored allowlist and
 	 * leaves every other slug where it was.
 	 *
 	 * @covers ::openstation_migrate_agent_ability_slugs
 	 */
-	public function test_migration_repairs_the_concierge_slug() {
+	public function test_migration_repairs_stale_ability_slugs() {
 		$agent = openstation_agent_create(
 			array(
 				'name'         => 'Old Concierge',
 				'role'         => 'editor',
 				'instructions' => 'Triage.',
-				'abilities'    => array( 'desktop-mode/search-posts', 'desktop-mode/search-comments-on-post', 'ai/suggest-reply' ),
+				'abilities'    => array( 'desktop-mode/search-posts', 'desktop-mode/search-comments-on-post', 'core/read-content', 'ai/suggest-reply' ),
 			)
 		);
 		$this->assertNotWPError( $agent );
@@ -86,7 +86,7 @@ class Tests_OpenStation_AgentsDefaults extends WP_UnitTestCase {
 		openstation_migrate_agent_ability_slugs();
 
 		$this->assertSame(
-			array( 'desktop-mode/search-posts', 'desktop-mode/search-comments-by-post', 'ai/suggest-reply' ),
+			array( 'desktop-mode/search-posts', 'desktop-mode/search-comments-by-post', 'core/content-query', 'ai/suggest-reply' ),
 			openstation_agent_get_abilities( $agent->ID )
 		);
 	}
