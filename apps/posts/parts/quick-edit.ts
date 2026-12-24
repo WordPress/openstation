@@ -125,10 +125,10 @@ function parentOptions( page: PageEditRecord, pages: PageParentOption[] ): Array
 function templateOptions( page: PageEditRecord, extra: ListExtra ): Array< [ string, string ] > {
 	const map = extra.pageTemplates ?? {};
 	const options = Object.entries( map );
-	if ( options.every( ( [ slug ] ) => slug === '' ) ) {
+	const current = page.template ?? '';
+	if ( current === '' && options.every( ( [ slug ] ) => slug === '' ) ) {
 		return [];
 	}
-	const current = page.template ?? '';
 	if ( ! ( current in map ) ) {
 		options.push( [ current, current ] );
 	}
