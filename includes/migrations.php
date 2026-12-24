@@ -68,8 +68,10 @@ defined( 'ABSPATH' ) || exit;
  * - 11: sharing a note takes `edit_posts`. Makes private every public
  *   note whose author no longer passes that check, so a note a
  *   Subscriber shared before leaves every other desktop.
+ * - 12: renames `core/read-content` to `core/content-query` in every
+ *   agent's stored allowlist.
  */
-const OPENSTATION_MIGRATION_VERSION = 11;
+const OPENSTATION_MIGRATION_VERSION = 12;
 
 /**
  * Option storing the highest migration version that has run. autoload=no.
@@ -178,7 +180,8 @@ function openstation_run_pending_migrations( $from ) {
 		openstation_migrate_remove_comments_ai();
 	}
 
-	if ( $from < 9 ) {
+	// Also migration 12: one pass applies every rename.
+	if ( $from < 12 ) {
 		openstation_migrate_agent_ability_slugs();
 	}
 
@@ -230,7 +233,7 @@ function openstation_migrate_unshare_notes() {
 }
 
 /**
- * Migration 9 — repair a misspelled ability slug in stored agent
+ * Migrations 9 and 12 — repair stale ability slugs in stored agent
  * allowlists.
  *
  * The shipped Comment Concierge listed `desktop-mode/search-comments-on-post`,
@@ -240,6 +243,9 @@ function openstation_migrate_unshare_notes() {
  * tool that reads a post's thread. Fixing the definition only reaches
  * sites that seed from now on; this rewrites the slug in place on every
  * agent that already stored it, whoever created the agent.
+ *
+ * The shipped tl;dr agent listed `core/read-content`, the name the AI
+ * plugin used before WordPress 7.2 shipped it as `core/content-query`.
  *
  * Reads the meta directly rather than through the agents store, because
  * that module only loads while the Agents feature is on and an agent
@@ -252,6 +258,7 @@ function openstation_migrate_agent_ability_slugs() {
 	$meta_key = '_desktop_mode_agent_abilities';
 	$renames  = array(
 		'desktop-mode/search-comments-on-post' => 'desktop-mode/search-comments-by-post',
+		'core/read-content'                    => 'core/content-query',
 	);
 
 	$user_ids = get_users(

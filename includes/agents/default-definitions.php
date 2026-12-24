@@ -73,7 +73,7 @@ function openstation_agents_default_definitions() {
 			'description'  => 'When adding a tl;dr section to a post',
 			'abilities'    => array(
 				'desktop-mode/search-posts',
-				'core/read-content',
+				'core/content-query',
 				'ai/get-post-details',
 				'ai/get-post-terms',
 				'ai/summarization',

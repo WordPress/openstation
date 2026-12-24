@@ -17,6 +17,7 @@
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { Window } from '../../src/window';
+import { recordFrameLocation } from '../../src/window/frame-location';
 import type { WindowConfig } from '../../src/types';
 import { clearHooksStub, installHooksStub } from './helpers/hooks-stub';
 import { _resetWindowChannelsForTests } from '../../src/window-channels';
@@ -194,10 +195,7 @@ describe( 'a navigation the page inside can refuse', () => {
 		// `src`. Reloading `src` would open an empty new draft.
 		const iframe = win.iframe as HTMLIFrameElement;
 		iframe.src = ADMIN + 'post-new.php?openstation_chromeless=1';
-		win._reportedLocation = {
-			url: ADMIN + 'post.php?post=52&action=edit',
-			src: iframe.src,
-		};
+		recordFrameLocation( iframe, ADMIN + 'post.php?post=52&action=edit' );
 
 		win.reload();
 		await vi.waitFor( () => expect( asked ).toHaveLength( 1 ) );

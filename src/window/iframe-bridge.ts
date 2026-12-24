@@ -19,6 +19,7 @@ import { createSharedStore } from '../shared-store';
 import { matchDestructiveAdminAction } from '../destructive-admin-actions';
 import { setWindowContent } from '../window-links/engine';
 import { relayIframeReport } from './iframe-reports';
+import { recordFrameLocation } from './frame-location';
 import { openUserFootprintWindow } from '../open-targets/footprint-target';
 
 /**
@@ -236,7 +237,7 @@ export function handleWindowMessage( win: Window, event: MessageEvent ): void {
 		win._settleNavigationActivity();
 		// For a frame the shell can't read; see `Window.getCurrentUrl()`.
 		if ( typeof data.url === 'string' && data.url !== '' && win.iframe ) {
-			win._reportedLocation = { url: data.url, src: win.iframe.src };
+			recordFrameLocation( win.iframe, data.url );
 		}
 	}
 
@@ -250,7 +251,7 @@ export function handleWindowMessage( win: Window, event: MessageEvent ): void {
 		data.url !== '' &&
 		win.iframe
 	) {
-		win._reportedLocation = { url: data.url, src: win.iframe.src };
+		recordFrameLocation( win.iframe, data.url );
 	}
 
 	// Iframe boot signal — the chromeless bridge script posts this

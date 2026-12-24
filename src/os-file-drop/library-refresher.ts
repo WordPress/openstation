@@ -4,9 +4,8 @@
  * When the user drops a file anywhere in the shell and the upload
  * completes, any open iframe window pointing at `upload.php` (the
  * classic Media Library) should reflect the new attachment without
- * the user pressing F5. We do this from the parent shell — the
- * iframe is same-origin, so we can call `contentWindow.location.
- * reload()` directly. For URLs we can't classify we leave the
+ * the user pressing F5. We do this from the parent shell, by
+ * reloading the frame. For URLs we can't classify we leave the
  * iframe alone; this is purely additive.
  *
  * The WP Explorer app's Media section repaints itself from its
@@ -20,6 +19,7 @@
  */
 
 import { addAction } from '../hooks';
+import { frameLocation } from '../window/frame-location';
 import { FILE_DROP_HOOKS } from './hooks';
 import type { DropContext, DropDialogFields, DropUploadResult } from './types';
 
@@ -68,7 +68,8 @@ export function mountMediaLibraryRefresher(): void {
 function refreshOpenLibraries(): void {
 	const iframes = document.querySelectorAll< HTMLIFrameElement >( 'iframe' );
 	for ( const frame of Array.from( iframes ) ) {
-		if ( ! isMediaLibraryUrl( resolveIframeUrl( frame ) ) ) {
+		const url = frameLocation( frame );
+		if ( ! isMediaLibraryUrl( url ) ) {
 			continue;
 		}
 		try {
@@ -78,25 +79,15 @@ function refreshOpenLibraries(): void {
 			// that we could call without poking at internals.
 			frame.contentWindow?.location.reload();
 		} catch {
-			// Cross-origin (shouldn't happen for an admin iframe, but
-			// guard anyway). Re-assigning the current `href` — not
-			// the initial `src` attribute — preserves any in-iframe
-			// navigation (filter, pagination) the user has done.
-			// `resolveIframeUrl` already fell back to `src` when it
-			// couldn't read `contentWindow.location.href`.
-			const reloadHref = resolveIframeUrl( frame );
-			if ( reloadHref ) {
-				frame.setAttribute( 'src', reloadHref );
-			}
+			// The grid is sent with `Document-Isolation-Policy` in
+			// Chromium, which makes the frame cross-origin to the shell.
+			// Load the URL it last reported, not `src`, so a search or
+			// filter survives. The media grid drops the chromeless flag
+			// from its own address, so put it back.
+			const target = new URL( url, window.location.href );
+			target.searchParams.set( 'openstation_chromeless', '1' );
+			frame.src = target.toString();
 		}
-	}
-}
-
-function resolveIframeUrl( frame: HTMLIFrameElement ): string {
-	try {
-		return frame.contentWindow?.location.href ?? frame.src ?? '';
-	} catch {
-		return frame.src ?? '';
 	}
 }
 

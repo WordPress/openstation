@@ -22,6 +22,7 @@ import { workAreaRectOf } from '../work-area';
 import { snapHalfRect } from '../window-manager/geometry';
 import { __, _x, sprintf } from './../i18n';
 import { copyText } from '../app-runtime/clipboard';
+import { frameLocation } from './frame-location';
 import { nativeShareableUrl, shareableUrl } from './share-link';
 import { focusIsFromUser } from './focus-intent';
 import { attachTooltip } from '../ui/components/os-tooltip/os-tooltip';
@@ -243,14 +244,6 @@ export class Window {
 	 * @internal
 	 */
 	public _hasExplicitTitle = false;
-
-	/**
-	 * The URL the page in the frame reported for itself, and the
-	 * frame's `src` when it did. See {@link getCurrentUrl}.
-	 *
-	 * @internal
-	 */
-	public _reportedLocation: { url: string; src: string } | null = null;
 
 	/**
 	 * Id of the dock tile whose menu WordPress files the framed page
@@ -1232,18 +1225,7 @@ export class Window {
 			// that need SOMETHING to persist.
 			return this.config.url || `#${ this.id }`;
 		}
-		try {
-			const href = this.iframe.contentWindow?.location.href;
-			if ( href && href !== 'about:blank' ) {
-				return href;
-			}
-		} catch {
-			const reported = this._reportedLocation;
-			if ( reported && reported.src === this.iframe.src ) {
-				return reported.url;
-			}
-		}
-		return this.iframe.src;
+		return frameLocation( this.iframe );
 	}
 
 	/** Bind all DOM event handlers. */

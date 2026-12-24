@@ -26,6 +26,7 @@
 import { getSyntheticIframe } from '../connection';
 import { isShellDocumentUrl } from '../shell-url';
 import { createSharedStore } from '../shared-store';
+import { frameLocation } from './frame-location';
 
 import type { Window } from './index';
 
@@ -101,36 +102,6 @@ export function setWindowMenuPages( windowId: string, pages: MenuPage[] ): void 
 	} else {
 		menuPagesStore.state.pages.delete( windowId );
 	}
-}
-
-/**
- * Remember where an embedded admin page says it is. The block editor
- * is sent with `Document-Isolation-Policy` in Chromium, so the shell
- * cannot read the frame and only knows what the frame reports
- * (`os-iframe-navigated`, `os-iframe-location`). Kept on the element,
- * with the `src` it was reported under: a report stops applying once
- * the shell points the frame somewhere else.
- *
- * @param iframe The embedded frame.
- * @param url    The URL it reported.
- */
-export function recordFrameLocation( iframe: HTMLIFrameElement, url: string ): void {
-	iframe.dataset.osLocation = url;
-	iframe.dataset.osLocationSrc = iframe.src;
-}
-
-/** Where an embedded frame is now: its own location, its report, or its `src`. */
-function frameLocation( iframe: HTMLIFrameElement ): string {
-	try {
-		const href = iframe.contentWindow?.location.href;
-		if ( href && href !== 'about:blank' ) {
-			return href;
-		}
-	} catch {
-		// Isolated: fall through to what it reported.
-	}
-	const { osLocation, osLocationSrc } = iframe.dataset;
-	return osLocation && osLocationSrc === iframe.src ? osLocation : iframe.src;
 }
 
 /**
