@@ -243,6 +243,71 @@ class Tests_OpenStation_GamesRest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The inbox caps at the newest 100 rows, and `box` / `state` narrow
+	 * the set in SQL before that cap rather than after it.
+	 *
+	 * @covers ::openstation_games_rest_list_challenges
+	 */
+	public function test_list_challenges_caps_newest_and_filters_before_limit() {
+		global $wpdb;
+		$table = $wpdb->prefix . 'desktop_mode_game_challenges';
+
+		// 100 older outgoing rows (the 3 oldest accepted), then 5 newer
+		// incoming rows. `scoreToBeat` doubles as the row's age marker.
+		for ( $i = 1; $i <= 105; $i++ ) {
+			$incoming = $i > 100;
+			$id       = openstation_games_create_challenge(
+				'test-game',
+				$incoming ? self::$challenger : self::$recipient,
+				$incoming ? self::$recipient : self::$challenger,
+				$i
+			);
+			$this->assertNotWPError( $id );
+			$wpdb->update(
+				$table,
+				array(
+					'updated_at_ms' => 1000 + $i,
+					'state'         => $i <= 3 ? 'accepted' : 'pending',
+				),
+				array( 'id' => $id ),
+				array( '%d', '%s' ),
+				array( '%d' )
+			);
+		}
+
+		wp_set_current_user( self::$recipient );
+		$list = function ( $box, $state ) {
+			return openstation_games_rest_list_challenges(
+				$this->request( 'GET', '/desktop-mode/v1/games/challenges', array( 'box' => $box, 'state' => $state ) )
+			)->get_data()['challenges'];
+		};
+
+		// Newest 100 of 105, newest first.
+		$all = $list( 'all', '' );
+		$this->assertCount( 100, $all );
+		$this->assertSame( 105, $all[0]['scoreToBeat'] );
+		$this->assertSame( 6, $all[99]['scoreToBeat'] );
+
+		// Incoming rows are the newest 5; the cap must not hide them.
+		$incoming = $list( 'incoming', '' );
+		$this->assertCount( 5, $incoming );
+		$this->assertSame( 105, $incoming[0]['scoreToBeat'] );
+
+		// The 3 accepted rows are the oldest of 105, so they sit outside
+		// the newest 100: a "newest 100, then filter in PHP" regression
+		// would drop them all.
+		$accepted = $list( 'all', 'accepted' );
+		$this->assertCount( 3, $accepted );
+		$this->assertSame( 3, $accepted[0]['scoreToBeat'] );
+
+		// 102 pending rows still cap at the newest 100.
+		$pending = $list( 'all', 'pending' );
+		$this->assertCount( 100, $pending );
+		$this->assertSame( 105, $pending[0]['scoreToBeat'] );
+		$this->assertSame( 6, $pending[99]['scoreToBeat'] );
+	}
+
+	/**
 	 * @covers ::openstation_games_rest_search_users
 	 */
 	public function test_users_search_excludes_viewer() {

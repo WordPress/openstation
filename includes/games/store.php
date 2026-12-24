@@ -486,6 +486,45 @@ function openstation_games_get_challenges_for_user( $user_id, $since_ms = 0, $ca
 }
 
 /**
+ * Challenges for a user's inbox, newest change first.
+ *
+ * Unlike the Heartbeat delta query, this filters `box` and `state` in
+ * SQL before the limit so matching rows are never cut off by the cap.
+ *
+ * @param int    $user_id Viewer.
+ * @param string $box     'all' | 'incoming' | 'outgoing'.
+ * @param string $state   '' or a challenge state.
+ * @param int    $cap     Row cap.
+ * @return array[] Raw rows, newest change first.
+ */
+function openstation_games_get_challenges_inbox( $user_id, $box = 'all', $state = '', $cap = 100 ) {
+	global $wpdb;
+
+	$sql    = "SELECT * FROM {$wpdb->desktop_mode_game_challenges}
+		WHERE ( challenger_id = %d OR recipient_id = %d )";
+	$params = array( (int) $user_id, (int) $user_id );
+
+	if ( 'incoming' === $box ) {
+		$sql     .= ' AND recipient_id = %d';
+		$params[] = (int) $user_id;
+	} elseif ( 'outgoing' === $box ) {
+		$sql     .= ' AND challenger_id = %d';
+		$params[] = (int) $user_id;
+	}
+	if ( '' !== $state ) {
+		$sql     .= ' AND state = %s';
+		$params[] = (string) $state;
+	}
+
+	$sql     .= ' ORDER BY updated_at_ms DESC, id DESC LIMIT %d';
+	$params[] = max( 1, (int) $cap );
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Plugin-owned table with no WP API; $sql is built only from fixed literal fragments and placeholders, then prepared.
+	$rows = $wpdb->get_results( $wpdb->prepare( $sql, $params ), ARRAY_A );
+	return (array) $rows;
+}
+
+/**
  * Shape a challenge row for the wire: camelCase keys plus display
  * name + avatar for both parties.
  *
