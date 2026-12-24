@@ -344,9 +344,8 @@ describe( 'desktop-files drag (DragManager-backed)', () => {
 		const target = manager
 			.debug()
 			.listTargets()
-			.find( ( t ) => t.id === 'os-files-tile-100-reject' );
+			.find( ( t ) => t.element === myWpTile );
 		expect( target ).toBeDefined();
-		expect( target!.element ).toBe( myWpTile );
 		expect(
 			target!.accept( {
 				type: 'desktop-file',
@@ -390,14 +389,92 @@ describe( 'desktop-files drag (DragManager-backed)', () => {
 		document.body.appendChild( host );
 		const handle = layer.mountFilesLayer( host, 0 );
 
+		const binTile = host.querySelector< HTMLElement >(
+			'[data-placement-id="99"]',
+		);
+		expect( binTile ).not.toBeNull();
+
 		// The layer-level reject claimant must NOT exist for the bin.
 		const rejected = manager
 			.debug()
 			.listTargets()
-			.find( ( t ) => t.id === 'os-files-tile-99-reject' );
+			.find( ( t ) => t.element === binTile );
 		expect( rejected ).toBeUndefined();
 
 		handle.dispose();
+	} );
+
+	test( 'the same folder open in two windows accepts drops in both', async () => {
+		const { layer, store, rest } = await load();
+		store.__resetFilesStoreForTests();
+		rest.installRestDeps( { baseUrl: 'https://example.test/files', nonce: 'n' } );
+		const fetchSpy = setupRestStub();
+		const manager = installManagerOnWindow();
+
+		// One tile per kind of target the layer registers, plus the
+		// one being dragged.
+		store.setFolderPlacements( 5, [
+			placement( 1, { parentId: 5 } ),
+			placement( 2, {
+				parentId: 5,
+				file: { type: 'folder', ref: '9', title: 'Sub-folder', exists: true },
+			} ),
+			placement( 3, {
+				parentId: 5,
+				file: {
+					type: 'shortcut',
+					ref: 'desktop-mode-my-wordpress',
+					title: 'My WordPress',
+					exists: true,
+				},
+			} ),
+		] );
+
+		const openWindow = () => {
+			const host = document.createElement( 'div' );
+			Object.defineProperty( host, 'clientWidth', { value: 600, configurable: true } );
+			Object.defineProperty( host, 'clientHeight', { value: 400, configurable: true } );
+			document.body.appendChild( host );
+			const handle = layer.mountFilesLayer( host, 5 );
+			const tileOf = ( id: number ) =>
+				host.querySelector< HTMLElement >( `[data-placement-id="${ id }"]` )!;
+			return { host, handle, tileOf };
+		};
+		const first = openWindow();
+		const second = openWindow();
+
+		const targetsOf = ( win: typeof first ) => {
+			const elements = manager.debug().listTargets().map( ( t ) => t.element );
+			return {
+				canvas: elements.includes( win.host ),
+				folderTile: elements.includes( win.tileOf( 2 ) ),
+				shortcutTile: elements.includes( win.tileOf( 3 ) ),
+			};
+		};
+		const all = { canvas: true, folderTile: true, shortcutTile: true };
+		expect( targetsOf( first ) ).toEqual( all );
+		expect( targetsOf( second ) ).toEqual( all );
+
+		// Drag from the window that mounted last into the first one.
+		installElementFromPointStub( [
+			{ el: first.host, rect: { x: 0, y: 0, w: 600, h: 400 } },
+		] );
+		fetchSpy.mockClear();
+		const tile = second.tileOf( 1 );
+		tile.dispatchEvent( pointerEvent( 'pointerdown', 740, 140, tile ) );
+		document.dispatchEvent( pointerEvent( 'pointermove', 310, 220 ) );
+		document.dispatchEvent( pointerEvent( 'pointerup', 310, 220 ) );
+		const patches = fetchSpy.mock.calls.filter( ( call ) => {
+			const init = ( call as unknown[] )[ 1 ] as RequestInit | undefined;
+			return init?.method === 'PATCH' || init?.method === 'POST';
+		} );
+		expect( patches ).toHaveLength( 1 );
+
+		// Closing one window leaves the other's targets alone.
+		second.handle.dispose();
+		expect( targetsOf( first ) ).toEqual( all );
+		first.handle.dispose();
+		expect( manager.debug().listTargets() ).toHaveLength( 0 );
 	} );
 
 	test( 'drop into a column with a pinned tile (My WordPress) skips the pinned cell', async () => {
