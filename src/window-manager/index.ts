@@ -83,6 +83,7 @@ import {
 } from './grid-snap';
 import { destroyDesktopNameHud } from './desktop-name-hud';
 import { cancelOverviewTimers, enterOverview, exitOverview } from './overview';
+import { exitSplitOverview } from './split-overview';
 import { loadNativeWindowGeometry } from './native-window-geometry';
 import { clampWindowPosition } from '../window/pointer';
 import { focusIsFromUser } from '../window/focus-intent';
@@ -447,6 +448,16 @@ export class WindowManager {
 	public _splitOverviewClickBlocker: ( ( e: MouseEvent ) => void ) | null = null;
 	/** @internal */
 	public _splitOverviewKey: ( ( e: KeyboardEvent ) => void ) | null = null;
+	/**
+	 * Thumbnails in layout order, with the attributes keyboard focus replaced.
+	 * @internal
+	 */
+	public _splitOverviewThumbAttrs: Map< Window, Array< [ string, string | null ] > > = new Map();
+	/**
+	 * Where focus goes back to on a dismiss; null after a pick.
+	 * @internal
+	 */
+	public _splitOverviewReturnFocus: Element | null = null;
 
 	constructor( desktop: HTMLElement ) {
 		this._desktop = desktop;
@@ -2663,6 +2674,8 @@ export class WindowManager {
 			document.dispatchEvent( new CustomEvent( 'os-mobile-open-switcher' ) );
 			return;
 		}
+		// Snap assist shares the thumbnails; it cannot stay open under Overview.
+		exitSplitOverview( this );
 		enterOverview( this );
 	}
 	public exitOverview( selected?: Window, maximize = false ): void {

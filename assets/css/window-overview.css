@@ -68,6 +68,12 @@
 	z-index: 1;
 }
 
+/* Sized against the thumbnail's scale so it stays 3px on screen. */
+.os-window--overview:focus-visible {
+	outline: calc( 3px / var( --os-thumb-scale, 1 ) ) solid var( --wp-admin-theme-color, #2271b1 );
+	outline-offset: 0;
+}
+
 /*
  * Minimized windows shown in overview are rendered slightly dimmed
  * so the user can distinguish them from active windows at a glance.
@@ -238,7 +244,8 @@
  * moving first, so labels appear to "catch up" rather than race
  * ahead of their windows.
  */
-.os-area--overview .os-overview-label {
+.os-area--overview .os-overview-label,
+.os-area--split-overview .os-overview-label {
 	opacity: 1;
 	transform: translateY( 0 );
 }

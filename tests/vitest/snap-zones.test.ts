@@ -393,6 +393,103 @@ describe( 'snap-zones — manager lifecycle', async () => {
 		expect( focusFired ).toBeGreaterThan( 0 );
 	} );
 
+	async function openSplitWithPartners() {
+		const anchor = await manager.open( openConfig( 'anchor' ) );
+		const first = await manager.open( openConfig( 'first' ) );
+		const second = await manager.open( openConfig( 'second' ) );
+		for ( const w of [ anchor, first, second ] ) {
+			Object.defineProperty( w.element, 'offsetWidth', { value: 800, configurable: true } );
+			Object.defineProperty( w.element, 'offsetHeight', { value: 600, configurable: true } );
+		}
+		// Raise `first` so stacking order (the grid) differs from DOM order.
+		manager.focus( first );
+		anchor.state = 'snapped-left';
+		enterSplitOverview( manager, anchor, 'left' );
+		return { first, second };
+	}
+
+	function press( key: string, init: KeyboardEventInit = {} ) {
+		document.activeElement?.dispatchEvent(
+			new KeyboardEvent( 'keydown', { key, bubbles: true, cancelable: true, ...init } ),
+		);
+	}
+
+	test( 'snap assist thumbnails are one Tab stop that arrows move through in grid order, and Enter picks', async () => {
+		const { first, second } = await openSplitWithPartners();
+		// Grid order follows the stack: `second` first, then the raised `first`.
+		const [ a, b ] = [ second.element, first.element ];
+
+		expect( document.activeElement ).toBe( a );
+		expect( a.getAttribute( 'tabindex' ) ).toBe( '0' );
+		expect( b.getAttribute( 'tabindex' ) ).toBe( '-1' );
+		for ( const el of [ a, b ] ) {
+			expect( el.getAttribute( 'role' ) ).toBe( 'button' );
+			expect( el.hasAttribute( 'aria-labelledby' ) ).toBe( false );
+			expect( [ ...el.children ].every( ( c ) => ( c as HTMLElement ).inert ) ).toBe( true );
+		}
+		expect( b.getAttribute( 'aria-label' ) ).toBe( 'first' );
+
+		press( 'ArrowRight' );
+		expect( document.activeElement ).toBe( b );
+		expect( a.getAttribute( 'tabindex' ) ).toBe( '-1' );
+		expect( b.getAttribute( 'tabindex' ) ).toBe( '0' );
+		press( 'ArrowRight' );
+		expect( document.activeElement ).toBe( a );
+
+		// Modified arrows and Enter belong to the browser, not the grid.
+		const alt = new KeyboardEvent( 'keydown', { key: 'ArrowRight', altKey: true, bubbles: true, cancelable: true } );
+		a.dispatchEvent( alt );
+		expect( alt.defaultPrevented ).toBe( false );
+		expect( document.activeElement ).toBe( a );
+		press( 'Enter', { metaKey: true } );
+		expect( manager._splitOverviewActive ).toBe( true );
+
+		press( 'ArrowLeft' );
+		press( 'Enter' );
+
+		expect( first.state ).toBe( 'snapped-right' );
+		expect( manager._splitOverviewActive ).toBe( false );
+		for ( const el of [ a, b ] ) {
+			expect( el.hasAttribute( 'tabindex' ) ).toBe( false );
+			expect( el.getAttribute( 'role' ) ).toBe( 'dialog' );
+			expect( el.hasAttribute( 'aria-label' ) ).toBe( false );
+			expect( el.hasAttribute( 'aria-labelledby' ) ).toBe( true );
+			expect( [ ...el.children ].some( ( c ) => ( c as HTMLElement ).inert ) ).toBe( false );
+			expect( el.style.getPropertyValue( '--os-thumb-scale' ) ).toBe( '' );
+		}
+	} );
+
+	test( 'Escape returns focus to where it was, unless focus already left the thumbnails', async () => {
+		const before = document.createElement( 'button' );
+		const elsewhere = document.createElement( 'button' );
+		document.body.append( before, elsewhere );
+		before.focus();
+		await openSplitWithPartners();
+		press( 'Escape' );
+		expect( document.activeElement ).toBe( before );
+
+		enterSplitOverview( manager, manager.getById( 'anchor' )!, 'left' );
+		elsewhere.focus();
+		press( 'Escape' );
+		expect( document.activeElement ).toBe( elsewhere );
+		before.remove();
+		elsewhere.remove();
+	} );
+
+	test( 'opening Overview closes snap assist and keeps its own thumbnails', async () => {
+		const { first, second } = await openSplitWithPartners();
+
+		manager.enterOverview();
+
+		expect( manager._splitOverviewActive ).toBe( false );
+		expect( manager._splitOverviewThumbAttrs.size ).toBe( 0 );
+		// Snap assist's delayed cleanup must not strip Overview's class.
+		await new Promise( ( r ) => setTimeout( r, 300 ) );
+		expect( first.element.classList.contains( 'os-window--overview' ) ).toBe( true );
+		expect( second.element.classList.contains( 'os-window--overview' ) ).toBe( true );
+		manager.exitOverview();
+	} );
+
 	test( 'session-restored snapped window gets the snap class from frame 1', async () => {
 		// Regression: reloading the page with two partner-snapped
 		// windows showed a visible gap at the inner join because
