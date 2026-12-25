@@ -1466,3 +1466,81 @@ describe( 'iframe-bridge: adoptPageTitle', () => {
 		expect( win.setTitle ).not.toHaveBeenCalled();
 	} );
 } );
+
+describe( 'iframe-bridge: content-identity titles', () => {
+	beforeEach( () => {
+		installHooksStub();
+		bindAdminLinkDispatch( {
+			adminUrl: 'http://localhost/wp-admin/',
+			deriveSlug: ( url ) =>
+				deriveWindowId( url, 'http://localhost/wp-admin/' ),
+			openWindow: vi.fn(),
+			findDockEntry: () => null,
+			isDockWindow: ( id ) => id === 'edit-php',
+		} );
+	} );
+	afterEach( () => {
+		bindAdminLinkDispatch( null );
+		clearHooksStub();
+	} );
+
+	test( 'a post window takes the post’s name on load and after each save', () => {
+		const win = mockWindow( {
+			id: 'post-php-post-5',
+			config: { title: 'Edit', titleFromPage: true } as Window[ 'config' ],
+		} );
+		const identity = ( label: string ) => ( {
+			type: 'os-content-identity',
+			identity: { type: 'post', id: 5, label },
+		} );
+
+		postToWindow( win, identity( 'Hello world' ) );
+		expect( win.setTitle ).toHaveBeenLastCalledWith( 'Hello world' );
+
+		// A save re-announces the identity with the new title.
+		postToWindow( win, identity( 'Renamed' ) );
+		expect( win.setTitle ).toHaveBeenLastCalledWith( 'Renamed' );
+
+		// An untitled post keeps whatever name the window has.
+		vi.mocked( win.setTitle ).mockClear();
+		postToWindow( win, identity( '' ) );
+		expect( win.setTitle ).not.toHaveBeenCalled();
+
+		// The document title must not replace the identity's name…
+		Object.defineProperty( win.iframe, 'contentDocument', {
+			value: { title: 'Edit Post “Renamed” ‹ Site — WordPress' },
+			configurable: true,
+		} );
+		adoptPageTitle( win );
+		expect( win.setTitle ).not.toHaveBeenCalled();
+
+		// …until the window navigates to a page with no identity.
+		postToWindow( win, {
+			type: 'os-iframe-navigated',
+			url: 'http://localhost/wp-admin/edit.php',
+		} );
+		Object.defineProperty( win.iframe, 'contentDocument', {
+			value: { title: 'Posts ‹ Site — WordPress' },
+			configurable: true,
+		} );
+		adoptPageTitle( win );
+		expect( win.setTitle ).toHaveBeenLastCalledWith( 'Posts' );
+	} );
+
+	test( 'dock windows and explicit titles keep their name', () => {
+		const posts = mockWindow( { id: 'edit-php' } );
+		postToWindow( posts, {
+			type: 'os-content-identity',
+			identity: { type: 'post', id: 5, label: 'Hello' },
+		} );
+		expect( posts.setTitle ).not.toHaveBeenCalled();
+
+		const order = mockWindow( { id: 'post-php-post-9' } );
+		postToWindow( order, { type: 'os-title-change', title: 'Order #9' } );
+		postToWindow( order, {
+			type: 'os-content-identity',
+			identity: { type: 'shop_order', id: 9, label: 'Order 9' },
+		} );
+		expect( order.setTitle ).toHaveBeenLastCalledWith( 'Order #9' );
+	} );
+} );
