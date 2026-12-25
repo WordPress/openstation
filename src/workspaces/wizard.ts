@@ -66,6 +66,8 @@ import {
 	createWallpaperPreviewManager,
 	type WallpaperPreviewManager,
 } from '../wallpapers/preview-manager';
+import { hydrateAll } from '../wallpapers/lazy';
+import { subscribe as subscribeWallpapers } from '../wallpapers/registry';
 import type { NavKind } from '../nav/types';
 import type {
 	WorkspaceAppearance,
@@ -349,9 +351,23 @@ export function openWorkspaceWizard( options: WorkspaceWizardOptions ): void {
 	 * that step is on screen and is disposed the moment it is not.
 	 */
 	let previews: WallpaperPreviewManager | null = null;
+	let offWallpapers: ( () => void ) | null = null;
 	const disposePreviews = (): void => {
+		offWallpapers?.();
+		offWallpapers = null;
 		previews?.dispose();
 		previews = null;
+	};
+	const syncPreviews = ( root: HTMLElement ): void => {
+		if ( ! previews ) {
+			previews = createWallpaperPreviewManager( root );
+			// A canvas wallpaper is a metadata-only stub until its bundle
+			// loads, and a stub has no live preview. Load them as the
+			// Preferences picker does; each one that lands wakes its tile.
+			offWallpapers = subscribeWallpapers( () => previews?.sync() );
+			void hydrateAll();
+		}
+		previews.sync();
 	};
 
 	// --- Modal ----------------------------------------------------
@@ -753,6 +769,13 @@ export function openWorkspaceWizard( options: WorkspaceWizardOptions ): void {
 		pane.appendChild( toggle );
 
 		const pickers = el( 'div', `${ ROOT_CLASS }__pickers` );
+		// A pick moves the mark and nothing else. Repainting would rebuild
+		// every tile, restarting the live previews and dropping focus.
+		const markSelected = ( grid: HTMLElement, picked: HTMLElement ): void => {
+			for ( const tile of Array.from( grid.children ) ) {
+				tile.toggleAttribute( 'selected', tile === picked );
+			}
+		};
 		const paint = (): void => {
 			pickers.replaceChildren();
 			pickers.hidden = ! own();
@@ -772,10 +795,6 @@ export function openWorkspaceWizard( options: WorkspaceWizardOptions ): void {
 
 			const walls = el( 'os-swatch-grid', `${ ROOT_CLASS }__wallpapers` );
 			walls.setAttribute( 'label', __( 'Wallpaper' ) );
-			// Six across, not four: the modal is narrower than the
-			// Preferences panel, and a wallpaper tile here is a
-			// swatch to recognise, not a preview to study.
-			walls.setAttribute( 'columns', '6' );
 			for ( const w of options.wallpapers ) {
 				const sw = el( 'os-swatch' );
 				sw.setAttribute( 'value', w.id );
@@ -795,7 +814,7 @@ export function openWorkspaceWizard( options: WorkspaceWizardOptions ): void {
 				sw.appendChild( name );
 				sw.addEventListener( 'os-pick', () => {
 					draft.appearance = { ...draft.appearance, wallpaper: w.id };
-					paint();
+					markSelected( walls, sw );
 				} );
 				walls.appendChild( sw );
 			}
@@ -804,8 +823,7 @@ export function openWorkspaceWizard( options: WorkspaceWizardOptions ): void {
 			// own moving preview into the tile, exactly as it does in
 			// Preferences; a CSS one keeps its `preview` background.
 			// Same manager, same cap on live contexts.
-			previews ??= createWallpaperPreviewManager( pickers );
-			previews.sync();
+			syncPreviews( pickers );
 
 			const accents = el( 'os-swatch-grid', `${ ROOT_CLASS }__accents` );
 			accents.setAttribute( 'label', __( 'Accent' ) );
@@ -822,7 +840,7 @@ export function openWorkspaceWizard( options: WorkspaceWizardOptions ): void {
 				}
 				sw.addEventListener( 'os-pick', () => {
 					draft.appearance = { ...draft.appearance, accent: c.id };
-					paint();
+					markSelected( accents, sw );
 				} );
 				accents.appendChild( sw );
 			}
