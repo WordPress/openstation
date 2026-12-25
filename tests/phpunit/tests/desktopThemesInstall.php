@@ -13,6 +13,9 @@
  * @group openstation
  * @group os-themes
  */
+require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
+require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
+
 class Tests_OpenStation_DesktopThemesInstall extends WP_UnitTestCase {
 
 	/** @var string[] Temp files to unlink on teardown. */
@@ -42,6 +45,7 @@ class Tests_OpenStation_DesktopThemesInstall extends WP_UnitTestCase {
 		remove_all_filters( 'openstation_desktop_theme_zip_caps' );
 		remove_all_actions( 'openstation_desktop_theme_installed' );
 		remove_all_actions( 'openstation_desktop_theme_deleted' );
+		WP_Filesystem_openstationtestmovefail::reset();
 		parent::tear_down();
 	}
 
@@ -597,6 +601,93 @@ class Tests_OpenStation_DesktopThemesInstall extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A failed asset move during an update leaves the installed theme,
+	 * its assets and its index entry intact.
+	 *
+	 * @covers ::openstation_desktop_theme_install_from_zip
+	 */
+	public function test_failed_update_keeps_the_installed_theme() {
+		$zip = $this->make_zip( array(
+			'theme.json'  => $this->manifest_json( array( 'preview' => 'preview.png' ) ),
+			'preview.png' => $this->png_bytes(),
+		) );
+		$this->assertIsArray( openstation_desktop_theme_install_from_zip( $zip ) );
+
+		$dir = openstation_desktop_themes_dir( 'acme-neon' );
+		$css = file_get_contents( $dir . '/theme.css' );
+
+		add_filter( 'filesystem_method', array( $this, 'use_failing_filesystem' ) );
+		WP_Filesystem_openstationtestmovefail::$fail_destination = '/preview.png';
+		WP_Filesystem_openstationtestmovefail::$fail_remaining   = 1;
+
+		$result = openstation_desktop_theme_install_from_zip( $this->make_zip( array(
+			'theme.json'       => $this->manifest_json( array(
+				'version'  => '2.0.0',
+				'preview'  => 'preview.png',
+				'textures' => array(
+					'TITLEBAR' => array( 'type' => 'image', 'path' => 'textures/new.png' ),
+				),
+			) ),
+			'preview.png'      => $this->png_bytes(),
+			'textures/new.png' => $this->png_bytes(),
+		) ) );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'openstation_desktop_theme_write_failed', $result->get_error_code() );
+		$this->assertFileExists( $dir . '/theme.css' );
+		$this->assertSame( $css, file_get_contents( $dir . '/theme.css' ) );
+		$this->assertFileExists( $dir . '/preview.png' );
+		$this->assertDirectoryDoesNotExist( $dir . '/textures' );
+		$this->assertSame( '1.0.0', openstation_desktop_themes_index()['acme-neon']['manifest']['version'] );
+		$this->assertEmpty( glob( openstation_desktop_themes_dir() . '/.staging-*', GLOB_ONLYDIR ) );
+	}
+
+	/**
+	 * A failed swap of the finished directory restores the installed
+	 * theme from the backup instead of leaving it missing.
+	 *
+	 * @covers ::openstation_desktop_theme_install_from_zip
+	 */
+	public function test_failed_swap_restores_the_installed_theme() {
+		openstation_desktop_theme_install_from_zip( $this->make_zip( array(
+			'theme.json'  => $this->manifest_json( array( 'preview' => 'preview.png' ) ),
+			'preview.png' => $this->png_bytes(),
+		) ) );
+
+		$dir = openstation_desktop_themes_dir( 'acme-neon' );
+		$css = file_get_contents( $dir . '/theme.css' );
+
+		add_filter( 'filesystem_method', array( $this, 'use_failing_filesystem' ) );
+		WP_Filesystem_openstationtestmovefail::$fail_destination = '/acme-neon';
+		WP_Filesystem_openstationtestmovefail::$fail_remaining   = 1;
+
+		$result = openstation_desktop_theme_install_from_zip( $this->make_zip( array(
+			'theme.json'  => $this->manifest_json( array(
+				'version' => '2.0.0',
+				'preview' => 'preview.png',
+			) ),
+			'preview.png' => $this->png_bytes(),
+		) ) );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'openstation_desktop_theme_write_failed', $result->get_error_code() );
+		$this->assertFileExists( $dir . '/theme.css' );
+		$this->assertSame( $css, file_get_contents( $dir . '/theme.css' ) );
+		$this->assertFileExists( $dir . '/preview.png' );
+		$this->assertSame( '1.0.0', openstation_desktop_themes_index()['acme-neon']['manifest']['version'] );
+		$this->assertEmpty( glob( openstation_desktop_themes_dir() . '/.staging-*', GLOB_ONLYDIR ) );
+	}
+
+	/**
+	 * Routes WP_Filesystem() to the test's move-failing transport.
+	 *
+	 * @return string Filesystem method name.
+	 */
+	public function use_failing_filesystem() {
+		return 'openstationtestmovefail';
+	}
+
+	/**
 	 * `_rmdir()` must never become an arbitrary-delete primitive.
 	 *
 	 * @covers ::openstation_desktop_theme_rmdir
@@ -614,5 +705,42 @@ class Tests_OpenStation_DesktopThemesInstall extends WP_UnitTestCase {
 		);
 
 		rmdir( $outside );
+	}
+}
+
+/**
+ * A Direct filesystem whose `move()` fails for the next destination that
+ * contains a chosen substring, so installer failure paths are reachable.
+ */
+class WP_Filesystem_openstationtestmovefail extends WP_Filesystem_Direct {
+
+	/** @var string Substring of a destination path that makes move() fail. */
+	public static $fail_destination = '';
+
+	/** @var int Number of matching moves that fail before moves work again. */
+	public static $fail_remaining = 0;
+
+	/**
+	 * Resets the failure state.
+	 */
+	public static function reset() {
+		self::$fail_destination = '';
+		self::$fail_remaining   = 0;
+	}
+
+	/**
+	 * Fails matching moves until the failure budget runs out.
+	 *
+	 * @param string $source      Source path.
+	 * @param string $destination Destination path.
+	 * @param bool   $overwrite   Whether to overwrite.
+	 * @return bool
+	 */
+	public function move( $source, $destination, $overwrite = false ) {
+		if ( self::$fail_remaining > 0 && '' !== self::$fail_destination && false !== strpos( $destination, self::$fail_destination ) ) {
+			--self::$fail_remaining;
+			return false;
+		}
+		return parent::move( $source, $destination, $overwrite );
 	}
 }

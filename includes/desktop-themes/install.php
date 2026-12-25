@@ -14,11 +14,15 @@
  *      against the staging dir — an entry pointing outside it, or at
  *      a file that isn't there, is dropped).
  *   4. Sanitize every referenced SVG in place.
- *   5. Delete + recreate the final theme dir. **Re-uploading a theme
- *      with the same id is an update**, not an error.
- *   6. Move ONLY the manifest-referenced assets across. Anything the
- *      manifest never mentions never reaches the live directory.
- *   7. Compile `theme.css`, write it, update the option index.
+ *   5. Build the replacement in its own directory: move ONLY the
+ *      manifest-referenced assets across, then compile and write
+ *      `theme.css`. Anything the manifest never mentions never reaches
+ *      the live directory.
+ *   6. Replace the installed theme dir with the finished one.
+ *      **Re-uploading a theme with the same id is an update**, not an
+ *      error; a failure before the swap leaves the installed theme and
+ *      its index entry intact.
+ *   7. Update the option index.
  *
  * @package OpenStation
  */
@@ -628,13 +632,12 @@ function openstation_desktop_theme_install_from_zip( $zip_path ) {
 		}
 	}
 
-	// Re-upload of the same id is an UPDATE: drop the old directory
-	// wholesale so removed assets don't linger.
+	// Assemble the replacement in its own directory first. Re-uploading
+	// a theme with the same id is an update, so the installed directory
+	// and its index entry stay untouched until every file is in place.
 	$target = openstation_desktop_themes_dir( $slug );
-	if ( is_dir( $target ) ) {
-		openstation_desktop_theme_rmdir( $target );
-	}
-	if ( ! wp_mkdir_p( $target ) ) {
+	$build  = $base . '/.staging-' . wp_generate_uuid4();
+	if ( ! wp_mkdir_p( $build ) ) {
 		openstation_desktop_theme_rmdir( $staging );
 		return new WP_Error(
 			'openstation_desktop_theme_mkdir_failed',
@@ -644,11 +647,11 @@ function openstation_desktop_theme_install_from_zip( $zip_path ) {
 	}
 
 	foreach ( array_keys( $assets ) as $relative ) {
-		$destination = $target . '/' . $relative;
+		$destination = $build . '/' . $relative;
 		$dir         = dirname( $destination );
 		if ( ! wp_mkdir_p( $dir ) ) {
 			openstation_desktop_theme_rmdir( $staging );
-			openstation_desktop_theme_rmdir( $target );
+			openstation_desktop_theme_rmdir( $build );
 			return new WP_Error(
 				'openstation_desktop_theme_mkdir_failed',
 				__( 'Could not create a theme asset directory.', 'desktop-mode' ),
@@ -660,12 +663,12 @@ function openstation_desktop_theme_install_from_zip( $zip_path ) {
 		// extract above already went through, and its Direct
 		// implementation falls back to copy-then-delete when a plain
 		// rename fails (staging and uploads landing on different
-		// devices is the common case). `true` overwrites — the target
-		// directory was just recreated, so nothing should be there,
+		// devices is the common case). `true` overwrites — the build
+		// directory was just created, so nothing should be there,
 		// and a stale file must not silently abort the install.
 		if ( ! $wp_filesystem->move( $root . '/' . $relative, $destination, true ) ) {
 			openstation_desktop_theme_rmdir( $staging );
-			openstation_desktop_theme_rmdir( $target );
+			openstation_desktop_theme_rmdir( $build );
 			return new WP_Error(
 				'openstation_desktop_theme_write_failed',
 				__( 'Could not move a theme asset into place.', 'desktop-mode' ),
@@ -681,7 +684,7 @@ function openstation_desktop_theme_install_from_zip( $zip_path ) {
 	// Same reasoning as the move above — the documented API rather than
 	// a raw `copy()`. Failure is deliberately not fatal: this file is
 	// a debugging convenience, never read back at runtime.
-	$wp_filesystem->copy( $manifest_file, $target . '/theme.json', true );
+	$wp_filesystem->copy( $manifest_file, $build . '/theme.json', true );
 
 	// One timestamp for the compile AND the index entry: it is the
 	// cache-buster stamped onto every asset URL the stylesheet
@@ -696,9 +699,9 @@ function openstation_desktop_theme_install_from_zip( $zip_path ) {
 		(string) $installed_at
 	);
 	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
-	if ( false === file_put_contents( $target . '/theme.css', $css ) ) {
+	if ( false === file_put_contents( $build . '/theme.css', $css ) ) {
 		openstation_desktop_theme_rmdir( $staging );
-		openstation_desktop_theme_rmdir( $target );
+		openstation_desktop_theme_rmdir( $build );
 		return new WP_Error(
 			'openstation_desktop_theme_write_failed',
 			__( 'Could not write the compiled theme stylesheet.', 'desktop-mode' ),
@@ -707,6 +710,38 @@ function openstation_desktop_theme_install_from_zip( $zip_path ) {
 	}
 
 	openstation_desktop_theme_rmdir( $staging );
+
+	// Swap the finished directory into place. The installed directory is
+	// moved aside, not deleted, so it can be put back if the swap fails.
+	$backup = '';
+	if ( is_dir( $target ) ) {
+		$backup = $base . '/.staging-' . wp_generate_uuid4();
+		if ( ! $wp_filesystem->move( $target, $backup, true ) ) {
+			openstation_desktop_theme_rmdir( $build );
+			return new WP_Error(
+				'openstation_desktop_theme_write_failed',
+				__( 'Could not replace the installed theme.', 'desktop-mode' ),
+				array( 'status' => 500 )
+			);
+		}
+	}
+	if ( ! $wp_filesystem->move( $build, $target, true ) ) {
+		if ( '' !== $backup ) {
+			if ( is_dir( $target ) ) {
+				openstation_desktop_theme_rmdir( $target );
+			}
+			$wp_filesystem->move( $backup, $target, true );
+		}
+		openstation_desktop_theme_rmdir( $build );
+		return new WP_Error(
+			'openstation_desktop_theme_write_failed',
+			__( 'Could not move the new theme into place.', 'desktop-mode' ),
+			array( 'status' => 500 )
+		);
+	}
+	if ( '' !== $backup ) {
+		openstation_desktop_theme_rmdir( $backup );
+	}
 
 	$entry = array(
 		'slug'        => $slug,
