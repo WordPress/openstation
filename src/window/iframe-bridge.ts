@@ -17,7 +17,7 @@ import { dispatchFromWindow, markWindowContentReady } from '../window-channels';
 import { tryNativeUrlRemap } from '../native-url-remap';
 import { createSharedStore } from '../shared-store';
 import { matchDestructiveAdminAction } from '../destructive-admin-actions';
-import { setWindowContent } from '../window-links/engine';
+import { getWindowContent, setWindowContent } from '../window-links/engine';
 import { relayIframeReport } from './iframe-reports';
 import { openUserFootprintWindow } from '../open-targets/footprint-target';
 
@@ -99,6 +99,8 @@ interface AdminLinkDispatchDeps {
 	 * e.g. `options-general.php?page=foo` reached from a sub-link).
 	 */
 	findDockEntry( url: string ): AdminLinkDockEntry | null;
+	/** Whether a dock tile or submenu row owns this window id. */
+	isDockWindow?: ( windowId: string ) => boolean;
 	/**
 	 * Route a link that leaves this ADMIN — the bridge classifies those
 	 * itself (`os-iframe-other-admin-link`) because they must not
@@ -174,6 +176,7 @@ export function handleWindowMessage( win: Window, event: MessageEvent ): void {
 		setWindowContent( win.id, data.identity ?? null, {
 			source: 'bridge',
 		} );
+		adoptIdentityTitle( win );
 	}
 
 	// The dock tile WordPress files this page under. It lands after the
@@ -233,6 +236,7 @@ export function handleWindowMessage( win: Window, event: MessageEvent ): void {
 			return;
 		}
 		win._hasExplicitTitle = false;
+		win._hasIdentityTitle = false;
 		win._settleNavigationActivity();
 		// For a frame the shell can't read; see `Window.getCurrentUrl()`.
 		if ( typeof data.url === 'string' && data.url !== '' && win.iframe ) {
@@ -1205,7 +1209,11 @@ export function handleFinishedScreenHandoff(
  * {@link WindowConfig.titleFromPage}.
  */
 export function adoptPageTitle( win: Window ): void {
-	if ( ! win.config.titleFromPage || win._hasExplicitTitle ) {
+	if (
+		! win.config.titleFromPage ||
+		win._hasExplicitTitle ||
+		win._hasIdentityTitle
+	) {
 		return;
 	}
 	let documentTitle = '';
@@ -1217,6 +1225,26 @@ export function adoptPageTitle( win: Window ): void {
 	}
 	const name = adminScreenName( documentTitle );
 	if ( name !== '' && name !== win.config.title ) {
+		win.setTitle( name );
+	}
+}
+
+/**
+ * Name a window the dock doesn't own after its content identity's label,
+ * the one title source the Chromium block editor leaves the shell. An
+ * explicit `os-title-change` wins.
+ */
+function adoptIdentityTitle( win: Window ): void {
+	const isDockWindow = adminLinkDepsStore.state.deps?.isDockWindow;
+	if ( win._hasExplicitTitle || ! isDockWindow ) {
+		return;
+	}
+	const name = getWindowContent( win.id )?.label?.trim();
+	if ( ! name || isDockWindow( win.config.baseId || win.id ) ) {
+		return;
+	}
+	win._hasIdentityTitle = true;
+	if ( name !== win.config.title ) {
 		win.setTitle( name );
 	}
 }
