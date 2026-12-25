@@ -267,9 +267,10 @@ and a manifest cannot reference such a file either. The archive must
 contain **exactly one** `theme.json`.
 
 **Re-uploading a theme with the same `id` is an update**, not an
-error: the old directory is dropped wholesale so removed assets don't
-linger, and every user already wearing it sees the new version on
-their next page load.
+error: the replacement is built in its own directory and swapped in
+whole, so removed assets don't linger, every user already wearing it
+sees the new version on their next page load, and a failed update
+leaves the installed theme and its index entry intact.
 
 ---
 
