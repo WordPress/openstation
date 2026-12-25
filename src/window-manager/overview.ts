@@ -142,8 +142,8 @@ function inertWpBodyContentChildren( inactive: boolean ): void {
  * cannot land on inner controls / titlebar buttons / iframes during overview,
  * while leaving the window root element non-inert so thumbnail pointer hits succeed.
  */
-function inertWindowChildren( mgr: WindowManager, inactive: boolean ): void {
-	for ( const w of mgr._stack ) {
+export function inertWindowChildren( windows: readonly Window[], inactive: boolean ): void {
+	for ( const w of windows ) {
 		for ( const child of Array.from( w.element.children ) ) {
 			( child as HTMLElement & { inert: boolean } ).inert = inactive;
 		}
@@ -195,7 +195,7 @@ export function enterOverview( mgr: WindowManager ): void {
 	// Make all window children (iframes, titlebars, tabs) inert so
 	// keyboard focus cannot traverse hidden window controls during
 	// overview, while leaving window root elements non-inert for clicks.
-	inertWindowChildren( mgr, true );
+	inertWindowChildren( mgr._stack, true );
 
 	// Snapshot current transform + transition so exit can restore
 	// exactly — matters when plugins have applied custom transforms
@@ -1085,7 +1085,7 @@ export function exitOverview(
 		}
 	}
 	inertWpBodyContentChildren( false );
-	inertWindowChildren( mgr, false );
+	inertWindowChildren( mgr._stack, false );
 
 	// Unselected windows: transform → '' (snaps back to their
 	// pre-overview inline geometry). Selected window (if any):
