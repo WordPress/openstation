@@ -245,6 +245,14 @@ export class Window {
 	public _hasExplicitTitle = false;
 
 	/**
+	 * Set once the content identity has named the window, so
+	 * `adoptPageTitle` doesn't replace that name.
+	 *
+	 * @internal
+	 */
+	public _hasIdentityTitle = false;
+
+	/**
 	 * The URL the page in the frame reported for itself, and the
 	 * frame's `src` when it did. See {@link getCurrentUrl}.
 	 *
