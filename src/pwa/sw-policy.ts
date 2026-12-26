@@ -253,3 +253,29 @@ export function isCacheableResponse(
 	}
 	return true;
 }
+
+/**
+ * Whether a top-level navigation is one of OpenStation's own documents and
+ * should get the offline fallback.
+ *
+ * Only the portal shell and the chromeless window documents need the
+ * worker's fallback. Ordinary wp-admin navigations — including
+ * admin-post.php, where other plugins run redirects and OAuth flows —
+ * pass straight to the network, so the worker never re-fetches a
+ * cross-origin redirect chain or replaces it with the offline page.
+ *
+ * @param url       Parsed, same-origin navigation URL.
+ * @param scopePath The worker's registration scope path (with trailing slash).
+ */
+export function isOfflineFallbackNavigation(
+	url: URL,
+	scopePath: string,
+): boolean {
+	if ( url.pathname.startsWith( `${ scopePath }openstation/` ) ) {
+		return true;
+	}
+	return (
+		url.pathname.startsWith( `${ scopePath }wp-admin/` ) &&
+		url.searchParams.has( 'openstation_chromeless' )
+	);
+}

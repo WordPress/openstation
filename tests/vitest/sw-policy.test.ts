@@ -15,6 +15,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	classifyAdminAssetRequest,
 	isCacheableResponse,
+	isOfflineFallbackNavigation,
 	readSwConfig,
 } from '../../src/pwa/sw-policy';
 
@@ -156,6 +157,59 @@ describe( 'isCacheableResponse', () => {
 			isCacheableResponse( 200, 'basic', false, 'Private, max-age=0' ),
 		).toBe( false );
 	} );
+} );
+
+describe( 'isOfflineFallbackNavigation', () => {
+	const SCOPE = '/';
+
+	it( 'handles the OpenStation shell and its chromeless window documents', () => {
+		expect(
+			isOfflineFallbackNavigation(
+				new URL( 'https://site.test/openstation/' ),
+				SCOPE,
+			),
+		).toBe( true );
+		expect(
+			isOfflineFallbackNavigation(
+				new URL(
+					'https://site.test/wp-admin/admin.php?page=posts&openstation_chromeless=1',
+				),
+				SCOPE,
+			),
+		).toBe( true );
+	});
+
+	it( 'leaves ordinary wp-admin navigations to the network', () => {
+		expect(
+			isOfflineFallbackNavigation(
+				new URL( 'https://site.test/wp-admin/admin.php?page=posts' ),
+				SCOPE,
+			),
+		).toBe( false );
+		expect(
+			isOfflineFallbackNavigation(
+				new URL(
+					'https://site.test/wp-admin/admin-post.php?action=oauth_start',
+				),
+				SCOPE,
+			),
+		).toBe( false );
+	});
+
+	it( 'respects a subdirectory scope', () => {
+		expect(
+			isOfflineFallbackNavigation(
+				new URL( 'https://site.test/site2/openstation/' ),
+				'/site2/',
+			),
+		).toBe( true );
+		expect(
+			isOfflineFallbackNavigation(
+				new URL( 'https://site.test/openstation/' ),
+				'/site2/',
+			),
+		).toBe( false );
+	});
 } );
 
 describe( 'readSwConfig', () => {

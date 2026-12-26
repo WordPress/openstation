@@ -46,6 +46,7 @@
 import {
 	classifyAdminAssetRequest,
 	isCacheableResponse,
+	isOfflineFallbackNavigation,
 	isSpeculatableDocument,
 	readSwConfig,
 } from './sw-policy';
@@ -112,6 +113,7 @@ interface SWGlobal {
 	clients: SWClients;
 	location: { origin: string; pathname: string };
 	registration: { scope: string };
+	navigator?: { onLine: boolean };
 	/**
 	 * Config preamble injected by the PHP endpoint serving this file
 	 * (`openstation_pwa_serve_service_worker()`). Optional on purpose:
@@ -391,7 +393,11 @@ sw.addEventListener( 'fetch', ( event: SWFetchEvent ) => {
 		}
 	}
 
-	if ( req.mode === 'navigate' && req.destination === 'document' ) {
+	if (
+		req.mode === 'navigate' &&
+		req.destination === 'document' &&
+		isOfflineFallbackNavigation( url, SCOPE_PATH )
+	) {
 		// The shell is being loaded. Start its windows' documents now,
 		// in parallel with the server building this one, instead of
 		// after it — see `replayRestoreTargets()`. Fire-and-forget:
@@ -784,11 +790,36 @@ function isJsAssetPath( pathname: string ): boolean {
  * "reload" mode bypasses the HTTP cache on both request and
  * response paths).
  */
+/**
+ * Fetch a resource from the network for an asset handler.
+ *
+ * A rejected worker fetch is not always an offline state: Firefox can
+ * reject a worker-initiated subresource fetch with NS_BINDING_ABORTED
+ * (for example after a cross-origin redirect chain) while the same asset
+ * is reachable. Retrying once keeps the handler from turning that failure
+ * into a status-0 network error for the page. Offline rejections are
+ * passed through so the callers can use their cache fallbacks.
+ */
+async function fetchFromNetwork(
+	input: RequestInfo | URL,
+	init?: RequestInit,
+): Promise< Response > {
+	try {
+		// eslint-disable-next-line no-restricted-syntax -- service-worker context, no `wp.os` global available; raw fetch is the API.
+		return await fetch( input, init );
+	} catch ( error ) {
+		if ( sw.navigator?.onLine === false ) {
+			throw error;
+		}
+		// eslint-disable-next-line no-restricted-syntax -- service-worker context, no `wp.os` global available; raw fetch is the API.
+		return fetch( input, init );
+	}
+}
+
 async function networkFirstForAsset( req: Request ): Promise< Response > {
 	const cache = await caches.open( RUNTIME_CACHE );
 	try {
-		// eslint-disable-next-line no-restricted-syntax -- service-worker context, no `wp.os` global available; raw fetch is the API.
-		const fresh = await fetch( req.url, { cache: 'reload' } );
+		const fresh = await fetchFromNetwork( req.url, { cache: 'reload' } );
 		if ( fresh && fresh.status === 200 ) {
 			cache.put( req, fresh.clone() ).catch( () => undefined );
 		}
@@ -830,8 +861,7 @@ async function staleWhileRevalidate(
 	// returned the stale bytes immediately. Users saw old CSS / old JS
 	// for as long as the SW lived in their profile. Fixed in pwa-5.
 	const cached = await cache.match( req );
-	// eslint-disable-next-line no-restricted-syntax -- service-worker context, no `wp.os` global available; raw fetch is the API.
-	const network = fetch( req )
+	const network = fetchFromNetwork( req )
 		.then( ( res ) => {
 			if (
 				res &&
@@ -904,8 +934,7 @@ async function cacheFirstAdminAsset( req: Request ): Promise< Response > {
 	if ( cached ) {
 		return cached;
 	}
-	// eslint-disable-next-line no-restricted-syntax -- service-worker context, no `wp.os` global available; raw fetch is the API.
-	const fresh = await fetch( req );
+	const fresh = await fetchFromNetwork( req );
 	if (
 		isCacheableResponse(
 			fresh.status,
@@ -976,7 +1005,15 @@ async function networkFirstWithOfflineFallback(
 		// eslint-disable-next-line no-restricted-syntax -- service-worker context, no `wp.os` global available.
 		const fresh = await fetch( req );
 		return fresh;
-	} catch {
+	} catch ( error ) {
+		// A rejected navigation is not always an offline state: Firefox
+		// rejects navigations that are part of a cross-origin redirect
+		// chain or get aborted. Only show the offline page when the browser
+		// actually reports being offline; otherwise let the browser handle
+		// the failure.
+		if ( sw.navigator?.onLine !== false ) {
+			throw error;
+		}
 		const cache = await caches.open( STATIC_CACHE );
 		const fallback = await cache.match( OFFLINE_URL );
 		if ( fallback ) {
