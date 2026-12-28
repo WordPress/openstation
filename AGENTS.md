@@ -57,53 +57,11 @@ git diff $( git merge-base HEAD origin/trunk )..origin/trunk -- AGENTS.md docs/
 
 ### The holographic layer lives in `src/ui/holo.ts`
 
-**"Holographic" is a moment, not a skin, and there is exactly one module that decides what it means.**
-
-The brand ships five mesh gradients with one instruction attached — *"meshes reserved for hero surfaces"* — and `src/ui/holo.ts` is how a control gets to be one. It exports six `css` fragments (`holoTokens`, `holoFill`, `holoSheen`, `holoEdge`, `holoField`, `holoCheck`, `holoDrift`, plus the `holo` barrel) that components interpolate into their own styles. The meshes themselves are transcribed stop-for-stop from the brand SVGs into `--os-mesh-*` in `variables.css`; they are gradient stacks rather than `url()`s because `background-position` can slide a gradient, and that slide *is* the effect.
-
-Three rules, all with tests:
-
-1. **Form controls wear the flat accent when they are on; the mesh is reserved for hero moments.** Checkboxes, radios, switches and the slider's elapsed track all resolve through `--os-ui-accent`, which the accent picker writes so the whole family follows the colour the user chose. The segmented thumb mixes from it by `--os-ui-segmented-selected-accent`, which the OpenStation palette sets to `0%`: a mid-grey key on a Void track that does not follow the picker. The mesh appears where a single surface speaks for the brand: `<os-button variant="holo">`, and nothing else by default. A panel where every surface is iridescent has no identity moments left to spend; `primary` deliberately did *not* become the mesh either, because it is three-to-a-row in OpenStation Preferences and a mesh three-to-a-row is wallpaper.
-2. **`holoTokens` is a prerequisite for every other fragment** — it declares the private `--_holo-*` aliases they read. Include it once per component. Never declare a `--os-ui-*` name on the bare `:host` (see the next rule).
-3. **Reduced motion stops the tilt, never the fill.** A control that lost its mesh under `prefers-reduced-motion` would lose its *state*, not just its animation.
-
-Three things that will bite you:
-
-- **Comments inside a `` css`` `` template cannot contain backticks.** It is a JS template literal; a backtick in a CSS comment terminates it and the file stops parsing with a bare "expected a semicolon" pointing at prose. Write `--_drag` and `::before` unquoted in those comments. `tests/vitest/css-template-hygiene.test.ts` is the guard, and its message says what to do — it exists because this mistake is easy, frequent, and completely opaque the first few times.
-- **`holoField` uses bare `input` / `select` / `textarea` selectors** — safe inside a shadow root, and one careless `:not()` away from outranking every component's own `aria-invalid` ring. The type exclusions are wrapped in `:where()` to hold the selector at (0,1,1). Don't unwrap them.
-- **The pseudo-element budget is spent.** `holoSheen` owns `::before` and `holoEdge` owns `::after`; a control wearing both has none left. That is why `holoGlint` and `holoRing` are element-based (`<span class="os-holo-glint">`) and driven from the parent's state through the **child** combinator — `:active` matches every ancestor of the pressed element, so `:active .os-holo-ring` fires every ring on the page. New motion fragments should follow the same shape rather than competing for a pseudo.
-
-**How loud the station is** is one token: `--os-ui-accent-dim`, Pulse one step back. Every ambient use of the accent — glows, washes, focus blooms — resolves through it, so "tone it down" is one edit rather than an audit. `--os-ui-accent` itself stays `#f252fc`; that one is the brand's, not ours, and `brand-palette.test.ts` pins it. The focus **ring** deliberately does not dim — only the bloom behind it does.
-
-`tests/vitest/holo-layer.test.ts` pins the mesh transcriptions against the brand's hexes, the alias privacy, the `:where()` specificity, the dim routing, and reduced-motion coverage on every fragment. Public surface: [`docs/components-reference.md`](docs/components-reference.md#the-holographic-layer) and the token tables in [`docs/desktop-themes.md`](docs/desktop-themes.md).
+**"Holographic" is a moment, not a skin.** The mesh is reserved for hero surfaces (`<os-button variant="holo">`, nothing else by default); form controls wear the flat accent when they are on. Reduced motion stops the tilt, never the fill. The full rules and traps are in [`src/ui/AGENTS.md`](src/ui/AGENTS.md): read it before changing anything under `src/ui/`.
 
 ### Never declare a themeable token on a component's `:host`
 
-**In a `<os-*>` component, a default belongs in a `var()` fallback, never in a `--os-ui-*` declaration on the bare `:host` block.**
-
-A custom property declared on `:host` matches the host *element*, and a declaration matching the element always beats a value that element would otherwise *inherit*. The palette declares on `body.os-active`; a desktop theme declares on `body.os-desktop-theme-<slug>`. Both are ancestors. So this:
-
-```css
-:host { --os-ui-table-bg: var( --os-ui-surface, #fff ); }
-```
-
-does not read as "default to the surface colour". It reads as *"`--os-ui-table-bg` can never be set from outside this element again"* — the theme's declaration of that name is dead, and so is the palette's. `<os-table>`, `<os-modal>`, `<os-progress-bar>` and `<os-spinner>` between them pinned 22 names this way; every one is in the Legacy snapshot and none of them reached its component.
-
-Read the public token **into a private alias** instead:
-
-```css
-:host { --_bg: var( --os-ui-table-bg, var( --os-ui-surface, #fff ) ); }
-/* …then every use site reads var( --_bg ). */
-```
-
-With no declaration on the host to find, the `var()` resolves the inherited value — theme first, palette next, the pre-brand literal last. `<os-rating-summary>` is the reference implementation.
-
-Two things this does **not** apply to:
-
-- **State modifiers** (`:host( [ compact ] )`, `:host( [ tone='danger' ] )`, `:host( [ preset='inline' ] )`) keep declaring the *public* token. The alias reads it off the host, so the state still overrides the default, and a document-tree rule still outranks the state the way it always did.
-- **A component that deliberately opts out of a palette value** — `<os-modal>`'s dialog surface is dark whatever the admin colour scheme says, so following `--os-ui-fg` would put near-black text on a near-black dialog. It still re-points `--os-ui-fg` on `:host`, but through `--os-ui-modal-text`, a name the palette owns. Opting out of the *value* is fine; opting out of *reachability* is not.
-
-`tests/vitest/component-token-reachability.test.ts` is the guard, with the opt-outs named in one allowlist.
+**In a `<os-*>` component, a default belongs in a `var()` fallback, never in a `--os-ui-*` declaration on the bare `:host` block**: that declaration beats the value inherited from the palette or a theme, so the token can no longer be set from outside. Read it into a private alias instead: `:host { --_bg: var( --os-ui-table-bg, var( --os-ui-surface, #fff ) ); }`. The reasoning and the two exceptions are in [`src/ui/AGENTS.md`](src/ui/AGENTS.md); `tests/vitest/component-token-reachability.test.ts` is the guard.
 
 ### The Legacy theme manifest is frozen data, not build output
 
@@ -182,16 +140,6 @@ Before writing any read path over posts, comments, terms or users, work the chec
 - **In-bundle** (any `src/**/*.ts` that ends up in any built bundle): `import { trackedFetch } from '<…>/tracked-fetch'`. The helper finds `wp.os.fetch` at runtime.
 - **Plugin-side / external scripts**: `await window.wp.os.fetch( url, init, { source: 'my-plugin/foo' } )`.
 
-Shape:
-
-```ts
-trackedFetch(
-    input: RequestInfo,
-    init?: RequestInit,
-    opts?: { windowId?: string; source?: string; silent?: boolean },
-): Promise< Response >;
-```
-
 Pass `windowId` to attribute the request to a specific native window (so its spinner shows). Pass `source` as a free-form tag (`'desktop-mode/files'`, `'desktop-mode/recycle-bin'`) for the activity bus + debug widgets. Pass `silent: true` for genuinely background pings the user didn't initiate (session save, badge polling).
 
 ESLint enforces this — raw `fetch( … )` and `window.fetch( … )` calls fail lint with the message pointing at this helper. The only legitimate exceptions are documented inline with `// eslint-disable-next-line no-restricted-syntax -- <reason>`:
@@ -202,20 +150,7 @@ ESLint enforces this — raw `fetch( … )` and `window.fetch( … )` calls fail
 
 ### Use `wp.os.confirm` (or `osConfirm`), never `window.confirm`/`alert`/`prompt`
 
-The framework ships a `<os-confirm-dialog>` component and a Promise-returning wrapper:
-
-```ts
-import { osConfirm } from '<…>/ui/components/os-confirm-dialog/os-confirm-dialog';
-
-if ( await osConfirm( {
-    title: 'Delete forever?',
-    message: 'Cannot be undone.',
-    confirmLabel: 'Delete',
-    danger: true,
-} ) ) {
-    // …
-}
-```
+The framework ships a `<os-confirm-dialog>` component and a Promise-returning wrapper, `osConfirm( { title, message, confirmLabel, danger } )`, from `src/ui/components/os-confirm-dialog/os-confirm-dialog`.
 
 External bundles call `window.wp.os.confirm(...)` (same shape). ESLint rejects `window.confirm`, `window.alert`, `window.prompt` — see the rule message for the suggested replacement (a toast, a `<os-confirm-dialog>`, or a custom modal built with `<os-text-field>`).
 
@@ -288,8 +223,7 @@ When a change breaks a test, don't just rewrite the assertion to match. Decide w
 
 `/factory run` builds every open GitHub issue labeled `factory` through intake → spec → build → gate → review → approve, one PR per issue, and reviews every open PR labeled `factory` through triage → update → gate → review → report, posting once per round: an approval or a request for changes when the report is sure, a comment and the `factory:needs-human` label when a maintainer has to decide. [`docs/software-factory.md`](docs/software-factory.md) explains the pipeline, the stage machine and the scripts. State is in `factory/jobs/` (gitignored); `factory/bin/job` is its only writer. Checks: `factory/checks.sh`. Dashboard: `factory/bin/dashboard`, then open http://localhost:8000/dashboard.html; it also moves a waiting job to Done once its PR is merged or closed on GitHub. The agents live in `.claude/agents/`, the orchestrator in `.claude/skills/factory/SKILL.md`.
 
-- **It runs locally, from the main checkout, and only there.** Open a Claude Code session on the repository's own folder with no worktree, and run `/factory` there; it needs Docker running and Google Chrome installed, which `factory/bin/browser` drives with the Playwright version `package.json` pins. Every job, every job's worktree (`factory/worktrees/<job-id>/`) and the trunk site live in that checkout, so the next day's `/factory run` from the same folder picks every job up where it stopped. Every `factory/bin/job` command refuses to run from a linked worktree, where it would keep a second, empty set of jobs (`FACTORY_ANY_CHECKOUT=1` lifts that, for working on the factory itself). Each run starts with `factory/bin/job home`: the main checkout must be on `trunk` and clean, and it is fast-forwarded to `origin/trunk`, because the run takes its scripts, checks, agents and skill from it. Keep your own work in worktrees. Jobs an older run left in a linked worktree come over with `factory/bin/job adopt <checkout>`, which `job queue` suggests when it finds them. Don't start a second `/factory run` while one is going.
-- **The `factory` label is the green light** for the factory to push `factory/<job-id>` and open that issue's draft PR. When someone's open PR already closes the issue, the factory labels that PR and reviews it instead of building its own. `auto_merge` is off in `factory/config.json`: an approved PR is synced with `trunk`, gated again, marked ready and labeled `factory:needs-human` for a maintainer to merge. A maintainer answers an escalated PR on GitHub: a review that requests changes sends it back to its builder on the next run, one that approves sends it to the merge, and the `factory:answered` label does the first on a PR they can't review (their own) or an issue with no PR. A waiting factory PR that comes to conflict with `trunk` goes back to its builder on its own, for the merge and a new round of reviews.
+- **Run it only from the main checkout, never from a worktree, and never two at once.** Keep your own work in worktrees. The `factory` label is the go-ahead for the factory to push a branch and open a draft PR.
 - **Fresh worktree setup**: `npm ci` and `composer install` (`checks.sh` does both when they're missing or stale).
 - **The gate** (`FACTORY_PORT=<port> bash <repo>/factory/checks.sh` from the worktree) runs `npm run lint`, `typecheck`, `build`, `test:js` and host `phpcs`; then, in the job's own wp-env stacks, `test:php`, `test:php:multisite`, `lint:php`, and `factory/smoke.sh`, which loads the shell on the job's site in a headless browser and fails on a PHP error in `debug.log`, a JavaScript error, or a shell that never boots. `FACTORY_CHECKS=fast` runs only the host part. **CI is a step too**: while the reviewers read, `factory/bin/job ci` waits (up to 45 minutes) for the PR's checks on the round's commit, Plugin Check among them; a red check sends the job back to the builder as a failed round, and no job is approved on anything but green.
 - **Job n's ports**: its site on `<port>` = `8900 + 10n`, PHPUnit on `<port>+1`. The shared **trunk site**, the latest trunk that every runtime review compares against, is on `8900`: `factory/trunk.sh` brings it up at the start of a run, and `factory/seed.sh <job-id> <seed.php>` seeds a job's data on both sites. Every stack is keyed to the job's worktree, so none touches `:8890`/`:8891`.
@@ -310,61 +244,19 @@ When a change breaks a test, don't just rewrite the assertion to match. Decide w
 
 ### Live-refresh on plugin install/activate — how it actually works
 
-When the user installs or activates a plugin, the **chromeless bridge** inside the `plugins.php` iframe postMessages `os-plugins-changed` to the parent shell with a **payload captured in real admin context** (plugins that gate `admin_menu` on `is_admin()` at load time register correctly there; a REST roundtrip from the shell cannot replicate that, so don't try).
+**Before touching this, read [`.claude/skills/live-refresh/SKILL.md`](.claude/skills/live-refresh/SKILL.md)**: the payload shape, how each registry syncs, and the known gaps. The rules that always apply:
 
-Payload shape (`openstation_build_menu_payload()` in `includes/core/payload.php` builds it, `includes/render/chromeless-bridge.php` emits it, `src/menu-refresh-apply.ts` owns the consumer contract — `createApplyPayload()` there returns the `applyPayload` function that `src/boot/menu-refresh.ts` wires up):
-
-```
-{ dockItems, nativeWindows,
-  serverWidgets, serverWallpapers,
-  serverCommandScripts, serverCommands,
-  serverSettingsTabScripts, serverSettingsTabs,
-  serverDockRailRendererScripts, serverTitleBarButtonScripts,
-  serverWindowActionScripts,
-  serverUnfocusEffectScripts, serverWindowLinkRendererScripts,
-  serverWindowThemeScripts, serverWindowThemes,
-  serverWindowControlScripts, serverWindowControls,
-  serverWindowSlotScripts, serverWindowSlots,
-  serverWindowChromeScripts, serverWindowChromes,
-  serverWindowNotices, serverGames, serverDesktopThemes,
-  desktopIcons, updateCounts, multisite,
-  scriptDepPayloads }
-```
-
-On the wire every entry's `scriptDeps` is a list of **handles**, and each handle's payload (URL, l10n, before/after) rides once in `scriptDepPayloads` (GH#892). Native windows resolve their bundles, companions and tabs through the same map, so there is one handle-keyed map, not two (GH#898); `windowScriptData()` in `src/native-windows.ts` still accepts an older server's `nativeWindowScriptData`. `openstation_compact_script_deps()` builds it on the server, at entry depth only; `hydrateScriptDeps()` in `src/script-dep-payloads.ts` puts the payloads back before any sync module reads them, and the applier merges the refresh's map into `config.scriptDepPayloads`. A new `server*` list gets this for free; a new sync module must run after hydration, never read `scriptDeps` straight off the wire.
-
-- **PHP-declared** things are in the payload: dock, native windows, widgets, wallpapers. The shell diffs them and fires `registry.subscribe` listeners → UI repaints. No F5.
-- For widgets and wallpapers, the pattern is: PHP payload carries metadata + `scriptUrl`; the `server-sync` module (`src/{widgets,wallpapers}/server-sync.ts`) dynamically loads the plugin's JS, which then publishes a full def on a global (`window.openStationWallpapers[id]` / `window.openStationWidgets[id]`). The sync reads the def and registers it.
-- **Commands** use the same pattern via `openstation_register_command_script( $handle )` (primary, minimum-ceremony) or `openstation_register_command( $args )` (optional, declares metadata server-side). Sync module: `src/commands/server-sync.ts`. Live unregistration on deactivation works for commands that either (a) declare `script` in PHP metadata, or (b) set `owner` on their JS `registerCommand` call. Plugins that do neither still require F5 on deactivate, graceful backwards-compat.
-- **OpenStation Preferences tabs** use the same pattern via `openstation_register_settings_tab_script( $handle )` (primary) or `openstation_register_settings_tab( $args )` (optional, id/label/capability/order/script). Sync module: `src/settings/server-sync.ts`; registry: `src/settings/registry.ts`; built-in pages (appearance=10, themes=12, windows=18, navigation=22, features=30, help=40; help is admin-only and labelled "Components" in the UI, About is pinned last via `order: Number.MAX_SAFE_INTEGER`) are interleaved with the registry in `apps/os-settings/parts/pages.ts` `pageRows()` and re-painted live via `subscribeSettingsTabs`. The Preferences window is an App Framework app (`apps/os-settings/`) whose client view edits the shell's settings store through the public `wp.os.getOsSettings()` / `updateOsSettings()` API — the store itself (`src/settings/index.ts`, `state.ts`) stays in the shell bundle because it applies before the first paint. Same (a)/(b) live-unregister rules as commands.
-- **AI Copilot extensibility** lives on a different axis from the live-refresh payloads, it's all per-request wiring inside `/ai/search` (`includes/ai-copilot/search.php`) plus the WordPress Abilities API. Two distinct registration surfaces. **Server-dispatched tools are abilities** (`includes/ai-copilot/abilities.php`): register with `wp_register_ability()` on `wp_abilities_api_init`, under the `openstation` category registered on `wp_abilities_api_categories_init`. The loop offers the model every registered ability whose `meta.annotations.readonly` is set and runs the chosen one through `wp_get_ability()->execute()`, which is where `permission_callback` and input-schema validation happen. There's no Desktop-Mode-specific opt-in: register a read-only ability (yours, Core's, another plugin's) and the assistant can call it. Read-only is a **security boundary, not an oversight**: a search turn can be driven by attacker-controlled content (comment or post text landing in a tool result), so the model is never handed an ability that could change the site. Model-facing tool names are the ability name minus its namespace with dashes as underscores (`desktop-mode/search-posts` → `search_posts`, see `openstation_ai_ability_tool_name()`), which keeps the system prompt, answer schema, and progress labels stable across the migration. The second surface is client-side `registerCommand({ aiCallable: true })` for JS-dispatched slash-commands the AI can pick via `/ai/search`'s `command_tools` param. The full filter/action surface is `openstation_ai_{system_prompt,system_prompt_appendix,system_prompt_replace_capability,request,tools,command_tools,command_allowed,tool_result,answer}` + observability actions `openstation_ai_{search_started,tool_called,search_completed,search_error}`, every call carries a shared `request_id` UUID for trace correlation. `openstation_register_ai_tool()` and the `openstation_ai_tool_registered` action no longer exist; server-dispatched tools are abilities. `wp.os.ai.ask()` (`src/ai/ask.ts`) is the client-side programmatic entry point; it harvests `aiCallable: true` commands into `command_tools` and handles the server's `answer_type: 'tool_call'` short-circuit by running `run()` locally. The command's `run` function always lives JS-side, the server only emits a slug+args intent; the client invokes.
-- **Games** (`openstation_register_game( $id, $args )`) use the metadata + `scriptUrl` pattern with one deliberate deviation: `src/games/server-sync.ts` registers metadata-only **stubs** on sync (no script load — the metadata is enough for the Games launcher grid + scoreboard tabs) and `launchGame()` in `src/games/launch.ts` fetches the script on first play, reading the full def off `window.openStationGames[id]`. Games are heavyweight (game bundle + PixiJS + a dictionary asset); eager loading would tax every boot for nothing.
-- **Desktop themes** (`openstation_register_desktop_theme()`, plus admin-uploaded ZIPs) ship metadata + a compiled stylesheet reference and carry **no script at all**, which makes `src/desktop-themes/server-sync.ts` the one synchronous reconciler in the family. Losing the ACTIVE theme from the payload deactivates it locally without saving — the server already treats an orphaned selection as the system default on every request.
-- **Palettes** (`registerPalette`) are the remaining JS-registered-only gap. No server-side opt-in yet; a new plugin's palette won't appear until F5. Same fix shape as commands if/when needed: `openstation_register_palette_script( $handle )` + payload key + clone the sync module.
-- **A setting that gates a server-side registration must spend a menu refresh when it saves** — the `$os->refresh_menu()` effect on an app action (the Extended Options action in `apps/os-settings/os-settings.os.php`), or `spendMenuRefresh()` (`src/settings/spend-menu-refresh.ts`, and the app's `parts/store.ts`) after a settings save has persisted (the developer-mode toggle). The refresh has to be its own request and that is the whole point: the `games` option is read on `plugins_loaded`, so the request that *writes* it already decided, near its own start, that games were off, and cannot report the window, icon and game list it would now register. Skipping this is why enabling Games saved correctly and showed nothing until an F5. When adding a toggle, ask whether the server registers anything differently because of it; if so, wire the refresh and pin it with a test.
-
-**When fixing this kind of "why doesn't X update live?" gap**, match the existing pattern: add server-side registration API (`openstation_register_*`), extend the payload with a `server*` array including `scriptUrl`, add a `src/*/server-sync.ts` module modeled on the wallpaper one, wire it into `createApplyPayload()` in `src/menu-refresh-apply.ts`. Don't invent a different mechanism.
+- Extend the existing pattern (an `openstation_register_*` API, a `server*` payload key, a `src/*/server-sync.ts` module wired into `createApplyPayload()`); don't invent a different mechanism.
+- A setting that gates a server-side registration must spend a menu refresh when it saves (`$os->refresh_menu()` or `spendMenuRefresh()`), as its own request, pinned with a test.
+- The AI Copilot is only ever offered **read-only** abilities. That is a security boundary: a search turn can be driven by attacker-controlled content, so the model is never handed an ability that could change the site.
 
 ### The App Framework — `.os.php` windows have no JavaScript, on purpose
 
-`apps/*/*.os.php` (and any directory added through `openstation_apps_directories`) are whole windows declared in PHP: `App::define( $id )` → title, size, chrome, `state()`, `action()`s, and either a server `view()` (re-rendered in PHP on every interaction and morphed into the live body by ONE shared bundle, `src/app-runtime/`) or a `data()` plus a client view in `<file>.os.ts` beside it (`defineApp()` from `@openstation/app`: `local` actions and a `view( { state, data } )` rendered with the kit's `html` tag — no request for anything that only re-slices what the browser has). Read [`docs/app-framework.md`](docs/app-framework.md) before touching either side. The reference app is Code Blue (`apps/code-blue/`), rebuilt from its former module + TypeScript bundle (3,235 lines) into `.os.php` + `.os.ts`; `tests/phpunit/tests/codeBlue.php` pins it at under half of that and allows exactly one script, the `.os.ts` — free-form JS in an app dir fails the suite, so generic behaviour goes in the runtime or the component kit instead (that is how `<os-histogram>` came to exist). Every kit component is reachable from an app: `os-on` accepts every event a component emits (`tests/vitest/app-runtime-props-and-events.test.ts` scans the kit and fails when the runtime's list falls behind), and `os-prop-<name>='json'` feeds property-driven components (`<os-table os-prop-columns os-prop-data>`).
+**Before touching `apps/`, `includes/framework/` or `src/app-runtime/`, read [`docs/app-framework.md`](docs/app-framework.md) and [`.claude/skills/app-framework/SKILL.md`](.claude/skills/app-framework/SKILL.md)** (the traps). The rules that always apply:
 
-Four things that will bite you:
-
-- **`includes/framework/` minus `wordpress.php` and `app/wordpress/` must not call a WordPress function.** Every host fact goes through the `$os` contracts (`Auth`, `Settings`, `Hooks`, `Cache`, `Env`) so the same framework — and the same app files — run on a bare PHP host (`define( 'OPENSTATION_STANDALONE', true )`, see the doc). Need a new host fact? Add it to a contract and implement it in BOTH `app/wordpress/` and `app/standalone/` (`Env::format_datetime()` is the template). Those files therefore carry a dual direct-access guard instead of the usual `defined( 'ABSPATH' ) || exit;` one-liner — and its **shape is load-bearing**: Plugin Check recognises exactly four guard spellings, and `if ( ! defined( 'ABSPATH' ) && ! defined( 'OPENSTATION_STANDALONE' ) )` is not one of them (it read as *no guard at all* and failed the `plugin-check` CI job on 23 files). Write it as, and leave it as:
-
-```php
-// Direct access, unless a standalone host is booting on bare PHP.
-if ( ! defined( 'ABSPATH' ) ) {
-	defined( 'OPENSTATION_STANDALONE' ) || exit;
-}
-```
-
-  The guard's **position** is load-bearing too: Plugin Check's AST pass cannot see a guard inside a `namespace` (it only walks top-level nodes), so namespaced files are judged by its regex fallback — which reads **only the first 50 raw lines**. A file docblock long enough to push the guard past line ~49 fails `missing_direct_file_access_protection` even though the guard is there (`my-wordpress.os.php` shipped that way). And the guard cannot move up past the docblock, because `namespace` must be the first statement — so in a namespaced file, keep the header short enough that the guard lands inside the window.
-- **State is a schema.** `App::state( $defaults )` declares every key and its type; `App\State` drops undeclared keys from the client and coerces the rest, so an action can trust `$state->get( 'range' )`. Derived data (parsed rows, counts) is never state — compute it in the view. If you find yourself wanting the client to "remember" something the server didn't declare, declare it.
-- **Views escape with `OpenStation\App\Html\esc()` / `attr()` / `json()` / `tag()`, not `esc_html()`**, so they stay host-agnostic; `phpcs.xml.dist` registers them as escaping functions. **Plugin Check does not read `phpcs.xml.dist`** — it runs PHPCS under its own ruleset, so `esc()` is invisible there and an escaped exception message still trips `EscapeOutput.ExceptionNotEscaped`. The four `throw`s in `class-app.php` carry a scoped `phpcs:ignore` with that reason; a new one needs the same. Short echo tags are rewritten to `<?php echo … ?>` by PHPCBF — write them that way from the start. The `.os.php` suffix is exempt from the file-name sniff for the same reason `.blade.php` would be.
-- **The morph keeps nodes; help it.** Put `os-key` on list items, `os-preserve` on anything a client script owns, and never rely on a re-render to reset a control the user is focused in (the morph deliberately leaves the focused control's `value` alone). Native `<details>` is a trap: setting `open` fires `toggle`, which would dispatch again — use a button + conditional panel, as Code Blue does.
-- **A server-view interaction is a WordPress request (~235 ms on the local Docker, ~5 ms of which is the app).** That is fine for forms, settings and lists with actions, and wrong for a filter over rows the browser already holds. The answer is never a cache in the app — it is the client view: put the rows in `data()`, the re-slicing in `local` actions and the body in `<file>.os.ts`. `os-bind` writes and `local` actions never leave the tab; everything else still round-trips. Code Blue is the worked example: one request to read the log, none to filter it.
+- An app is `.os.php` plus at most one `.os.ts`; free-form JS in an app directory fails the suite.
+- `includes/framework/`, minus `wordpress.php` and `app/wordpress/`, must not call a WordPress function. Host facts go through the `$os` contracts, implemented for both hosts.
+- The direct-access guard's shape and position in those files are load-bearing for Plugin Check. Never reword or move one.
 
 ### Event-driven framework
 
@@ -431,12 +323,7 @@ The same applies to a window whose page is an admin screen rather than one of th
 
 `src/work-area/index.ts` owns the one rectangle. It measures the area and every `.os-dock` in the shell body, works out which bands the chrome overlays (`compute.ts` has the rules: only overlap counts, a rail claims the edge nearest its centre), and publishes it as CSS custom properties on `#os-shell` (`--os-work-area-inset-{top,right,bottom,left}`, `--os-work-area-{width,height}`), a JS query (`workAreaRectOf( areaEl )` for a rect in the area's own coordinates, `workAreaInsetsOf( el )` for how far any element hangs outside it, `getWorkArea()` for the snapshot with both coordinate spaces), and change notifications (`subscribeWorkArea`, the `os.work-area.changed` action, the `os-work-area-changed` CustomEvent). Public surface: `wp.os.workArea`.
 
-Three things to know:
-
-- **`workAreaRectOf( parent )` is the drop-in for `parent.clientWidth` / `clientHeight` wherever something is placed by DEFAULT.** It reads the element's live size and only adds the insets, so a consumer running synchronously after a layout change is still right, and a test document with no layout gets exactly the numbers it used to. Window open (a registered size is fitted to it), session restore, cascade, tile, child placement, widgets, sticky notes, embed-window restore and the icon grid all go through it; the Corkboard, the categories mind map and the tags cloud, which frame content inside their OWN box, use `workAreaInsetsOf( host )` instead. **Maximize and snap also use the work area** and reflow on `subscribeWorkArea` changes, so a Static dock never covers their bottom actions. Fullscreen and the manual drag clamp still use the whole desktop area.
-- **A dynamic rail claims nothing.** Preferences → Appearance → Desktop layout → Dock behavior (and, in Split, Sidebar behavior) is stamped per rail as `data-os-dock-behavior` — an attribute per rail, not a body class, because Split's two rails answer independently (PHP stamps `#os-dock` for the first paint; the apply pass and `src/dock-behavior.ts` re-stamp live, the latter because the Split sidebar is a fresh element on every rebuild). A parked rail is the same element folded into a thin indicator line at its edge (`dock.css`, the `os-dock-indicator-*` tokens); `src/dock-behavior.ts` alone decides parked vs. `os-dock--revealed` (edge zone, the rail's own box, its flyouts, keyboard focus — no `:hover` in CSS, because the flip runs through the View Transitions API and a CSS-flipped state would jump instead of morphing), and `measureWorkArea` skips every rail carrying `dynamic`. The apply pass calls `refreshWorkArea()` right after re-stamping. The rail is never transformed: its tooltip is `position: fixed`, and a transformed ancestor would pin it to the rail.
-- **The admin bar and the side docks need no special case**, and adding one is the mistake. `.os-shell` already starts below the admin bar when the user keeps it — below its *measured* bottom edge: `src/admin-bar-height.ts` publishes `--os-admin-bar-height` on `<html>`, and every consumer reads it with Core's `--wp-admin--admin-bar--height` as the fallback, because Core's token is a promise about Core's bar and a host (WordPress.com's staff debug chrome) can make the bar taller or push it down. Anything new that hangs below the bar reads that same chain, never the Core token alone. A left or right dock is a flex sibling of the area. Measuring the area's viewport rect is what makes the snapshot aware of both. Only chrome that floats over the area claims an inset.
-- **A new floating affordance does not claim without a conversation**: a work area is only useful while few things carve it.
+Place things by default with `workAreaRectOf( parent )` instead of `parent.clientWidth` / `clientHeight`; content framed inside its own box uses `workAreaInsetsOf( host )`. Don't special-case the admin bar or the side docks, and don't let a new floating affordance claim an inset without a conversation. Which surfaces use what, and how dynamic rails behave: [`src/work-area/AGENTS.md`](src/work-area/AGENTS.md).
 
 `tests/vitest/work-area.test.ts` pins the rules; the `.os-area` padding, the `.os-icons` grid and the `.os-widgets` column read the same tokens in `assets/css/desktop.css`.
 
@@ -459,8 +346,6 @@ npm run env:stop:tests    # before you report results; nothing stops the stack f
 `npm run env:start` is for the manual-QA instance only; it no longer brings up test containers. Nothing stops the tests instance either, and `npm run test:php` does neither on purpose (a start per run would slow every `--filter` iteration; a stop per run would throw the warm stack away). So keep the stack warm while you iterate on a request, and stop it before you report, whether that was the whole suite or one class; a restart costs a few seconds, so never leave it up "in case". Never stop a `wp-env-<dir>-tests-<hash>` project whose `<dir>` is not your checkout: it belongs to another session. A second checkout (a worktree) hits `port is already allocated` on 8891 while the main checkout's stack is up; give it its own port (`WP_ENV_PORT=8895`, or the override file described in [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#manual-qa-and-per-worktree-instances-wp-env)) instead of stopping the other stack.
 
 **In a Claude Code cloud container wp-env does not start** (no outside DNS, and its image builds cannot see the egress proxy). Use `bin/cloud-test-env.sh phpunit` (and `WP_MULTISITE=1 …` for the network run, `bin/cloud-test-env.sh lint` for `lint:php`) instead: it runs the same suite in CI's image and layout, so its failures are real. See [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#cloud-containers-no-wp-env).
-
-History: an earlier port collision against `wordpress-develop-wordpress-develop-1` (8889) made starting wp-env destructive. The remapped ports remove that hazard, wp-env and the Core checkout can both be up at the same time.
 
 ---
 
