@@ -343,6 +343,8 @@ Jetpack's WordPress.com-built dashboards, Stats (`admin.php?page=stats`) and Bla
 
 Forms submit through a separate `submit` listener that only rewrites the action URL (to keep `openstation_chromeless=1`) and never `preventDefault`s. Same-origin form posts to a different page would currently navigate the iframe in place; if that becomes a UX problem it can join this protocol as a `os-iframe-admin-form-submit` message.
 
+Same-origin `/wp-admin/` `a.thickbox` links carrying `TB_iframe` stay with Core's `thickbox.js`, which opens a nested iframe (`#TB_iframeContent`) and strips everything from `TB_` onward when building its `src`. Before yielding to Thickbox, the bridge prepends `openstation_chromeless=1` ahead of `TB_` so the modal still renders chromeless on plain HTTP origins where browsers omit `Sec-Fetch-*` headers. To keep the parent shell's strict `event.source === iframe.contentWindow` contract intact, the outer iframe's bridge relays only the user-initiated navigation messages (`os-iframe-admin-link`, `os-iframe-other-admin-link`, `os-external-link`, `os-open-user-footprint`) from same-origin child frames up to `window.parent`; window-scoped state messages stay isolated to their own frame.
+
 ### Non-admin and off-site links
 
 Clicks on links that do not point into `wp-admin` fall into two groups:

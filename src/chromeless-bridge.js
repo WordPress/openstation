@@ -1251,6 +1251,48 @@
 	}
 
 	/*
+	 * Thickbox builds its nested iframe `src` by running `url.split('TB_')[0]`,
+	 * so any query param appended after `TB_iframe` is stripped before load.
+	 * On plain HTTP non-localhost origins (e.g. LocalWP `.local`), browsers omit
+	 * `Sec-Fetch-*` headers, so the server's fallback check cannot tell the
+	 * modal is inside an iframe. Stamp `openstation_chromeless=1` right before
+	 * `TB_` so the modal renders chromelessly there too.
+	 */
+	function stampChromelessOnThickboxLink( link ) {
+		try {
+			var rawHref = link.getAttribute( 'href' );
+			if ( ! rawHref ) {
+				return;
+			}
+			var target = new URL( rawHref, window.location.href );
+			if ( target.origin !== window.location.origin ) {
+				return;
+			}
+			if ( target.pathname.indexOf( '/wp-admin/' ) === -1 ) {
+				return;
+			}
+			if ( isOtherAdmin( target ) ) {
+				return;
+			}
+			if ( ! target.searchParams.has( 'TB_iframe' ) ) {
+				return;
+			}
+			if ( target.searchParams.has( 'openstation_chromeless' ) ) {
+				return;
+			}
+			var params = new URLSearchParams();
+			params.set( 'openstation_chromeless', '1' );
+			target.searchParams.forEach( function ( value, key ) {
+				params.append( key, value );
+			} );
+			target.search = params.toString();
+			link.setAttribute( 'href', target.toString() );
+		} catch ( err ) {
+			/* Unparseable href, so leave the link exactly as it was. */
+		}
+	}
+
+	/*
 	 * Whether a link is an in-app route of one of Jetpack's
 	 * WordPress.com-built dashboards: Stats (`admin.php?page=stats`)
 	 * and Blaze (`?page=advertising`).
@@ -1544,6 +1586,7 @@
 		 * Routing it opened a second window behind the plugin details modal.
 		 */
 		if ( link.classList.contains( 'thickbox' ) ) {
+			stampChromelessOnThickboxLink( link );
 			return;
 		}
 		if ( link.classList.contains( 'upload-view-toggle' ) ) {
@@ -1985,6 +2028,46 @@
 			{ childList: true, subtree: true }
 		);
 	}
+
+	/*
+	 * Relay link-routing intents from same-origin nested frames (e.g.
+	 * Thickbox's `#TB_iframeContent`) up to `window.parent` so the
+	 * shell's strict `event.source === iframe.contentWindow` contract
+	 * stays intact. Only user-initiated navigation messages are
+	 * forwarded; window-scoped state (`os-content-identity`,
+	 * `os-menu-owner`, `os-screen-meta`, `os-chrome-*`, `os-bridge-*`)
+	 * stays isolated to this frame.
+	 */
+	var NESTED_RELAY_TYPES = {
+		'os-iframe-admin-link': 1,
+		'os-iframe-other-admin-link': 1,
+		'os-external-link': 1,
+		'os-open-user-footprint': 1
+	};
+
+	function relayNestedFrameMessage( e ) {
+		if ( e.origin !== window.location.origin ) {
+			return;
+		}
+		if ( ! e.source || e.source === window || e.source === window.parent ) {
+			return;
+		}
+		var data = e.data;
+		if (
+			! data ||
+			typeof data.type !== 'string' ||
+			! Object.prototype.hasOwnProperty.call( NESTED_RELAY_TYPES, data.type )
+		) {
+			return;
+		}
+		try {
+			window.parent.postMessage( data, window.location.origin );
+		} catch ( err ) {
+			/* Swallow defensively so a sandboxed parent can't break the bridge. */
+		}
+	}
+
+	window.addEventListener( 'message', relayNestedFrameMessage );
 
 	/*
 	 * OS-file drop forwarder. When the user drags a file from the
