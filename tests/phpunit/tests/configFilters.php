@@ -247,4 +247,21 @@ class Tests_OpenStation_ConfigFilters extends WP_UnitTestCase {
 
 		$this->assertSame( 'my-pluginbrand', openstation_get_default_wallpaper() );
 	}
+
+	/**
+	 * The filter also sets the wallpaper default seeded into OS settings.
+	 *
+	 * @covers ::openstation_get_default_wallpaper
+	 * @covers ::openstation_default_os_settings
+	 * @covers ::openstation_sanitize_os_settings
+	 */
+	public function test_default_wallpaper_filter_applies_to_os_settings_defaults() {
+		add_filter( 'openstation_default_wallpaper', static function () {
+			return 'aurora';
+		} );
+
+		$this->assertSame( 'aurora', openstation_default_os_settings()['wallpaper'] );
+		$this->assertSame( 'aurora', openstation_sanitize_os_settings( array() )['wallpaper'] );
+	}
+
 }
