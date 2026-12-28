@@ -486,6 +486,55 @@ function openstation_games_get_challenges_for_user( $user_id, $since_ms = 0, $ca
 }
 
 /**
+ * Inbox challenges for a user, newest change first. The `box` and
+ * `state` filters run in the query so they apply before the row cap.
+ *
+ * @param int   $user_id Viewer.
+ * @param array $args {
+ *     @type string $box   'incoming' | 'outgoing' | 'all'. Default 'all'.
+ *     @type string $state '' or a challenge state. Default ''.
+ *     @type int    $cap   Row cap. Default 100.
+ * }
+ * @return array[] Raw rows, newest change first.
+ */
+function openstation_games_get_inbox_challenges( $user_id, $args = array() ) {
+	global $wpdb;
+
+	$user_id = (int) $user_id;
+	$box     = (string) ( $args['box'] ?? 'all' );
+	$state   = (string) ( $args['state'] ?? '' );
+	$cap     = max( 1, (int) ( $args['cap'] ?? 100 ) );
+
+	$where  = '( challenger_id = %d OR recipient_id = %d )';
+	$params = array( $user_id, $user_id );
+	if ( 'incoming' === $box ) {
+		$where   .= ' AND recipient_id = %d';
+		$params[] = $user_id;
+	} elseif ( 'outgoing' === $box ) {
+		$where   .= ' AND challenger_id = %d';
+		$params[] = $user_id;
+	}
+	if ( '' !== $state ) {
+		$where   .= ' AND state = %s';
+		$params[] = $state;
+	}
+	$params[] = $cap;
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Plugin-owned table with no WP API; every value is a prepared placeholder and the WHERE pieces are fixed strings.
+	$rows = $wpdb->get_results(
+		$wpdb->prepare(
+			"SELECT * FROM {$wpdb->desktop_mode_game_challenges}
+			WHERE {$where}
+			ORDER BY updated_at_ms DESC, id DESC
+			LIMIT %d",
+			$params
+		),
+		ARRAY_A
+	);
+	return (array) $rows;
+}
+
+/**
  * Shape a challenge row for the wire: camelCase keys plus display
  * name + avatar for both parties.
  *
