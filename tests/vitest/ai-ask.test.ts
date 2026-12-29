@@ -20,6 +20,7 @@ import {
 } from 'vitest';
 import { createAsk } from '../../src/ai/ask';
 import { registerCommand, unregisterCommand } from '../../src/commands';
+import type { CommandResult } from '../../src/commands';
 
 const CONFIG = {
 	aiSearchUrl: 'https://example.test/wp-json/desktop-mode/v1/ai/search',
@@ -356,7 +357,7 @@ describe( 'wp.os.ai.ask()', () => {
 			slug: 'count_things',
 			label: 'Count things',
 			aiCallable: true,
-			run: () => ( { total: 42, breakdown: [ 1, 2, 39 ] } ),
+			run: () => ( { total: 42, breakdown: [ 1, 2, 39 ] } ) as unknown as CommandResult,
 		} );
 
 		const fetchFn = mockFetchSequence( [

@@ -26,6 +26,7 @@ import {
 import { getSyntheticIframe } from '../../src/connection';
 import { isWindowContentLoading } from '../../src/window-channels';
 import { WindowManager } from '../../src/window-manager';
+import type { NativeWindowDef } from '../../src/types';
 import { clearHooksStub, installHooksStub } from './helpers/hooks-stub';
 
 describe( 'iframeContent native windows — window id plumbing', () => {
@@ -77,7 +78,7 @@ describe( 'iframeContent native windows — window id plumbing', () => {
 		title: 'Chat',
 		icon: 'dashicons-format-chat',
 		iframeContent: { url: '/wp-admin/admin.php?page=chat' },
-	} );
+	} ) as NativeWindowDef;
 
 	/**
 	 * Open a second instance of the same registered window. A second

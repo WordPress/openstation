@@ -12,6 +12,7 @@ import { clearHooksStub, installHooksStub } from './helpers/hooks-stub';
 const stubDeps = ( position?: { x: number; y: number } ) => ( {
 	createFolder: vi.fn(),
 	createUrl: vi.fn(),
+	addWidget: vi.fn(),
 	toggleShowDesktop: vi.fn(),
 	openOsSettings: vi.fn(),
 	sortIcons: vi.fn(),
@@ -26,6 +27,7 @@ const stubDeps = ( position?: { x: number; y: number } ) => ( {
 		sortDateAsc: 'Date (oldest first)',
 		sortDateDesc: 'Date (newest first)',
 		newUrl: 'New URL',
+		addWidget: 'Add widget',
 	},
 } );
 

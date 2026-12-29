@@ -223,10 +223,12 @@ describe( 'dock-rail default renderer adapter', () => {
 		const deps: DockRailMountDeps = {
 			container,
 			items: [ makeItem() ],
+			fullMenu: [ makeItem() ],
+			fullSystemTiles: [],
 			orientation: 'bottom',
 			openItem: () => {},
+			openSubmenuPick: () => {},
 			openSystemItem: () => {},
-			requestSubmenu: () => {},
 			windowManager: makeManager(),
 			adminUrl: '/wp-admin/',
 		};
@@ -525,7 +527,7 @@ describe( 'dock-rail dispatcher integration', () => {
 	test( 'a throwing renderer surfaces SHELL_ERROR and falls back to default', () => {
 		const wp = window.wp!;
 		const onError = vi.fn();
-		wp.hooks.addAction(
+		wp.hooks!.addAction(
 			'os.shell.error',
 			'test/error',
 			onError,

@@ -81,6 +81,8 @@ describe( 'createWindowElement — loading overlay', async () => {
 			y: 0,
 			width: 800,
 			height: 600,
+			minWidth: 320,
+			minHeight: 200,
 		} );
 		const body = el.querySelector( '.os-window__body' );
 		expect( body ).not.toBeNull();
@@ -101,6 +103,8 @@ describe( 'createWindowElement — loading overlay', async () => {
 			y: 0,
 			width: 400,
 			height: 320,
+			minWidth: 320,
+			minHeight: 200,
 		} );
 		const body = el.querySelector( '.os-window__body' );
 		expect( body ).not.toBeNull();
@@ -119,6 +123,8 @@ describe( 'createWindowElement — loading overlay', async () => {
 			y: 0,
 			width: 400,
 			height: 320,
+			minWidth: 320,
+			minHeight: 200,
 		} );
 		expect( isWindowContentLoading( 'probe-loading' ) ).toBe( true );
 	} );
@@ -133,6 +139,8 @@ describe( 'createWindowElement — loading overlay', async () => {
 			y: 0,
 			width: 400,
 			height: 320,
+			minWidth: 320,
+			minHeight: 200,
 		} );
 		const spinner = el.querySelector( 'os-spinner' );
 		expect( spinner!.getAttribute( 'size' ) ).toBe( 'clamp(96px, 14vw, 192px)' );
@@ -150,6 +158,8 @@ describe( 'createWindowElement — loading overlay', async () => {
 				y: 0,
 				width: 400,
 				height: 320,
+				minWidth: 320,
+				minHeight: 200,
 			} );
 			document.body.appendChild( el );
 			const overlay = el.querySelector( '.os-window__loading' )!;
@@ -188,6 +198,8 @@ describe( 'createWindowElement — loading overlay', async () => {
 			y: 0,
 			width: 400,
 			height: 320,
+			minWidth: 320,
+			minHeight: 200,
 		} );
 		const body = el.querySelector< HTMLElement >( '.os-window__body' )!;
 		expect( Number( body.getAttribute( LOADING_STARTED_ATTR ) ) ).toBeGreaterThan(

@@ -75,7 +75,7 @@ describe( 'tile context menu', () => {
 
 	test( 'os.files.tile-menu filter can mutate items', async () => {
 		const mod = await load();
-		const stub = ( window.wp as { hooks: { addFilter: ( ...a: unknown[] ) => void } } ).hooks;
+		const stub = window.wp!.hooks!;
 		stub.addFilter(
 			'os.files.tile-menu',
 			'test/extra',

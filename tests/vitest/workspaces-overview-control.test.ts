@@ -16,7 +16,7 @@
  *    blank desk one Enter away — is tested in `workspaces-wizard`.
  */
 
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi, type Mock } from 'vitest';
 import { WindowManager } from '../../src/window-manager';
 import {
 	createWorkspace,
@@ -27,6 +27,8 @@ import {
 	restoreWorkspace,
 	workspaceCanRestore,
 	type WorkspaceDeps,
+	type WorkspaceOverviewDeps,
+	type WorkspaceProfile,
 } from '../../src/workspaces';
 import { clearHooksStub, installHooksStub } from './helpers/hooks-stub';
 
@@ -34,10 +36,10 @@ describe( 'workspaces — overview top bar', () => {
 	let desktop: HTMLElement;
 	let manager: WindowManager;
 	let deps: WorkspaceDeps;
-	let openCreator: ReturnType< typeof vi.fn >;
-	let openEditor: ReturnType< typeof vi.fn >;
-	let setAppearance: ReturnType< typeof vi.fn >;
-	let setVisibleWidgets: ReturnType< typeof vi.fn >;
+	let openCreator: Mock< WorkspaceOverviewDeps[ 'openCreator' ] >;
+	let openEditor: Mock< WorkspaceOverviewDeps[ 'openEditor' ] >;
+	let setAppearance: Mock< NonNullable< WorkspaceDeps[ 'setAppearance' ] > >;
+	let setVisibleWidgets: Mock< NonNullable< WorkspaceDeps[ 'setVisibleWidgets' ] > >;
 	let teardown: ( () => void ) | null = null;
 
 	const install = (): void => {
@@ -201,7 +203,7 @@ describe( 'workspaces — overview top bar', () => {
 			layout: 'free' as const,
 			provisioned: true,
 		};
-		const canRestoreWith = ( patch: Partial< typeof base > ): boolean =>
+		const canRestoreWith = ( patch: Partial< WorkspaceProfile > ): boolean =>
 			workspaceCanRestore( {
 				id: 'd',
 				label: 'D',

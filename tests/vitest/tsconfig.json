@@ -1,0 +1,9 @@
+{
+	"extends": "../../tsconfig.json",
+	"compilerOptions": {
+		// The tests run in Node, so they can use newer built-ins than the shell.
+		"lib": [ "es2023", "dom", "dom.iterable" ]
+	},
+	// `src/` and `apps/` declare the globals that the tests read.
+	"include": [ "**/*.ts", "../../src/**/*.ts", "../../apps/**/*.ts" ]
+}

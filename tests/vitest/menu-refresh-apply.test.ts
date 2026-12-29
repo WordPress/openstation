@@ -13,7 +13,7 @@
  * widget / wallpaper / setting tab silently lagged until F5. These
  * tests pin down each payload key end-to-end.
  */
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi, type Mock } from 'vitest';
 import { Dock } from '../../src/dock';
 import {
 	createApplyPayload,
@@ -28,8 +28,8 @@ import type { DesktopConfig } from '../../src/types';
 import type { WindowManager } from '../../src/window-manager';
 
 interface FakeDock {
-	replaceItems: ReturnType< typeof vi.fn >;
-	hasItems: ReturnType< typeof vi.fn >;
+	replaceItems: Mock< Dock[ 'replaceItems' ] >;
+	hasItems: Mock< Dock[ 'hasItems' ] >;
 }
 
 function makeDock( hasItems = true ): FakeDock {
@@ -86,6 +86,8 @@ function makeDeps( overrides: Partial< MenuRefreshDeps > = {} ): {
 		settingsTabs: vi.fn().mockResolvedValue( undefined ),
 		titleBarButtons: vi.fn().mockResolvedValue( undefined ),
 		windowActions: vi.fn().mockResolvedValue( undefined ),
+		unfocusEffects: vi.fn().mockResolvedValue( undefined ),
+		windowLinkRenderers: vi.fn().mockResolvedValue( undefined ),
 		dockRailRenderers: vi.fn().mockResolvedValue( undefined ),
 		games: vi.fn().mockResolvedValue( undefined ),
 	};
@@ -103,6 +105,8 @@ function makeDeps( overrides: Partial< MenuRefreshDeps > = {} ): {
 		syncServerSettingsTabs: syncs.settingsTabs,
 		syncServerTitleBarButtons: syncs.titleBarButtons,
 		syncServerWindowActions: syncs.windowActions,
+		syncServerUnfocusEffects: syncs.unfocusEffects,
+		syncServerWindowLinkRenderers: syncs.windowLinkRenderers,
 		syncServerDockRailRenderers: syncs.dockRailRenderers,
 		syncServerGames: syncs.games,
 		renderIcons,
@@ -682,7 +686,11 @@ describe( 'menu-refresh-apply.createApplyPayload — end-to-end with real Dock',
 			syncServerCommands: noop,
 			syncServerSettingsTabs: noop,
 			syncServerTitleBarButtons: noop,
+			syncServerWindowActions: noop,
+			syncServerUnfocusEffects: noop,
+			syncServerWindowLinkRenderers: noop,
 			syncServerDockRailRenderers: noop,
+			syncServerGames: noop,
 			renderIcons: () => {},
 		};
 	}

@@ -21,6 +21,7 @@ import {
 	_resetInstallAffordance,
 	getInstallTileDef,
 } from '../../src/pwa/install';
+import type { ToastOptions } from '../../src/toast';
 
 type RegistrationLike = Pick<
 	ServiceWorkerRegistration,
@@ -233,7 +234,7 @@ describe( 'install tile — foreign-SW toast surfacing', () => {
 		} );
 		expect( getSwRegistrationStatus() ).toBe( 'foreign-sw' );
 
-		const showToast = vi.fn( () => () => {} );
+		const showToast = vi.fn< ( opts: ToastOptions ) => () => void >( () => () => {} );
 		const tile = getInstallTileDef( 'Test Site', showToast );
 		tile.onOpen();
 		// onTileClick runs async (isLikelyInstalled is awaited).
@@ -255,7 +256,7 @@ describe( 'install tile — foreign-SW toast surfacing', () => {
 		// Don't call registerServiceWorker — leave status at 'pending'
 		// so we exercise the non-foreign path.
 
-		const showToast = vi.fn( () => () => {} );
+		const showToast = vi.fn< ( opts: ToastOptions ) => () => void >( () => () => {} );
 		const tile = getInstallTileDef( 'Test Site', showToast );
 		tile.onOpen();
 		await new Promise( ( r ) => setTimeout( r, 0 ) );

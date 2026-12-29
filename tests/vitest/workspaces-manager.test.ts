@@ -8,7 +8,7 @@
  * the workspace refuses to be tidied.
  */
 
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi, type Mock } from 'vitest';
 import { WindowManager } from '../../src/window-manager';
 import type { NavItem } from '../../src/nav';
 import {
@@ -91,10 +91,10 @@ describe( 'workspace operations', () => {
 	let desktop: HTMLElement;
 	let manager: WindowManager;
 	let deps: WorkspaceDeps;
-	let openNative: ReturnType< typeof vi.fn >;
-	let refreshLayout: ReturnType< typeof vi.fn >;
-	let setVisibleWidgets: ReturnType< typeof vi.fn >;
-	let setAppearance: ReturnType< typeof vi.fn >;
+	let openNative: Mock< WorkspaceDeps[ 'openNative' ] >;
+	let refreshLayout: Mock< WorkspaceDeps[ 'refreshLayout' ] >;
+	let setVisibleWidgets: Mock< NonNullable< WorkspaceDeps[ 'setVisibleWidgets' ] > >;
+	let setAppearance: Mock< NonNullable< WorkspaceDeps[ 'setAppearance' ] > >;
 
 	beforeEach( () => {
 		hooks = installHooksStub();
@@ -146,7 +146,7 @@ describe( 'workspace operations', () => {
 		// that returns before those frames land would leave the action to
 		// fire against a torn-down hooks stub, an unhandled error that
 		// only shows on a slow runner. Let the frames drain first.
-		await new Promise< void >( ( resolve ) =>
+		await new Promise< number >( ( resolve ) =>
 			requestAnimationFrame( () => requestAnimationFrame( resolve ) ),
 		);
 		for ( const win of manager.getAll() ) {
@@ -262,7 +262,7 @@ describe( 'workspace operations', () => {
 		const created = createWorkspace( deps, { preset: 'publishing' } );
 
 		provisionWorkspace( deps, created.id );
-		await new Promise< void >( ( resolve ) =>
+		await new Promise< number >( ( resolve ) =>
 			requestAnimationFrame( () => requestAnimationFrame( resolve ) ),
 		);
 
@@ -281,7 +281,7 @@ describe( 'workspace operations', () => {
 		// window the user reached for since.
 		manager.focus( pageOf( 'edit.php' ) );
 		provisionWorkspace( deps, created.id, { force: true } );
-		await new Promise< void >( ( resolve ) =>
+		await new Promise< number >( ( resolve ) =>
 			requestAnimationFrame( () => requestAnimationFrame( resolve ) ),
 		);
 		expect( manager.getAll() ).toHaveLength( 2 );
@@ -293,7 +293,7 @@ describe( 'workspace operations', () => {
 		pageOf( 'edit.php' ).close();
 		reopenWorkspaceWindows( deps, created.id );
 		for ( let i = 0; i < 2; i++ ) {
-			await new Promise< void >( ( resolve ) =>
+			await new Promise< number >( ( resolve ) =>
 				requestAnimationFrame( () => requestAnimationFrame( resolve ) ),
 			);
 		}

@@ -96,6 +96,7 @@ function entry(
 		templateHtml: `<div data-id="${ id }">${ id }</div>`,
 		scriptUrl: '',
 		scriptHandle: '',
+		ownerHandle: '',
 		tabs: [],
 		...overrides,
 	};
@@ -455,7 +456,7 @@ describe( 'native-windows.createNativeWindowSync — live activation / deactivat
 
 			createNativeWindowSync( depsFromHarness( h ) );
 
-			window.wp!.hooks.doAction( HOOKS.WINDOW_RESIZE_END, {
+			window.wp!.hooks!.doAction( HOOKS.WINDOW_RESIZE_END, {
 				windowId: 'calculator',
 				width: 1500,
 				height: 900,
@@ -473,11 +474,11 @@ describe( 'native-windows.createNativeWindowSync — live activation / deactivat
 				id: 'edit-php',
 				state: 'normal' as const,
 				config: { native: false, baseId: 'edit-php' },
-			} ) ) as WindowManager[ 'getById' ];
+			} ) ) as unknown as WindowManager[ 'getById' ];
 
 			createNativeWindowSync( depsFromHarness( h ) );
 
-			window.wp!.hooks.doAction( HOOKS.WINDOW_RESIZE_END, {
+			window.wp!.hooks!.doAction( HOOKS.WINDOW_RESIZE_END, {
 				windowId: 'edit-php',
 				width: 1500,
 				height: 900,
@@ -495,11 +496,11 @@ describe( 'native-windows.createNativeWindowSync — live activation / deactivat
 				id: 'calculator',
 				state: 'maximized' as const,
 				config: { native: true, baseId: 'calculator' },
-			} ) ) as WindowManager[ 'getById' ];
+			} ) ) as unknown as WindowManager[ 'getById' ];
 
 			createNativeWindowSync( depsFromHarness( h ) );
 
-			window.wp!.hooks.doAction( HOOKS.WINDOW_RESIZE_END, {
+			window.wp!.hooks!.doAction( HOOKS.WINDOW_RESIZE_END, {
 				windowId: 'calculator',
 				width: 1500,
 				height: 900,
@@ -519,14 +520,14 @@ describe( 'native-windows.createNativeWindowSync — live activation / deactivat
 				id: 'calculator',
 				state: 'maximized' as const,
 				config: { native: true, baseId: 'calculator' },
-			} ) ) as WindowManager[ 'getById' ];
+			} ) ) as unknown as WindowManager[ 'getById' ];
 
 			const { sync } = createNativeWindowSync( depsFromHarness( h ) );
 			await sync( [
 				entry( 'calculator', { width: 520, height: 400 } ),
 			] );
 
-			window.wp!.hooks.doAction( HOOKS.WINDOW_MAXIMIZED, {
+			window.wp!.hooks!.doAction( HOOKS.WINDOW_MAXIMIZED, {
 				windowId: 'calculator',
 			} );
 
@@ -543,14 +544,14 @@ describe( 'native-windows.createNativeWindowSync — live activation / deactivat
 				id: 'calculator',
 				state: 'maximized' as const,
 				config: { native: true, baseId: 'calculator' },
-			} ) ) as WindowManager[ 'getById' ];
+			} ) ) as unknown as WindowManager[ 'getById' ];
 
 			const { sync } = createNativeWindowSync( depsFromHarness( h ) );
 			await sync( [
 				entry( 'calculator', { width: 520, height: 400 } ),
 			] );
 
-			window.wp!.hooks.doAction( HOOKS.WINDOW_MAXIMIZED, {
+			window.wp!.hooks!.doAction( HOOKS.WINDOW_MAXIMIZED, {
 				windowId: 'calculator',
 			} );
 
@@ -576,11 +577,11 @@ describe( 'native-windows.createNativeWindowSync — live activation / deactivat
 				state: 'normal' as const,
 				config: { native: false, baseId: 'edit-php' },
 				element,
-			} ) ) as WindowManager[ 'getById' ];
+			} ) ) as unknown as WindowManager[ 'getById' ];
 
 			createNativeWindowSync( depsFromHarness( h ) );
 
-			window.wp!.hooks.doAction( HOOKS.WINDOW_DRAG_END, {
+			window.wp!.hooks!.doAction( HOOKS.WINDOW_DRAG_END, {
 				windowId: 'edit-php',
 				x: 1200,
 				y: 700,
@@ -609,11 +610,11 @@ describe( 'native-windows.createNativeWindowSync — live activation / deactivat
 				id: 'calculator',
 				state: 'normal' as const,
 				config: { native: true, baseId: 'calculator' },
-			} ) ) as WindowManager[ 'getById' ];
+			} ) ) as unknown as WindowManager[ 'getById' ];
 
 			createNativeWindowSync( depsFromHarness( h ) );
 
-			window.wp!.hooks.doAction( HOOKS.WINDOW_UNMAXIMIZED, {
+			window.wp!.hooks!.doAction( HOOKS.WINDOW_UNMAXIMIZED, {
 				windowId: 'calculator',
 			} );
 

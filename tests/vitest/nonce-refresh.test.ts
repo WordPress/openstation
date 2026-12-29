@@ -36,7 +36,7 @@ function installFakeJQuery(): JQueryHandlers {
 	return handlers;
 }
 
-interface ShellWindow extends Window {
+interface ShellWindow {
 	openStationConfig?: { restNonce?: string };
 	openStationWindowConfig?: Record< string, unknown >;
 	jQuery?: unknown;
