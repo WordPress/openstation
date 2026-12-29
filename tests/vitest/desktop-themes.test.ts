@@ -244,7 +244,7 @@ describe( 'resolveThemedIcon', () => {
 		hooks.addFilter(
 			HOOKS.DESKTOP_THEME_ICON,
 			'test',
-			( icon, ctx ) => {
+			( _icon, ctx ) => {
 				seen.push( ctx as Record< string, unknown > );
 				return 'https://x.test/override.svg';
 			},
@@ -291,7 +291,7 @@ describe( 'cssDeferred hydration', () => {
 		const spy = vi
 			.spyOn( fetchModule, 'trackedFetch' )
 			.mockReturnValue(
-				new Promise( ( resolve ) => {
+				new Promise< unknown >( ( resolve ) => {
 					resolveFetch = resolve;
 				} ) as Promise< Response >,
 			);
@@ -358,7 +358,7 @@ describe( 'cssDeferred hydration', () => {
 		const spy = vi
 			.spyOn( fetchModule, 'trackedFetch' )
 			.mockReturnValue(
-				new Promise( ( resolve ) => {
+				new Promise< unknown >( ( resolve ) => {
 					resolveFetch = resolve;
 				} ) as Promise< Response >,
 			);

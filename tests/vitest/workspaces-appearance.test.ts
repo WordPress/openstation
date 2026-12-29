@@ -37,17 +37,7 @@ async function makeSettings() {
 	const shell = document.createElement( 'div' );
 	shell.id = 'os-shell';
 	document.body.appendChild( shell );
-	const settings = new OsSettings(
-		{
-			mediaUrl: '',
-			restNonce: '',
-			canUpload: false,
-			isAdmin: false,
-			extendedOptions: null,
-			extendedOptionsUrl: '',
-		},
-		{ apply: () => undefined } as never,
-	);
+	const settings = new OsSettings( { apply: () => undefined } as never );
 	// `apply()` paints the real shell; these tests are about state, so
 	// it is stubbed to keep them from depending on the wallpaper layer.
 	settings.apply = () => undefined;

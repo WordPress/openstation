@@ -66,47 +66,6 @@ const PAIRS = {
 	radar: radarPair(),
 };
 
-/** Parse a `polygon( … )` value into `[x, y]` vertices. */
-function vertices( value: string ): [ number, number ][] {
-	const inner = value.slice( value.indexOf( '(' ) + 1, value.lastIndexOf( ')' ) );
-	return inner
-		.split( ',' )
-		.map( ( part ) => part.trim() )
-		.filter( Boolean )
-		.map( ( part ) => {
-			const [ x, y ] = part.split( /\s+/ ).map( ( n ) => parseFloat( n ) );
-			return [ x, y ] as [ number, number ];
-		} );
-}
-
-/** Ray-cast point-in-polygon. The blades are simple quads. */
-function covers( value: string, x: number, y: number ): boolean {
-	const pts = vertices( value );
-	let inside = false;
-	for ( let i = 0, j = pts.length - 1; i < pts.length; j = i++ ) {
-		const [ xi, yi ] = pts[ i ];
-		const [ xj, yj ] = pts[ j ];
-		if (
-			yi > y !== yj > y &&
-			x < ( ( xj - xi ) * ( y - yi ) ) / ( yj - yi ) + xi
-		) {
-			inside = ! inside;
-		}
-	}
-	return inside;
-}
-
-/** How many of the six blades cover a point at openness `t`. */
-function bladesCovering( t: number, x: number, y: number ): number {
-	let n = 0;
-	for ( let i = 0; i < 6; i++ ) {
-		if ( covers( obturatorBlade( i, t ), x, y ) ) {
-			n++;
-		}
-	}
-	return n;
-}
-
 /** A sample of points spread across the window body. */
 const GRID: [ number, number ][] = [];
 for ( let x = 2; x <= 98; x += 8 ) {
@@ -207,23 +166,6 @@ describe( 'reveals/shapes.ts — coverage at the endpoints', () => {
 		const xs = coords( diagonalPair().to ).filter( ( _n, i ) => i % 2 === 0 );
 		expect( Math.min( ...xs ) ).toBeGreaterThanOrEqual( 100 );
 	} );
-
-	/**
-	 * The six aperture blades, as `[x, y]` pairs.
-	 *
-	 * The value is `outer(4) + outer[0] + hole(6) + hole[0] + outer[0]`,
-	 * so the blades are the 6 vertices starting at index 5 — the
-	 * trailing bridge vertices have to be excluded or `0% 0%` gets read
-	 * as a blade sitting on the window corner.
-	 */
-	function blades( value: string ): [ number, number ][] {
-		const all = coords( value );
-		const out: [ number, number ][] = [];
-		for ( let i = 10; i < 22; i += 2 ) {
-			out.push( [ all[ i ], all[ i + 1 ] ] );
-		}
-		return out;
-	}
 
 	test( 'diagonal starts covering the box at both extremes of y', () => {
 		// At y=0 and y=100 the covered span must reach x=0, otherwise a

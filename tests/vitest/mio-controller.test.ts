@@ -603,9 +603,7 @@ describe( 'MioController', () => {
 	test( 'the os.mio.config filter can restyle Mio', async () => {
 		const { MioController } = await load();
 		stubMount();
-		const hooks = ( window.wp as {
-			hooks: { addFilter: ( ...a: unknown[] ) => void };
-		} ).hooks;
+		const hooks = window.wp!.hooks!;
 		hooks.addFilter(
 			'os.mio.config',
 			'test/teal',

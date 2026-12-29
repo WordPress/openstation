@@ -41,17 +41,15 @@ import {
 
 import {
 	registerWindowSlot,
-	unregisterWindowSlot,
 	unregisterWindowSlotsByOwner,
 	listWindowSlots,
 	slotsForWindow,
-	subscribeWindowSlots,
 	_resetWindowSlotRegistryForTests,
+	type WindowSlotDef,
 } from '../../src/window-chrome/slots/registry';
 
 import {
 	registerWindowChrome,
-	unregisterWindowChrome,
 	unregisterWindowChromesByOwner,
 	listWindowChromes,
 	getWindowChrome,
@@ -447,11 +445,10 @@ describe( 'WindowSlot registry', () => {
 	test( 'register throws when render is missing', () => {
 		expect( () =>
 			registerWindowSlot( {
-				// @ts-expect-error — runtime validation
 				id: 'plug/x',
 				slot: 'title',
 				match: () => true,
-			} ),
+			} as unknown as WindowSlotDef ),
 		).toThrow( RegistrationError );
 	} );
 

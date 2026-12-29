@@ -8,7 +8,7 @@
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { installHooksStub, clearHooksStub } from './helpers/hooks-stub';
-import type { DropTarget } from '../../src/drag';
+import type { DragSession, DropTarget } from '../../src/drag';
 import {
 	installNotesPostsDropTarget,
 	__resetNotesPostsDropTargetForTests,
@@ -43,7 +43,7 @@ function noteSession( data: Partial< Note & { noteId: number } > = {} ) {
 			source: document.createElement( 'div' ),
 			data: { noteId: 7, canEdit: true, updatedAtMs: 1000, ...data },
 		},
-	} as never;
+	} as unknown as DragSession;
 }
 
 describe( 'notes → posts dock drop target', () => {

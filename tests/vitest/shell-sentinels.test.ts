@@ -99,7 +99,7 @@ describe( 'file-drop sentinel', () => {
 					rejectLoad = reject;
 				} ),
 		);
-		vi.spyOn( toast, 'showToast' ).mockImplementation( () => undefined );
+		vi.spyOn( toast, 'showToast' ).mockImplementation( () => undefined as unknown as () => void );
 	} );
 
 	afterEach( () => {

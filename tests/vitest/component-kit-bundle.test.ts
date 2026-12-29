@@ -87,7 +87,7 @@ describe( 'component kit bundle', () => {
 	} );
 
 	test( 'every tag the kit registers is declared in OS_COMPONENT_TAGS', () => {
-		const declared = new Set( OS_COMPONENT_TAGS );
+		const declared = new Set< string >( OS_COMPONENT_TAGS );
 		const undeclared = [ ...definedTags() ].filter(
 			( tag ) => ! declared.has( tag ),
 		);

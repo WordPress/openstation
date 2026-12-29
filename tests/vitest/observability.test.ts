@@ -418,6 +418,7 @@ describe( 'widget chrome — drag threshold', () => {
 			{
 				onRemove: () => undefined,
 				onGeometryChanged: () => undefined,
+				onDockedHeightChanged: () => undefined,
 				onLiberate: () => {
 					liberateCount++;
 				},
@@ -500,6 +501,7 @@ describe( 'widget chrome — drag threshold', () => {
 			{
 				onRemove: () => undefined,
 				onGeometryChanged: () => undefined,
+				onDockedHeightChanged: () => undefined,
 				onLiberate: () => {
 					liberateCount++;
 				},

@@ -193,7 +193,7 @@ describe( 'agent chat window', () => {
 		expect(
 			line!.querySelector( '.dm-agent-chat__msg-avatar' )?.tagName.toLowerCase(),
 		).toBe( 'os-avatar' );
-		cleanup();
+		cleanup!();
 	} );
 
 	test( 'a mid-run repaint keeps the reader where they are and follows the newest row from the bottom', async () => {
@@ -278,7 +278,7 @@ describe( 'agent chat window', () => {
 			await flush();
 			expect( scrollBox().scrollTop ).toBeGreaterThanOrEqual( 800 );
 		} finally {
-			cleanup();
+			cleanup!();
 			Object.defineProperty( Element.prototype, 'scrollHeight', scrollHeightDesc );
 			Object.defineProperty( Element.prototype, 'clientHeight', clientHeightDesc );
 			vi.unstubAllGlobals();
@@ -779,7 +779,7 @@ describe( 'agent chat window', () => {
 			body.querySelector( '.dm-agent-chat__convs-empty' )?.textContent,
 		).toBe( 'Could not load conversations.' );
 		errorSpy.mockRestore();
-		cleanup();
+		cleanup!();
 	} );
 
 	test( 'the sidebar shows only the active agent\'s conversations', async () => {

@@ -13,7 +13,7 @@
  * one dialog, and a stubbed DOM would test a wizard nobody ships.
  */
 
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi, type Mock } from 'vitest';
 import {
 	closeWorkspaceWizard,
 	openWorkspaceWizard,
@@ -129,8 +129,8 @@ const jumpTo = ( title: string ): void => {
 };
 
 describe( 'workspace wizard', () => {
-	let onCreate: ReturnType< typeof vi.fn >;
-	let onSave: ReturnType< typeof vi.fn >;
+	let onCreate: Mock< ( result: WorkspaceWizardResult ) => void >;
+	let onSave: Mock< ( result: WorkspaceWizardResult ) => void >;
 
 	beforeEach( () => {
 		// The Look step's live-preview manager reads the wallpaper

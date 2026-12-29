@@ -75,7 +75,7 @@ describe( 'Mio defaults parity (PHP ↔ TypeScript)', () => {
 	for ( const block of [ 'appearance', 'physics' ] as const ) {
 		test( `every scalar in the PHP \`${ block }\` matches MIO_DEFAULTS`, () => {
 			const declared = phpDefaults( block );
-			const ts = MIO_DEFAULTS[ block ] as Record< string, unknown >;
+			const ts = MIO_DEFAULTS[ block ] as unknown as Record< string, unknown >;
 
 			// The parse working at all is part of the guard: a rewrite
 			// that changes the array's shape must not leave this test

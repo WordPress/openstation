@@ -7,7 +7,7 @@
  * most-recent-first), Back as minimize, the ⋯ menu,
  * and a clean unmount.
  */
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi, type Mock } from 'vitest';
 import { HOOKS, doAction } from '../../src/hooks';
 import { mountMobileLayer } from '../../src/mobile/layer';
 import type { MobileLayerDeps } from '../../src/mobile/types';
@@ -24,10 +24,10 @@ interface FakeWin {
 	element: HTMLElement;
 	minimized: boolean;
 	isMinimized: () => boolean;
-	minimize: ReturnType< typeof vi.fn >;
-	restore: ReturnType< typeof vi.fn >;
-	close: ReturnType< typeof vi.fn >;
-	reload: ReturnType< typeof vi.fn >;
+	minimize: Mock;
+	restore: Mock;
+	close: Mock;
+	reload: Mock;
 	getCurrentUrl: () => string;
 }
 
@@ -90,6 +90,8 @@ const modeApi: OsModeApi = {
 	getPreference: () => 'auto',
 	getBreakpoints: () => ( { mobile: 767, tablet: 1024 } ),
 	isMobile: () => true,
+	getDisplay: () => 'browser',
+	isStandalone: () => false,
 	subscribe: () => () => undefined,
 };
 
@@ -362,7 +364,7 @@ describe( 'mountMobileLayer', () => {
 	} );
 
 	test( 'subscribeNav callback repaints tile and tab bar badges when navigation updates', () => {
-		let navSubscriber: ( () => void ) | null = null;
+		let navSubscriber = null as ( () => void ) | null;
 		let badgeCount = 0;
 		const { d, shell } = deps( [], {
 			getBadge: ( item ) => ( item.id === 'edit.php' ? badgeCount : 0 ),

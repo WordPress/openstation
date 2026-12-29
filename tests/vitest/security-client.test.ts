@@ -91,7 +91,7 @@ describe( 'buildBlockSpec — dangerous schemes are refused however they are spe
 
 	for ( const url of hostile ) {
 		test( `post link ${ JSON.stringify( url ) } inserts nothing`, () => {
-			expect( buildBlockSpec( { kind: 'post', id: 1, url, title: 'x' } ) ).toBeNull();
+			expect( buildBlockSpec( { kind: 'post', id: 1, postType: 'post', url, title: 'x' } ) ).toBeNull();
 		} );
 		test( `attachment ${ JSON.stringify( url ) } inserts nothing`, () => {
 			expect(
@@ -101,12 +101,12 @@ describe( 'buildBlockSpec — dangerous schemes are refused however they are spe
 	}
 
 	test( 'ordinary http(s) and relative links still insert', () => {
-		expect( buildBlockSpec( { kind: 'post', id: 1, url: 'https://example.test/?p=1', title: 'A' } ) ).not.toBeNull();
-		expect( buildBlockSpec( { kind: 'post', id: 1, url: '/?p=1', title: 'A' } ) ).not.toBeNull();
+		expect( buildBlockSpec( { kind: 'post', id: 1, postType: 'post', url: 'https://example.test/?p=1', title: 'A' } ) ).not.toBeNull();
+		expect( buildBlockSpec( { kind: 'post', id: 1, postType: 'post', url: '/?p=1', title: 'A' } ) ).not.toBeNull();
 	} );
 
 	test( 'a post title is escaped into the paragraph markup', () => {
-		const spec = buildBlockSpec( { kind: 'post', id: 1, url: 'https://example.test/?p=1', title: '<img src=x onerror=alert(1)>' } );
+		const spec = buildBlockSpec( { kind: 'post', id: 1, postType: 'post', url: 'https://example.test/?p=1', title: '<img src=x onerror=alert(1)>' } );
 		expect( String( spec?.attributes.content ) ).not.toContain( '<img' );
 	} );
 } );

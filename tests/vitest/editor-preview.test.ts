@@ -15,7 +15,7 @@
  *   - save-driven reload: matching broadcast reloads (debounced),
  *     changed previewUrl navigates instead
  */
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi, type Mock } from 'vitest';
 import { _resetAllSharedStoresForTests } from '../../src/shared-store';
 import { HOOKS } from '../../src/hooks';
 import {
@@ -40,13 +40,13 @@ interface FakeWin {
 	config: { native?: boolean; ephemeral?: boolean };
 	iframe: HTMLIFrameElement | null;
 	getCurrentUrl?: () => string;
-	applySnap: ReturnType< typeof vi.fn >;
-	renderCustomTitleBarButtons: ReturnType< typeof vi.fn >;
-	reload: ReturnType< typeof vi.fn >;
-	swapReload?: ReturnType< typeof vi.fn >;
-	navigateTo: ReturnType< typeof vi.fn >;
-	close: ReturnType< typeof vi.fn >;
-	destroy: ReturnType< typeof vi.fn >;
+	applySnap: Mock;
+	renderCustomTitleBarButtons: Mock;
+	reload: Mock;
+	swapReload?: Mock;
+	navigateTo: Mock;
+	close: Mock;
+	destroy: Mock;
 }
 
 function fakeWin( id: string ): FakeWin {

@@ -20,7 +20,7 @@ import { describe, expect, test } from 'vitest';
 import { MIO_DEFAULTS } from '../../src/mio/config';
 import { mioPortraitDataUri, mioPortraitSvg } from '../../src/mio/portrait';
 import { mulberry32, randomMioLook } from '../../src/mio/randomize';
-import type { MioConfig, MioShapePreset } from '../../src/mio/types';
+import type { MioConfig, MioShapePreset, PartialMioConfig } from '../../src/mio/types';
 
 const FIXTURE = resolve( __dirname, '../fixtures/mio-portraits.json' );
 
@@ -40,7 +40,7 @@ const PRESETS: MioShapePreset[] = [
 interface Case {
 	label: string;
 	size: number;
-	config: Partial< MioConfig >;
+	config: PartialMioConfig;
 }
 
 /**
@@ -55,7 +55,7 @@ const CASES: Case[] = [
 	...PRESETS.map( ( shapePreset ) => ( {
 		label: `preset-${ shapePreset }`,
 		size: 96,
-		config: { physics: { shapePreset } } as Partial< MioConfig >,
+		config: { physics: { shapePreset } },
 	} ) ),
 	{
 		label: 'shape-amount-zero',
@@ -90,13 +90,13 @@ const CASES: Case[] = [
 ];
 
 /** A look rolled from a fixed seed, the way an agent's face is. */
-function seededConfig( seed: number ): Partial< MioConfig > {
+function seededConfig( seed: number ): PartialMioConfig {
 	const look = randomMioLook( mulberry32( seed ) );
 	return { appearance: look.appearance, physics: look.physics };
 }
 
 function render( c: Case ): string {
-	return mioPortraitSvg( c.config, c.size, c.label );
+	return mioPortraitSvg( c.config as Partial< MioConfig >, c.size, c.label );
 }
 
 describe( 'mio portraits', () => {
@@ -181,8 +181,8 @@ describe( 'mio portraits', () => {
 		// Fixed ids were a real bug: a picker inlining twelve
 		// candidates rendered twelve copies of the first, silently,
 		// because every `use` resolved against the first `#s`.
-		const a = mioPortraitSvg( { physics: { shapePreset: 'star' } }, 96, 'a' );
-		const b = mioPortraitSvg( { physics: { shapePreset: 'heart' } }, 96, 'b' );
+		const a = mioPortraitSvg( { physics: { shapePreset: 'star' } } as Partial< MioConfig >, 96, 'a' );
+		const b = mioPortraitSvg( { physics: { shapePreset: 'heart' } } as Partial< MioConfig >, 96, 'b' );
 		expect( a ).toContain( 'id="sa"' );
 		expect( a ).toContain( 'href="#sa"' );
 		expect( b ).toContain( 'id="sb"' );
@@ -206,7 +206,7 @@ describe( 'mio portraits', () => {
 		// A teardrop reaches 1.62x its mean radius. A box drawn for the
 		// circle amputates the tip, which is what the first version did.
 		const box = ( preset: MioShapePreset ): number => {
-			const svg = mioPortraitSvg( { physics: { shapePreset: preset } } );
+			const svg = mioPortraitSvg( { physics: { shapePreset: preset } } as Partial< MioConfig > );
 			return Number( /viewBox="-([\d.]+)/.exec( svg )![ 1 ] );
 		};
 		expect( box( 'drop' ) ).toBeGreaterThan( box( 'star' ) );
@@ -227,7 +227,7 @@ describe( 'mio portraits', () => {
 	} );
 
 	test( 'produce a data URI that decodes back to the same markup', () => {
-		const config = { physics: { shapePreset: 'ghost' as const } };
+		const config = { physics: { shapePreset: 'ghost' } } as Partial< MioConfig >;
 		const uri = mioPortraitDataUri( config, 40 );
 		expect( uri.startsWith( 'data:image/svg+xml;base64,' ) ).toBe( true );
 		const decoded = Buffer.from(

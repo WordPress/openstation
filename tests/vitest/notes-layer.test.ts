@@ -261,7 +261,7 @@ describe( 'NotesLayer', () => {
 	} );
 
 	test( 'createNoteAt pins optimistically and POSTs', async () => {
-		const fetchSpy = vi.fn( async () =>
+		const fetchSpy = vi.fn< ( url: string, init?: RequestInit ) => Promise< Response > >( async () =>
 			new Response(
 				JSON.stringify(
 					makeNote( { id: 77, text: '', updatedAtMs: 3000 } ),
@@ -541,7 +541,7 @@ describe( 'NotesLayer', () => {
 
 	test( 'trashNote evicts optimistically, DELETEs, and Undo restores', async () => {
 		const restored = makeNote( { id: 1, updatedAtMs: 7000 } );
-		const fetchSpy = vi.fn( async ( url: string, init?: RequestInit ) => {
+		const fetchSpy = vi.fn( async ( _url: string, init?: RequestInit ) => {
 			if ( init?.method === 'DELETE' ) {
 				return new Response( JSON.stringify( { trashed: true, id: 1 } ), { status: 200 } );
 			}
@@ -549,7 +549,7 @@ describe( 'NotesLayer', () => {
 		} );
 		vi.stubGlobal( 'fetch', fetchSpy );
 
-		let undoAction: ( () => void ) | null = null;
+		let undoAction = null as ( () => void ) | null;
 		const showToast = vi.fn( ( opts: { action?: { onClick: () => void } } ) => {
 			undoAction = opts.action?.onClick ?? null;
 		} );

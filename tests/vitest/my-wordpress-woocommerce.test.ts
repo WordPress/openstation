@@ -136,7 +136,7 @@ describe( 'my-wordpress — WooCommerce integration', () => {
 
 	describe( 'banding', () => {
 		test( 'products band from the server-shipped list', () => {
-			const banding = applyFilters(
+			const banding = applyFilters< unknown >(
 				'os.my-wordpress.list-bands',
 				null,
 				{ id: PRODUCTS },
@@ -152,7 +152,7 @@ describe( 'my-wordpress — WooCommerce integration', () => {
 		} );
 
 		test( 'a row with no band field falls through rather than throwing', () => {
-			const banding = applyFilters(
+			const banding = applyFilters< unknown >(
 				'os.my-wordpress.list-bands',
 				null,
 				{ id: PRODUCTS },
