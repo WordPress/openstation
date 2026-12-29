@@ -32,7 +32,6 @@ import { OS_COMPONENT_TAGS } from './tags';
 
 declare global {
 	// Augment the DOM `Window` (the browser global, not our class).
-	// eslint-disable-next-line @typescript-eslint/no-shadow
 	interface Window {
 		/** Set by `src/ui/components/entry.ts` once the kit registers. */
 		openStationComponents?: boolean;

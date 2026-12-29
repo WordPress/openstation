@@ -97,7 +97,6 @@ export function buildCategoriesCell( row: PostListItem, env: CellEnv ): HTMLElem
 			}
 		} )
 		.catch( ( err ) => {
-			// eslint-disable-next-line no-console
 			console.warn( '[openstation:desktop-mode-posts] category tree fetch failed', err );
 		} );
 

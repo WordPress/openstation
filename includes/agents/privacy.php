@@ -41,7 +41,7 @@ add_filter( 'wp_privacy_personal_data_exporters', 'openstation_agents_register_p
  * @param int    $page          1-indexed page (always done=true).
  * @return array
  */
-function openstation_agents_personal_data_exporter( $email_address, $page = 1 ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
+function openstation_agents_personal_data_exporter( $email_address, $page = 1 ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- WordPress passes the page, and one page holds it all.
 	$user = get_user_by( 'email', $email_address );
 	if ( ! $user || ! openstation_agent_is_agent( $user ) ) {
 		return array(
@@ -163,7 +163,7 @@ add_filter( 'wp_privacy_personal_data_erasers', 'openstation_agents_register_per
  * @param int    $page          1-indexed page (always done=true).
  * @return array
  */
-function openstation_agents_personal_data_eraser( $email_address, $page = 1 ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
+function openstation_agents_personal_data_eraser( $email_address, $page = 1 ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- WordPress passes the page, and one page holds it all.
 	$user = get_user_by( 'email', $email_address );
 	if ( ! $user || ! openstation_agent_is_agent( $user ) ) {
 		return array(

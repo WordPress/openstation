@@ -311,7 +311,6 @@ function remapParams(
 			// Same tolerance as `onMatch`: a throwing hook must
 			// not block the open. The window still opens, just
 			// without whatever the hook meant to tell it.
-			// eslint-disable-next-line no-console
 			console.warn(
 				`[openstation] URL remap params hook threw for "${ entry.id }":`,
 				err,
@@ -408,7 +407,6 @@ export function tryNativeUrlRemap(
 			try {
 				entry.onMatch( url, parsed );
 			} catch ( err ) {
-				// eslint-disable-next-line no-console
 				console.warn(
 					`[openstation] URL remap onMatch hook threw for "${ entry.id }":`,
 					err,

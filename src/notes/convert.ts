@@ -130,7 +130,6 @@ function openDraftEditor( result: ConvertNoteResult ): string | null {
 				icon: 'dashicons-admin-post',
 			} ),
 		).catch( ( err: unknown ) => {
-			// eslint-disable-next-line no-console
 			console.error(
 				'[openstation] notes: draft editor failed to open:',
 				err,
@@ -138,7 +137,6 @@ function openDraftEditor( result: ConvertNoteResult ): string | null {
 		} );
 		return id;
 	} catch ( err ) {
-		// eslint-disable-next-line no-console
 		console.error( '[openstation] notes: draft editor failed to open:', err );
 		return null;
 	}
@@ -186,7 +184,6 @@ export async function convertNoteToPost(
 	try {
 		result = await convertNote( note.id );
 	} catch ( err ) {
-		// eslint-disable-next-line no-console
 		console.error( '[openstation] notes: convert failed:', err );
 		callbacks.onRestore( note );
 		shellToast( {
@@ -225,7 +222,6 @@ export async function convertNoteToPost(
 						callbacks.onRestore( restored );
 					} )
 					.catch( ( err: unknown ) => {
-						// eslint-disable-next-line no-console
 						console.error(
 							'[openstation] notes: convert undo failed:',
 							err,

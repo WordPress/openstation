@@ -63,7 +63,7 @@ function openstation_agents_seed_defaults() {
 			)
 		);
 		if ( is_wp_error( $user ) ) {
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The agent will be missing; the log says why.
 			error_log( '[openstation] Default agent "' . $definition['name'] . '" failed to seed: ' . $user->get_error_message() );
 			continue;
 		}

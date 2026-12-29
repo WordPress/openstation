@@ -57,7 +57,7 @@ function openstation_plugin_notice_action_scheduler() {
 	// check means honouring the same extension points a site has already
 	// hooked; prefixing them would consult filters nobody implements and
 	// silently diverge from the count Action Scheduler itself shows.
-	// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+	// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Action Scheduler's own filters.
 	if ( ! class_exists( 'ActionScheduler_Store' ) || ! function_exists( 'as_get_datetime_object' ) ) {
 		return null;
 	}

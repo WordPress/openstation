@@ -70,7 +70,7 @@ function openstation_desktop_theme_rmdir( $dir ) {
 			wp_delete_file( $path );
 		}
 	}
-	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
+	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- A folder of ours in uploads, emptied above.
 	return @rmdir( $real );
 }
 
@@ -325,7 +325,7 @@ function openstation_desktop_theme_sanitize_svg( $file ) {
 		);
 	}
 
-	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file from the uploaded theme, not a URL.
 	$markup = (string) file_get_contents( $file );
 	if ( '' === trim( $markup ) ) {
 		return new WP_Error(
@@ -444,7 +444,7 @@ function openstation_desktop_theme_sanitize_svg( $file ) {
 			array( 'status' => 400 )
 		);
 	}
-	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Writes in uploads directly, as `wp_upload_bits()` does.
 	file_put_contents( $file, $clean );
 
 	return true;
@@ -567,7 +567,7 @@ function openstation_desktop_theme_install_from_zip( $zip_path ) {
 		);
 	}
 
-	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file from the uploaded theme, not a URL.
 	$decoded = json_decode( (string) file_get_contents( $manifest_file ), true );
 	if ( null === $decoded ) {
 		openstation_desktop_theme_rmdir( $staging );
@@ -695,7 +695,7 @@ function openstation_desktop_theme_install_from_zip( $zip_path ) {
 		openstation_desktop_themes_url( $slug ),
 		(string) $installed_at
 	);
-	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Writes in uploads directly, as `wp_upload_bits()` does.
 	if ( false === file_put_contents( $target . '/theme.css', $css ) ) {
 		openstation_desktop_theme_rmdir( $staging );
 		openstation_desktop_theme_rmdir( $target );

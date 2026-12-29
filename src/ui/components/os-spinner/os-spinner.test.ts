@@ -9,7 +9,6 @@
  */
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import './os-spinner';
-// eslint-disable-next-line no-duplicate-imports
 import { OS_SPINNER_PRESETS } from './os-spinner';
 
 const tick = (): Promise< void > =>

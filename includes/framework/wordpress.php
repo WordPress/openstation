@@ -543,7 +543,7 @@ function openstation_apps_register_windows() {
 
 		$registered = openstation_register_window( $id, $window_args );
 		if ( is_wp_error( $registered ) ) {
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The app will be missing; the log says why.
 			error_log( sprintf( '[openstation] App "%s" failed to register: %s', $id, $registered->get_error_message() ) );
 			continue;
 		}

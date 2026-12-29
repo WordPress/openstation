@@ -1048,7 +1048,6 @@ export class OsTable< T extends Record< string, unknown > = Record< string, unkn
 			return;
 		}
 		this._loadingDesyncWarned = true;
-		// eslint-disable-next-line no-console
 		console.warn(
 			'[os-table] `loading` attribute is set but no skeleton rows ' +
 				'rendered. Either attributeChangedCallback didn\'t route through ' +
@@ -2194,7 +2193,6 @@ export class OsTable< T extends Record< string, unknown > = Record< string, unkn
 		}
 		this._stickyRaceWarned = true;
 		const w0 = ths[ 0 ]?.offsetWidth ?? 0;
-		// eslint-disable-next-line no-console
 		console.warn(
 			`[os-table] sticky-columns: column ${ lastIdx } resolved to ` +
 				`inset-inline-start: 0px while the host is visible. ` +
@@ -2255,7 +2253,6 @@ export class OsTable< T extends Record< string, unknown > = Record< string, unkn
 		}
 		if ( scroll.scrollHeight <= scroll.clientHeight + 1 ) {
 			this._stickyHeaderWarned = true;
-			// eslint-disable-next-line no-console
 			console.warn(
 				'[os-table] sticky-header is set but the table has no scroll container. ' +
 					'Set --os-ui-table-max-height on the host (or wrap it in a scrolling parent) so the header has something to stick to.',

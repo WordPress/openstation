@@ -290,7 +290,6 @@ function renderChat( body: HTMLElement ): ( () => void ) | void {
 			.catch( ( err: unknown ) => {
 				conversations = [];
 				conversationsFailed = true;
-				// eslint-disable-next-line no-console
 				console.error( '[openstation] agents: conversations failed to load:', err );
 			} )
 			.finally( () => {
@@ -333,7 +332,6 @@ function renderChat( body: HTMLElement ): ( () => void ) | void {
 				row.id,
 			);
 		} catch ( err ) {
-			// eslint-disable-next-line no-console
 			console.error( '[openstation] agents: conversation delete failed:', err );
 			toastRestFailure( shellToast, err, {
 				fallback: __( 'Could not delete the conversation.', 'desktop-mode' ),
@@ -448,7 +446,6 @@ function renderChat( body: HTMLElement ): ( () => void ) | void {
 						void resumeAgentJobIntoTranscript( opened, rest );
 					}
 				} ).catch( ( err ) => {
-					// eslint-disable-next-line no-console
 					console.warn(
 						'[desktop-mode/agents] conversation load failed:',
 						err,

@@ -1168,7 +1168,6 @@ export function installEditorAutosaveHandler(): void {
 				// see nothing happen, no error, no warn. Emit a
 				// console.warn so the missing-handshake case is at
 				// least discoverable in DevTools.
-				// eslint-disable-next-line no-console
 				console.warn(
 					'[openstation] wp.os.iframe.publish dropped: no open connection for topic "%s". The parent shell must call `wp.os.connect(windowId)` first.',
 					topic,

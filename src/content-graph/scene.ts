@@ -613,7 +613,6 @@ export class GraphScene {
 				} catch {
 					// Ignore.
 				}
-				// eslint-disable-next-line no-console
 				console.warn(
 					'[content-graph] Pixi render threw, stopping ticker:',
 					err,

@@ -604,21 +604,18 @@ export function buildPublicApi( deps: BuildPublicApiDeps ): OpenStationPublicApi
 		clearKeyedList,
 		registerNamespace: ( name: string, api: object ) => {
 			if ( typeof name !== 'string' || name === '' ) {
-				// eslint-disable-next-line no-console
 				console.warn(
 					'[openstation] registerNamespace: name must be a non-empty string',
 				);
 				return;
 			}
 			if ( ! api || typeof api !== 'object' ) {
-				// eslint-disable-next-line no-console
 				console.warn(
 					`[openstation] registerNamespace("${ name }"): api must be an object`,
 				);
 				return;
 			}
 			if ( RESERVED_NAMESPACE_KEYS.has( name ) ) {
-				// eslint-disable-next-line no-console
 				console.warn(
 					`[openstation] registerNamespace("${ name }"): name is reserved by the shell — pick a plugin-specific key`,
 				);

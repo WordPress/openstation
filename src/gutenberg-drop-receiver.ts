@@ -581,7 +581,6 @@ function onNativeDrop( e: DragEvent ): void {
 	const doc = documentOfTarget( e );
 	void performInsert( payload, { x: e.clientX, y: e.clientY }, doc ).catch( ( err: unknown ) => {
 		const reason = err instanceof Error ? err.message : String( err );
-		// eslint-disable-next-line no-console
 		console.error(
 			'[openstation] Gutenberg drop receiver native-drop insert failed:',
 			err,
@@ -665,7 +664,6 @@ function install(): void {
 		stashedBridgePayload = null;
 		void performInsert( e.data.payload, e.data.position ).catch( ( err: unknown ) => {
 			const reason = err instanceof Error ? err.message : String( err );
-			// eslint-disable-next-line no-console
 			console.error(
 				'[openstation] Gutenberg drop receiver insert failed:',
 				err,

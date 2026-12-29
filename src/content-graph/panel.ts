@@ -1313,7 +1313,6 @@ export function renderPanel(
 					}
 					currentView = { ...currentView, loading: false };
 					renderCurrent();
-					// eslint-disable-next-line no-console
 					console.warn( '[content-graph] user-stats failed', err );
 				} );
 		},
@@ -1357,7 +1356,6 @@ export function renderPanel(
 					}
 					currentView = { ...currentView, loading: false };
 					renderCurrent();
-					// eslint-disable-next-line no-console
 					console.warn( '[content-graph] term-stats failed', err );
 				} );
 		},
@@ -1401,7 +1399,6 @@ export function renderPanel(
 					}
 					currentView = { ...currentView, loading: false };
 					renderCurrent();
-					// eslint-disable-next-line no-console
 					console.warn(
 						'[content-graph] comment-stats failed',
 						err,

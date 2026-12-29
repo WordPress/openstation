@@ -490,7 +490,6 @@ function scheduleIdleBoot( cb: () => void, timeout = 1500 ): void {
 				fn();
 			} catch ( err ) {
 				if ( typeof console !== 'undefined' ) {
-					// eslint-disable-next-line no-console
 					console.error(
 						'[openstation] scheduleIdleBoot callback threw:',
 						err,
@@ -5509,7 +5508,6 @@ function init(): void {
 				error: err,
 			} );
 			if ( typeof console !== 'undefined' ) {
-				// eslint-disable-next-line no-console
 				console.error( '[openstation] whenReady cb threw:', err );
 			}
 		}
@@ -5626,7 +5624,6 @@ function init(): void {
 					sortOrder: i,
 				} )
 				.catch( ( err: unknown ) => {
-					// eslint-disable-next-line no-console
 					console.error( '[openstation] relayout persist failed', err );
 				} );
 		}

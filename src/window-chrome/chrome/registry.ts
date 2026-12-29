@@ -247,7 +247,6 @@ function notify(): void {
 			cb();
 		} catch ( err ) {
 			if ( typeof console !== 'undefined' ) {
-				// eslint-disable-next-line no-console
 				console.error(
 					'[openstation] window-chrome registry listener threw:',
 					err,

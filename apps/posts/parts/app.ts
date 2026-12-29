@@ -422,7 +422,6 @@ export function createPostsApp( id: string, options: PostsAppOptions = {} ) {
 				ui.canvases[ which ] = teardown;
 			} )
 			.catch( ( err ) => {
-				// eslint-disable-next-line no-console
 				console.error( `${ LOG } ${ which } canvas failed`, err );
 			} )
 			.finally( () => ui.canvasPending.delete( which ) );

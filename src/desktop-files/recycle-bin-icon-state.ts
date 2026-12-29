@@ -37,7 +37,6 @@ import { trashChanges, watchTrashChanges } from './trash-optimistic';
 import { createSharedStore } from '../shared-store';
 import { trackedFetch } from '../tracked-fetch';
 
-/* eslint-disable no-console */
 const LOG_PREFIX = '[os-bin badge]';
 /**
  * Verbose debug trace — silent unless `localStorage.openStationBinDebug`

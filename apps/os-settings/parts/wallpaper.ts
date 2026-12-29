@@ -100,7 +100,6 @@ export function syncEditor( ctx: Ctx ): void {
 			ui.editor.teardown = result;
 		}
 	} catch ( err ) {
-		// eslint-disable-next-line no-console
 		console.error( `[openstation] Wallpaper "${ def.id }" renderEditor threw:`, err );
 	}
 }
@@ -111,7 +110,6 @@ export function teardownEditor( ctx: Ctx ): void {
 		try {
 			ui.editor.teardown();
 		} catch ( err ) {
-			// eslint-disable-next-line no-console
 			console.error( '[openstation] Wallpaper editor teardown threw:', err );
 		}
 	}
@@ -215,7 +213,6 @@ export function openWallpaperConfigDialog( def: WallpaperDef ): void {
 		try {
 			configTeardown?.();
 		} catch ( err ) {
-			// eslint-disable-next-line no-console
 			console.error( `[openstation] Wallpaper "${ def.id }" config teardown threw:`, err );
 		}
 		configTeardown = null;
@@ -259,7 +256,6 @@ export function openWallpaperConfigDialog( def: WallpaperDef ): void {
 			configTeardown = result;
 		}
 	} catch ( err ) {
-		// eslint-disable-next-line no-console
 		console.error( `[openstation] Wallpaper "${ def.id }" renderConfig threw:`, err );
 		close();
 	}

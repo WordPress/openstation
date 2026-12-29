@@ -33,7 +33,6 @@
 
 declare global {
 	// Augment the DOM `Window` (the browser global, not our class).
-	// eslint-disable-next-line @typescript-eslint/no-shadow
 	interface Window {
 		/** Set by `src/shell-overlays/entry.ts` once its components register. */
 		openStationShellOverlays?: boolean;

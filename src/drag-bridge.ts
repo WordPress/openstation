@@ -174,7 +174,6 @@ export async function resolveBridgePayload(
 	try {
 		return await resolver( payload );
 	} catch ( err ) {
-		// eslint-disable-next-line no-console
 		console.error( '[openstation] bridge payload resolver threw:', err );
 		return null;
 	}

@@ -188,7 +188,7 @@ function openstation_files_rest_download_folder_zip( WP_REST_Request $req ) {
 	}
 	if ( $is_empty ) {
 		// An empty zip is its end-of-central-directory record alone.
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file from `wp_tempnam()`.
 		file_put_contents( $tmp, "PK\x05\x06" . str_repeat( "\0", 18 ) );
 	}
 
@@ -466,12 +466,11 @@ function openstation_files_emit_download( $path, $name, $mime ) {
 	// Kill every output buffer + compression layer so
 	// Content-Length stays exact and readfile streams instead of
 	// ballooning through a buffer.
-	// phpcs:ignore Generic.CodeAnalysis.EmptyStatement
 	while ( ob_get_level() > 0 ) {
 		ob_end_clean();
 	}
 	if ( function_exists( 'apache_setenv' ) ) {
-		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Only a hint for Apache; nothing depends on it.
 		@apache_setenv( 'no-gzip', '1' );
 	}
 	// phpcs:ignore WordPress.PHP.IniSet.Risky, Squiz.PHP.DiscouragedFunctions.Discouraged, WordPress.PHP.NoSilencedErrors.Discouraged -- Keeps PHP's own gzip layer off so the Content-Length below stays exact; silenced because a host that disables ini_set() only loses that.
@@ -493,7 +492,7 @@ function openstation_files_emit_download( $path, $name, $mime ) {
 		. "; filename*=UTF-8''" . rawurlencode( $name )
 	);
 
-	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile
+	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- Streams the file instead of loading it in memory.
 	readfile( $path );
 }
 

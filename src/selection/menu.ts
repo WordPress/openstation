@@ -157,7 +157,6 @@ function openImmediate(
 		closeActionMenu();
 		void Promise.resolve( action.onClick( new MouseEvent( 'click' ) ) ).catch(
 			( err: unknown ) => {
-				// eslint-disable-next-line no-console
 				console.error(
 					`[openstation] menu action '${ action.id }' threw:`,
 					err,

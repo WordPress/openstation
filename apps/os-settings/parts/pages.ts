@@ -224,7 +224,6 @@ export function mountRegistryTabs( ctx: Ctx, rows: PageRow[] ): void {
 				subscribeOsSettings: subscribe,
 			} );
 		} catch ( err ) {
-			// eslint-disable-next-line no-console
 			console.error( '[openstation] settings tab render threw:', tab.id, err );
 		}
 	}

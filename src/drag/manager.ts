@@ -236,7 +236,6 @@ export class DragManager implements DragManagerApi {
 			try {
 				session._callbacks.onClickOnly?.();
 			} catch ( err ) {
-				// eslint-disable-next-line no-console
 				console.error( '[openstation] drag onClickOnly threw:', err );
 			}
 			return;
@@ -292,7 +291,6 @@ export class DragManager implements DragManagerApi {
 			try {
 				accepted = target.accept( session.payload );
 			} catch ( err ) {
-				// eslint-disable-next-line no-console
 				console.error( '[openstation] drop target accept() threw:', target.id, err );
 			}
 			return { target, accepted };
@@ -365,13 +363,11 @@ export class DragManager implements DragManagerApi {
 		try {
 			void target.onDrop( session, { clientX, clientY } );
 		} catch ( err ) {
-			// eslint-disable-next-line no-console
 			console.error( '[openstation] drop target onDrop threw:', target.id, err );
 		}
 		try {
 			session._callbacks.onCommit?.( target );
 		} catch ( err ) {
-			// eslint-disable-next-line no-console
 			console.error( '[openstation] drag onCommit threw:', err );
 		}
 		dispatchOnDocument( DRAG_EVENTS.COMMIT, {
@@ -408,7 +404,6 @@ export class DragManager implements DragManagerApi {
 		try {
 			session._callbacks.onCancel?.( reason );
 		} catch ( err ) {
-			// eslint-disable-next-line no-console
 			console.error( '[openstation] drag onCancel threw:', err );
 		}
 		dispatchOnDocument( DRAG_EVENTS.CANCEL, { payload: session.payload, reason } );
@@ -457,7 +452,6 @@ function fireEnter( target: DropTarget, session: DragSession ): void {
 	try {
 		target.onEnter?.( session );
 	} catch ( err ) {
-		// eslint-disable-next-line no-console
 		console.error( '[openstation] drop target onEnter threw:', target.id, err );
 	}
 	dispatchOnDocument( DRAG_EVENTS.ENTER, {
@@ -470,7 +464,6 @@ function fireLeave( target: DropTarget, session: DragSession ): void {
 	try {
 		target.onLeave?.( session );
 	} catch ( err ) {
-		// eslint-disable-next-line no-console
 		console.error( '[openstation] drop target onLeave threw:', target.id, err );
 	}
 	dispatchOnDocument( DRAG_EVENTS.LEAVE, {

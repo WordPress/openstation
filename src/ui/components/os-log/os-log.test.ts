@@ -13,7 +13,6 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 // can't tell the two apart — runtime + type split is the canonical
 // shape and is allowed via the explicit override below.
 import './os-log';
-// eslint-disable-next-line no-duplicate-imports
 import type { OsLog } from './os-log';
 
 const tick = (): Promise< void > =>

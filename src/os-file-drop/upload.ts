@@ -318,7 +318,6 @@ function deleteAttachment(
 			// attachment" class of bug discoverable instead of
 			// silent for plugin authors investigating.
 			if ( cleanup.status < 200 || cleanup.status >= 300 ) {
-				// eslint-disable-next-line no-console
 				console.warn(
 					`[os-file-drop] late-cancel cleanup failed for attachment ${ id } (HTTP ${ cleanup.status }). The attachment remains in the Media Library; delete it manually.`,
 				);
@@ -326,7 +325,6 @@ function deleteAttachment(
 			resolve();
 		} );
 		cleanup.addEventListener( 'error', () => {
-			// eslint-disable-next-line no-console
 			console.warn(
 				`[os-file-drop] late-cancel cleanup network error for attachment ${ id }. The attachment remains in the Media Library; delete it manually.`,
 			);
@@ -335,7 +333,6 @@ function deleteAttachment(
 		try {
 			cleanup.send();
 		} catch ( err ) {
-			// eslint-disable-next-line no-console
 			console.warn(
 				`[os-file-drop] late-cancel cleanup could not be dispatched for attachment ${ id }:`,
 				err,

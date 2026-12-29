@@ -1030,7 +1030,7 @@ export class AiAssistant implements AiAssistantApi {
 	 * @param what What was refused, for the message.
 	 */
 	private _warnBusy( what: string ): void {
-		// eslint-disable-next-line no-console -- a dropped action is otherwise indistinguishable from a no-op; see the doc block.
+		// A dropped action is otherwise indistinguishable from a no-op; see the doc block.
 		console.warn(
 			`[openstation] command palette is busy — ignored: ${ what }. A search or command is still running.`,
 		);
