@@ -531,7 +531,7 @@ describe( 'recycle-bin dock icon drop (user regression)', () => {
 		const { store, rest, binTargets } = await load();
 		store.__resetFilesStoreForTests();
 		rest.installRestDeps( { baseUrl: 'https://example.test/files', nonce: 'n' } );
-		const fetchSpy = vi.fn( async () =>
+		const fetchSpy = vi.fn< typeof fetch >( async () =>
 			new Response( JSON.stringify( { deleted: true } ), { status: 200 } ),
 		);
 		vi.stubGlobal( 'fetch', fetchSpy );
