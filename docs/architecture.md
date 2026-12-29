@@ -59,6 +59,27 @@ Browser tab
     — real WordPress request, stripped of wp-admin chrome
 ```
 
+### Folders with no page of their own
+
+Every other folder under `src/`, `includes/` and `apps/` is named where its feature is described. These are not:
+
+| Folder | What it holds |
+|---|---|
+| `src/bug-report/` | The Bug Report window. It fills in a GitHub issue form and opens it, so the user reviews and submits it there. |
+| `src/content-changes/` | Tells open windows that a post, comment or term changed somewhere else: another tab, another user, WP-CLI. It listens to the Heartbeat. |
+| `src/dock-peek/` | The cards that fan out when you hover a dock tile that has open windows. |
+| `src/dock-rail/` | The registry behind `wp.os.registerDockRailRenderer()`. |
+| `src/effects/` | The registry behind `wp.os.registerUnfocusEffect()`, with the built-in `darken`. |
+| `src/icon-canvas/` | The right-click menu that every window with a grid of icons shares. |
+| `src/modules/` | Shared libraries, such as PixiJS, that a script asks for by name and that load once. |
+| `src/related-entities/` | The Related button in a window's title bar. |
+| `src/revisions/` | The View revisions entry in a window's menu. |
+| `src/selection/` | Selecting several items in a grid, and which actions a mixed selection offers. Public as `wp.os.selection`. |
+| `src/shell-overlays/` | The bundle with the toasts, the confirm dialog and the other components that load only when something triggers them. |
+| `src/shell-tour/` | The tour that a user sees on their first boot. |
+| `src/title-bar-buttons/` | The registry behind `wp.os.registerTitleBarButton()`. |
+| `includes/station-home/` | The cards that plugins register for Station Home. |
+
 ## PHP flow (per request)
 
 1. `admin_init` — the portal redirect sends a plain admin GET into the desktop: straight to the shell screen (`admin.php?page=openstation`, `includes/shell-screen.php`) with the URL as its `target` when the portal would only hand that URL back, through `/openstation/?target=…` otherwise. A URL carrying the frozen `desktop_mode_portal` flag is an alias and goes to the screen too. The screen itself, windows, solo boots and classic-flagged requests pass through. So does a sub-resource fetch: an `<img>`, a script or an XHR whose URL is an admin page (Jetpack's admin-bar sparkline is `admin.php?page=stats&noheader&proxy&chart=…`) carries a `Sec-Fetch-Mode` other than `navigate`, and gets the bytes it asked for rather than the shell.
@@ -533,7 +554,7 @@ This is a deliberate hack — there is no public API on `@wordpress/commands` fo
   4. On `os-window-changed` with `state: 'minimized'` for the streaming window, stop the stream — minimized windows shouldn't contribute to a palette that's supposed to reflect what's actionable right now. The next focus event rehydrates.
   5. On `os-bridge-ready` (handshake posted by the iframe once its listener is attached), re-send subscribe if the iframe matches the currently streaming window. Fixes the race where the parent sends subscribe before the iframe script has run.
 
-Each harvested command is tagged `eager: true` so it surfaces in the palette without requiring the user to type `/`. The palette renders eager commands on empty input; typing `/` switches to the slash-only surface (disjoint from eager — see [JavaScript Reference](./javascript-reference.md#commands)).
+Each harvested command is tagged `eager: true` so it surfaces in the palette without requiring the user to type `/`. The palette renders eager commands on empty input; typing `/` switches to the slash-only surface (disjoint from eager — see [JavaScript Reference](./javascript-reference.md#registercommand-def---stable)).
 
 **Caveats.** Gutenberg block-level loader hooks are tightly coupled to current editor state; invoking a stale closure after the editor re-renders can no-op. The harvester re-runs on every React re-render, so in practice the cache is fresh, but don't expect the bridge to work if the iframe page hasn't booted its editor yet. Non-Gutenberg admin screens generally expose no contextual commands, so the palette falls back to its AI suggestions view when the focused window's registry is empty.
 
@@ -609,26 +630,26 @@ declared in the trigger-kind catalogue and land in later phases.
 
 ## WP Explorer — custom post types
 
-The site window's root grid is built from the entity list
-(`openstation_my_wordpress_entities`). Beyond the four built-ins it
-now carries one section per **eligible custom post type**: non-builtin,
+The site window's root grid is built by `sections()` in
+`apps/my-wordpress/parts/sections.php`, which plugins filter through
+`openstation_my_wordpress_app_sections`. Beyond the four built-ins it
+carries one section per **eligible custom post type**: non-builtin,
 `show_ui => true`, and editable by the current user
 (`includes/my-wordpress/post-types.php`). Sections registered by the
 same extension collapse into a single root folder that drills into its
 members — `Site › WooCommerce › Products` — via the bundle's `group`
 route.
 
-**Query scoping.** The band ordering is pushed into `wp/v2/product` and
-the coupon bridge through `rest_product_query` /
-`rest_shop_coupon_query`, which fire for *every* consumer of those
-collections — WooCommerce Blocks' Product Collection renders through
-the same filter. The site window's list requests therefore carry a
-`desktop_mode_bands=1` marker (declared as `listQuery` on the section
-descriptor) and the filters no-op without it, so a storefront's chosen
-sort is never silently replaced. Two filters at the same priority
-fighting over `orderby` is exactly how this went wrong once already:
-WooCommerce Blocks hooks `rest_product_query` at 10 and ends with
-`array_merge( $args, …, $orderby_query )`, which is why ours runs at 99.
+**Query scoping.** WP Explorer orders Products and Coupons by band in
+its own query (`woo_query_args()` in
+`apps/my-wordpress/parts/woocommerce.php`), not through
+`rest_product_query` or `rest_shop_coupon_query`. Those fire for *every*
+consumer of the collections, and WooCommerce Blocks' Product Collection
+renders through the same filter, so ordering there would replace a
+storefront's chosen sort. The filters that
+`includes/my-wordpress/integrations/woocommerce.php` keeps on them only
+act on a request that carries `desktop_mode_bands=1`, which no window
+sends.
 
 **Ownership attribution.** `registered_post_type` / `registered_taxonomy`
 fire during `init`, where `get_plugins()` does not yet exist — Core

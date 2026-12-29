@@ -108,6 +108,6 @@ appliesTo: () => true,
 
 ## See also
 
-- [JavaScript reference — `wp.os.files`](../javascript-reference.md#wpdesktopfiles--the-files-on-the-desktop-registry-experimental)
+- [JavaScript reference — `wp.os.files`](../javascript-reference.md#wposfiles--the-files-on-the-desktop-registry-experimental)
 - [Files on the desktop](../files-on-desktop.md)
 - [Register a desktop icon](../hooks-reference.md)

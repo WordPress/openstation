@@ -365,6 +365,13 @@ POST   /desktop-mode/v1/files/folders/{id}/shares/{shareId}/accept
 POST   /desktop-mode/v1/files/folders/{id}/shares/{shareId}/deny
 POST   /desktop-mode/v1/files/folders/{id}/leave       ← recipient-initiated
 
+GET    /desktop-mode/v1/files/uploads/{id}/shares      ← a single file
+POST   /desktop-mode/v1/files/uploads/{id}/shares
+DELETE /desktop-mode/v1/files/uploads/{id}/shares/{shareId}
+POST   /desktop-mode/v1/files/uploads/{id}/shares/{shareId}/accept
+POST   /desktop-mode/v1/files/uploads/{id}/shares/{shareId}/deny
+POST   /desktop-mode/v1/files/uploads/{id}/leave
+
 GET    /desktop-mode/v1/files/users/search?q=&exclude=
 
 POST   /desktop-mode/v1/files/folder-sharing-tables/purge   ← `manage_options` only
@@ -501,9 +508,8 @@ shape (`targetType: 'file'`, `fileId`, `fileName` riding the same
 `shares.pending` channel) → accept plants an `upload` placement at
 the recipient's desktop root (`openstation_folder_share_accept_default_parent`
 filter applies) → deny / leave / revoke scrub the recipient's tile.
-Routes live under `/desktop-mode/v1/files/uploads/{id}/shares` and
-mirror the folder routes below, including the 404-when-disabled
-masking. Store functions:
+The [REST routes](#rest-routes) mirror the folder ones, including the
+404-when-disabled masking. Store functions:
 `openstation_stored_file_share_{invite,accept,deny,leave,revoke}()`,
 state resolver `openstation_stored_file_share_state()`, manage gate
 `openstation_stored_files_share_can_manage` (owner-only default,
