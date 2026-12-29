@@ -34,14 +34,14 @@
 		"minimatch": "^10.2.6"
 	},
 	"devDependencies": {
-		"@types/node": "^22.20.1",
+		"@types/node": "^22.20.8",
 		"@typescript-eslint/eslint-plugin": "^7.18.0",
 		"@typescript-eslint/parser": "^7.18.0",
 		"@wordpress/eslint-plugin": "^21.6.0",
 		"electron": "^43.3.0",
-		"electron-builder": "^26.15.3",
+		"electron-builder": "^26.18.0",
 		"eslint": "^8.57.1",
-		"eslint-import-resolver-typescript": "^4.4.4",
+		"eslint-import-resolver-typescript": "^4.4.6",
 		"jsdom": "^25.0.1",
 		"typescript": "5.9.3",
 		"vite": "^5.4.10",
