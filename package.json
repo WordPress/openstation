@@ -22,12 +22,12 @@
 		}
 	},
 	"engines": {
-		"node": "^24.0.0 || ^26.0.0"
+		"node": "^24.15.0 || ^26.0.0"
 	},
 	"devEngines": {
 		"runtime": {
 			"name": "node",
-			"version": "^24.0.0 || ^26.0.0",
+			"version": "^24.15.0 || ^26.0.0",
 			"onFail": "error"
 		},
 		"packageManager": {
@@ -120,20 +120,21 @@
 	},
 	"devDependencies": {
 		"@automattic/wp-babel-makepot": "^1.2.0",
+		"@types/node": "^24.19.5",
 		"@typescript-eslint/eslint-plugin": "^7.18.0",
 		"@typescript-eslint/parser": "^7.18.0",
-		"@vitest/ui": "^4.1.4",
-		"@wordpress/env": "^11.7.0",
+		"@vitest/ui": "^4.1.12",
+		"@wordpress/env": "^12.4.1",
 		"@wordpress/eslint-plugin": "^21.6.0",
 		"eslint": "^8.57.1",
 		"eslint-import-resolver-typescript": "^4.4.4",
 		"eslint-plugin-local-rules": "^3.0.2",
-		"jsdom": "^25.0.1",
+		"jsdom": "^31.3.0",
 		"playwright": "1.66.0",
 		"rollup-plugin-visualizer": "^7.0.1",
-		"typescript": "5.9.3",
-		"vite": "^5.4.10",
-		"vitest": "^4.1.4"
+		"typescript": "6.0.3",
+		"vite": "^7.3.8",
+		"vitest": "^4.1.12"
 	},
 	"dependencies": {
 		"pixi.js": "^8.18.1"

@@ -40,6 +40,14 @@ const tick = (): Promise< void > => Promise.resolve();
 const raf = (): Promise< void > =>
 	new Promise( ( r ) => requestAnimationFrame( () => r() ) );
 
+/** jsdom waits for its own frame timer, so one left on the fake clock would stop every later frame. */
+function useRealTimersAgain(): void {
+	if ( vi.isFakeTimers() ) {
+		vi.runOnlyPendingTimers();
+	}
+	vi.useRealTimers();
+}
+
 function makeDesktop(): HTMLElement {
 	const desktop = document.createElement( 'div' );
 	Object.defineProperty( desktop, 'getBoundingClientRect', {
@@ -184,7 +192,7 @@ describe( 'createWindowElement — loading overlay', async () => {
 
 			el.remove();
 		} finally {
-			vi.useRealTimers();
+			useRealTimersAgain();
 		}
 	} );
 
@@ -339,7 +347,7 @@ describe( 'installWindowLoadingTransitions — visual side', async () => {
 		clearHooksStub();
 		_resetWindowChannelsForTests();
 		_resetWindowLoadingTransitionsForTests();
-		vi.useRealTimers();
+		useRealTimersAgain();
 	} );
 
 	test( 'WINDOW_CONTENT_LOADED removes the body --loading modifier', async () => {
@@ -428,7 +436,7 @@ describe( 'loading → ready hand-off — the spinner never overlaps content', a
 		installWindowLoadingTransitions();
 	} );
 	afterEach( async () => {
-		vi.useRealTimers();
+		useRealTimersAgain();
 		for ( const win of manager.getAll() ) {
 			win.destroy();
 		}

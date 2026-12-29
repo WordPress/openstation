@@ -18,9 +18,11 @@ describe( '<os-coachmark>', () => {
 	beforeEach( () => {
 		host = document.createElement( 'div' );
 		document.body.appendChild( host );
-		// jsdom has no Popover API; the component only calls it when
-		// present, and this pins that it does.
-		show = vi.fn();
+		// jsdom hides a closed popover but has no Popover API to open it;
+		// the component only calls it when present, and this pins that it does.
+		show = vi.fn( function( this: HTMLElement ) {
+			this.style.display = 'block';
+		} );
 		hide = vi.fn();
 		( HTMLElement.prototype as unknown as { showPopover: unknown } ).showPopover = show;
 		( HTMLElement.prototype as unknown as { hidePopover: unknown } ).hidePopover = hide;
