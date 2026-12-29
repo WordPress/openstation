@@ -29,7 +29,7 @@ import type {
 
 function __( text: string ): string {
 	// This wrapper keeps every call site literal while retaining a no-i18n fallback.
-	// eslint-disable-next-line @wordpress/i18n-no-variables, @wordpress/i18n-text-domain
+	// eslint-disable-next-line @wordpress/i18n-no-variables
 	return window.wp?.i18n?.__( text, 'desktop-mode-feed-buddy' ) ?? text;
 }
 

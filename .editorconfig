@@ -1,5 +1,5 @@
 # EditorConfig — https://editorconfig.org
-# Matches the WordPress coding standard enforced by .eslintrc.cjs and phpcs.
+# Matches the WordPress coding standard enforced by eslint.config.mjs and phpcs.
 
 root = true
 

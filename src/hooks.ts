@@ -4,7 +4,7 @@
  * The shell exposes extension points as `@wordpress/hooks` filters and
  * actions under the `os.*` namespace. This file is a thin,
  * typed wrapper around `window.wp.hooks` — we depend on the standard
- * WordPress `wp-hooks` script handle via {@see includes/assets.php}
+ * WordPress `wp-hooks` script handle via `includes/assets.php`
  * rather than bundling our own primitive, so third-party plugin
  * authors use the exact API they already know from Gutenberg.
  *

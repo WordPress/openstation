@@ -8,7 +8,7 @@
 	"license": "GPL-2.0-or-later",
 	"main": "app/dist/main.js",
 	"engines": {
-		"node": ">=20"
+		"node": ">=22.13.0"
 	},
 	"scripts": {
 		"build": "npm run build:shell && npm run build:app",
@@ -29,21 +29,22 @@
 		"dist:win": "npm run build:app && electron-builder --win",
 		"dist:linux": "npm run build:app && electron-builder --linux"
 	},
-	"//overrides": "`@wordpress/eslint-plugin` pins an old `@typescript-eslint`, which pins a `minimatch` with a ReDoS advisory. Nothing here feeds user input to a glob — the only patterns are our own lint globs — but the fix is a one-line override rather than waiting upstream, so there is no reason to carry it. Drop this once the plugin's own tree moves.",
+	"//overrides": "`@wordpress/eslint-plugin` runs on ESLint 10, but three plugins inside it don't list that version yet, and npm prints some 60 lines of warnings about it on every install. Drop this once `npm ci` is quiet without it.",
 	"overrides": {
-		"minimatch": "^10.2.6"
+		"@wordpress/eslint-plugin": {
+			"eslint": "$eslint"
+		}
 	},
 	"devDependencies": {
 		"@types/node": "^22.20.1",
-		"@typescript-eslint/eslint-plugin": "^7.18.0",
-		"@typescript-eslint/parser": "^7.18.0",
-		"@wordpress/eslint-plugin": "^21.6.0",
+		"@wordpress/eslint-plugin": "^30.0.1",
 		"electron": "^43.3.0",
 		"electron-builder": "^26.15.3",
-		"eslint": "^8.57.1",
-		"eslint-import-resolver-typescript": "^4.4.4",
+		"eslint": "^10.17.0",
+		"globals": "^17.15.1",
 		"jsdom": "^25.0.1",
 		"typescript": "5.9.3",
+		"typescript-eslint": "^8.77.0",
 		"vite": "^5.4.10",
 		"vitest": "^4.1.4"
 	},

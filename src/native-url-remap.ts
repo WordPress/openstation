@@ -286,8 +286,8 @@ export function resolveNativeUrlRemap( url: string ): string | null {
 /**
  * The params a remapped open carries: the entry's own `params` hook,
  * then the dock's tab tag on top. Shared by the click
- * ({@see tryNativeUrlRemap}) and the hover prewarm
- * ({@see resolveNativeUrlRemapTarget}), which must warm the exact
+ * ({@link tryNativeUrlRemap}) and the hover prewarm
+ * ({@link resolveNativeUrlRemapTarget}), which must warm the exact
  * request the click will send.
  */
 function remapParams(
@@ -324,7 +324,7 @@ function remapParams(
 }
 
 /**
- * Like {@see resolveNativeUrlRemap}, plus the params the open would
+ * Like {@link resolveNativeUrlRemap}, plus the params the open would
  * carry. For the hover prewarm: an app's warm is held per params, so it
  * has to warm with what the click will open with.
  *

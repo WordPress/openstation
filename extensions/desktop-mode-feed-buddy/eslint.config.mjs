@@ -1,24 +1,14 @@
-module.exports = {
-	root: true,
-	parser: '@typescript-eslint/parser',
-	parserOptions: {
-		ecmaVersion: 2020,
-		sourceType: 'module',
-		project: './tsconfig.json',
-	},
-	env: {
-		browser: true,
-		es2020: true,
-	},
+import wordpress from '@wordpress/eslint-plugin';
+import { defineConfig } from 'eslint/config';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
+
+export default defineConfig( {
 	extends: [
-		'plugin:@wordpress/eslint-plugin/recommended-with-formatting',
-		'plugin:@typescript-eslint/recommended',
+		wordpress.configs[ 'recommended-with-formatting' ],
+		tseslint.configs.recommended,
 	],
-	settings: {
-		'import/resolver': {
-			typescript: {},
-		},
-	},
+	languageOptions: { globals: globals.browser },
 	rules: {
 		'@wordpress/dependency-group': 'off',
 		'@wordpress/valid-sprintf': 'off',
@@ -31,10 +21,17 @@ module.exports = {
 		'func-call-spacing': 'off',
 		'no-mixed-operators': 'off',
 		'no-unused-vars': 'off',
+		// A `catch ( err )` that doesn't read `err` is fine.
 		'@typescript-eslint/no-unused-vars': [
 			'error',
-			{ argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+			{
+				argsIgnorePattern: '^_',
+				varsIgnorePattern: '^_',
+				caughtErrors: 'none',
+			},
 		],
+		// `typescript-eslint` dropped its own copy of this rule.
+		'no-loss-of-precision': 'error',
 		'no-restricted-syntax': [
 			'error',
 			{
@@ -48,4 +45,4 @@ module.exports = {
 			},
 		],
 	},
-};
+} );
