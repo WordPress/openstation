@@ -195,7 +195,7 @@ function openstation_games_register_window() {
 
 	$registered = openstation_register_window( 'desktop-mode-games', $window_args );
 	if ( is_wp_error( $registered ) ) {
-		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The window will be missing; the log says why.
 		error_log( '[openstation] Games window registration failed: ' . $registered->get_error_message() );
 		return;
 	}

@@ -208,7 +208,6 @@ async function persist( placementId: number, geo: SavedGeometry ): Promise< void
 	} catch ( err ) {
 		// Persistence is best-effort; user can still drag/resize
 		// the window in the active session even if the write fails.
-		// eslint-disable-next-line no-console
 		console.warn( '[openstation] embed window persist failed:', err );
 	}
 }

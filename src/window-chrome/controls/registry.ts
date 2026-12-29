@@ -251,7 +251,6 @@ export function controlsForWindow(
 			}
 		} catch ( err ) {
 			if ( typeof console !== 'undefined' ) {
-				// eslint-disable-next-line no-console
 				console.warn(
 					`[openstation] window-control "${ def.id }" match() threw — skipping`,
 					err,
@@ -288,7 +287,6 @@ function notify(): void {
 			cb();
 		} catch ( err ) {
 			if ( typeof console !== 'undefined' ) {
-				// eslint-disable-next-line no-console
 				console.error(
 					'[openstation] window-control registry listener threw:',
 					err,

@@ -344,7 +344,7 @@ function openstation_network_hop_user( array $payload ) {
 	$ids = get_users(
 		array(
 			'meta_key'   => OPENSTATION_NETWORK_LINK_META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- One exact row per link; this IS the index.
-			'meta_value' => openstation_network_link_key( (string) $payload['iss'], (string) $payload['sub'] ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+			'meta_value' => openstation_network_link_key( (string) $payload['iss'], (string) $payload['sub'] ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- One exact row per link.
 			'number'     => 1,
 			'fields'     => 'ID',
 			'blog_id'    => 0,

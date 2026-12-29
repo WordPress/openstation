@@ -566,7 +566,6 @@ async function confirmAndDeactivatePlugin(
 		} );
 		// Surface for debugging — the activity-bus already logged the
 		// failed fetch through trackedFetch.
-		// eslint-disable-next-line no-console
 		console.error( '[openstation] deactivate plugin failed', err );
 		return;
 	}

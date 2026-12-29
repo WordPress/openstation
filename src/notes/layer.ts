@@ -165,7 +165,7 @@ export class NotesLayer {
 			// error here means the routes are unreachable. Stay quiet
 			// on the wallpaper; log for the debugging session.
 			if ( error instanceof Error ) {
-				// eslint-disable-next-line no-console
+				// eslint-disable-next-line no-console -- Only for whoever is debugging.
 				console.debug( '[openstation] Pinned notes unavailable:', error.message );
 			}
 		}
@@ -354,7 +354,6 @@ export class NotesLayer {
 				toastRestFailure( ( toast ) => this.notifyError( toast ), err, {
 					fallback: __( 'Could not pin the note. Please try again.', 'desktop-mode' ),
 				} );
-				// eslint-disable-next-line no-console
 				console.error( '[openstation] notes: create failed:', err );
 			} );
 
@@ -1184,7 +1183,6 @@ export class NoteController {
 					return;
 				}
 				this.setPhase( 'failed' );
-				// eslint-disable-next-line no-console
 				console.error( '[openstation] notes: save failed:', err );
 				if ( ! this.saveFailureShown ) {
 					this.saveFailureShown = true;

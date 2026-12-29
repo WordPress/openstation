@@ -1302,7 +1302,7 @@ function openstation_my_wordpress_woo_orders( $request ) {
 			$rows[] = openstation_my_wordpress_woo_order_row( $order );
 		} catch ( Throwable $e ) {
 			++$skipped;
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The list skips this order; the log says why.
 			error_log(
 				sprintf(
 					'[openstation] Skipped order %d in the site window: %s',

@@ -10,7 +10,6 @@
  */
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import './os-table';
-// eslint-disable-next-line no-duplicate-imports
 import type { OsTable, OsTableColumn } from './os-table';
 
 const tick = (): Promise< void > =>

@@ -526,7 +526,6 @@ export function publishClientApi(): void {
 			fn( CLIENT_API );
 		} catch ( err ) {
 			// Third-party code — contained, named, never fatal to the shell.
-			// eslint-disable-next-line no-console
 			console.error( '[openstation] a queued client view threw.', err );
 		}
 	};

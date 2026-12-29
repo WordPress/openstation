@@ -342,7 +342,6 @@ export function resolveStatusSegments(): StatusSegment[] {
 		const out = hooks.applyFilters( HOOK_FILTER_STATUS_SEGMENTS, defaults );
 		return Array.isArray( out ) && out.length > 0 ? ( out as StatusSegment[] ) : defaults;
 	} catch ( err ) {
-		// eslint-disable-next-line no-console
 		console.error( `${ LOG } status-segments filter threw; falling back to defaults:`, err );
 		return defaults;
 	}
@@ -438,7 +437,6 @@ export function resolveBulkActions( defaults: BulkAction[], mode: PostsMode ): B
 		const out = hooks.applyFilters( HOOK_FILTER_BULK_ACTIONS, defaults, { mode } );
 		return Array.isArray( out ) ? ( out as BulkAction[] ) : defaults;
 	} catch ( err ) {
-		// eslint-disable-next-line no-console
 		console.error( `${ LOG } bulk-actions filter threw; falling back to defaults:`, err );
 		return defaults;
 	}
@@ -453,7 +451,6 @@ export function resolveToolbarTrailing( ctx: PostsWindowContext ): HTMLElement[]
 		const out = hooks.applyFilters( HOOK_FILTER_TOOLBAR_TRAILING, [], ctx );
 		return Array.isArray( out ) ? out.filter( ( el ): el is HTMLElement => el instanceof HTMLElement ) : [];
 	} catch ( err ) {
-		// eslint-disable-next-line no-console
 		console.error( `${ LOG } toolbar-trailing filter threw; ignoring:`, err );
 		return [];
 	}

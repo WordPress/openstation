@@ -342,7 +342,7 @@ async function fetchJson< T >(
 			{ source: 'desktop-mode/woocommerce' },
 		);
 		if ( ! response.ok ) {
-			// eslint-disable-next-line no-console -- surfaces a failure the user would otherwise see as a blank panel.
+			// Surfaces a failure the user would otherwise see as a blank panel.
 			console.warn(
 				`[openstation] WooCommerce request failed: ${ response.status } ${ url }`,
 			);
@@ -354,7 +354,6 @@ async function fetchJson< T >(
 		}
 		return { data: ( await response.json() ) as T };
 	} catch ( err ) {
-		// eslint-disable-next-line no-console -- ditto.
 		console.warn(
 			`[openstation] WooCommerce request errored: ${ url }`,
 			err,
@@ -617,7 +616,7 @@ function paintPanel(
 				return;
 			}
 			shell.removeAttribute( 'aria-busy' );
-			// eslint-disable-next-line no-console -- the panel shows a summary; the console carries the cause.
+			// The panel shows a summary; the console carries the cause.
 			console.warn( '[openstation] WooCommerce panel failed to render', err );
 			fail( __( 'Could not show WooCommerce details.', 'desktop-mode' ) );
 		} );

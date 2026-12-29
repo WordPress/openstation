@@ -168,7 +168,7 @@ function openstation_handle_portal_request( $wp ) {
 	// when the redirect happened.
 	$target     = '';
 	$has_intent = false;
-	if ( ! empty( $_GET['target'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	if ( ! empty( $_GET['target'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Comes from a link, and only picks what opens.
 		// `esc_url_raw`, NOT `sanitize_text_field`: the latter strips
 		// every `%XX` percent-encoded sequence from its input as an XSS
 		// safeguard, which mangles request URIs that legitimately carry
@@ -178,7 +178,7 @@ function openstation_handle_portal_request( $wp ) {
 		// hardcoded allowlist of canonical wp-admin filenames — see
 		// `openstation_admin_target_allowlist()`) so we don't lose
 		// any real safety by skipping `sanitize_text_field` here.
-		$target = openstation_sanitize_portal_target( esc_url_raw( wp_unslash( $_GET['target'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$target = openstation_sanitize_portal_target( esc_url_raw( wp_unslash( $_GET['target'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Comes from a link, and only picks what opens.
 		if ( '' !== $target ) {
 			$has_intent = true;
 		}
@@ -358,7 +358,7 @@ function openstation_redirect_plain_admin_to_portal() {
 	// user can view one admin page classically without disabling desktop
 	// mode account-wide. Navigations inside that tab keep it (see the
 	// Referer check below).
-	if ( ! empty( $_GET[ OPENSTATION_CLASSIC_FLAG ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	if ( ! empty( $_GET[ OPENSTATION_CLASSIC_FLAG ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Comes from a link, and only picks what opens.
 		return;
 	}
 
@@ -380,9 +380,9 @@ function openstation_redirect_plain_admin_to_portal() {
 	// Route 3: the frozen-flag alias. The sanitiser strips both flags
 	// from the target; an unresolvable one leaves the screen to pick
 	// the entry, exactly as the portal did for an invalid `target`.
-	if ( ! empty( $_GET[ OPENSTATION_PORTAL_FLAG ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	if ( ! empty( $_GET[ OPENSTATION_PORTAL_FLAG ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Comes from a link, and only picks what opens.
 		$clean  = openstation_sanitize_portal_target( $target );
-		$intent = '' !== $clean && ! empty( $_GET[ OPENSTATION_PORTAL_INTENT_FLAG ] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$intent = '' !== $clean && ! empty( $_GET[ OPENSTATION_PORTAL_INTENT_FLAG ] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Comes from a link, and only picks what opens.
 		wp_safe_redirect( openstation_shell_url( $clean, $intent ) );
 		exit;
 	}
@@ -514,7 +514,7 @@ function openstation_portal_forward_is_redundant( $request_uri ) {
 		'target',
 	);
 	foreach ( $rewritten as $key ) {
-		if ( isset( $_GET[ $key ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_GET[ $key ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only asks whether the key is there.
 			return false;
 		}
 	}

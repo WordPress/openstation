@@ -19,7 +19,7 @@
  * production), the original English string is returned verbatim.
  * We'd rather show English than throw.
  */
-/* eslint-disable @wordpress/i18n-text-domain, @wordpress/i18n-no-variables */
+/* eslint-disable @wordpress/i18n-text-domain, @wordpress/i18n-no-variables -- These wrappers pass on the caller's own text. */
 
 /**
  * Plugin-wide text domain. Kept as a const so typos become TS errors.

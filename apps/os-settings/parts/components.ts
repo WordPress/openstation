@@ -120,7 +120,7 @@ function logDemoBanner(): void {
 	const headingStyle =
 		'background: #ffb400;color: #1a1a1a;font-weight: 700;font-size: 12px;padding: 4px 8px;border-radius: 3px';
 	const bodyStyle = 'color: #b25c00;font-weight: 500';
-	// eslint-disable-next-line no-console
+	// eslint-disable-next-line no-console -- The demo is this console message.
 	console.log(
 		'%c⚠ wp.os — INTENTIONAL DEMO%c\n' +
 			'The next two console.error entries are fired ON PURPOSE by the\n' +
@@ -372,7 +372,6 @@ export function afterComponentsRender( ctx: Ctx ): void {
 	} catch ( err ) {
 		// An example is documentation. A broken one is worth a console
 		// line, and never worth taking the Components tab down with it.
-		// eslint-disable-next-line no-console
 		console.error( `[openstation] <${ tag }> exampleInit threw:`, err );
 	}
 }

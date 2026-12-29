@@ -2311,7 +2311,8 @@ function openstation_rest_ai_search( WP_REST_Request $request ) {
 	// round-trips, each with a tool call, which overruns a default 30s
 	// max_execution_time. The streaming endpoint used to raise this; it is
 	// the only path now, so it carries the limit.
-	@set_time_limit( 120 ); // phpcs:ignore
+	// phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged, WordPress.PHP.NoSilencedErrors.Discouraged -- Silenced because PHP 7.4 warns when a host has disabled it.
+	@set_time_limit( 120 );
 
 	$user_id      = get_current_user_id();
 	$query        = $request->get_param( 'query' );

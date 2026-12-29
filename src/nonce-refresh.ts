@@ -129,7 +129,6 @@ export function bootNonceRefresh(): void {
 				} catch ( err ) {
 					// One bad updater shouldn't strand peers. Log
 					// loudly so plugin authors notice.
-					// eslint-disable-next-line no-console
 					console.error(
 						`[desktop-mode/nonce-refresh] updater for "${ action }" threw:`,
 						err,

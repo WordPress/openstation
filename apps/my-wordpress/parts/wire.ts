@@ -483,7 +483,6 @@ function pluginSeamsAfterRender( ctx: Ctx ): void {
 				} );
 			} catch ( err ) {
 				// Plugin code — contained.
-				// eslint-disable-next-line no-console
 				console.error( '[my-wordpress] a group-extras subscriber threw.', err );
 			}
 		}
@@ -535,7 +534,6 @@ function pluginSeamsAfterRender( ctx: Ctx ): void {
 			// Plugin code — contained. One throwing subscriber must not
 			// take the other slots (or the rest of the render wiring)
 			// down with it.
-			// eslint-disable-next-line no-console
 			console.error( '[my-wordpress] a preview-extras subscriber threw.', err );
 		}
 	}
@@ -560,7 +558,6 @@ function pluginSeamsAfterRender( ctx: Ctx ): void {
 			} );
 		} catch ( err ) {
 			// Plugin code — contained, per tile.
-			// eslint-disable-next-line no-console
 			console.error( '[my-wordpress] a list-tile subscriber threw.', err );
 		}
 	}
