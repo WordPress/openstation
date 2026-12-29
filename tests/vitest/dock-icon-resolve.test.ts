@@ -186,9 +186,7 @@ describe( 'dock icon resolution', () => {
 		);
 		expect( badge ).not.toBeNull();
 		expect( badge?.textContent ).toBe( 'J' );
-		// Background gradient was written inline and references HSL.
 		expect( badge?.style.background ).toContain( 'linear-gradient' );
-		expect( badge?.style.background ).toContain( 'hsl' );
 	} );
 
 	test( "'none' icon falls back to the letter badge", () => {

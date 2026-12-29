@@ -218,7 +218,11 @@ describe( 'reveals/surface.ts — createRevealLayers', () => {
 		const { surface, engine, registry } = await load();
 		engine.setActiveWindowRevealId( 'iris' );
 		const layers = surface.createRevealLayers();
-		const from = registry.getWindowReveal( 'iris' )!.from;
+		// Read back from a style, because the DOM rewrites its spacing.
+		const probe = document.createElement( 'div' );
+		probe.style.clipPath = registry.getWindowReveal( 'iris' )!.from!;
+		const from = probe.style.clipPath;
+		expect( from ).toContain( 'polygon' );
 
 		expect( layers ).toHaveLength( 2 );
 		// Edge first in DOM order so it paints behind the surface even
