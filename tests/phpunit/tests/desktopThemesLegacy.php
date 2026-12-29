@@ -61,6 +61,8 @@ class Tests_OpenStation_DesktopThemesLegacy extends WP_UnitTestCase {
 		$this->assertSame( self::SLUG, $entry['slug'] );
 		$this->assertSame( 'Desktop Mode (Legacy)', $entry['manifest']['name'] );
 		$this->assertSame( 'desktop-mode/legacy', $entry['manifest']['id'] );
+		// PHP repeats this one so that it can be translated.
+		$this->assertSame( $this->manifest()['description'], $entry['manifest']['description'] );
 		$this->assertNotSame( '', (string) $entry['cssText'], 'A code theme carries its compiled CSS inline.' );
 	}
 

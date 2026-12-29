@@ -116,6 +116,115 @@ class Tests_OpenStation_SecurityCore extends WP_UnitTestCase {
 		$this->assertTrue( openstation_rest_require_enabled() );
 	}
 
+	/**
+	 * The routes whose permission check lets a user in.
+	 *
+	 * @param int $user_id User, or 0 for a visitor.
+	 * @return string[]
+	 */
+	private static function routes_open_to( $user_id ) {
+		wp_set_current_user( $user_id );
+		$open = array();
+		foreach ( rest_get_server()->get_routes( 'desktop-mode/v1' ) as $route => $handlers ) {
+			foreach ( $handlers as $handler ) {
+				$method = key( $handler['methods'] );
+				$check  = $handler['permission_callback'] ?? '__return_true';
+				$answer = call_user_func( $check, new WP_REST_Request( $method, $route ) );
+				if ( $answer && ! is_wp_error( $answer ) ) {
+					$open[] = "$method $route";
+				}
+			}
+		}
+		return $open;
+	}
+
+	/**
+	 * A login is not enough to use a route: it takes a role on the site.
+	 * A new route that lets anyone else in has to be added here, with
+	 * its reason.
+	 *
+	 * @covers ::openstation_rest_require_enabled
+	 * @covers ::openstation_rest_oauth_start_permission
+	 */
+	public function test_only_these_routes_let_in_someone_without_a_role_on_the_site() {
+		$public = array(
+			// WordPress's own list of the routes below.
+			'GET /desktop-mode/v1',
+			// This site's public key and address, for a site that pairs with it.
+			'GET /desktop-mode/v1/network/identity',
+			// Only answers the browser that started the flow.
+			'GET /desktop-mode/v1/oauth/callback',
+		);
+		$this->assertEqualsCanonicalizing( $public, self::routes_open_to( 0 ) );
+
+		// Each service names the capabilities it asks for.
+		$public[] = 'POST /desktop-mode/v1/oauth/start';
+		$this->assertEqualsCanonicalizing( $public, self::routes_open_to( self::$outsider_id ) );
+	}
+
+	/**
+	 * The request, the closest role that has to be turned away, and the first one that gets in.
+	 *
+	 * @return array[]
+	 */
+	public function data_requests_and_roles() {
+		$ids = array( 'ids' => array( 1 ) );
+		return array(
+			array( 'POST', 'comments/bulk', $ids + array( 'action' => 'approve' ), 'author', 'editor' ),
+			array( 'GET', 'comments/insights/someone@example.org', array(), 'author', 'editor' ),
+			array( 'POST', 'comments/reply', array( 'parent' => 1, 'content' => 'Thanks!' ), 'subscriber', 'contributor' ),
+			array( 'GET', 'comments/counts', array(), 'subscriber', 'contributor' ),
+			array( 'POST', 'users', array( 'username' => 'ada', 'email' => 'ada@example.org' ), 'editor', 'administrator' ),
+			array( 'POST', 'users/bulk-role', $ids + array( 'role' => 'editor' ), 'editor', 'administrator' ),
+			array( 'POST', 'users/bulk-delete', $ids, 'editor', 'administrator' ),
+			array( 'POST', 'users/1/send-password-reset', array(), 'editor', 'administrator' ),
+			array( 'POST', 'users/1/resend-welcome', array(), 'editor', 'administrator' ),
+			array( 'POST', 'files/folder-sharing-tables/purge', array(), 'editor', 'administrator' ),
+			array( 'GET', 'files/users/search', array(), 'subscriber', 'contributor' ),
+			array( 'GET', 'debug', array( 'sessionId' => 'one' ), 'editor', 'administrator' ),
+			array( 'GET', 'content-graph/nodes', array(), 'subscriber', 'contributor' ),
+			array( 'GET', 'post-stats', array(), 'subscriber', 'contributor' ),
+			array( 'GET', 'site-views-meta', array(), 'subscriber', 'contributor' ),
+			array( 'GET', 'ai/status', array(), '', 'subscriber' ),
+			array( 'GET', 'presence', array(), '', 'subscriber' ),
+			array( 'GET', 'pwa-state', array(), '', 'subscriber' ),
+			array( 'GET', 'os-settings', array(), '', 'subscriber' ),
+		);
+	}
+
+	/**
+	 * @dataProvider data_requests_and_roles
+	 *
+	 * @param string $method  HTTP method.
+	 * @param string $route   Route below `desktop-mode/v1`.
+	 * @param array  $params  What the route requires.
+	 * @param string $refused Role that is turned away; '' for a user without one.
+	 * @param string $allowed Role that gets in.
+	 */
+	public function test_a_request_needs_the_right_role( $method, $route, $params, $refused, $allowed ) {
+		// Stops the request once it is let in, before it does anything.
+		add_filter(
+			'rest_dispatch_request',
+			static function () {
+				return new WP_REST_Response( 'let in' );
+			}
+		);
+		$answer = function ( $role ) use ( $method, $route, $params ) {
+			$user_id = self::factory()->user->create( array( 'role' => $role ) );
+			update_user_meta( $user_id, 'desktop_mode_mode', '1' );
+			if ( is_multisite() && 'administrator' === $role ) {
+				grant_super_admin( $user_id );
+			}
+			wp_set_current_user( $user_id );
+			$request = new WP_REST_Request( $method, '/desktop-mode/v1/' . $route );
+			array_map( array( $request, 'set_param' ), array_keys( $params ), $params );
+			return rest_do_request( $request );
+		};
+
+		$this->assertSame( 403, $answer( $refused )->get_status() );
+		$this->assertSame( 'let in', $answer( $allowed )->get_data() );
+	}
+
 	/*
 	 * Notes and presence: cross-site reach on a multisite.
 	 */
