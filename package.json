@@ -133,7 +133,7 @@
 		"playwright": "1.66.0",
 		"rollup-plugin-visualizer": "^7.0.1",
 		"typescript": "6.0.3",
-		"vite": "^7.3.8",
+		"vite": "^8.4.5",
 		"vitest": "^4.1.12"
 	},
 	"dependencies": {
