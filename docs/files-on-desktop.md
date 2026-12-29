@@ -282,7 +282,7 @@ Tombstones are pruned daily via `desktop_mode_files_daily_prune` (default retent
 
 ### REST endpoints
 
-All under `/wp-json/desktop-mode/v1/files`. Permission gate: logged-in + OpenStation enabled. Per-row gating happens inside the store:
+All under `/wp-json/desktop-mode/v1`. Permission gate: logged-in + OpenStation enabled. Per-row gating happens inside the store:
 
 - Placing into a folder, or moving a tile to one, needs ownership of that folder or its `write` capability. Trashed folders are checked like live ones, and a folder id that does not exist answers `404`. Someone else's tile may only be moved into a folder its owner can write too, never to the root (the owner's desktop); someone else's **folder** only into a folder that owner owns, because a folder's ancestry follows its owner's placement and a writer's folder must never become its ancestor.
 - A write collaborator can move another user's tile only into a folder that tile's owner can also write.
@@ -291,15 +291,15 @@ All under `/wp-json/desktop-mode/v1/files`. Permission gate: logged-in + OpenSta
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/placements?folder=<id>` | List the viewer's placements under `<id>` (0 = desktop root). |
-| `POST` | `/placements` | `{ parentId?, type, ref, x?, y?, sortOrder?, meta? }` |
-| `PATCH` | `/placements/<id>` | `{ parentId?, x?, y?, sortOrder?, meta? }`. The response is shaped like a listing row: `accessGated` with a redacted `file` when the caller cannot read the entity (a writer moving the owner's tile). |
-| `DELETE` | `/placements/<id>` | Soft-trash to the recycle bin (restorable). Pass `?force=1` to permanently purge. |
-| `GET` | `/folders` | List folders the viewer owns (Phase 6 expands to shared folders). |
-| `POST` | `/folders` | `{ name, shareMode?, shareMeta? }`. A `shareMode` other than `private` needs the share gate (see [Setting share mode](#setting-share-mode)), and `shareMeta` is capped at 4 KB of JSON (400 past it). |
-| `PATCH` | `/folders/<id>` | `{ name?, shareMode?, shareMeta? }`. Owner only; same share-mode gate and `shareMeta` cap as `POST`. |
-| `DELETE` | `/folders/<id>` | Soft-trash the folder + cascades child placements (restorable). `?force=1` permanently deletes the folder and the cascaded placements. |
-| `PUT` | `/associations` | Replace the viewer's `{ type → openerId }` map (Phase 5 settings tab writer). |
+| `GET` | `/files/placements?folder=<id>` | List the viewer's placements under `<id>` (0 = desktop root). |
+| `POST` | `/files/placements` | `{ parentId?, type, ref, x?, y?, sortOrder?, meta? }` |
+| `PATCH` | `/files/placements/<id>` | `{ parentId?, x?, y?, sortOrder?, meta? }`. The response is shaped like a listing row: `accessGated` with a redacted `file` when the caller cannot read the entity (a writer moving the owner's tile). |
+| `DELETE` | `/files/placements/<id>` | Soft-trash to the recycle bin (restorable). Pass `?force=1` to permanently purge. |
+| `GET` | `/files/folders` | List folders the viewer owns (Phase 6 expands to shared folders). |
+| `POST` | `/files/folders` | `{ name, shareMode?, shareMeta? }`. A `shareMode` other than `private` needs the share gate (see [Setting share mode](#setting-share-mode)), and `shareMeta` is capped at 4 KB of JSON (400 past it). |
+| `PATCH` | `/files/folders/<id>` | `{ name?, shareMode?, shareMeta? }`. Owner only; same share-mode gate and `shareMeta` cap as `POST`. |
+| `DELETE` | `/files/folders/<id>` | Soft-trash the folder + cascades child placements (restorable). `?force=1` permanently deletes the folder and the cascaded placements. |
+| `PUT` | `/files/associations` | Replace the viewer's `{ type → openerId }` map (Phase 5 settings tab writer). |
 
 ### PHP store API
 
@@ -944,12 +944,19 @@ Even without it, the extensionless UUID names and the PHP-gated serving are the 
 
 ### REST routes
 
-All under `/wp-json/desktop-mode/v1/files`, cookie + nonce auth:
+All under `/wp-json/desktop-mode/v1`, cookie + nonce auth:
 
 | Method | Path | Purpose |
 |---|---|---|
-| `POST` | `/uploads` | Multipart intake, ONE file per request: `file` + `parentId` + optional `relativePath` (`a/b/c.ext` — directory segments are created mkdir-p style, deduped, each placed at the next free grid slot of its parent) + optional `x`/`y` (omit both → next free grid slot). Returns `{ placement, storedFileId, createdFolders }`. |
-| `POST` | `/uploads/paths` | mkdir-p a directory path with no file (`parentId`, `relativePath`). Preserves empty directories from tree drops. Returns `{ folderId, createdFolders }`. |
+| `POST` | `/files/uploads` | Multipart intake, ONE file per request: `file` + `parentId` + optional `relativePath` (`a/b/c.ext` — directory segments are created mkdir-p style, deduped, each placed at the next free grid slot of its parent) + optional `x`/`y` (omit both → next free grid slot). Returns `{ placement, storedFileId, createdFolders }`. |
+| `POST` | `/files/uploads/paths` | mkdir-p a directory path with no file (`parentId`, `relativePath`). Preserves empty directories from tree drops. Returns `{ folderId, createdFolders }`. |
+| `PATCH` | `/files/uploads/<id>` | Rename the display name (owner only). |
+| `GET` | `/files/uploads/<id>/download` | Stream the bytes, unmodified. `_wpnonce` accepted as a query param so plain `<a>` navigations work. |
+| `GET` | `/files/folders/<id>/download` | On-demand `.zip` of the folder's stored files (reference-type placements are skipped; empty sub-folders round-trip). Requires the PHP zip extension — 501 + a hidden affordance otherwise. Caps filterable via `openstation_stored_files_zip_caps` (default 1000 entries / 500 MB input). |
+| `GET/POST` | `/files/uploads/<id>/shares` | Single-file sharing, with the routes to accept, deny, leave and revoke: see [folder-sharing.md](folder-sharing.md#rest-routes). |
+| `POST` | `/files/uploads/<id>/media` | Copy the file into the Media Library (see [Into the Media Library](#into-the-media-library) below). Returns `{ attachmentId, created, title, url, editUrl }`. |
+| `POST` | `/files/uploads/<id>/post` | The same copy, then a new `auto-draft` of `postType` (`post` by default) with the attachment as its content. Returns `{ postId, postType, editUrl, attachment }`. |
+| `POST` | `/files/posts/<id>/uploads` | Put stored files (`fileIds`) into an existing post the viewer can edit: copy each, append as blocks, attach, first image as featured image when there is none. Returns `{ postId, title, editUrl, appended, featuredImageSet, attachments }`. |
 
 `createdFolders` lists the folders **this request** created from
 `relativePath`, outermost first, as `{ folder, placement }` pairs —
@@ -962,13 +969,6 @@ describes the file *inside* the leaf folder, so without this the
 wallpaper tile for a dropped folder only appeared after the whole
 batch had uploaded and the dialog re-pulled the parent — or, if that
 resync failed, on the next Heartbeat delta.
-| `PATCH` | `/uploads/<id>` | Rename the display name (owner only). |
-| `GET` | `/uploads/<id>/download` | Stream the bytes, unmodified. `_wpnonce` accepted as a query param so plain `<a>` navigations work. |
-| `GET` | `/folders/<id>/download` | On-demand `.zip` of the folder's stored files (reference-type placements are skipped; empty sub-folders round-trip). Requires the PHP zip extension — 501 + a hidden affordance otherwise. Caps filterable via `openstation_stored_files_zip_caps` (default 1000 entries / 500 MB input). |
-| `GET/POST` | `/uploads/<id>/shares` (+ `/<shareId>`, `/accept`, `/deny`, `/leave`) | Single-file sharing — see [folder-sharing.md](folder-sharing.md#single-file-shares). |
-| `POST` | `/uploads/<id>/media` | Copy the file into the Media Library (see [Into the Media Library](#into-the-media-library) below). Returns `{ attachmentId, created, title, url, editUrl }`. |
-| `POST` | `/uploads/<id>/post` | The same copy, then a new `auto-draft` of `postType` (`post` by default) with the attachment as its content. Returns `{ postId, postType, editUrl, attachment }`. |
-| `POST` | `/posts/<id>/uploads` | Put stored files (`fileIds`) into an existing post the viewer can edit: copy each, append as blocks, attach, first image as featured image when there is none. Returns `{ postId, title, editUrl, appended, featuredImageSet, attachments }`. |
 
 Downloads and the two media routes answer **404** for files the viewer cannot read (existence masking). Not-found and no-access are indistinguishable.
 

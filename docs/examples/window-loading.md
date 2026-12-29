@@ -268,4 +268,4 @@ The overlay has `pointer-events: none` so it never blocks clicks even if it ling
 - [`os-window-content-loading` / `os-window-content-loaded` CustomEvents](../javascript-reference.md#os-window-content-loading--stable)
 - [`Window.markContentLoading()` / `Window.markContentLoaded()`](../javascript-reference.md#windowmarkcontentloading--windowmarkcontentloaded--stable)
 - [`<os-spinner>` component](./spinner.md)
-- [`HOOKS.WINDOW_CONTENT_LOADING` / `WINDOW_CONTENT_LOADED`](../javascript-reference.md#4-hooks--openstation)
+- [`HOOKS.WINDOW_CONTENT_LOADING` / `WINDOW_CONTENT_LOADED`](../javascript-reference.md#window-lifecycle)

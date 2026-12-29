@@ -161,32 +161,6 @@ The button appears in the Forms section's pane and context menu, and
 nowhere else — `sections` did the scoping, `ctx.item` carries the
 form the user clicked on.
 
-### Make it the section's editor
-
-If the type has no classic-editor screen (a native window owns
-editing), promote that action to be the section's editor via the
-section descriptor's `editAction`:
-
-```php
-add_filter( 'openstation_my_wordpress_entities', function ( $entities ) {
-    $entities[] = array(
-        'id'         => 'atf-forms',
-        'label'      => __( 'Forms', 'atf' ),
-        'icon'       => 'dashicons-feedback',
-        'restPath'   => 'wp/v2/atf-form',
-        'post_type'  => 'atf-form',
-        'editAction' => 'atf/open-builder', // this action IS the editor
-    );
-    return $entities;
-} );
-```
-
-Now "Open in form builder" replaces "Open in editor" on the pane's
-primary button, the context menu's open entry, and tile double-click
-(a double-clicked form opens the builder, not a 404ing `post.php`).
-Set `editAction => false` instead to remove editing entirely —
-double-click then navigates into the entry's detail dossier.
-
 ## Inject HTML into the right pane
 
 Sometimes a button isn't enough — you want to drop a custom info
