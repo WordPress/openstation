@@ -95,7 +95,7 @@ describe( 'reading order belongs to the canvas', () => {
 			host( 1200, 760 ),
 			'column',
 		);
-		expect( [ displaced.col, displaced.row ] ).toEqual( [ 0, 1 ] );
+		expect( [ displaced!.col, displaced!.row ] ).toEqual( [ 0, 1 ] );
 	} );
 } );
 

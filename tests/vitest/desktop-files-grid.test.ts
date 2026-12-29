@@ -48,8 +48,7 @@ describe( 'grid', () => {
 			configurable: true,
 		} );
 		const out = snapToEmptyCell( GRID_PADDING, GRID_PADDING, occupied, host );
-		expect( out.col ).toBe( 1 );
-		expect( out.row ).toBe( 0 );
+		expect( out ).toMatchObject( { col: 1, row: 0 } );
 	} );
 
 	test( 'buildOccupiedSet excludes the moving placement', () => {
