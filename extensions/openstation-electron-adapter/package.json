@@ -40,7 +40,7 @@
 		"@wordpress/eslint-plugin": "^21.6.0",
 		"electron": "^43.3.0",
 		"electron-builder": "^26.15.3",
-		"eslint": "^8.57.1",
+		"eslint": "^10.17.0",
 		"eslint-import-resolver-typescript": "^4.4.4",
 		"jsdom": "^25.0.1",
 		"typescript": "5.9.3",
