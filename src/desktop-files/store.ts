@@ -74,7 +74,6 @@ export function upsertPlacement( placement: RestPlacementShape, source: 'local' 
 	// failure was the upstream call returning nothing useful.
 	// Bail loudly instead so debugging starts at the real cause.
 	if ( ! placement || typeof placement.id !== 'number' ) {
-		// eslint-disable-next-line no-console
 		console.warn(
 			'[openstation] upsertPlacement called with a non-placement value; ignoring.',
 			placement,

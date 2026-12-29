@@ -847,7 +847,7 @@ describe( 'desktop-layout dispatcher', () => {
 				[];
 			const { deps } = makeDeps();
 			deps.windowManager.getAll = ( () =>
-				open ) as typeof deps.windowManager.getAll;
+				open ) as unknown as typeof deps.windowManager.getAll;
 
 			createLayoutDispatcher(
 				deps,
@@ -900,7 +900,7 @@ describe( 'desktop-layout dispatcher', () => {
 				} ),
 			} );
 			deps.windowManager.getAll = ( () =>
-				open ) as typeof deps.windowManager.getAll;
+				open ) as unknown as typeof deps.windowManager.getAll;
 
 			const dispatcher = createLayoutDispatcher(
 				deps,
@@ -943,7 +943,7 @@ describe( 'desktop-layout dispatcher', () => {
 				} ),
 			} );
 			deps.windowManager.getAll = ( () =>
-				open ) as typeof deps.windowManager.getAll;
+				open ) as unknown as typeof deps.windowManager.getAll;
 
 			const dispatcher = createLayoutDispatcher(
 				deps,

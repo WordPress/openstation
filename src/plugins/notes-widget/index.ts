@@ -408,7 +408,6 @@ const mount = (
 				new CustomEvent( NOTE_CREATED_EVENT, { detail: { note } } ),
 			);
 		} catch ( err ) {
-			// eslint-disable-next-line no-console
 			console.error( '[openstation] note pad: create failed:', err );
 			// Same user-visible feedback the drag path gets — a silent
 			// failure reads as "the feature is broken".

@@ -167,7 +167,7 @@ describe( 'createInfiniteList', () => {
 	} );
 
 	test( 'reset() aborts the in-flight page and re-fetches from the start', async () => {
-		let resolveSlow: ( ( v: InfiniteListPage< Item > ) => void ) | null = null;
+		let resolveSlow = null as ( ( v: InfiniteListPage< Item > ) => void ) | null;
 		let signalSeenAborted = false;
 		const fetchPage = ( _c: string | null, signal: AbortSignal ): Promise< InfiniteListPage< Item > > => {
 			if ( ! signalSeenAborted ) {

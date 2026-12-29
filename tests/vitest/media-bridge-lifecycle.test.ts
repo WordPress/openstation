@@ -54,7 +54,7 @@ describe( 'media bridge lifecycle', () => {
 	test.each( [ 'xhr', 'fetch' ] )( '%s Heartbeat failures do not accelerate Heartbeat, while other auth failures still do', async ( transport ) => {
 		const { w, messages, xhr } = networkFrame( 403 );
 		let authChecks = 0;
-		w.wp = { heartbeat: { connectNow: () => { authChecks++; } } };
+		( w as { wp?: unknown } ).wp = { heartbeat: { connectNow: () => { authChecks++; } } };
 		xhr.status = 403;
 		const form = new w.FormData();
 		form.set( 'action', 'heartbeat' );

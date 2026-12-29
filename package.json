@@ -22,12 +22,12 @@
 		}
 	},
 	"engines": {
-		"node": "^24.0.0 || ^26.0.0"
+		"node": "^24.15.0 || ^26.0.0"
 	},
 	"devEngines": {
 		"runtime": {
 			"name": "node",
-			"version": "^24.0.0 || ^26.0.0",
+			"version": "^24.15.0 || ^26.0.0",
 			"onFail": "error"
 		},
 		"packageManager": {
@@ -85,14 +85,14 @@
 		"build:agent-run-window": "OPENSTATION_TARGET=agent-run-window vite build --mode development && OPENSTATION_TARGET=agent-run-window vite build --mode production",
 		"dev": "vite build --mode development --watch",
 		"vendor:pixi": "node -e \"require('fs').cpSync('node_modules/pixi.js/dist/pixi.min.js', 'assets/vendor/pixi.min.js')\"",
-		"lint": "eslint 'src/**/*.ts' 'apps/**/*.ts' src/chromeless-bridge.js",
-		"lint:fix": "eslint 'src/**/*.ts' --fix",
+		"lint": "eslint --report-unused-disable-directives 'src/**/*.ts' 'apps/**/*.ts' src/chromeless-bridge.js",
+		"lint:fix": "npm run lint -- --fix",
 		"lint:php": "wp-env run --config=.wp-env.tests.json cli --env-cwd=wp-content/plugins/desktop-mode vendor/bin/phpcs -n",
 		"lint:php:all": "wp-env run --config=.wp-env.tests.json cli --env-cwd=wp-content/plugins/desktop-mode vendor/bin/phpcs",
 		"lint:unused": "npx --yes knip@5 --no-progress --include files,exports,types",
 		"lint:css:unused": "bin/unused-css.sh",
 		"lint:php:fix": "wp-env run --config=.wp-env.tests.json cli --env-cwd=wp-content/plugins/desktop-mode vendor/bin/phpcbf",
-		"typecheck": "tsc --noEmit",
+		"typecheck": "tsc --noEmit && tsc --noEmit -p tests/vitest",
 		"package": "bin/package.sh",
 		"package:dev": "OPENSTATION_BUILD_STAMP=1 bin/package.sh",
 		"package:beta": "bin/package-beta.sh",
@@ -120,20 +120,21 @@
 	},
 	"devDependencies": {
 		"@automattic/wp-babel-makepot": "^1.2.0",
+		"@types/node": "^24.19.5",
 		"@typescript-eslint/eslint-plugin": "^7.18.0",
 		"@typescript-eslint/parser": "^7.18.0",
-		"@vitest/ui": "^4.1.4",
-		"@wordpress/env": "^11.7.0",
+		"@vitest/ui": "^4.1.12",
+		"@wordpress/env": "^12.4.1",
 		"@wordpress/eslint-plugin": "^21.6.0",
 		"eslint": "^8.57.1",
 		"eslint-import-resolver-typescript": "^4.4.4",
 		"eslint-plugin-local-rules": "^3.0.2",
-		"jsdom": "^25.0.1",
+		"jsdom": "^31.3.0",
 		"playwright": "1.66.0",
 		"rollup-plugin-visualizer": "^7.0.1",
-		"typescript": "5.9.3",
-		"vite": "^5.4.10",
-		"vitest": "^4.1.4"
+		"typescript": "6.0.3",
+		"vite": "^7.3.8",
+		"vitest": "^4.1.12"
 	},
 	"dependencies": {
 		"pixi.js": "^8.18.1"

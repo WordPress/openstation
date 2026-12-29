@@ -5,7 +5,8 @@ This file is for people working **on** `openstation` — the plugin itself, not 
 ## Dev loop
 
 ```bash
-npm install                # one-time; needs Node 24+ and npm 11.10+ (devEngines refuses older)
+nvm install                # or `fnm install`: the newest Node 24, from .nvmrc
+npm install                # one-time; needs Node 24.15+ and npm 11.10+ (devEngines refuses older)
 npm run dev                # watch: rebuilds assets/js/desktop.js on save
 npm run lint               # ESLint — our CI runs this
 npm run test:js            # Vitest — the full JS suite (jsdom)
@@ -46,7 +47,7 @@ wp-env does not start inside a Claude Code cloud container. Two things go wrong:
 - MariaDB runs in a container, and Docker pulls go through `mirror.gcr.io` because Docker Hub rate-limits the shared egress;
 - the test container shares the host network, so the few tests that call wordpress.org reach it through the egress proxy, as they reach it directly in CI.
 
-It also installs Node 24 when the host's is older (or bundles npm older than 11.10, the floor `devEngines` enforces), and builds the app client views when one is missing or their sources changed since the last build (CI builds them for the same reason). Every step checks first and redoes only what is stale (`npm ci` after a `package-lock.json` change, `composer install` after a `composer.lock` change), so it is safe as the environment's setup script and safe to run again, including after a branch switch. If a later session finds `dockerd` gone, running it again restarts it.
+It also installs Node 24 when the host's Node or npm is older than `devEngines` in `package.json` accepts, and builds the app client views when one is missing or their sources changed since the last build (CI builds them for the same reason). Every step checks first and redoes only what is stale (`npm ci` after a `package-lock.json` change, `composer install` after a `composer.lock` change), so it is safe as the environment's setup script and safe to run again, including after a branch switch. If a later session finds `dockerd` gone, running it again restarts it.
 
 ```bash
 bin/cloud-test-env.sh                          # prepare only

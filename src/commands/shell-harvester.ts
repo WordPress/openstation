@@ -95,7 +95,7 @@ function siteEditorDescription( name: string ): string | undefined {
 function lookupMenuCommand(
 	name: string,
 ): { label: string; url: string } | null {
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- A global that PHP prints; checked below.
 	const list = ( window as any ).__openStationMenuCommands;
 	if ( ! Array.isArray( list ) ) {
 		return null;
@@ -166,7 +166,7 @@ export class ShellCommandHarvester {
 
 	private mounted = false;
 	private host: HTMLDivElement | null = null;
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- A React root from `wp.element`, which has no types here.
 	private root: any = null;
 	private kindCache: Record< string, { kind: 'navigate' | 'action' | 'skip'; url?: string; iconSvg?: string; windowTitle?: string } > =
 		Object.create( null );
@@ -189,7 +189,7 @@ export class ShellCommandHarvester {
 		if ( this.mounted ) {
 			return;
 		}
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Core's `wp.data` and `wp.element` have no types here; checked below.
 		const wp = ( window as any ).wp;
 		if ( ! wp || ! wp.data || ! wp.element || typeof wp.data.subscribe !== 'function' ) {
 			if ( attempt < 40 ) {
@@ -201,7 +201,7 @@ export class ShellCommandHarvester {
 	}
 
 	private mount(): void {
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Core's `wp.data` and `wp.element` have no types here.
 		const wp = ( window as any ).wp;
 		const el = wp.element;
 		const data = wp.data;
@@ -279,10 +279,10 @@ export class ShellCommandHarvester {
 			this.publish( merged );
 		};
 
-		/* eslint-disable react-hooks/exhaustive-deps --
-		   Dependency arrays intentionally key off the fingerprint
-		   (or are deliberately empty) rather than tracking the raw
-		   arrays / props that hooks return fresh on every render. A
+		/* eslint-disable react-hooks/exhaustive-deps -- Dependency
+		   arrays intentionally key off the fingerprint (or are
+		   deliberately empty) rather than tracking the raw arrays /
+		   props that hooks return fresh on every render. A
 		   "complete" dependency list would re-fire the effects every
 		   render → re-publish → infinite loop. Same trick as the
 		   chromeless bridge's harvester. */
@@ -325,7 +325,7 @@ export class ShellCommandHarvester {
 			// non-contextual covers the baseline; contextual covers
 			// the rare case where a plugin sets a global context.
 			const loaders = useSelect( ( s: ( store: string ) => unknown ) => {
-				// eslint-disable-next-line @typescript-eslint/no-explicit-any
+				// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Core's store has no types here; checked below.
 				const ss = s( 'core/commands' ) as any;
 				if ( ! ss || typeof ss.getCommandLoaders !== 'function' ) {
 					return [];
@@ -336,7 +336,7 @@ export class ShellCommandHarvester {
 				];
 			}, [] );
 			const staticCmds = useSelect( ( s: ( store: string ) => unknown ) => {
-				// eslint-disable-next-line @typescript-eslint/no-explicit-any
+				// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Core's store has no types here; checked below.
 				const ss = s( 'core/commands' ) as any;
 				if ( ! ss || typeof ss.getCommands !== 'function' ) {
 					return [];
@@ -463,7 +463,6 @@ export class ShellCommandHarvester {
 			try {
 				registerCommand( def );
 			} catch ( err ) {
-				// eslint-disable-next-line no-console
 				console.error(
 					'[openstation] shell-harvester: dropping bad command',
 					def,
@@ -619,7 +618,7 @@ export class ShellCommandHarvester {
 	}
 
 	private renderIcon( icon: unknown ): string {
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Core's `wp.data` and `wp.element` have no types here; checked below.
 		const wp = ( window as any ).wp;
 		if ( ! wp || ! wp.element || typeof wp.element.renderToString !== 'function' ) {
 			return '';

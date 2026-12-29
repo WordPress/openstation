@@ -454,7 +454,7 @@ describe( 'desktop-files openers registry', async () => {
 			if ( remap.tryNativeUrlRemap( a.url ) ) {
 				return true;
 			}
-			return managerOpenSpy( { id: a.id, baseId: a.id, ...a } );
+			return managerOpenSpy( { baseId: a.id, ...a } );
 		};
 		open.installOpenDeps( {
 			openUrl,

@@ -1,4 +1,4 @@
-var openStationFeedBuddy = function(exports) {
+var openStationFeedBuddy = (function(exports) {
   "use strict";
   const WINDOW_ID = "feed-buddy-reader";
   const WIDGET_ID = "feed-buddy/buddy-list";
@@ -1335,4 +1335,4 @@ var openStationFeedBuddy = function(exports) {
   exports.renderWidget = renderWidget;
   Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
   return exports;
-}({});
+})({});

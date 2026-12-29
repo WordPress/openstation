@@ -8,7 +8,7 @@
  * rather than on "New: Commerce" when both are in the list.
  */
 
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi, type Mock } from 'vitest';
 import { WindowManager } from '../../src/window-manager';
 import { listCommands, unregisterCommand } from '../../src/commands';
 import type { CommandContext, CommandSuggestion } from '../../src/commands';
@@ -38,7 +38,7 @@ describe( '/workspace', () => {
 	let desktop: HTMLElement;
 	let manager: WindowManager;
 	let deps: WorkspaceDeps;
-	let edit: ReturnType< typeof vi.fn >;
+	let edit: Mock< ( desktopId: string ) => void >;
 
 	beforeEach( () => {
 		installHooksStub();

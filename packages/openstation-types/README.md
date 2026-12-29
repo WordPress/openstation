@@ -65,7 +65,7 @@ await wp.os.fetch( '/wp-json/myplugin/v1/save', {
 
 ## Versioning
 
-The Stable types follow semver — a backwards-incompatible signature change ships a major bump and a deprecation shim. Renames and breaking changes are documented per release in the `docs/migration-*.md` notes (e.g. [`docs/migration-0.8.4-async-windowmanager.md`](../../docs/migration-0.8.4-async-windowmanager.md)), indexed in [`docs/README.md`](../../docs/README.md).
+The Stable types follow semver — a backwards-incompatible signature change ships a major bump and a deprecation shim. Renames and breaking changes are documented per release in the `docs/migration-*.md` notes (e.g. [`docs/migration-window-tabs.md`](../../docs/migration-window-tabs.md)), indexed in [`docs/README.md`](../../docs/README.md).
 
 ## License
 

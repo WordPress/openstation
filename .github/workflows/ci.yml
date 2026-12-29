@@ -39,7 +39,7 @@ jobs:
         run: npm run lint
 
       - name: TypeScript (no emit)
-        run: npx tsc --noEmit
+        run: npm run typecheck
 
       - name: Vitest
         run: npm run test:js

@@ -229,7 +229,6 @@ async function renderContentGraph( body: HTMLElement ): Promise< ActiveState > {
 						node.id,
 					),
 				);
-				// eslint-disable-next-line no-console
 				console.warn( '[content-graph] detail fetch failed', err );
 			}
 		} )();
@@ -316,7 +315,6 @@ async function renderContentGraph( body: HTMLElement ): Promise< ActiveState > {
 			}
 			notice.set( { kind: 'none' } );
 			toolbar.setStatus( __( 'Failed to load graph.' ) );
-			// eslint-disable-next-line no-console
 			console.warn( '[content-graph] graph fetch failed', err );
 		} finally {
 			if ( myLoad === loadId ) {
@@ -359,7 +357,6 @@ async function renderContentGraph( body: HTMLElement ): Promise< ActiveState > {
 		await scene.mount( desktopApi );
 	} catch ( err ) {
 		stageHost.textContent = __( 'Could not initialise the graph renderer.' );
-		// eslint-disable-next-line no-console
 		console.warn( '[content-graph] scene mount failed', err );
 		liveScenes.delete( scene );
 		return { abort: () => {} };

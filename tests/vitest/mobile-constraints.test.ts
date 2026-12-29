@@ -31,6 +31,8 @@ function fakeMode( initial: OsMode ) {
 		getPreference: () => 'auto',
 		getBreakpoints: () => ( { mobile: 767, tablet: 1024 } ),
 		isMobile: () => mode === 'mobile',
+		getDisplay: () => 'browser',
+		isStandalone: () => false,
 		subscribe( cb ) {
 			subs.add( cb );
 			return () => subs.delete( cb );

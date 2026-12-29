@@ -940,7 +940,7 @@ up with an invisible dock.
 
 `--os-dock-icon-color` is a **colour**, not a fill, which
 matters if your iconset uses
-[`"iconColor": "currentColor"`](#icon-slots): those icons are masked
+[`"iconColor": "currentColor"`](#icon-colour): those icons are masked
 with the glyph colour, so this single token drives dashicons, your own
 artwork, and the hover transition together.
 

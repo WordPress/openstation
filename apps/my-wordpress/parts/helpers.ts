@@ -111,7 +111,6 @@ export function runAction( action: PreviewAction, ctx: PreviewActionContext ): v
 		action.onSelect?.( ctx );
 	} catch {
 		// Plugin code — contained.
-		// eslint-disable-next-line no-console
 		console.error( `[my-wordpress] preview action ${ action.id } threw.` );
 	}
 }

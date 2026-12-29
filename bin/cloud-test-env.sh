@@ -84,8 +84,10 @@ NODE_DIR="${OPENSTATION_TESTS_NODE_DIR:-$HOME/.local/node24}"
 SERVE_PORT="${OPENSTATION_SERVE_PORT:-8890}"
 SERVE_WORKERS="${OPENSTATION_SERVE_WORKERS:-4}"
 NODE_MAJOR=24
-# package.json's devEngines refuses older npm: min-release-age in .npmrc is
-# ignored silently below this, and early v24.x releases bundle older npm.
+# package.json's devEngines refuses anything older. npm has a floor of its own
+# because min-release-age in .npmrc is ignored silently below it, and early
+# v24.x releases bundle an older one.
+NODE_MIN=24.15.0
 NPM_MIN=11.10.0
 
 # Used only when Packagist cannot be asked and nothing is cached yet.
@@ -135,18 +137,22 @@ newer_than() {
 # 1. Node 24, the JS dependencies, the app client views
 # ---------------------------------------------------------------------
 
-npm_new_enough() {
-	local version
-	version="$( cd / && npm --version 2>/dev/null )" || return 1
-	[ "$( printf '%s\n%s\n' "${NPM_MIN}" "${version}" | sort -V | head -n 1 )" = "${NPM_MIN}" ]
+# True when version $2 is $1 or newer.
+at_least() {
+	[ "$( printf '%s\n%s\n' "$1" "$2" | sort -V | head -n 1 )" = "$1" ]
+}
+
+node_and_npm_new_enough() {
+	at_least "${NODE_MIN}" "$( node -p process.versions.node )" &&
+		at_least "${NPM_MIN}" "$( cd / && npm --version 2>/dev/null )"
 }
 
 ensure_node() {
 	local current=0
 	if command -v node >/dev/null 2>&1; then
 		current="$( node -p 'process.versions.node.split(".")[0]' )"
-		if [ "${current}" -ge "${NODE_MAJOR}" ] && ! npm_new_enough; then
-			log "node $( node --version ) bundles npm older than ${NPM_MIN}; using the latest v${NODE_MAJOR}.x instead"
+		if [ "${current}" -ge "${NODE_MAJOR}" ] && ! node_and_npm_new_enough; then
+			log "node $( node --version ) or its npm is older than ${NODE_MIN} and ${NPM_MIN}; using the latest v${NODE_MAJOR}.x instead"
 			current=0
 		fi
 	fi

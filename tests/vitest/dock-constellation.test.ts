@@ -1052,7 +1052,7 @@ describe( 'dock constellation', () => {
 			// The stub's tile is `themes.php`; what matters is that its
 			// URL is one a native window has claimed.
 			getMenuItems: () => [ { ...appearance, url: '/wp-admin/edit.php' } ],
-			getSystemItem: () => undefined,
+			getSystemItem: () => undefined as unknown as null,
 		} );
 
 		hover( tile );

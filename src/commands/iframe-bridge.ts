@@ -56,10 +56,10 @@ import { deriveWindowId, sanitizeIconSvg } from './../utils';
 // production builds. Logs only when Vite/ESM `import.meta.env.MODE` is
 // not `production`. Remove when the bridge is stable and well-tested.
 function devLog( ...args: unknown[] ) {
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- `env` comes from Vite, and nothing declares it here.
 	const mode = ( typeof import.meta !== 'undefined' && ( import.meta as any ).env ) ? ( import.meta as any ).env.MODE : undefined;
 	if ( mode !== 'production' ) {
-		// eslint-disable-next-line no-console
+		// eslint-disable-next-line no-console -- Development builds only.
 		console.log( ...args );
 	}
 }
@@ -369,7 +369,6 @@ export class IframeCommandBridge {
 			try {
 				registerCommand( def );
 			} catch ( err ) {
-				// eslint-disable-next-line no-console
 				console.error(
 					'[openstation] iframe-bridge: dropping bad command',
 					def,

@@ -843,7 +843,7 @@ export function sanitizeFilename( name: string ): string {
 	// sanitize_file_name() is canonical for the final filename.
 	const cleaned = name
 		.replace( /[\\/]/g, '-' )
-		// eslint-disable-next-line no-control-regex -- C0 + DEL.
+		// C0 + DEL.
 		.replace( /[\x00-\x1f\x7f]/g, '' )
 		.replace( /\s+/g, ' ' )
 		.replace( / *- */g, '-' )

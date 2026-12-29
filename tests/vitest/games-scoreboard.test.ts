@@ -36,10 +36,12 @@ const GAME: GameRegistryEntry = {
 	title: 'Inkfall',
 	icon: 'dashicons-admin-generic',
 	scoreColumns: [ { key: 'score', label: 'Score' } ],
+	config: {},
 };
 
 const makeRow = ( overrides: Partial< GameScoreRow > = {} ): GameScoreRow => ( {
 	id: 1,
+	game: 'inkfall',
 	userId: 1,
 	userName: 'Player',
 	userAvatar: 'https://example.test/a.png',

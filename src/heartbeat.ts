@@ -157,7 +157,6 @@ export function bootHeartbeatBus(): void {
 		// Heartbeat ships with WordPress core admin — its absence
 		// is unusual but not fatal. Log a hint for plugin authors
 		// who hit this on a stripped-down page.
-		// eslint-disable-next-line no-console
 		console.warn(
 			'[desktop-mode/heartbeat] jQuery missing — Heartbeat bus disabled.',
 		);
@@ -175,7 +174,6 @@ export function bootHeartbeatBus(): void {
 			} catch ( err ) {
 				// One bad supplier shouldn't strand the rest. Keep
 				// the loop going; log loudly so plugin authors notice.
-				// eslint-disable-next-line no-console
 				console.error(
 					`[desktop-mode/heartbeat] supplier for "${ field }" threw:`,
 					err,
@@ -200,7 +198,6 @@ export function bootHeartbeatBus(): void {
 				} catch ( err ) {
 					// Same isolation rule as suppliers — one broken
 					// subscriber must not interfere with peers.
-					// eslint-disable-next-line no-console
 					console.error(
 						`[desktop-mode/heartbeat] subscriber for "${ field }" threw:`,
 						err,

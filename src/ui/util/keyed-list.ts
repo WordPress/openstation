@@ -147,7 +147,6 @@ export function renderKeyedList< T >(
 		if ( seenKeys.has( key ) ) {
 			// Duplicate key in the same render is a programming bug;
 			// surface it loudly but don't bail (the dup overrides).
-			// eslint-disable-next-line no-console
 			console.warn(
 				'[desktop-mode/keyed-list] duplicate key — only the last item with this key will render:',
 				key,

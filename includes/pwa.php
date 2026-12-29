@@ -684,14 +684,14 @@ function openstation_pwa_serve_service_worker() {
 		// Guard against hosts that disable error_log() via the
 		// `disable_functions` ini directive.
 		if ( function_exists( 'error_log' ) ) {
-			error_log( '[openstation] service worker bundle missing at ' . $path . ' — run `npm run build` to generate it.' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			error_log( '[openstation] service worker bundle missing at ' . $path . ' — run `npm run build` to generate it.' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The browser only sees a 503; the log says why.
 		}
 		status_header( 503 );
 		header( 'Cache-Control: no-cache, must-revalidate' );
 		return;
 	}
 
-	$body = file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+	$body = file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A file of this plugin, not a URL.
 	if ( false === $body ) {
 		status_header( 503 );
 		return;

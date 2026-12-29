@@ -131,7 +131,6 @@ function renameFolder( placement: RestPlacementShape ): void {
 					refreshed.placements,
 				);
 			} catch ( err ) {
-				// eslint-disable-next-line no-console
 				console.error( '[openstation] rename folder failed:', err );
 				filesStoreApi.upsertPlacement( {
 					...placement,

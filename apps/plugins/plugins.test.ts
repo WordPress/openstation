@@ -943,7 +943,8 @@ describe( 'the installed table and view preference', () => {
 		expect( root.querySelector( '[data-plugin-card]' ) ).toBeNull();
 		expect( table.shadowRoot?.querySelector( '.os-plugins__table-copy os-button' ) ).toBeNull();
 		expect( table.getAttribute( 'sticky-columns' ) ).toBe( '2' );
-		expect( table.shadowRoot?.querySelector( '[data-os-plugins-styles="installed-table"]' )?.textContent ).toContain( 'table-layout: fixed' );
+		const rules = table.shadowRoot!.adoptedStyleSheets.flatMap( ( sheet ) => [ ...sheet.cssRules ] );
+		expect( rules.map( ( rule ) => rule.cssText ).join( '\n' ) ).toContain( 'table-layout: fixed' );
 	} );
 
 	it( 'switches immediately, serializes saves, and keeps selection through a round trip between views', async () => {

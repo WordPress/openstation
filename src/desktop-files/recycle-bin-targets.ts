@@ -263,7 +263,6 @@ function registerOn(
 						( r ) => r.status === 'rejected',
 					);
 					for ( const failure of failed ) {
-						// eslint-disable-next-line no-console
 						console.error(
 							'[openstation] recycle-bin: shortcut trash failed:',
 							( failure as PromiseRejectedResult ).reason,

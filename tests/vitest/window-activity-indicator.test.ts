@@ -49,6 +49,8 @@ function baseConfig( overrides: Partial< WindowConfig > = {} ): WindowConfig {
 		y: 40,
 		width: 800,
 		height: 600,
+		minWidth: 320,
+		minHeight: 200,
 		...overrides,
 	};
 }

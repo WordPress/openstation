@@ -46,7 +46,7 @@ const placement = ( id: number, overrides: Record< string, unknown > = {} ) => (
 } );
 
 function setupRestStub() {
-	const fetchSpy = vi.fn( async () =>
+	const fetchSpy = vi.fn< typeof fetch >( async () =>
 		new Response( JSON.stringify( { placements: [], folderId: 0 } ), {
 			status: 200,
 			headers: { 'Content-Type': 'application/json' },

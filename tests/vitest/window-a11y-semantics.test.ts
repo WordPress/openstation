@@ -41,6 +41,8 @@ const BASE_CONFIG = {
 	y: 0,
 	width: 800,
 	height: 600,
+	minWidth: 320,
+	minHeight: 200,
 };
 
 describe( 'window-control buttons — accessible names', () => {

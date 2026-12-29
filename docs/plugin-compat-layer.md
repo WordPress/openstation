@@ -629,7 +629,7 @@ iframe window announces its identity for free, a native window never
 does.** The chromeless bridge builds one from the real admin screen
 and posts it up; a native window has no such screen, so nothing speaks
 on its behalf and the engine simply doesn't know it exists. It calls
-[`wp.os.relations.set()`](./javascript-reference.md#wposrelations) in
+[`wp.os.relations.set()`](./javascript-reference.md#wposrelations--experimental) in
 its render callback — before the summary fetch, since the identity is
 already in the window's `params` and waiting a round trip would leave
 it unconnected exactly while the user is looking at it next to the

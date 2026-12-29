@@ -351,7 +351,6 @@ export function mountFilesLayer( host: HTMLElement, folderId = 0 ): FilesLayer {
 				try {
 					cb( single );
 				} catch ( err ) {
-					// eslint-disable-next-line no-console
 					console.error(
 						'[openstation] files: selection listener threw:',
 						err,
@@ -362,7 +361,6 @@ export function mountFilesLayer( host: HTMLElement, folderId = 0 ): FilesLayer {
 				try {
 					cb( placements );
 				} catch ( err ) {
-					// eslint-disable-next-line no-console
 					console.error(
 						'[openstation] files: selection listener threw:',
 						err,
@@ -949,7 +947,6 @@ export function mountFilesLayer( host: HTMLElement, folderId = 0 ): FilesLayer {
 							if ( isConflict( err ) ) {
 								showConflictToast( err );
 							} else {
-								// eslint-disable-next-line no-console
 								console.error(
 									'[openstation] files: drag persist failed',
 									err,
@@ -1057,7 +1054,6 @@ export function mountFilesLayer( host: HTMLElement, folderId = 0 ): FilesLayer {
 				filesStoreApi.setFolderPlacements( folderId, res.placements );
 			} )
 			.catch( ( err ) => {
-				// eslint-disable-next-line no-console
 				console.error( '[openstation] files: failed to hydrate folder', folderId, err );
 			} )
 			.finally( () => {
@@ -1147,7 +1143,6 @@ export function mountFilesLayer( host: HTMLElement, folderId = 0 ): FilesLayer {
 			void rest
 				.updatePlacement( p.id, { x, y, sortOrder: i } )
 				.catch( ( err: unknown ) => {
-					// eslint-disable-next-line no-console
 					console.error(
 						'[openstation] files: sort persist failed',
 						err,
@@ -1468,7 +1463,6 @@ export function settleArrivedShortcuts(
 		void rest
 			.updatePlacement( placement.id, { x: cell.x, y: cell.y } )
 			.catch( ( err: unknown ) => {
-				// eslint-disable-next-line no-console
 				console.error(
 					'[openstation] files: placing a new desktop icon failed',
 					err,
@@ -1638,7 +1632,6 @@ function fileShortcutEntities(
 				} );
 			} )
 			.catch( ( err: unknown ) => {
-				// eslint-disable-next-line no-console
 				console.error( '[openstation] shortcut drop failed:', err );
 			} );
 	}
@@ -2054,7 +2047,6 @@ function registerFolderDropTarget(
 							if ( isConflict( err ) ) {
 								showConflictToast( err );
 							} else {
-								// eslint-disable-next-line no-console
 								console.error(
 									'[openstation] files: move-into-folder persist failed',
 									err,

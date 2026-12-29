@@ -70,7 +70,6 @@ export function buildTagsCell( row: PostListItem, env: CellEnv ): HTMLElement {
 					return;
 				}
 				picker.suggestions = [];
-				// eslint-disable-next-line no-console
 				console.warn( '[openstation:desktop-mode-posts] tag search failed', err );
 			} finally {
 				picker.suggestionsLoading = false;

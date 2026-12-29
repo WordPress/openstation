@@ -6,7 +6,7 @@
  * same-window remaps switch `<os-tabs>` in place, cross-window remaps delegate
  * to `tryNativeUrlRemap()`, and other links fall back to `windowManager.open()`.
  */
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi, type Mock } from 'vitest';
 import { embedAdminPage } from '../../src/native-windows';
 import {
 	bindNativeUrlRemap,
@@ -20,7 +20,7 @@ describe( 'native windows — in-iframe admin link navigation', () => {
 	let host: HTMLElement;
 	let iframe: HTMLIFrameElement;
 	let teardown: () => void;
-	let onAdminLinkMock: ReturnType< typeof vi.fn >;
+	let onAdminLinkMock: Mock< ( linkUrl: string, tab: string ) => boolean >;
 
 	const postFromIframe = ( payload: unknown ) => {
 		const ev = new MessageEvent( 'message', {

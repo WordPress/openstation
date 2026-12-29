@@ -322,7 +322,6 @@ function mountProfileForm( el: HTMLElement, user: UserEditRecord, userId: number
 			// The chrome goes back to the saved scheme; the pick stays
 			// so the user can fix the rest and save again.
 			picker.revert();
-			// eslint-disable-next-line no-console
 			console.warn( '[user-edit] save failed', { code: result.error, message: result.message } );
 			return;
 		}

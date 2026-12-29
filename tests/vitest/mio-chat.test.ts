@@ -17,7 +17,7 @@ test( 'chat submits with kit events, formats assistant text safely, and closes w
 	expect( document.querySelector( '.os-mio-chat__message--assistant strong' )?.textContent ).toBe( 'Saved' );
 	expect( document.querySelector( '.os-mio-chat img, .os-mio-chat script, .os-mio-chat a' ) ).toBeNull();
 	expect( document.querySelector( '.os-mio-chat__message--user' )?.textContent ).toBe( '<script>hello</script>' );
-	expect( Array.from( document.querySelectorAll( 'os-button' ) ).find( b => b.textContent === 'Stop' )?.hidden ).toBe( true );
+	expect( Array.from( document.querySelectorAll<HTMLElement>( 'os-button' ) ).find( b => b.textContent === 'Stop' )?.hidden ).toBe( true );
 	document.querySelector( '.os-mio-chat' )!.dispatchEvent( new KeyboardEvent( 'keydown', { key: 'Escape', bubbles: true } ) );
 	expect( close ).toHaveBeenCalledOnce();
 	chat.destroy();
@@ -27,7 +27,7 @@ test( 'chat submits with kit events, formats assistant text safely, and closes w
 
 test.each( [ 0, 40 ] )( 'a long reply reveals its beginning and leaves subsequent scrolling to the reader (%i existing messages)', async ( count ) => {
 	// jsdom has no layout. Model a reply starting 180px into a 1200px log.
-	vi.spyOn( HTMLElement.prototype, 'offsetTop', 'get' ).mockImplementation( function () {
+	vi.spyOn( HTMLElement.prototype, 'offsetTop', 'get' ).mockImplementation( function ( this: HTMLElement ) {
 		return this.classList.contains( 'os-mio-chat__message--assistant' ) ? 180 : 0;
 	} );
 	vi.spyOn( HTMLElement.prototype, 'scrollHeight', 'get' ).mockReturnValue( 1200 );

@@ -41,8 +41,6 @@
  * none exists.
  */
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 import {
 	classifyAdminAssetRequest,
 	isCacheableResponse,

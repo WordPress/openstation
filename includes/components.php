@@ -161,12 +161,9 @@ function openstation_component( $tag, $attrs = array(), $content = '' ) {
 
 	printf(
 		'<%1$s%2$s>%3$s</%1$s>',
-		// `$tag` is validated above against the os- allowlist; safe.
-		$tag, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		// `$attr_str` is pre-escaped via esc_attr() for each component.
-		$attr_str, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		// `$content` is the caller's responsibility to pre-escape.
-		$content // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		$tag, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Checked above against the os- allowlist.
+		$attr_str, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each attribute went through esc_attr().
+		$content // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The caller has to escape it.
 	);
 }
 

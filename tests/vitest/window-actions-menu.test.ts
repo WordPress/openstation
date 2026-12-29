@@ -362,7 +362,7 @@ describe( 'an open menu', () => {
 	test( 'announces itself so a plugin can look something up', () => {
 		const { win, panel } = harness();
 		const seen: Array< { windowId?: string } > = [];
-		addAction( HOOKS.WINDOW_MENU_OPENED, 'test/probe', ( p ) => seen.push( p ) );
+		addAction( HOOKS.WINDOW_MENU_OPENED, 'test/probe', ( p: { windowId?: string } ) => seen.push( p ) );
 
 		openActionsMenu( win );
 

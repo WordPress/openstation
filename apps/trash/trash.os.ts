@@ -266,7 +266,6 @@ async function pinRefs( ctx: Ctx, refs: RecycleBinItemRef[] ): Promise< void > {
 			}
 			result = ( await response.json() ) as BulkResponse;
 		} catch ( err ) {
-			// eslint-disable-next-line no-console
 			console.error( '[trash] pin-to-desktop restore failed', err );
 			failedRestores += 1;
 			firstFailure ??= err;
@@ -288,7 +287,6 @@ async function pinRefs( ctx: Ctx, refs: RecycleBinItemRef[] ): Promise< void > {
 				y: 16 + Math.floor( placed / 5 ) * 110,
 			} );
 		} catch ( err ) {
-			// eslint-disable-next-line no-console
 			console.error( '[trash] pin-to-desktop placement failed', err );
 		}
 		placed += 1;
@@ -364,7 +362,6 @@ async function emptyAll( ctx: Ctx ): Promise< void > {
 			} );
 		}
 	} catch ( err ) {
-		// eslint-disable-next-line no-console
 		console.error( '[trash] empty failed', err );
 		toastRestFailure( ctx.host.toast, err, { fallback: __( 'Could not empty the Recycle Bin.' ) } );
 	} finally {

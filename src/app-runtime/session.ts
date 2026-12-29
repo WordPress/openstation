@@ -155,7 +155,6 @@ function warnOnce( key: string, message: string ): void {
 		return;
 	}
 	warnedOnce.add( key );
-	// eslint-disable-next-line no-console
 	console.warn( message );
 }
 
@@ -396,18 +395,15 @@ export function createSession( deps: SessionDeps ): Session {
 			}
 			if ( debugging() ) {
 				const changed = Object.keys( state ).filter( ( key ) => state[ key ] !== sentState[ key ] );
-				// eslint-disable-next-line no-console
+				/* eslint-disable no-console -- Only while debugging. */
 				console.groupCollapsed(
 					`[openstation:${ config.id }] ${ action } · ${ Date.now() - startedAt }ms`,
 				);
-				// eslint-disable-next-line no-console
 				console.log( 'args', args );
-				// eslint-disable-next-line no-console
 				console.log( 'state Δ', changed, changed.length > 0 ? Object.fromEntries( changed.map( ( key ) => [ key, state[ key ] ] ) ) : '' );
-				// eslint-disable-next-line no-console
 				console.log( 'effects', payload.effects ?? [] );
-				// eslint-disable-next-line no-console
 				console.groupEnd();
+				/* eslint-enable no-console */
 			}
 			return true;
 		} catch ( err ) {
@@ -415,7 +411,6 @@ export function createSession( deps: SessionDeps ): Session {
 				return false;
 			}
 			if ( debugging() ) {
-				// eslint-disable-next-line no-console
 				console.warn(
 					`[openstation:${ config.id }] ${ action } FAILED after ${ Date.now() - startedAt }ms:`,
 					err,
@@ -609,7 +604,7 @@ export function createSession( deps: SessionDeps ): Session {
 			state = client.runLocal( action, state, args, data );
 			auditStateKeys( `local action "${ action }"` );
 			if ( debugging() ) {
-				// eslint-disable-next-line no-console
+				// eslint-disable-next-line no-console -- Only while debugging.
 				console.debug( `[openstation:${ config.id }] local ${ action }`, args );
 			}
 		}

@@ -314,6 +314,6 @@ The one rule worth stealing: **fetch through the framework, never raw `fetch()`*
 
 ## Reference
 
-- [Hooks catalog](../javascript-reference.md#4-hooks--openstation) — every `os.*` hook with its payload shape.
+- [Hooks catalog](../javascript-reference.md#hooks-catalog) — every `os.*` hook with its payload shape.
 - [Wallpaper registration API](../javascript-reference.md#5-wallpaper-registration-api) — full `WallpaperDef` type, including `renderPreview` / `previewParams` / `renderConfig`.
 - [The Living Tree — algorithm definition](../living-tree-algorithm.md) — a worked canvas-wallpaper spec that consumes REST site data.

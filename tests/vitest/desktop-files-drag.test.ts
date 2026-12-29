@@ -88,7 +88,7 @@ function installElementFromPointStub( regions: Array< { el: Element; rect: Rect 
 }
 
 function setupRestStub() {
-	const fetchSpy = vi.fn( async () =>
+	const fetchSpy = vi.fn< typeof fetch >( async () =>
 		new Response( JSON.stringify( { placements: [], folderId: 0 } ), {
 			status: 200,
 			headers: { 'Content-Type': 'application/json' },
@@ -100,7 +100,7 @@ function setupRestStub() {
 
 function installManagerOnWindow(): DragManager {
 	const manager = new DragManager();
-	( window as unknown as { wp: { os: { dragManager: DragManager } } } ).wp = (
+	( window as unknown as { wp: { os?: unknown; hooks?: unknown } } ).wp = (
 		window as unknown as { wp?: { os?: unknown } }
 	).wp ?? { hooks: {} };
 	const wp = ( window as unknown as { wp: { os?: unknown; hooks?: unknown } } ).wp;

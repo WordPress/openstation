@@ -156,6 +156,44 @@ class Tests_OpenStation_AiAbilities extends WP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::openstation_ai_ability_can_read
+	 */
+	public function test_every_ability_refuses_a_user_without_a_role_on_the_site() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => '' ) ) );
+		foreach ( wp_get_abilities() as $ability ) {
+			if ( 0 === strpos( $ability->get_name(), 'desktop-mode/' ) ) {
+				$this->assertNotTrue( $ability->check_permissions(), $ability->get_name() );
+			}
+		}
+	}
+
+	/**
+	 * @covers ::openstation_ai_register_media_abilities
+	 */
+	public function test_searching_the_media_library_needs_the_upload_capability() {
+		$input = array( 'query' => '', 'offset' => 0 );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'contributor' ) ) );
+		$this->assertWPError( wp_get_ability( 'desktop-mode/search-media' )->execute( $input ) );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
+		$this->assertNotWPError( wp_get_ability( 'desktop-mode/search-media' )->execute( $input ) );
+	}
+
+	/**
+	 * @covers ::openstation_rest_ai_search_permission
+	 */
+	public function test_ai_search_waits_until_the_user_turns_the_assistant_on() {
+		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		wp_set_current_user( $user_id );
+		$request = new WP_REST_Request( 'POST', '/desktop-mode/v1/ai/search' );
+		$request->set_param( 'query', 'Which posts are drafts?' );
+		$this->assertSame( 'openstation_ai_disabled', rest_do_request( $request )->get_data()['code'] );
+
+		openstation_save_os_settings( $user_id, array( 'ai' => array( 'enabled' => true ) ) );
+		$this->assertTrue( openstation_rest_ai_search_permission() );
+	}
+
+	/**
 	 * The error-log ability is gated on manage_options, and on
 	 * manage_network_options on a network, where the log is one file
 	 * for every site: a subscriber is cleanly refused (WP_Error, no

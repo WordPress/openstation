@@ -214,7 +214,6 @@ export function createSharedStore< T >(
 					cb( record!.state as Readonly< T > );
 				} catch ( err ) {
 					// One bad listener shouldn't strand the rest.
-					// eslint-disable-next-line no-console
 					console.error(
 						`[desktop-mode/shared-store:${ key }] subscriber threw:`,
 						err,
@@ -232,7 +231,6 @@ export function createSharedStore< T >(
 			const cur = record!.state;
 			if ( typeof cur !== 'object' || cur === null ) {
 				// Primitive state — `setState` doesn't apply.
-				// eslint-disable-next-line no-console
 				console.warn(
 					`[desktop-mode/shared-store:${ key }] setState called on a primitive store; use the state setter instead.`,
 				);

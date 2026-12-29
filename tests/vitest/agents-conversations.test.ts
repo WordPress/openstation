@@ -35,7 +35,7 @@ afterEach( () => {
 
 describe( 'persistAgentTranscript', () => {
 	test( 'creates on first save, replaces on the next', async () => {
-		const fetchMock: FetchMock = vi.fn( async ( input: unknown, init?: RequestInit ) => ( {
+		const fetchMock: FetchMock = vi.fn( async ( _input: unknown, init?: RequestInit ) => ( {
 			ok: true,
 			status: 200,
 			json: async () =>
