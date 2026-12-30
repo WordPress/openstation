@@ -201,7 +201,7 @@ The verdict goes to `round-N/checks.md` (`GATE: PASS` or `FAIL`, the commit, the
 The checks themselves are two bash scripts. `checks.sh` is the sequence the gate runs, from the worktree:
 
 1. `npm ci` and `composer install` when the lockfile is newer than the installed tree (a fresh worktree is bare).
-2. `npm run lint`, `npm run lint:unused`, `npm run lint:css:unused`, `npm run typecheck`, `npm run build`, `npm run test:js`, and `phpcs -n`.
+2. Everything that needs no Docker: the linters, the checks for unused code and CSS, the type checks, the build and Vitest.
 3. With `FACTORY_CHECKS=fast` (the builder's hook) it stops here.
 4. Otherwise it starts the job's PHPUnit wp-env stack on `FACTORY_PORT + 1` and runs `test:php`, `test:php:multisite` and `lint:php`.
 5. Finally `smoke.sh`, again the main checkout's copy.
