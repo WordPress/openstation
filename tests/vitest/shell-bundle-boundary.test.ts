@@ -8,7 +8,7 @@
  * the window-link visuals (`window-link-visuals`). Each leaves only
  * a small sentinel / loader / leaf behind.
  *
- * The IIFE build is why this test exists: rollup INLINES dynamic
+ * The IIFE build is why this test exists: Vite INLINES dynamic
  * imports in single-chunk output, so a well-meaning
  * `void import( './heavy' )` lands the whole module in the shell
  * bundle anyway — that is exactly how the file-drop machinery, the
