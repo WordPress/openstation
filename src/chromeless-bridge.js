@@ -3934,7 +3934,7 @@
 
 	/* Unified window-channel API. Mirror of the equivalent block
 	 * in `src/iframe-bridge-standalone.ts`, and
-	 * `tests/vitest/media-bridge-lifecycle.test.ts` compares the
+	 * `tests/vitest/iframe-bridge-copies.test.ts` compares the
 	 * two. The parent shell posts `os-window-send` on
 	 * `Window.send( channel, payload )`; iframe-side handlers
 	 * register via `wp.os.on( channel, cb )`. Sending the

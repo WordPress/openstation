@@ -32,7 +32,6 @@ import { describeRestFailure } from '../../core/rest-failure';
 import '../../ui/components/os-ribbon/os-ribbon';
 import '../../ui/components/os-badge/os-badge';
 import type { OsBadgeTone } from '../../ui/components/os-badge/os-badge';
-import type { RenderCallback } from '../../types';
 
 /** Tone vocabulary shared by the status pills and the tile ribbons. */
 type BadgeTone = OsBadgeTone;
@@ -2386,8 +2385,13 @@ async function renderCustomerWindow(
  * shell reads rather than through an import, because the shell owns
  * the window lifecycle and calls in.
  */
+type NativeWindowRenderer = (
+	body: HTMLElement,
+	ctx?: { params?: Record< string, string | number | boolean > },
+) => unknown;
+
 const nativeWindowRegistry = window as unknown as {
-	openStationNativeWindows?: Record< string, RenderCallback >;
+	openStationNativeWindows?: Record< string, NativeWindowRenderer >;
 };
 nativeWindowRegistry.openStationNativeWindows =
 	nativeWindowRegistry.openStationNativeWindows ?? {};

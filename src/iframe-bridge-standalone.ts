@@ -18,7 +18,7 @@
  * `src/chromeless-bridge.js` has its own copy of the same logic, so a
  * chromeless wp-admin page has the API even if this bundle did not
  * load. Any change here must be made there too (search for `os-bridge-`
- * in it): `tests/vitest/media-bridge-lifecycle.test.ts` runs the same
+ * in it): `tests/vitest/iframe-bridge-copies.test.ts` runs the same
  * steps on both and fails when they differ. The answerer for editor
  * saves below is the exception. It exists only here.
  *

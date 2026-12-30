@@ -20,7 +20,7 @@
 
 import { tryNativeUrlRemap } from '../native-url-remap';
 import { openActionMenu } from '../selection/menu';
-import type { RenderCallback } from '../types';
+import type { NativeRenderContext } from '../types';
 import type { Window as DesktopWindow } from '../window';
 import {
 	__,
@@ -47,6 +47,11 @@ import { appAnnounceSource, type AppConfig, type AppearanceDef, type ControlDef,
 
 const OWNER = 'openstation-app-runtime';
 const RESIZE_DEBOUNCE_MS = 200;
+
+type RenderCallback = (
+	body: HTMLElement,
+	ctx?: NativeRenderContext,
+) => void | ( () => void ) | Promise< void | ( () => void ) >;
 
 interface RuntimeGlobals {
 	openStationNativeWindows?: Record< string, RenderCallback | undefined >;
