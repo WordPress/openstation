@@ -38,7 +38,10 @@ import {
 	subscribeWindowChromes,
 	_resetWindowChromeRegistryForTests,
 } from '../../src/window-chrome/chrome/registry';
-import type { DesktopWindowThemeServerEntry } from '../../src/types';
+import type {
+	DesktopWindowControlServerEntry,
+	DesktopWindowThemeServerEntry,
+} from '../../src/types';
 
 const HANDLE = 'acme-script';
 const SCRIPT = { handle: HANDLE, scriptUrl: 'https://example.test/acme.js?ver=1' };
@@ -145,9 +148,12 @@ describe.each( [
 		expect( list().find( ( def ) => def.id === 'acme/declared' ) ).toEqual( theScripts );
 	} );
 
-	test( 'do not appear when it is deactivated while its scripts load', async () => {
-		// Two payloads ask for the scripts, and `acme-script` is the last
-		// one in, because it waits for `acme-first`.
+	// `acme-script` comes first in the payload and is the last one in,
+	// because it waits for `acme-first`.
+	test.each( [
+		[ 'one refresh', [ 'script first' ] ],
+		[ 'two refreshes', [ 'script first', 'dependency first' ] ],
+	] )( 'do not appear when it is deactivated while its scripts load, after %s', async ( _, orders ) => {
 		const first = { handle: 'acme-first', scriptUrl: 'https://example.test/first.js' };
 		const arrivals = [
 			{ url: first.scriptUrl, run: () => add( 'acme/first', first.handle ) },
@@ -176,11 +182,10 @@ describe.each( [
 			( url ) => arrivals.find( ( script ) => script.url === url )!.loaded,
 		);
 		const run = sync();
-		const payloads = [
-			run( [ SCRIPT, first ], [ entry ] ),
-			run( [ first, SCRIPT ], [ entry ] ),
-			run( [], [] ),
-		];
+		const payloads = orders.map( ( order ) =>
+			run( order === 'script first' ? [ SCRIPT, first ] : [ first, SCRIPT ], [ entry ] ),
+		);
+		payloads.push( run( [], [] ) );
 		for ( const { finish } of arrivals ) {
 			finish();
 			await new Promise( ( resolve ) => setTimeout( resolve ) );
@@ -265,7 +270,6 @@ test( 'a plugin that replaced the close button gives the built-in back', async (
 	onScriptRun( () =>
 		registerWindowControl( {
 			id: 'core/close',
-			owner: HANDLE,
 			label: 'Bye',
 			icon: 'close',
 			match: everyWindow,
@@ -273,9 +277,20 @@ test( 'a plugin that replaced the close button gives the built-in back', async (
 		} ),
 	);
 	const run = createWindowControlRegistrySync();
-	await run( [ SCRIPT ], [] );
-	expect( close()?.label ).toBe( 'Bye' );
+	const declared = [
+		{ id: 'core/close', label: 'Bye', icon: 'close', placement: 'controls', order: 50, ...SCRIPT, scriptHandle: HANDLE },
+	] as DesktopWindowControlServerEntry[];
+	// Two refreshes bring the plugin, and a third takes it away before
+	// they are done: its button must not be mistaken for the built-in.
+	await Promise.all( [
+		run( [ SCRIPT ], declared ),
+		run( [ SCRIPT ], declared ),
+		run( [], [] ),
+	] );
+	expect( close() ).toMatchObject( { label: 'Close', core: true } );
 
+	await run( [ SCRIPT ], declared );
+	expect( close()?.label ).toBe( 'Bye' );
 	await run( [], [] );
 	expect( close() ).toMatchObject( { label: 'Close', core: true } );
 } );

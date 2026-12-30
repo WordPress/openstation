@@ -25,7 +25,8 @@ export function createWindowControlRegistrySync(): (
 ) => Promise< void > {
 	return createWindowRegistrySync( {
 		surface: 'window-control',
-		list: listWindowControls,
+		// A built-in belongs to no script, even one that names its id.
+		list: () => listWindowControls().filter( ( def ) => ! def.core ),
 		register: registerWindowControl,
 		unregister: ( id ) => {
 			unregisterWindowControl( id );
