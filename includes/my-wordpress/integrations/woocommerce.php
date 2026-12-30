@@ -1149,8 +1149,10 @@ function openstation_my_wordpress_woo_order_query_args( $args ) {
 
 	$search = (string) ( $args['s'] ?? '' );
 	if ( '' !== $search && ! openstation_my_wordpress_woo_hpos_enabled() ) {
-		// Next to a `post__in`, WordPress does not look at what is excluded.
-		$found = array_diff( wc_order_search( $search ), (array) ( $args['exclude'] ?? $args['post__not_in'] ?? array() ) );
+		// Next to a `post__in`, WordPress does not look at what is
+		// excluded. WooCommerce puts `post__not_in` before `exclude`.
+		$excluded = ! empty( $args['post__not_in'] ) ? $args['post__not_in'] : ( $args['exclude'] ?? array() );
+		$found    = array_diff( wc_order_search( $search ), (array) $excluded );
 		if ( ! empty( $args['post__in'] ) ) {
 			$found = array_intersect( (array) $args['post__in'], $found );
 		}

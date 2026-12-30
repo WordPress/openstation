@@ -552,13 +552,15 @@ class Tests_OpenStation_MyWordpressWoocommerce extends WP_UnitTestCase {
 
 		// Who narrows the section down narrows the search with it.
 		OpenStation_Test_Order_Storage::$own_tables = false;
-		$only = static function ( $args ) use ( $completed, $other, $pending ) {
-			return array(
-				'post__in' => array( $completed, $other, $pending[0] ),
-				'exclude'  => array( $pending[0] ),
-			) + $args;
+		$narrow = array( 'post__in' => array( $completed, $other, $pending[0] ) );
+		$only   = static function ( $args ) use ( &$narrow ) {
+			return $narrow + $args;
 		};
 		add_filter( 'openstation_my_wordpress_woo_order_args', $only );
+		$narrow['exclude'] = array( $pending[0] );
+		$this->assertSame( array( '1', array( $completed ) ), $this->orders( array( 'search' => 'garc' ) ) );
+		$narrow['exclude']      = array( $completed );
+		$narrow['post__not_in'] = array( $pending[0] );
 		$this->assertSame( array( '1', array( $completed ) ), $this->orders( array( 'search' => 'garc' ) ) );
 	}
 
