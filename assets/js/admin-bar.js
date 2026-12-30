@@ -49,7 +49,10 @@
 				if ( resp && resp.success && resp.data && resp.data.redirect ) {
 					target = resp.data.redirect;
 				}
-			} catch ( parseErr ) {}
+			} catch ( parseErr ) {
+				// Not JSON, for example with a PHP notice printed in front
+				// of it: the portal URL is still a good way in.
+			}
 			navigate( target );
 		};
 		xhr.send( body.toString() );

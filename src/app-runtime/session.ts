@@ -352,7 +352,10 @@ export function createSession( deps: SessionDeps ): Session {
 					const superseded = response;
 					response = await sendWithNonce( refreshed );
 					if ( superseded.body ) {
-						void superseded.body.cancel().catch( () => undefined );
+						void superseded.body.cancel().catch( () => {
+							// Nobody reads this reply. Cancelling it only
+							// frees the connection sooner.
+						} );
 					}
 				}
 			}
@@ -458,7 +461,10 @@ export function createSession( deps: SessionDeps ): Session {
 		// bind that landed while another request was in flight is
 		// carried by the next one instead of being overwritten.
 		const run = chain.then( () => send( action, args, options.trigger ?? null ) );
-		chain = run.catch( () => undefined );
+		chain = run.catch( () => {
+			// The caller gets the failure through `run`. The queue only
+			// has to move on to the next dispatch.
+		} );
 		return run;
 	};
 

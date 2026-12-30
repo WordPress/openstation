@@ -548,7 +548,7 @@ body { font-family: -apple-system, system-ui, sans-serif; padding: 24px; color: 
                 {$origin_literal}
             );
         }
-    } catch ( e ) {}
+    } catch ( e ) { /* The window that opened this one sees it close and ends the flow as cancelled. */ }
     setTimeout( function () { window.close(); }, 250 );
 } )();
 </script>
