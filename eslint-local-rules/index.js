@@ -10,4 +10,6 @@ module.exports = {
 	'os-css-duplicate-properties': require('./os-css-duplicate-properties.cjs'),
 	'os-css-valid-properties': require('./os-css-valid-properties.cjs'),
 	'os-file-length': require('./os-file-length.cjs'),
+	'os-no-raw-controls': require('./os-no-raw-controls.cjs'),
+	'os-untrusted-html': require('./os-untrusted-html.cjs'),
 };

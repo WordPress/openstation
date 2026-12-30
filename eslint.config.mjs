@@ -210,6 +210,10 @@ export default defineConfig( [
 			// suggesting a split toward the 300–600-line comfort zone. The
 			// PHP twin is the `OpenStation.Files.FileLength` sniff.
 			'local-rules/os-file-length': [ 'warn', { max: 1000, idealMin: 300, idealMax: 600 } ],
+			// `eslint-suppressions.json` counts the places that still
+			// break these two, so that the number can only go down.
+			'local-rules/os-no-raw-controls': 'error',
+			'local-rules/os-untrusted-html': 'error',
 			'no-restricted-syntax': [
 				'error',
 				{
@@ -333,6 +337,8 @@ export default defineConfig( [
 			// framework helper the rule points at does not exist
 			// here — this file is where that plumbing is built.
 			'no-restricted-syntax': 'off',
+			// Neither does the component kit.
+			'local-rules/os-no-raw-controls': 'off',
 			// The file is deliberately ES5-flavoured: it executes
 			// in a real wp-admin document beside whatever else that
 			// page loads. The rules below encode the house *modern*
@@ -362,5 +368,18 @@ export default defineConfig( [
 			// this file ever runs in.
 			'@wordpress/no-global-active-element': 'off',
 		},
+	},
+	{
+		// A test writes the markup it needs, and nobody else's text.
+		files: [ '**/*.test.ts' ],
+		rules: {
+			'local-rules/os-no-raw-controls': 'off',
+			'local-rules/os-untrusted-html': 'off',
+		},
+	},
+	{
+		// The kit is what the raw controls are wrapped in.
+		files: [ 'src/ui/**' ],
+		rules: { 'local-rules/os-no-raw-controls': 'off' },
 	},
 ] );

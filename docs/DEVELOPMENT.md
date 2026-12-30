@@ -517,6 +517,15 @@ locally with `npm run package:beta`.
   phpunit-polyfills). Configured in `.wp-env.tests.json` + `composer.json`.
 - **E2E** — planned (Playwright). Nothing landed yet.
 
+### Counted exceptions: the number only goes down
+
+Some places still break a front-end rule of `AGENTS.md` that has a check. They are counted per file, so a new one fails and the old ones wait for whoever works on that file next:
+
+- The lint rules `local-rules/os-no-raw-controls` and `local-rules/os-untrusted-html` count theirs in `eslint-suppressions.json`. When you fix one, lint fails until the count follows. `npm run lint -- --prune-suppressions` lowers it, and that change goes in the same commit.
+- The stylesheet and wording guards in `tests/vitest/` keep a list in the test itself, with what each entry is for. Lower the number by hand.
+
+A new exception to a lint rule is not added to the count: disable the rule on that line, with the reason. When a file moves, change its path in the list too.
+
 ## What breaks most often
 
 - **Circular imports** between `src/window/` helpers — fine at runtime
