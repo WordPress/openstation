@@ -14,9 +14,11 @@
  *   - match-predicate filtering (themes via `resolveWindowTheme`,
  *     controls/slots via `controlsForWindow` / `slotsForWindow`)
  *   - throwing match predicates are isolated (skipped, not crashed)
+ *
+ * The last block puts them on a real, already open window.
  */
 
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { clearHooksStub, installHooksStub } from './helpers/hooks-stub';
 
 import {
@@ -58,6 +60,7 @@ import {
 } from '../../src/window-chrome/chrome/registry';
 
 import { RegistrationError } from '../../src/registration-errors';
+import { Window } from '../../src/window';
 
 /**
  * Fake window — the registries only call `match( window )`, so any
@@ -564,5 +567,105 @@ describe( 'WindowChrome registry (Experimental)', () => {
 		unregisterWindowChromesByOwner( 'plug-1' );
 		expect( calls ).toBe( 3 );
 		stop();
+	} );
+} );
+
+// ---------------------------------------------------------------------------
+// The four of them on a window that is already open
+// ---------------------------------------------------------------------------
+
+describe( 'a window that was open before the plugin registered', () => {
+	let win: Window;
+	const everyWindow = () => true;
+
+	beforeEach( () => {
+		win = new Window( {
+			id: 'edit-php',
+			url: window.location.origin + '/wp-admin/edit.php',
+			title: 'Posts',
+			icon: 'dashicons-admin-post',
+			x: 0,
+			y: 0,
+			width: 800,
+			height: 600,
+			minWidth: 320,
+			minHeight: 200,
+			appearance: { chrome: 'acme/mac' },
+		} );
+		document.body.append( win.element );
+	} );
+	afterEach( () => {
+		win.destroy();
+		document.body.innerHTML = '';
+	} );
+
+	test( 'takes the theme, the control and the slot, and gives them back', () => {
+		const look = () => ( {
+			theme: win.element.style.getPropertyValue( '--os-titlebar-bg' ),
+			control: !! win.element.querySelector( '.os-window__controls [aria-label="Pin"]' ),
+			slot: win.element.querySelector( '.os-window__slot--after-title' )!.textContent,
+		} );
+
+		registerWindowTheme( {
+			id: 'acme/night',
+			label: 'Night',
+			tokens: { '--os-titlebar-bg': '#101010' },
+			match: everyWindow,
+			owner: 'acme',
+		} );
+		registerWindowControl( {
+			id: 'acme/pin',
+			label: 'Pin',
+			icon: 'dashicons-sticky',
+			placement: 'controls',
+			match: everyWindow,
+			onClick: () => {},
+			owner: 'acme',
+		} );
+		registerWindowSlot( {
+			id: 'acme/count',
+			slot: 'after-title',
+			match: everyWindow,
+			render: ( host ) => {
+				host.textContent = '12 drafts';
+			},
+			owner: 'acme',
+		} );
+		expect( look() ).toEqual( { theme: '#101010', control: true, slot: '12 drafts' } );
+
+		unregisterWindowThemesByOwner( 'acme' );
+		unregisterWindowControlsByOwner( 'acme' );
+		unregisterWindowSlotsByOwner( 'acme' );
+		expect( look() ).toEqual( { theme: '', control: false, slot: '' } );
+	} );
+
+	test( 'puts on the chrome it asked for, keeps it posted, and lets go of it', () => {
+		const handle = { update: vi.fn(), destroy: vi.fn() };
+		const isCustom = () => win.element.classList.contains( 'os-window--custom-chrome' );
+		expect( isCustom() ).toBe( false );
+		registerWindowChrome( {
+			id: 'acme/mac',
+			label: 'Mac',
+			match: everyWindow,
+			render: () => handle,
+		} );
+		expect( isCustom() ).toBe( true );
+
+		win.setTitle( 'Pages' );
+		win.setFocused( true );
+		expect( handle.update.mock.calls ).toEqual( [
+			[ expect.objectContaining( { title: 'Pages', focused: false } ) ],
+			[ expect.objectContaining( { title: 'Pages', focused: true } ) ],
+		] );
+
+		win.setAppearanceChrome( null );
+		expect( isCustom() ).toBe( false );
+		expect( handle.destroy ).toHaveBeenCalledTimes( 1 );
+		win.setTitle( 'Media' );
+		expect( handle.update ).toHaveBeenCalledTimes( 2 );
+
+		win.setAppearanceChrome( 'acme/mac' );
+		win.destroy();
+		expect( handle.destroy ).toHaveBeenCalledTimes( 2 );
 	} );
 } );

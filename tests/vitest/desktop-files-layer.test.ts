@@ -432,4 +432,144 @@ describe( 'FilesLayer', () => {
 			y: 136,
 		} );
 	} );
+
+	test( 'the first paint uses the placements the page came with, once', async () => {
+		const { layer, store, rest } = await load();
+		store.__resetFilesStoreForTests();
+		rest.installRestDeps( { baseUrl: 'https://example.test/files', nonce: 'n' } );
+		const fetchSpy = setupRestStub();
+		vi.stubGlobal( 'openStationConfig', {
+			filesBootPlacements: [ placement( 1 ), placement( 2 ) ],
+		} );
+		const mount = () => {
+			const host = document.createElement( 'div' );
+			document.body.appendChild( host );
+			return layer.mountFilesLayer( host, 0 );
+		};
+
+		const first = mount();
+		expect( first.host.querySelectorAll( '.os-file-tile' ) ).toHaveLength( 2 );
+		expect( fetchSpy ).not.toHaveBeenCalled();
+		first.dispose();
+
+		// A later mount that has to start over asks the server: the
+		// page's copy is old by then.
+		store.__resetFilesStoreForTests();
+		mount().dispose();
+		expect( fetchSpy ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	describe( 'sort', () => {
+		const dated = ( id: number, title: string, updatedAtMs: number ) => ( {
+			...placement( id, { file: { title } } ),
+			updatedAtMs,
+		} );
+
+		/** The tiles in the order someone reads them: by row, then across. */
+		const readingOrder = ( host: HTMLElement ) =>
+			Array.from( host.querySelectorAll< HTMLElement >( '.os-file-tile' ) )
+				.map( ( t ) => ( {
+					id: Number( t.dataset.placementId ),
+					x: parseFloat( t.style.left ),
+					y: parseFloat( t.style.top ),
+				} ) )
+				.sort( ( a, b ) => a.y - b.y || a.x - b.x )
+				.map( ( t ) => t.id );
+
+		async function mountFolder( folderId: number, placements: unknown[] ) {
+			const { layer, store, rest } = await load();
+			store.__resetFilesStoreForTests();
+			rest.installRestDeps( { baseUrl: 'https://example.test/files', nonce: 'n' } );
+			const fetchSpy = setupRestStub();
+			store.setFolderPlacements( folderId, placements as never );
+			const host = document.createElement( 'div' );
+			Object.defineProperty( host, 'clientWidth', { value: 600 } );
+			Object.defineProperty( host, 'clientHeight', { value: 400 } );
+			document.body.appendChild( host );
+			return { handle: layer.mountFilesLayer( host, folderId ), host, fetchSpy };
+		}
+
+		test.each( [
+			[ 'name-asc', [ 3, 1, 2 ] ],
+			[ 'name-desc', [ 2, 1, 3 ] ],
+			[ 'date-asc', [ 2, 3, 1 ] ],
+			[ 'date-desc', [ 1, 3, 2 ] ],
+		] as const )( '%s lays the icons out and saves where they went', async ( mode, order ) => {
+			const { handle, host, fetchSpy } = await mountFolder( 7, [
+				{ ...dated( 1, 'Beta', 300 ), parentId: 7 },
+				{ ...dated( 2, 'Gamma', 100 ), parentId: 7 },
+				{ ...dated( 3, 'Alpha', 200 ), parentId: 7 },
+			] );
+			handle.sort( mode );
+			expect( readingOrder( host ) ).toEqual( order );
+			expect(
+				fetchSpy.mock.calls.map( ( [ url, init ] ) => [
+					Number( String( url ).split( '/' ).pop() ),
+					JSON.parse( String( init?.body ) ).sortOrder,
+				] ),
+			).toEqual( order.map( ( id, i ) => [ id, i ] ) );
+			handle.dispose();
+		} );
+
+		test( 'pinned icons keep the first slots, and only stored icons are saved', async () => {
+			const pinned = placement( 4, {
+				file: { type: 'shortcut', ref: 'app', title: 'Zulu', pinned: true },
+			} );
+			const { handle, host, fetchSpy } = await mountFolder( 0, [
+				dated( 1, 'Beta', 300 ),
+				// An icon that mirrors a dock item has no row to save to.
+				dated( -5, 'Alpha', 200 ),
+				pinned,
+			] );
+			handle.sort( 'name-asc' );
+			// The desktop fills down its columns.
+			const at = ( id: number ) => {
+				const tile = host.querySelector< HTMLElement >( `[data-placement-id="${ id }"]` )!;
+				return [ tile.style.left, tile.style.top ];
+			};
+			expect( [ at( 4 ), at( -5 ), at( 1 ) ] ).toEqual( [
+				[ '16px', '16px' ],
+				[ '16px', '136px' ],
+				[ '16px', '256px' ],
+			] );
+			expect( fetchSpy.mock.calls.map( ( [ url ] ) => url ) ).toEqual( [
+				'https://example.test/files/placements/1',
+			] );
+			handle.dispose();
+		} );
+	} );
+
+	test( 'making the window smaller brings the icons that fell off back into it', async () => {
+		// jsdom has no ResizeObserver and no layout.
+		const resized: Array< () => void > = [];
+		vi.stubGlobal(
+			'ResizeObserver',
+			class {
+				constructor( cb: () => void ) {
+					resized.push( cb );
+				}
+				observe(): void {}
+				disconnect(): void {}
+			},
+		);
+		const { layer, store, rest } = await load();
+		store.__resetFilesStoreForTests();
+		rest.installRestDeps( { baseUrl: 'https://example.test/files', nonce: 'n' } );
+		setupRestStub();
+		store.setFolderPlacements( 7, [ { ...placement( 1 ), parentId: 7, x: 448, y: 16 } ] );
+		const host = document.createElement( 'div' );
+		let width = 600;
+		Object.defineProperty( host, 'clientWidth', { get: () => width } );
+		Object.defineProperty( host, 'clientHeight', { value: 400 } );
+		document.body.appendChild( host );
+		const handle = layer.mountFilesLayer( host, 7 );
+		await Promise.resolve();
+		const tile = host.querySelector< HTMLElement >( '.os-file-tile' )!;
+		expect( tile.style.left ).toBe( '448px' );
+
+		width = 400;
+		resized.forEach( ( cb ) => cb() );
+		expect( tile.style.left ).toBe( '16px' );
+		handle.dispose();
+	} );
 } );

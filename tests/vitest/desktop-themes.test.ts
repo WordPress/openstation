@@ -1,7 +1,7 @@
 /**
  * Unit tests for `src/desktop-themes/` — the registry, the icon
  * resolver, the activation module, the slot maps, and the server
- * sync.
+ * sync. And what a theme looks like on a dock and on a window.
  *
  * The invariant worth defending hardest is the cheap path: with NO
  * active theme, `resolveThemedIcon()` must return `null` without
@@ -13,6 +13,9 @@ import { _resetAllSharedStoresForTests } from '../../src/shared-store';
 import { clearHooksStub, installHooksStub } from './helpers/hooks-stub';
 import type { FakeWpHooks } from './helpers/hooks-stub';
 import { HOOKS } from '../../src/hooks';
+import { Dock } from '../../src/dock';
+import { Window } from '../../src/window';
+import { WindowManager } from '../../src/window-manager';
 
 import {
 	__resetFullDesktopThemesFetchForTests,
@@ -263,6 +266,88 @@ describe( 'resolveThemedIcon', () => {
 		hooks.addFilter( HOOKS.DESKTOP_THEME_ICON, 'test', () => '' );
 
 		expect( resolveThemedIcon( 'OS_SETTINGS' ) ).toBeNull();
+	} );
+} );
+
+describe( 'what the active theme paints', () => {
+	const neon = rawTheme( {
+		icons: {
+			'APP:editphp': 'dashicons-star-filled',
+			'APP:uploadphp': 'https://x.test/photos.svg',
+			'APP:wpforms': 'dashicons-admin-generic',
+			WINDOW_CONTROL_MENU: 'dashicons-ellipsis',
+		},
+		iconColors: { 'APP:editphp': 'rgb(0, 255, 0)', 'APP:uploadphp': 'rgb(0, 255, 0)' },
+	} );
+
+	beforeEach( () => {
+		mountShell();
+		setDesktopThemes( [ neon ] );
+	} );
+
+	test( 'dock tiles take its icon and its colour, a gear it chose included', () => {
+		applyDesktopTheme( 'acme-neon' );
+		// What WordPress paints for WPForms in the hidden admin menu, and
+		// what the dock uses for a gear nobody chose.
+		document.body.insertAdjacentHTML(
+			'beforeend',
+			`<ul id="adminmenu"><li class="menu-top"><a href="/wp-admin/admin.php?page=wpforms"><div class="wp-menu-image dashicons-feedback"></div></a></li></ul>`,
+		);
+		const rail = document.createElement( 'nav' );
+		const item = ( id: string, url: string, icon: string ) => ( { id, title: id, icon, url, badge: 0, submenu: [] } );
+		const dock = new Dock(
+			rail,
+			new WindowManager( document.createElement( 'div' ) ),
+			[
+				item( 'edit.php', '/wp-admin/edit.php', 'dashicons-admin-post' ),
+				item( 'upload.php', '/wp-admin/upload.php', 'dashicons-admin-media' ),
+				item( 'wpforms', '/wp-admin/admin.php?page=wpforms', 'none' ),
+			],
+			'/wp-admin/',
+			'bottom',
+		);
+		const icon = ( id: string ) =>
+			rail.querySelector< HTMLElement >( `[data-menu-slug="${ id }"] .os-dock__item-primary > *` )!;
+
+		expect( icon( 'edit.php' ).className ).toBe( 'dashicons dashicons-star-filled' );
+		expect( icon( 'edit.php' ).style.color ).toBe( 'rgb(0, 255, 0)' );
+		expect( icon( 'upload.php' ).style.getPropertyValue( 'mask' ) ).toContain( 'https://x.test/photos.svg' );
+		expect( icon( 'upload.php' ).style.backgroundColor ).toBe( 'rgb(0, 255, 0)' );
+		expect( icon( 'wpforms' ).className ).toBe( 'dashicons dashicons-admin-generic' );
+		dock.destroy();
+	} );
+
+	test( 'the menu button of an open window follows a change of theme, and back', () => {
+		const win = new Window( {
+			id: 'edit-php',
+			url: window.location.origin + '/wp-admin/edit.php',
+			title: 'Posts',
+			icon: 'dashicons-admin-post',
+			x: 0,
+			y: 0,
+			width: 800,
+			height: 600,
+			minWidth: 320,
+			minHeight: 200,
+		} );
+		document.body.append( win.element );
+		const button = win.element.querySelector( '.os-window__menu-btn' )!;
+		const look = () => [
+			button.getAttribute( 'icon' ),
+			...Array.from( button.querySelectorAll( '.dashicons' ), ( el ) => el.className ),
+		];
+		expect( look() ).toEqual( [ 'menu' ] );
+
+		applyDesktopTheme( 'acme-neon' );
+		win.repaintThemedChrome();
+		// Twice: a second change must not leave two glyphs side by side.
+		win.repaintThemedChrome();
+		expect( look() ).toEqual( [ null, 'dashicons dashicons-ellipsis' ] );
+
+		applyDesktopTheme( null );
+		win.repaintThemedChrome();
+		expect( look() ).toEqual( [ 'menu' ] );
+		win.destroy();
 	} );
 } );
 

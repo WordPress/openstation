@@ -23,6 +23,7 @@ import {
 } from '../../src/window-actions/registry';
 import { Window as DesktopWindowClass } from '../../src/window';
 import type { Window as DesktopWindow } from '../../src/window';
+import type { WindowConfig } from '../../src/types';
 
 /**
  * Build the minimum DOM the paint pass and its click handler touch: a
@@ -469,5 +470,133 @@ describe( 'an open menu', () => {
 
 		expect( panel && rows( panel ) ).toHaveLength( 0 );
 		parent.remove();
+	} );
+} );
+
+describe( 'the built-in rows', () => {
+	const PAGE = window.location.origin + '/wp-admin/edit.php';
+
+	beforeEach( () => {
+		installHooksStub();
+	} );
+	afterEach( () => {
+		vi.restoreAllMocks();
+		clearHooksStub();
+	} );
+
+	function realWindow( overrides: Partial< WindowConfig > = {} ): DesktopWindow {
+		const win = new DesktopWindowClass( {
+			id: 'edit-php',
+			url: PAGE,
+			title: 'Posts',
+			icon: 'dashicons-admin-post',
+			x: 0,
+			y: 0,
+			width: 800,
+			height: 600,
+			minWidth: 320,
+			minHeight: 200,
+			multi: true,
+			...overrides,
+		} );
+		document.body.append( win.element );
+		return win;
+	}
+	const panelOf = ( win: DesktopWindow ) =>
+		win.element.querySelector< HTMLElement >( '.os-window__menu-panel' )!;
+	const row = ( win: DesktopWindow, name: string ) =>
+		panelOf( win ).querySelector< HTMLElement >( `.os-window__menu-item--${ name }` )!;
+	const pick = ( win: DesktopWindow, name: string ) =>
+		row( win, name ).dispatchEvent(
+			new CustomEvent( 'os-menu-item-click', { bubbles: true } ),
+		);
+
+	test( 'the ⋯ button opens and closes the menu, and Escape goes back to it', () => {
+		const win = realWindow();
+		const button = win.element.querySelector< HTMLElement >( '.os-window__menu-btn' )!;
+		const focus = vi.spyOn( button, 'focus' );
+
+		button.click();
+		expect( panelOf( win ).hidden ).toBe( false );
+		button.click();
+		expect( panelOf( win ).hidden ).toBe( true );
+
+		button.click();
+		row( win, 'reload' ).dispatchEvent(
+			new KeyboardEvent( 'keydown', { key: 'Escape', bubbles: true } ),
+		);
+		expect( panelOf( win ).hidden ).toBe( true );
+		expect( focus ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	test( 'each verb does its job and closes the menu', () => {
+		const win = realWindow();
+		const open = vi.spyOn( window, 'open' ).mockReturnValue( null );
+		const reload = vi.spyOn( win, 'reload' ).mockImplementation( () => {} );
+		win.onOpenAnother = vi.fn();
+		win.onOpenInNewWindow = vi.fn();
+		const select = ( name: string ) => {
+			openActionsMenu( win );
+			pick( win, name );
+			expect( panelOf( win ).hidden ).toBe( true );
+		};
+
+		select( 'open-another' );
+		expect( win.onOpenAnother ).toHaveBeenCalledWith( win );
+		select( 'open-in-new-window' );
+		expect( win.onOpenInNewWindow ).toHaveBeenCalledWith( win );
+		select( 'reload' );
+		expect( reload ).toHaveBeenCalledTimes( 1 );
+		select( 'open-external' );
+		expect( open ).toHaveBeenCalledWith(
+			PAGE + '?desktop_mode_classic=1',
+			'_blank',
+			'noopener',
+		);
+	} );
+
+	test( '"Copy link" copies the page and says so in the row', async () => {
+		vi.useFakeTimers();
+		const writeText = vi.fn( () => Promise.resolve() );
+		Object.defineProperty( navigator, 'clipboard', {
+			value: { writeText },
+			configurable: true,
+		} );
+		const win = realWindow();
+		openActionsMenu( win );
+
+		pick( win, 'copy-link' );
+		await vi.advanceTimersByTimeAsync( 0 );
+		expect( writeText ).toHaveBeenCalledWith( PAGE );
+		expect( row( win, 'copy-link' ).textContent ).toBe( 'Link copied' );
+		expect( panelOf( win ).hidden ).toBe( false );
+
+		vi.advanceTimersByTime( 1000 );
+		expect( row( win, 'copy-link' ).textContent ).toBe( 'Copy link' );
+		expect( panelOf( win ).hidden ).toBe( true );
+		Reflect.deleteProperty( navigator, 'clipboard' );
+		vi.useRealTimers();
+	} );
+
+	test( '"Open on startup" flips at once, then follows what was saved', () => {
+		const config: { defaultWindow?: { enabled: boolean; url: string } } = {};
+		Object.assign( window.wp!, { os: { config } } );
+		const win = realWindow();
+		win.onToggleStartup = vi.fn();
+		const saved = ( url: string ) => {
+			config.defaultWindow = { enabled: true, url };
+			document.dispatchEvent( new CustomEvent( 'os-default-window-changed' ) );
+			return row( win, 'startup' ).hasAttribute( 'checked' );
+		};
+		openActionsMenu( win );
+
+		pick( win, 'startup' );
+		expect( win.onToggleStartup ).toHaveBeenCalledWith( win );
+		expect( row( win, 'startup' ).hasAttribute( 'checked' ) ).toBe( true );
+		// The tick is what the user came to see, so the menu stays.
+		expect( panelOf( win ).hidden ).toBe( false );
+
+		expect( saved( window.location.origin + '/wp-admin/upload.php' ) ).toBe( false );
+		expect( saved( PAGE ) ).toBe( true );
 	} );
 } );

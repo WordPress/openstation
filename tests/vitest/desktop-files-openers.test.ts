@@ -1,9 +1,10 @@
 /**
- * Unit tests for the JS-side file-opener registry — registerOpener,
+ * Unit tests for the JS-side file-opener registry: registerOpener,
  * resolveOpener (resolution chain), and the open() dispatcher's
- * handler-kind routing.
+ * handler-kind routing. The last block opens each file type the
+ * plugin ships and checks where the user ends up.
  */
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi, type Mock } from 'vitest';
 import { clearHooksStub, installHooksStub } from './helpers/hooks-stub';
 
 type OpenersModule = typeof import( '../../src/desktop-files/openers' );
@@ -482,5 +483,346 @@ describe( 'desktop-files openers registry', async () => {
 		expect( managerOpenSpy ).not.toHaveBeenCalled();
 
 		remap._resetNativeUrlRemap();
+	} );
+} );
+
+/**
+ * What a double-click does for every file type the plugin ships.
+ * Files go through `openFile()`, the way a tile opens them.
+ */
+describe( 'the built-in openers', () => {
+	const ADMIN_URL = `${ window.location.origin }/blog/wp-admin/`;
+
+	let open: OpenModule;
+	let file: FileModule;
+	let store: typeof import( '../../src/desktop-files/store' );
+	let rest: typeof import( '../../src/desktop-files/rest' );
+	let openUrl: Mock< ( url: string ) => boolean >;
+
+	beforeAll( async () => {
+		installHooksStub();
+		( { open, file } = await load() );
+		store = await import( '../../src/desktop-files/store' );
+		rest = await import( '../../src/desktop-files/rest' );
+		const builtIn = await import( '../../src/desktop-files/built-in-openers' );
+		builtIn.registerBuiltInFileOpeners();
+	} );
+
+	beforeEach( () => {
+		installHooksStub();
+		installOs( {} );
+		openUrl = vi.fn( () => true );
+		open.installOpenDeps( {
+			openUrl: ( args ) => openUrl( args.url ),
+			openNativeWindow: () => false,
+			deriveWindowId: ( url ) => url,
+		} );
+		rest.installRestDeps( {
+			baseUrl: 'https://example.test/files',
+			nonce: 'n0nce',
+		} );
+		store.__resetFilesStoreForTests();
+	} );
+
+	afterEach( () => {
+		clearHooksStub();
+		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
+		document.body.innerHTML = '';
+	} );
+
+	function installOs( os: Record< string, unknown > ): void {
+		Object.assign( window.wp as object, {
+			os: { config: { adminUrl: ADMIN_URL }, ...os },
+		} );
+	}
+
+	/** Open a file of `type`, with `extra` on the shape the server sent. */
+	function openType(
+		type: string,
+		ref: string,
+		extra: Record< string, unknown > = {},
+		ctx?: Parameters< OpenModule[ 'openFile' ] >[ 1 ],
+	): Promise< boolean > {
+		const f = new file.DefaultDesktopFile(
+			{
+				type,
+				ref,
+				title: `Title for ${ ref }`,
+				icon: 'dashicons-warning',
+				previewUrl: '',
+				exists: true,
+				...extra,
+			},
+			type,
+		);
+		return open.openFile( f, ctx );
+	}
+
+	test.each( [
+		[ 'post', '42', 'post.php?post=42&action=edit' ],
+		[ 'attachment', '7', 'post.php?post=7&action=edit' ],
+		[ 'user', '3', 'user-edit.php?user_id=3' ],
+		[ 'term', 'product_cat:12', 'term.php?taxonomy=product_cat&tag_ID=12' ],
+		[ 'comment', '9', 'comment.php?action=editcomment&c=9' ],
+	] )( '%s tiles open their own edit screen', async ( type, ref, screen ) => {
+		await openType( type, ref );
+		expect( openUrl ).toHaveBeenCalledWith( ADMIN_URL + screen );
+	} );
+
+	test( 'an uploaded file downloads instead of opening', async () => {
+		const links: HTMLAnchorElement[] = [];
+		document.body.addEventListener(
+			'click',
+			( e ) => {
+				e.preventDefault();
+				links.push( e.target as HTMLAnchorElement );
+			},
+			{ once: true },
+		);
+
+		await openType( 'upload', '15' );
+
+		expect( links.map( ( a ) => a.href ) ).toEqual( [
+			'https://example.test/files/uploads/15/download?_wpnonce=n0nce',
+		] );
+		expect( links[ 0 ].hasAttribute( 'download' ) ).toBe( true );
+		// The link is a tool, not part of the desktop.
+		expect( document.querySelector( 'a' ) ).toBeNull();
+	} );
+
+	test.each( [ 'bookmark', 'link' ] )(
+		'a %s opens the address the server cleaned, in a tab that cannot reach back',
+		async ( type ) => {
+			const tab = vi.spyOn( window, 'open' ).mockReturnValue( null );
+			await openType( type, 'https://typed.example/', {
+				url: 'https://clean.example/page',
+			} );
+			expect( tab.mock.calls ).toEqual( [
+				[ 'https://clean.example/page', '_blank', 'noopener,noreferrer' ],
+			] );
+		},
+	);
+
+	test.each( [
+		'javascript:alert( 1 )',
+		'data:text/html,<p>x</p>',
+		'http://[bad',
+		undefined,
+	] )( 'a bookmark to %s opens nothing', async ( url ) => {
+		const tab = vi.spyOn( window, 'open' ).mockReturnValue( null );
+		await openType( 'bookmark', 'https://typed.example/', { url } );
+		expect( tab ).not.toHaveBeenCalled();
+	} );
+
+	test( 'a shortcut to another site opens a tab, not a window', async () => {
+		// The other site would refuse to load in an iframe.
+		const tab = vi.spyOn( window, 'open' ).mockReturnValue( null );
+		const openWindow = vi.fn();
+		installOs( { windowManager: { open: openWindow } } );
+
+		await openType( 'shortcut', 'docs', {
+			shortcutUrl: 'https://docs.example/start',
+		} );
+
+		expect( tab.mock.calls ).toEqual( [
+			[ 'https://docs.example/start', '_blank', 'noopener,noreferrer' ],
+		] );
+		expect( openWindow ).not.toHaveBeenCalled();
+	} );
+
+	test( 'an embed opens in its own window, under the name its tile has', async () => {
+		const openWindow = vi.fn();
+		installOs( { windowManager: { open: openWindow } } );
+
+		await openType( 'embed', 'https://calendar.example/', {}, {
+			placement: { id: 31, x: 0, y: 0, meta: { name: 'Team calendar' } },
+		} );
+
+		expect( openWindow ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				id: 'desktop-mode-embed-31',
+				url: 'https://calendar.example/',
+				title: 'Team calendar',
+			} ),
+		);
+	} );
+
+	describe( 'a folder window', () => {
+		type FolderWindow = {
+			id: string;
+			title: string;
+			render: ( body: HTMLElement ) => void;
+		};
+
+		/** One item of a folder, as the files endpoint returns it. */
+		const item = (
+			id: number,
+			parentId: number,
+			type: string,
+			title: string,
+			extra: Record< string, unknown > = {},
+		) => ( {
+			id,
+			parentId,
+			x: id * 100,
+			y: 20,
+			sortOrder: 0,
+			updatedAtMs: 1,
+			meta: null,
+			file: {
+				type,
+				ref: String( id ),
+				title,
+				icon: 'dashicons-portfolio',
+				previewUrl: '',
+				exists: true,
+			},
+			...extra,
+		} );
+
+		/** Folder 5 holds a sub-folder (6) and two more items. */
+		async function openFolder(): Promise< {
+			win: FolderWindow;
+			body: HTMLElement;
+		} > {
+			store.setFolderPlacements( 5, [
+				item( 6, 5, 'folder', 'Invoices' ),
+				item( 7, 5, 'vendor-chart', 'Sales' ),
+				item( 8, 5, 'vendor-chart', 'Costs', { accessGated: true } ),
+			] );
+			store.setFolderPlacements( 6, [ item( 9, 6, 'vendor-chart', 'March' ) ] );
+			const wins: FolderWindow[] = [];
+			installOs( {
+				windowManager: { open: ( cfg: FolderWindow ) => wins.push( cfg ) },
+			} );
+			await openType( 'folder', '5', { title: 'Reports' } );
+			const body = document.createElement( 'div' );
+			document.body.appendChild( body );
+			wins[ 0 ].render( body );
+			return { win: wins[ 0 ], body };
+		}
+
+		const crumbs = ( body: HTMLElement ) =>
+			Array.from(
+				body.querySelectorAll< HTMLElement >( '.os-breadcrumbs__crumb' ),
+			);
+		const crumbLabels = ( body: HTMLElement ) =>
+			crumbs( body ).map( ( c ) => c.textContent );
+		const back = ( body: HTMLElement ) =>
+			body.querySelector< HTMLButtonElement >( '.os-breadcrumbs__back' )!;
+		const tile = ( body: HTMLElement, id: number ) =>
+			body.querySelector< HTMLElement >( `[data-placement-id="${ id }"]` )!;
+		const tileIds = ( body: HTMLElement ) =>
+			Array.from(
+				body.querySelectorAll< HTMLElement >( '.os-file-tile' ),
+			).map( ( t ) => t.dataset.placementId );
+		const preview = ( body: HTMLElement ) =>
+			body.querySelector( '.os-folder-window__preview' )!.textContent;
+
+		test( 'says so when the folder belongs to someone else', async () => {
+			vi.stubGlobal( 'openStationConfig', { currentUserId: 1 } );
+			const row = {
+				id: 5,
+				name: 'Reports',
+				shareMode: 'users',
+				shareMeta: null,
+				updatedAtMs: 1,
+			};
+
+			store.upsertFolder( { ...row, ownerId: 1 } );
+			expect( ( await openFolder() ).win.title ).toBe( 'Reports' );
+
+			store.upsertFolder( { ...row, ownerId: 2 } );
+			expect( ( await openFolder() ).win.title ).toBe( 'Reports · Shared' );
+		} );
+
+		test( 'a sub-folder opens in the same window, and Back returns', async () => {
+			const { body } = await openFolder();
+			expect( tileIds( body ) ).toEqual( [ '6', '7', '8' ] );
+			expect( crumbLabels( body ) ).toEqual( [ 'Reports' ] );
+			expect( back( body ).disabled ).toBe( true );
+
+			tile( body, 6 ).dispatchEvent(
+				new MouseEvent( 'dblclick', { bubbles: true, cancelable: true } ),
+			);
+			expect( tileIds( body ) ).toEqual( [ '9' ] );
+			expect( crumbLabels( body ) ).toEqual( [ 'Reports', 'Invoices' ] );
+
+			back( body ).click();
+			expect( tileIds( body ) ).toEqual( [ '6', '7', '8' ] );
+
+			// The breadcrumb is the other way back.
+			tile( body, 6 ).dispatchEvent(
+				new MouseEvent( 'dblclick', { bubbles: true, cancelable: true } ),
+			);
+			crumbs( body )[ 0 ].click();
+			expect( tileIds( body ) ).toEqual( [ '6', '7', '8' ] );
+			expect( crumbLabels( body ) ).toEqual( [ 'Reports' ] );
+		} );
+
+		test( 'the side pane follows the selection', async () => {
+			const { body } = await openFolder();
+			expect( preview( body ) ).toBe( 'Select an item to preview it here.' );
+
+			tile( body, 8 ).click();
+			expect( preview( body ) ).toContain( 'You don’t have access to "Costs"' );
+
+			tile( body, 7 ).dispatchEvent(
+				new MouseEvent( 'click', { bubbles: true, ctrlKey: true } ),
+			);
+			expect( preview( body ) ).toContain( '2 items selected' );
+
+			body.querySelector< HTMLElement >( '.os-files-layer' )!.click();
+			expect( preview( body ) ).toBe( 'Select an item to preview it here.' );
+		} );
+
+		test( '"New folder" in the menu creates it inside the folder on screen', async () => {
+			const { body } = await openFolder();
+			tile( body, 6 ).dispatchEvent(
+				new MouseEvent( 'dblclick', { bubbles: true, cancelable: true } ),
+			);
+
+			const sent: Array< { url: string; body: unknown } > = [];
+			vi.stubGlobal(
+				'fetch',
+				vi.fn( async ( url: string, init?: RequestInit ) => {
+					sent.push( { url, body: JSON.parse( String( init?.body ) ) } );
+					const answer = url.endsWith( '/folders' )
+						? { id: 77, ownerId: 1, name: 'April', updatedAtMs: 1 }
+						: item( 78, 6, 'folder', 'April' );
+					return new Response( JSON.stringify( answer ) );
+				} ),
+			);
+
+			body
+				.querySelector( '.os-files-layer' )!
+				.dispatchEvent(
+					new MouseEvent( 'contextmenu', { bubbles: true, cancelable: true } ),
+				);
+			document
+				.querySelector( 'os-context-menu' )!
+				.dispatchEvent(
+					new CustomEvent( 'os-context-menu-pick', {
+						detail: { id: 'new-folder' },
+					} ),
+				);
+			const field = document.querySelector< HTMLElement & { value: string } >(
+				'os-text-field.os-create-folder-dialog__field',
+			)!;
+			field.value = 'April';
+			document
+				.querySelector< HTMLElement >( '.os-create-folder-dialog__btn--primary' )!
+				.click();
+
+			await vi.waitFor(
+				() => expect( tileIds( body ) ).toEqual( [ '9', '78' ] ),
+				{ interval: 1 },
+			);
+			expect( sent.map( ( s ) => s.body ) ).toEqual( [
+				{ name: 'April' },
+				expect.objectContaining( { type: 'folder', ref: '77', parentId: 6 } ),
+			] );
+		} );
 	} );
 } );

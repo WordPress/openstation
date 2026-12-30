@@ -19,6 +19,9 @@
  *      sight — the rescue for rows written before (1), which is
  *      what makes an existing desktop self-heal rather than needing
  *      a migration.
+ *
+ * The last block covers the moves that do not go through: a folder
+ * into itself, and a move the server refuses.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { installHooksStub, clearHooksStub } from './helpers/hooks-stub';
@@ -369,5 +372,144 @@ describe( 'filing a desktop tile into a folder', () => {
 		expect( tile!.style.top ).toBe( '126px' );
 
 		folderLayer.dispose();
+	} );
+} );
+
+describe( 'moves into a folder that must not stick', () => {
+	/** What the pointer is over. jsdom has no layout to hit-test. */
+	let under: Element | null;
+	let mods: Modules;
+	let saved: Array< Record< string, unknown > >;
+	let answerSave: ( body: Record< string, unknown > ) => Response;
+
+	beforeEach( async () => {
+		installHooksStub();
+		__resetRecoveryForTests();
+		installManagerOnWindow( new DragManager() );
+		under = null;
+		document.elementFromPoint = () => under;
+		saved = [];
+		answerSave = ( body ) =>
+			new Response( JSON.stringify( { ...folder( 10, 0 ), ...body } ) );
+		vi.stubGlobal(
+			'fetch',
+			vi.fn( async ( _url: string, init?: RequestInit ) => {
+				const body = JSON.parse( String( init?.body ) );
+				saved.push( body );
+				return answerSave( body );
+			} ),
+		);
+		mods = await load();
+		mods.store.__resetFilesStoreForTests();
+		mods.rest.installRestDeps( {
+			baseUrl: 'https://example.test/files',
+			nonce: 'n',
+		} );
+	} );
+
+	afterEach( () => {
+		clearHooksStub();
+		document.body.innerHTML = '';
+		vi.unstubAllGlobals();
+	} );
+
+	/** Folder `ref`, as an icon in `parentId`. Its placement id is 100 more. */
+	const folder = ( ref: number, parentId: number ) => ( {
+		...folderTilePlacement( 100 + ref, String( ref ) ),
+		parentId,
+	} );
+
+	/** Mount what a window (or the desktop, 0) shows for a folder. */
+	function show( folderId: number, items: Array< ReturnType< typeof folder > > ): HTMLElement {
+		mods.store.setFolderPlacements( folderId, items );
+		const host = sized( document.createElement( 'div' ), 1200, 900 );
+		document.body.appendChild( host );
+		mods.layer.mountFilesLayer( host, folderId );
+		return host;
+	}
+
+	const icon = ( host: HTMLElement, ref: number ) =>
+		host.querySelector< HTMLElement >( `[data-placement-id="${ 100 + ref }"]` );
+
+	/** Pick an icon up and let it go over `target`. */
+	function drag( from: HTMLElement, target: Element ): void {
+		from.dispatchEvent( pointerEvent( 'pointerdown', 10, 10, from ) );
+		under = target;
+		document.dispatchEvent( pointerEvent( 'pointermove', 300, 300 ) );
+		document.dispatchEvent( pointerEvent( 'pointerup', 300, 300 ) );
+	}
+
+	test( 'a folder cannot go inside a folder that is inside it', () => {
+		// Folder 10 holds 11, which holds 12.
+		const desktop = show( 0, [ folder( 10, 0 ), folder( 20, 0 ) ] );
+		const window10 = show( 10, [ folder( 11, 10 ) ] );
+		show( 11, [ folder( 12, 11 ) ] );
+		const window12 = show( 12, [] );
+
+		// Onto the icon of a folder inside it, and into the window of one
+		// further down. Both would cut the three of them off the desktop.
+		drag( icon( desktop, 10 )!, icon( window10, 11 )! );
+		drag( icon( desktop, 10 )!, window12 );
+		expect( saved ).toEqual( [] );
+		expect( icon( desktop, 10 ) ).not.toBeNull();
+
+		// A folder from anywhere else goes in.
+		drag( icon( desktop, 20 )!, window12 );
+		expect( saved ).toEqual( [ expect.objectContaining( { parentId: 12 } ) ] );
+		expect( icon( desktop, 20 ) ).toBeNull();
+		expect( icon( window12, 20 ) ).not.toBeNull();
+	} );
+
+	test( 'a move the server refuses puts the icon back', async () => {
+		vi.spyOn( console, 'error' ).mockImplementation( () => {} );
+		answerSave = () =>
+			new Response( JSON.stringify( { code: 'fail' } ), { status: 500 } );
+		const desktop = show( 0, [ folder( 10, 0 ), folder( 20, 0 ) ] );
+
+		drag( icon( desktop, 10 )!, icon( desktop, 20 )! );
+		expect( icon( desktop, 10 ) ).toBeNull();
+		await vi.waitFor( () => expect( icon( desktop, 10 ) ).not.toBeNull(), {
+			interval: 1,
+		} );
+	} );
+
+	test( 'someone else moved it first: the icon goes back and a toast says who', async () => {
+		answerSave = () =>
+			new Response(
+				JSON.stringify( {
+					code: 'openstation_files_conflict',
+					data: {
+						status: 409,
+						data: {
+							reason: 'parent_changed',
+							actor: { id: 2, name: 'Ana', avatar: '' },
+							current: { parentId: 0, parentName: 'Reports', updatedAtMs: 9 },
+						},
+					},
+				} ),
+				{ status: 409 },
+			);
+		const desktop = show( 0, [ folder( 10, 0 ), folder( 20, 0 ) ] );
+
+		drag( icon( desktop, 10 )!, icon( desktop, 20 )! );
+		await vi.waitFor(
+			() =>
+				expect( document.querySelector( 'os-toast' )?.textContent ).toContain(
+					'Ana moved this to "Reports".',
+				),
+			{ interval: 1 },
+		);
+		expect( icon( desktop, 10 ) ).not.toBeNull();
+	} );
+
+	test( 'after a desktop theme change the folders on it still take a drop', () => {
+		// The change draws every icon again, so the old ones no longer count.
+		const desktop = show( 0, [ folder( 10, 0 ), folder( 20, 0 ) ] );
+		const before = icon( desktop, 20 );
+		document.dispatchEvent( new CustomEvent( 'os-desktop-theme-changed' ) );
+		expect( icon( desktop, 20 ) ).not.toBe( before );
+
+		drag( icon( desktop, 10 )!, icon( desktop, 20 )! );
+		expect( saved ).toEqual( [ expect.objectContaining( { parentId: 20 } ) ] );
 	} );
 } );
