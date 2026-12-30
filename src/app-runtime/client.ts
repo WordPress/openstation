@@ -197,8 +197,11 @@ export interface ClientApp {
 	placeholder?: ( state: Record< string, unknown > ) => unknown;
 }
 
-interface ClientGlobals {
-	openStationApps?: Record< string, ClientApp | undefined >;
+declare global {
+	interface Window {
+		/** Client views by app id, published by {@link defineApp}. */
+		openStationApps?: Record< string, ClientApp | undefined >;
+	}
 }
 
 /**
@@ -208,6 +211,12 @@ interface ClientGlobals {
 export function defineApp< S extends Record< string, unknown >, D >(
 	id: string,
 	def: ClientAppDef< S, D >,
+): ClientApp;
+// `S` and `D` are the app's own claim about what PHP sends. The runtime
+// cannot know them, so the body works with the types it does know.
+export function defineApp(
+	id: string,
+	def: ClientAppDef< Record< string, unknown >, unknown >,
 ): ClientApp {
 	const local = def.local ?? {};
 	const app: ClientApp = {
@@ -218,26 +227,26 @@ export function defineApp< S extends Record< string, unknown >, D >(
 			if ( ! reducer ) {
 				return state;
 			}
-			const draft = { ...state } as S;
-			const next = reducer( draft, args, data as D );
-			return ( next === undefined ? draft : next ) as Record< string, unknown >;
+			const draft = { ...state };
+			const next = reducer( draft, args, data );
+			return next === undefined ? draft : next;
 		},
 		render: ( ctx ) => {
-			render( def.view( ctx as unknown as ViewContext< S, D > ), ctx.root );
-			def.updated?.( ctx as unknown as ViewContext< S, D > );
+			render( def.view( ctx ), ctx.root );
+			def.updated?.( ctx );
 		},
-		mounted: ( ctx ) => def.mounted?.( ctx as unknown as ViewContext< S, D > ),
+		mounted: ( ctx ) => def.mounted?.( ctx ),
 	};
 	const { placeholder } = def;
 	if ( placeholder ) {
-		app.placeholder = ( state ) => placeholder( state as S );
+		app.placeholder = ( state ) => placeholder( state );
 	}
-	const globals = window as unknown as ClientGlobals;
+	const globals = window;
 	( globals.openStationApps ??= {} )[ id ] = app;
 	return app;
 }
 
 /** The client half of an app, if its bundle has loaded. */
 export function clientAppFor( id: string ): ClientApp | undefined {
-	return ( window as unknown as ClientGlobals ).openStationApps?.[ id ];
+	return window.openStationApps?.[ id ];
 }

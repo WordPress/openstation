@@ -91,6 +91,17 @@ export class OsSaveStatus extends Component {
 		'auto-clear-saved-ms',
 		'auto-clear-failed-ms',
 	] as const;
+	declare phase: string | null;
+	declare mode: string | null;
+	declare auto: string | null;
+	declare event: string | null;
+	declare error: string | null;
+	declare 'saving-label': string | null;
+	declare 'saved-label': string | null;
+	declare 'idle-label': string | null;
+	declare 'auto-clear-saved-ms': string | null;
+	declare 'auto-clear-failed-ms': string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -243,7 +254,7 @@ export class OsSaveStatus extends Component {
 
 	connectedCallback(): void {
 		super.connectedCallback();
-		if ( ( this as unknown as { auto: string | null } ).auto !== null ) {
+		if ( this.auto !== null ) {
 			this._installAutoListener();
 		}
 	}
@@ -267,33 +278,24 @@ export class OsSaveStatus extends Component {
 		// plugin enabling auto-listen after first paint) takes effect.
 		if ( name === 'auto' || name === 'event' ) {
 			this._removeAutoListener();
-			if ( ( this as unknown as { auto: string | null } ).auto !== null ) {
+			if ( this.auto !== null ) {
 				this._installAutoListener();
 			}
 		}
 		if ( name === 'phase' ) {
 			this._scheduleAutoClear();
 			const detail = {
-				phase:
-					( ( this as unknown as { phase: string | null } ).phase ??
-						'idle' ) as OsSaveStatusPhase,
-				error:
-					( this as unknown as { error: string | null } ).error ??
-					undefined,
+				phase: ( this.phase ?? 'idle' ) as OsSaveStatusPhase,
+				error: this.error ?? undefined,
 			};
 			this.emit( 'os-save-status-change', detail );
 		}
 	}
 
 	protected render() {
-		const phase =
-			( ( this as unknown as { phase: string | null } ).phase ??
-				'idle' ) as OsSaveStatusPhase;
-		const mode =
-			( ( this as unknown as { mode: string | null } ).mode ??
-				'dot' ) as OsSaveStatusMode;
-		const error =
-			( this as unknown as { error: string | null } ).error ?? '';
+		const phase = ( this.phase ?? 'idle' ) as OsSaveStatusPhase;
+		const mode = ( this.mode ?? 'dot' ) as OsSaveStatusMode;
+		const error = this.error ?? '';
 
 		// `title` on the host so dot/icon modes surface the error
 		// message as a native tooltip without growing the layout.
@@ -334,48 +336,30 @@ export class OsSaveStatus extends Component {
 		switch ( phase ) {
 			case 'pending':
 			case 'saving':
-				return (
-					( this as unknown as { 'saving-label': string | null } )[
-						'saving-label'
-					] ?? 'Saving…'
-				);
+				return this[ 'saving-label' ] ?? 'Saving…';
 			case 'saved':
-				return (
-					( this as unknown as { 'saved-label': string | null } )[
-						'saved-label'
-					] ?? 'Saved'
-				);
+				return this[ 'saved-label' ] ?? 'Saved';
 			case 'failed': {
-				const err =
-					( this as unknown as { error: string | null } ).error ?? '';
+				const err = this.error ?? '';
 				return err || 'Couldn’t save';
 			}
 			default:
-				return (
-					( this as unknown as { 'idle-label': string | null } )[
-						'idle-label'
-					] ?? ''
-				);
+				return this[ 'idle-label' ] ?? '';
 		}
 	}
 
 	private _installAutoListener(): void {
-		const eventName =
-			( this as unknown as { event: string | null } ).event ||
-			DEFAULT_EVENT;
+		const eventName = this.event || DEFAULT_EVENT;
 		this._docListener = ( e: Event ) => {
 			const detail = ( e as CustomEvent< OsSaveStatusLifecycleDetail > )
 				.detail;
 			if ( ! detail || typeof detail.phase !== 'string' ) {
 				return;
 			}
-			( this as unknown as { phase: string } ).phase = detail.phase;
+			this.phase = detail.phase;
 			if ( detail.error ) {
-				( this as unknown as { error: string } ).error = detail.error;
-			} else if (
-				detail.phase !== 'failed' &&
-				( this as unknown as { error: string | null } ).error
-			) {
+				this.error = detail.error;
+			} else if ( detail.phase !== 'failed' && this.error ) {
 				this.removeAttribute( 'error' );
 			}
 		};
@@ -386,9 +370,7 @@ export class OsSaveStatus extends Component {
 		if ( ! this._docListener ) {
 			return;
 		}
-		const eventName =
-			( this as unknown as { event: string | null } ).event ||
-			DEFAULT_EVENT;
+		const eventName = this.event || DEFAULT_EVENT;
 		document.removeEventListener( eventName, this._docListener );
 		this._docListener = null;
 	}
@@ -398,30 +380,24 @@ export class OsSaveStatus extends Component {
 			window.clearTimeout( this._autoTimer );
 			this._autoTimer = null;
 		}
-		const phase =
-			( ( this as unknown as { phase: string | null } ).phase ??
-				'idle' ) as OsSaveStatusPhase;
+		const phase = ( this.phase ?? 'idle' ) as OsSaveStatusPhase;
 		const ms = this._autoClearMsFor( phase );
 		if ( ms <= 0 ) {
 			return;
 		}
 		this._autoTimer = window.setTimeout( () => {
 			this._autoTimer = null;
-			( this as unknown as { phase: string } ).phase = 'idle';
-		}, ms ) as unknown as number;
+			this.phase = 'idle';
+		}, ms );
 	}
 
 	private _autoClearMsFor( phase: OsSaveStatusPhase ): number {
 		if ( phase === 'saved' ) {
-			const raw = ( this as unknown as {
-				'auto-clear-saved-ms': string | null;
-			} )[ 'auto-clear-saved-ms' ];
+			const raw = this[ 'auto-clear-saved-ms' ];
 			return parseInt( raw || '', 10 ) || DEFAULT_AUTO_CLEAR_SAVED_MS;
 		}
 		if ( phase === 'failed' ) {
-			const raw = ( this as unknown as {
-				'auto-clear-failed-ms': string | null;
-			} )[ 'auto-clear-failed-ms' ];
+			const raw = this[ 'auto-clear-failed-ms' ];
 			return parseInt( raw || '', 10 ) || DEFAULT_AUTO_CLEAR_FAILED_MS;
 		}
 		return 0;

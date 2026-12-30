@@ -23,6 +23,7 @@ import { __, sprintf } from '../i18n';
 import { joinRestUrl } from '../rest-url';
 import { trackedFetch } from '../tracked-fetch';
 import { describeDragEntity, dispatchAgentSendTo, type DroppedEntity } from '../agents-dispatch';
+import type { DesktopConfig } from '../types';
 import type { RestPlacementShape } from './rest';
 import type { TileMenuItem } from './tile-menu';
 
@@ -36,14 +37,8 @@ export interface SendToTarget {
 	entityKinds: string[];
 }
 
-interface ShellConfigShape {
-	agentsSendTo?: SendToTarget[];
-	restUrl?: string;
-	restNonce?: string;
-}
-
-function shellConfig(): ShellConfigShape {
-	return ( window as unknown as { openStationConfig?: ShellConfigShape } ).openStationConfig ?? {};
+function shellConfig(): Partial< DesktopConfig > {
+	return window.openStationConfig ?? {};
 }
 
 let targets: SendToTarget[] = [];

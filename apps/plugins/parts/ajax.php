@@ -138,6 +138,8 @@ function openstation_plugins_window_ajax_slug() {
  *   - search    string, optional — wins over `browse`
  *   - page      int,    default 1
  *   - per_page  int,    default 24, capped at 60
+ *
+ * @return void
  */
 function openstation_plugins_window_ajax_browse() {
 	$guard = openstation_plugins_window_ajax_guard( 'install_plugins' );
@@ -245,6 +247,8 @@ add_action( 'wp_ajax_openstation_plugins_browse', 'openstation_plugins_window_aj
  *
  * Body params:
  *   - slug  string, required
+ *
+ * @return void
  */
 function openstation_plugins_window_ajax_info() {
 	$guard = openstation_plugins_window_ajax_guard( 'install_plugins' );

@@ -38,6 +38,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Register the download routes.
+ *
+ * @return void
  */
 function openstation_files_register_download_rest_routes() {
 	$ns = 'desktop-mode/v1';
@@ -346,7 +348,7 @@ function openstation_files_zip_unique_name( $name, &$used_names ) {
  * Stream descriptors resolved during this request, keyed by the
  * opaque token their marker response carries.
  *
- * @var array<string, array{path:string,name:string,mime:string,delete_after:bool}>
+ * @global array<string, array{path:string,name:string,mime:string,delete_after:bool}> $openstation_files_download_streams
  */
 $GLOBALS['openstation_files_download_streams'] = array();
 
@@ -459,6 +461,7 @@ add_filter( 'rest_pre_serve_request', 'openstation_files_serve_download', 10, 3 
  * @param string $path Absolute file path.
  * @param string $name Download filename.
  * @param string $mime MIME type.
+ * @return void
  */
 function openstation_files_emit_download( $path, $name, $mime ) {
 	$size = (int) filesize( $path );
@@ -499,6 +502,8 @@ function openstation_files_emit_download( $path, $name, $mime ) {
 /**
  * Daily sweep of stale zip temp files (aborted downloads whose
  * shutdown cleanup never ran).
+ *
+ * @return void
  */
 function openstation_stored_files_sweep_zip_temps() {
 	$entries = glob( trailingslashit( get_temp_dir() ) . 'os-folder-zip*' );

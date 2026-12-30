@@ -23,6 +23,7 @@
  * Brand reference: https://nuriapenya.github.io/open-station-brand/
  */
 import { describe, expect, test } from 'vitest';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -163,5 +164,43 @@ describe( 'Legacy still reverts the brand', () => {
 		// title bar silently keeps the station's Astro grey.
 		expect( LEGACY.tokens[ '--os-titlebar-bg-focused' ] ).toBe( '#2271b1' );
 		expect( LEGACY.tokens[ '--os-titlebar-color-focused' ] ).toBe( '#fff' );
+	} );
+
+	/**
+	 * The snapshot, as one digest over every name and value in it.
+	 * Never replace it: a value in Legacy has no reason to change.
+	 */
+	const FROZEN = {
+		count: 517,
+		digest: 'b5024f31f032de45c23156d2647c12cf59c0c8c638c40c21979d0622a132a4c8',
+	};
+
+	/**
+	 * Tokens the snapshot answers for as well, each at the value the
+	 * old look gives it. A token that is new to `variables.css` goes
+	 * here, or someone wearing Legacy would get the brand's value.
+	 */
+	const ADDED: Readonly< Record< string, string > > = {};
+
+	test( 'no value in the snapshot has changed', () => {
+		const frozen = Object.entries( LEGACY.tokens ).filter(
+			( [ token, value ] ) => ADDED[ token ] !== value
+		);
+		const digest = createHash( 'sha256' )
+			.update( JSON.stringify( frozen.sort() ) )
+			.digest( 'hex' );
+
+		expect(
+			digest,
+			frozen.length > FROZEN.count
+				? 'assets/desktop-themes/legacy/theme.json has a token this test does not know. ' +
+					'If you added it, list it in ADDED in tests/vitest/brand-palette.test.ts with the same value, ' +
+					'and raise the count in tests/phpunit/tests/desktopThemesLegacy.php.'
+				: 'A value in assets/desktop-themes/legacy/theme.json changed, or a token is gone. Put it back: ' +
+					'`git diff origin/trunk -- assets/desktop-themes/legacy/theme.json` shows which. ' +
+					'Legacy is the look from before the brand, kept for the people who chose it, so a new ' +
+					'default goes in assets/css/variables.css and never here. ' +
+					'The rule: AGENTS.md, "The Legacy theme manifest is frozen data".'
+		).toBe( FROZEN.digest );
 	} );
 } );

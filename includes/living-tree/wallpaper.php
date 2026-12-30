@@ -18,6 +18,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Register the Living Tree canvas wallpaper.
+ *
+ * @return void
  */
 function openstation_living_tree_register_wallpaper() {
 	openstation_register_wallpaper(

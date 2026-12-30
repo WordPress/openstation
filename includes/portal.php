@@ -103,6 +103,7 @@ function openstation_portal_url() {
  * late enough that `is_user_logged_in()` is reliable.
  *
  * @param WP $wp Current WordPress environment instance.
+ * @return void
  */
 function openstation_handle_portal_request( $wp ) {
 	unset( $wp );
@@ -310,6 +311,8 @@ function openstation_is_portal_request() {
  * false); plain admin pages then render as classic admin and the
  * desktop lives at `/openstation/` only. The alias route runs before
  * the filter: a URL that names the desktop is not a plain admin page.
+ *
+ * @return void
  */
 function openstation_redirect_plain_admin_to_portal() {
 	if ( ! openstation_is_enabled() ) {

@@ -165,6 +165,8 @@ function openstation_recycle_bin_user_can_use() {
  * drag-to-trash drop-target highlight on the CLOSED bin's dock tile
  * (`data-os-trash-drop-active`), which must work before the window
  * has ever opened.
+ *
+ * @return void
  */
 function openstation_recycle_bin_enqueue_style() {
 	if ( ! openstation_recycle_bin_user_can_use() ) {

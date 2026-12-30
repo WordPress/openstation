@@ -30,6 +30,8 @@ defined( 'ABSPATH' ) || exit;
  * Runs on `rest_api_init`: this file loads DURING `init` @10, where
  * an `init` callback of the same priority can never fire (`WP_Hook`
  * snapshots the running priority), and REST is the only consumer.
+ *
+ * @return void
  */
 function openstation_user_edit_window_register_meta() {
 	$keys = array(
@@ -107,6 +109,8 @@ function openstation_user_edit_window_app_pw_permission( $req, $cap ) {
 
 /**
  * Register the sessions and application-password routes.
+ *
+ * @return void
  */
 function openstation_user_edit_window_account_routes() {
 	register_rest_route(

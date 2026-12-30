@@ -30,6 +30,8 @@ class Feed_Buddy_REST_Controller {
 
 	/**
 	 * Register the WordPress hook.
+	 *
+	 * @return void
 	 */
 	public function boot() {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
@@ -37,6 +39,8 @@ class Feed_Buddy_REST_Controller {
 
 	/**
 	 * Register the public plugin routes.
+	 *
+	 * @return void
 	 */
 	public function register_routes() {
 		$permission = array( $this, 'check_permission' );

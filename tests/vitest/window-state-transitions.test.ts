@@ -16,10 +16,13 @@ import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { Window } from '../../src/window';
+import { HOOKS } from '../../src/hooks';
+import { MODE_ATTRIBUTE } from '../../src/mode/stamp';
 import type { WindowConfig } from '../../src/types';
 import {
 	clearHooksStub,
 	installHooksStub,
+	recordActions,
 	type FakeWpHooks,
 } from './helpers/hooks-stub';
 
@@ -543,6 +546,65 @@ describe( 'Window — state transitions are mutually exclusive', () => {
 		expect( fired ).toEqual( [ 'fullscreen-exited', 'maximized' ] );
 	} );
 
+	test( 'a window saved in fullscreen comes back that way', async () => {
+		const saved = mountWindow(
+			baseConfig( { id: 'saved', initialState: 'fullscreen' } ),
+		);
+		await new Promise( requestAnimationFrame );
+		expect( saved.win.state ).toBe( 'fullscreen' );
+		expect( activeStateClasses( saved.win.element ) ).toEqual( [
+			'os-window--fullscreen',
+		] );
+		saved.cleanup();
+	} );
+
+	test( 'the window answers for the state it is in', () => {
+		const { win } = handle;
+		const answers = () =>
+			Object.entries( {
+				minimized: win.isMinimized(),
+				maximized: win.isMaximized(),
+				fullscreen: win.isFullscreen(),
+				snapped: win.isSnapped(),
+				left: win.isSnapped( 'left' ),
+				right: win.isSnapped( 'right' ),
+			} )
+				.filter( ( [ , yes ] ) => yes )
+				.map( ( [ name ] ) => name );
+
+		expect( answers() ).toEqual( [] );
+		win.applySnap( 'left' );
+		expect( answers() ).toEqual( [ 'snapped', 'left' ] );
+		win.applySnap( 'right' );
+		expect( answers() ).toEqual( [ 'snapped', 'right' ] );
+		win.toggleMaximize();
+		expect( answers() ).toEqual( [ 'maximized' ] );
+		win.toggleFullscreen();
+		expect( answers() ).toEqual( [ 'fullscreen' ] );
+		win.minimize();
+		expect( answers() ).toEqual( [ 'minimized' ] );
+	} );
+
+	test( 'a double-click on the title bar maximizes and puts back', () => {
+		const { win } = handle;
+		const bar = win.element.querySelector( '.os-window__titlebar' )!;
+		const doubleClick = ( on: Element ) => {
+			on.dispatchEvent( new MouseEvent( 'dblclick', { bubbles: true } ) );
+			return win.state;
+		};
+
+		expect( doubleClick( bar ) ).toBe( 'maximized' );
+		expect( doubleClick( bar ) ).toBe( 'normal' );
+		// Two quick clicks on a button are for the button.
+		expect( doubleClick( bar.querySelector( '.os-window__menu-btn' )! ) ).toBe(
+			'normal',
+		);
+		// A phone window already fills the screen.
+		document.documentElement.setAttribute( MODE_ATTRIBUTE, 'mobile' );
+		expect( doubleClick( bar ) ).toBe( 'normal' );
+		document.documentElement.removeAttribute( MODE_ATTRIBUTE );
+	} );
+
 	test( 'subscribers reading state in FULLSCREEN_EXITED handler see the new state, not stale fullscreen', () => {
 		// Bug 5 sibling concern — when the exit hook fires, `win.state`
 		// must already reflect the post-transition value. Otherwise a
@@ -692,5 +754,145 @@ describe( 'Window — state transitions are mutually exclusive', () => {
 		expect( animateSpy ).not.toHaveBeenCalled();
 
 		window.matchMedia = origMatchMedia;
+	} );
+} );
+
+describe( 'Window: the flight to the dock and back', () => {
+	/** jsdom plays no animations: a test says when one ends. */
+	interface Flight {
+		frames: Keyframe[];
+		onfinish: ( () => void ) | null;
+		oncancel: ( () => void ) | null;
+		cancel: () => void;
+	}
+	let flights: Flight[];
+	let hooks: FakeWpHooks;
+
+	beforeEach( () => {
+		hooks = installHooksStub();
+		flights = [];
+	} );
+
+	afterEach( () => {
+		document.body.innerHTML = '';
+		clearHooksStub();
+	} );
+
+	/** Give an element a box on screen. jsdom has no layout. */
+	function placed< T extends HTMLElement >(
+		el: T,
+		[ left, top, width, height ]: number[],
+	): T {
+		el.getBoundingClientRect = () => ( { left, top, width, height } ) as DOMRect;
+		return el;
+	}
+
+	/** A dock with a tile for each id, and the ids 100px apart. */
+	function dockWith( ...ids: string[] ): void {
+		const dock = placed( document.createElement( 'nav' ), [ 200, 690, 900, 64 ] );
+		dock.id = 'os-dock';
+		ids.forEach( ( id, i ) => {
+			const tile = placed( document.createElement( 'div' ), [
+				300 + i * 100,
+				700,
+				40,
+				40,
+			] );
+			tile.className = 'os-dock__item';
+			tile.dataset.osWindowBaseId = id;
+			dock.append( tile );
+		} );
+		document.body.append( dock );
+	}
+
+	function flyingWindow( id: string ): Window {
+		const { win } = mountWindow( baseConfig( { id } ) );
+		placed( win.element, [ 40, 60, 800, 600 ] );
+		win.element.animate = ( ( frames: Keyframe[] ) => {
+			const flight: Flight = {
+				frames,
+				onfinish: null,
+				oncancel: null,
+				cancel: () => {},
+			};
+			flights.push( flight );
+			return flight;
+		} ) as unknown as HTMLElement[ 'animate' ];
+		return win;
+	}
+
+	const flightClasses = ( win: Window ) =>
+		Array.from( win.element.classList ).filter( ( c ) =>
+			/--(minimiz|restoring|genie)/.test( c ),
+		);
+
+	test( 'it ends at the tile that opens the window', () => {
+		dockWith( 'edit-php', 'os-system' );
+		/** The centre of the window when it lands. */
+		const landing = ( id: string ) => {
+			flyingWindow( id ).minimize();
+			const end = String( flights.at( -1 )!.frames.at( -1 )!.transform );
+			const [ dx, dy ] = end.match( /-?[\d.]+(?=px)/g )!.map( Number );
+			return [ 440 + dx, 360 + dy ];
+		};
+
+		expect( landing( 'edit-php' ) ).toEqual( [ 320, 720 ] );
+		// The row that opens Preferences is in the System tile's menu.
+		expect( landing( 'desktop-mode-os-settings' ) ).toEqual( [ 420, 720 ] );
+		// A window with no tile at all goes to the dock.
+		expect( landing( 'my-plugin' ) ).toEqual( [ 650, 722 ] );
+	} );
+
+	test( 'the page sleeps once the window has landed, and is awake for the way back', () => {
+		dockWith( 'edit-php' );
+		const win = flyingWindow( 'edit-php' );
+		const page = win.iframe!.style;
+
+		win.minimize();
+		expect( page.visibility ).toBe( '' );
+		flights[ 0 ].onfinish!();
+		expect( flightClasses( win ) ).toEqual( [ 'os-window--minimized' ] );
+		expect( page.visibility ).toBe( 'hidden' );
+
+		win.restore();
+		expect( page.visibility ).toBe( '' );
+		flights[ 1 ].onfinish!();
+		expect( flightClasses( win ) ).toEqual( [] );
+		expect( win.element.style.willChange ).toBe( '' );
+	} );
+
+	test( 'a fullscreen window hides the admin bar again when it flies back', () => {
+		dockWith( 'edit-php' );
+		const win = flyingWindow( 'edit-php' );
+		win.toggleFullscreen();
+		win.minimize();
+		flights[ 0 ].onfinish!();
+		document.body.classList.remove( 'os-has-fullscreen-window' );
+
+		win.restore();
+		expect( win.state ).toBe( 'fullscreen' );
+		expect( document.body.classList ).toContain( 'os-has-fullscreen-window' );
+		win.toggleFullscreen();
+	} );
+
+	test( 'a browser that refuses the animation still minimizes and restores', () => {
+		dockWith( 'edit-php' );
+		const win = flyingWindow( 'edit-php' );
+		win.element.animate = () => {
+			throw new Error( 'refused' );
+		};
+		const fired = recordActions( hooks, [
+			HOOKS.WINDOW_MINIMIZED,
+			HOOKS.WINDOW_RESTORED,
+		] );
+
+		win.minimize();
+		expect( flightClasses( win ) ).toEqual( [ 'os-window--minimized' ] );
+		win.restore();
+		expect( flightClasses( win ) ).toEqual( [] );
+		expect( fired.map( ( f ) => f.name ) ).toEqual( [
+			HOOKS.WINDOW_MINIMIZED,
+			HOOKS.WINDOW_RESTORED,
+		] );
 	} );
 } );

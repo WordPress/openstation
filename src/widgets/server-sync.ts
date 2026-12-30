@@ -38,8 +38,11 @@ type MountCallback = (
 	ctx: WidgetContext,
 ) => WidgetTeardown | Promise< WidgetTeardown >;
 
-interface WidgetGlobals {
-	openStationWidgets?: Record< string, MountCallback | undefined >;
+declare global {
+	interface Window {
+		/** Mount callbacks by widget id. Each widget's bundle adds its own. */
+		openStationWidgets?: Record< string, MountCallback | undefined >;
+	}
 }
 
 export interface WidgetRegistrySyncDeps {
@@ -94,8 +97,7 @@ export function createWidgetRegistrySync(
 	};
 
 	const readMount = ( id: string ): MountCallback | null => {
-		const globals =
-			( window as unknown as WidgetGlobals ).openStationWidgets || {};
+		const globals = window.openStationWidgets || {};
 		return globals[ id ] ?? null;
 	};
 

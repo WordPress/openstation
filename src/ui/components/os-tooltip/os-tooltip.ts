@@ -56,6 +56,9 @@ const GAP = 8;
 
 export class OsTooltip extends Component {
 	static props = [ 'heading', 'text', 'open' ] as const;
+	declare heading: string | null;
+	declare text: string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -114,8 +117,8 @@ export class OsTooltip extends Component {
 	}
 
 	protected render() {
-		const heading = ( this as unknown as { heading: string | null } ).heading;
-		const text = ( this as unknown as { text: string | null } ).text;
+		const heading = this.heading;
+		const text = this.text;
 		return html`
 			<div part="surface" class="surface">
 				${ heading ? html`<strong class="heading">${ heading }</strong>` : '' }

@@ -210,6 +210,7 @@ function openstation_window_notice_registry( $id = '', $entry = null ) {
  * commands / settings-tabs / window-chrome registries expose.
  *
  * @internal
+ * @return void
  */
 function openstation_flush_window_notice_registry() {
 	openstation_window_notice_registry( '__flush__' );

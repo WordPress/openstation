@@ -33,9 +33,7 @@ import type { GameRegistryEntry, GameScoreRow } from './types';
 const PER_PAGE = 25;
 
 function currentUserId(): number {
-	const wpGlobal = window.wp as
-		| { os?: { config?: { currentUserId?: number } } }
-		| undefined;
+	const wpGlobal = window.wp;
 	return Number( wpGlobal?.os?.config?.currentUserId ) || 0;
 }
 

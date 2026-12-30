@@ -198,6 +198,8 @@ function openstation_ai_assistant_config( $user_id = null ) {
  * Returns the current {@see openstation_ai_assistant_config()} so the shell
  * can re-check provider availability without a page reload — e.g. after the
  * user configures an AI provider in Settings → Connectors.
+ *
+ * @return void
  */
 function openstation_register_ai_status_rest_route() {
 	register_rest_route(

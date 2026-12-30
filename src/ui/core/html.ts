@@ -598,7 +598,7 @@ function applyValues( parts: Part[], values: readonly unknown[] ): void {
 			const next = values[ part.valueIndex ];
 			if ( next !== part.last ) {
 				part.last = next;
-				( part.element as unknown as Record<string, unknown> )[ part.name ] =
+				( part.element as Element & Record< string, unknown > )[ part.name ] =
 					next;
 			}
 		} else if ( part.kind === 'bool' ) {

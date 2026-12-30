@@ -63,9 +63,7 @@ import { styles } from './os-window-button.styles';
 /**
  * Inline SVG paths for the built-in icons. Each entry returns the
  * `<path>` / `<rect>` markup that sits inside a 12×12 viewBox,
- * rendered at 14×14 for crispness. Sourced directly from the old
- * `createControlButton()` helper in `window.ts` so visuals are
- * identical.
+ * rendered at 14×14 for crispness.
  *
  * These glyphs are NOT from `src/ui/icons`, and the reason is worth
  * writing down because it looks like an oversight.
@@ -148,6 +146,9 @@ function sanitizeIconSrc( raw: string ): string {
 
 export class OsWindowButton extends Component {
 	static props = [ 'icon', 'icon-src', 'active', 'danger', 'disabled' ] as const;
+	declare icon: string | null;
+	declare 'icon-src': string | null;
+
 	static styles = [ styles ];
 
 	/**
@@ -225,13 +226,11 @@ export class OsWindowButton extends Component {
 		// glyph should not have to also clear the built-in `icon`
 		// attribute the shell set.
 		const iconSrc = sanitizeIconSrc(
-			( this as unknown as { 'icon-src'?: string | null } )[ 'icon-src' ] ||
+			this[ 'icon-src' ] ||
 				this.getAttribute( 'icon-src' ) ||
 				'',
 		);
-		const iconKey = iconSrc
-			? ''
-			: ( this as unknown as { icon: string | null } ).icon || '';
+		const iconKey = iconSrc ? '' : this.icon || '';
 		// The built-in icon map returns a raw markup string. We feed
 		// it into the template via an attribute-bound span with
 		// `innerHTML` on connect — but the templater handles text

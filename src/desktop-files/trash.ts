@@ -115,7 +115,9 @@ export async function trashPlacementWithUndo(
 		showTrashErrorToast( err );
 		void rest.listPlacements( parentId ).then( ( res ) => {
 			filesStoreApi.setFolderPlacements( parentId, res.placements );
-		} ).catch( () => {} );
+		} ).catch( ( listErr ) => {
+			console.error( '[openstation] files: re-hydrate failed:', listErr );
+		} );
 	}
 }
 
@@ -168,7 +170,9 @@ export async function trashFolderWithUndo(
 		showTrashErrorToast( err );
 		void rest.listPlacements( parentId ).then( ( res ) => {
 			filesStoreApi.setFolderPlacements( parentId, res.placements );
-		} ).catch( () => {} );
+		} ).catch( ( listErr ) => {
+			console.error( '[openstation] files: re-hydrate failed:', listErr );
+		} );
 	}
 }
 

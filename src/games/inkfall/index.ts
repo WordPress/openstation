@@ -14,10 +14,6 @@ import { __ } from '../../i18n';
 import type { GameDef } from '../types';
 import { mountInkfall } from './game';
 
-interface GamesGlobal {
-	openStationGames?: Record< string, GameDef | undefined >;
-}
-
 const def: GameDef = {
 	id: 'inkfall',
 	title: __( 'Inkfall' ),
@@ -40,6 +36,6 @@ const def: GameDef = {
 	render: ( ctx ) => mountInkfall( ctx ),
 };
 
-const globals = window as unknown as GamesGlobal;
+const globals = window;
 globals.openStationGames = globals.openStationGames || {};
 globals.openStationGames[ def.id ] = def;

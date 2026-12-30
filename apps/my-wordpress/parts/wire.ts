@@ -392,7 +392,7 @@ export function wire( ctx: Ctx ): () => void {
 	teardowns.push( subscribeFootprintTarget( consumeFootprintTarget ) );
 
 	// --- the open target — "open this object in the explorer" ----------
-	// `openExplorerDetail()` / `openExplorerMedia()` (the desktop
+	// `openExplorerDetail()` (the desktop
 	// tiles' "Navigate into", the wallpaper preview's "Explore
 	// details", the Corkboard's "Open in <site>") stash the object and
 	// open this window; the navigation serialises behind whatever is
@@ -432,7 +432,7 @@ export function wire( ctx: Ctx ): () => void {
 	// itself is `wp.hooks` — absent on a bare host, where the menu
 	// simply carries no plugin rows.
 	setSendToEnabled( ctx.data.agentsEnabled === true );
-	if ( ( window.wp as { hooks?: unknown } | undefined )?.hooks ) {
+	if ( window.wp?.hooks ) {
 		registerSendToMenuFilter();
 	}
 
@@ -494,7 +494,7 @@ function pluginSeamsAfterRender( ctx: Ctx ): void {
 	}
 	const rows = new Map< number, Record< string, unknown > >();
 	for ( const row of uiOf( ctx ).list.items() ) {
-		rows.set( row.id, row as unknown as Record< string, unknown > );
+		rows.set( row.id, row );
 	}
 
 	// --- preview-extras ----------------------------------------------
@@ -739,15 +739,15 @@ function agentsAfterRender( ctx: Ctx ): void {
 					dragManager.registerDropTarget!( {
 						id: `dm-agents-row-${ mountId }-${ agentId }`,
 						element: row,
-						accept: ( dropPayload: unknown ) =>
+						accept: ( dropPayload ) =>
 							agentAcceptsDrop(
 								dragKindsFromTriggers( agent.triggers ),
-								describeDragEntity( dropPayload as never ),
+								describeDragEntity( dropPayload ),
 								agent.id,
 							),
 						acceptLabel: __( 'Send to agent' ),
-						onDrop: ( session: { payload: unknown } ) => {
-							const entity = describeDragEntity( session.payload as never );
+						onDrop: ( session ) => {
+							const entity = describeDragEntity( session.payload );
 							if ( ! entity ) {
 								return;
 							}
@@ -765,7 +765,7 @@ function agentsAfterRender( ctx: Ctx ): void {
 								},
 							);
 						},
-					} as never ),
+					} ),
 				);
 			} );
 	}

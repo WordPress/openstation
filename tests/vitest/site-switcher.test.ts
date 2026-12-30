@@ -167,7 +167,7 @@ describe( 'the site switcher', () => {
 		expect( hop ).toHaveBeenCalledWith( SHOP_SHELL + '&openstation_overview=1&openstation_hop_from=next' );
 
 		hop.mockClear();
-		e = press( true );
+		press( true );
 		await settle();
 		expect( hop ).toHaveBeenCalledWith( NETWORK_SHELL + '&openstation_overview=1&openstation_hop_from=prev' );
 

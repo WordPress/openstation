@@ -25,7 +25,6 @@ import {
 	type MenuTab,
 	type TemplateResult,
 } from '@openstation/app';
-import type { ListTableLike } from '@openstation/app';
 import { isMobileStamped } from '../../../src/mode/stamp';
 import { queryUnsavedGuard } from '../../../src/window/unsaved-guard';
 import { toastRestFailure } from '../../../src/core/rest-failure';
@@ -942,9 +941,7 @@ export function createPostsApp( id: string, options: PostsAppOptions = {} ) {
 			const items = ui.feed.items;
 			const rowsKey = fingerprint( items );
 			const result = ui.table.sync( {
-				// `<os-table>` exposes `data` read-only; the sync writes through
-				// its setter, which is the one the component declares.
-				table: table as unknown as ListTableLike< PostListItem >,
+				table,
 				rows: items,
 				// The rows' plugin links are part of what the title cells
 				// show: links landing repaints the table too.

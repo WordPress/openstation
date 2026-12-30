@@ -8,7 +8,7 @@
 
 const HOLD_MS = 900;
 
-/** Must match the CSS fade on `--out`. */
+/** How long the caption fades out. The stylesheet reads it from the caption. */
 const FADE_MS = 260;
 
 const CLS = 'os-desktop-name-hud';
@@ -28,6 +28,7 @@ export function showDesktopNameHud( area: HTMLElement, label: string ): void {
 	if ( ! hud ) {
 		hud = document.createElement( 'div' );
 		hud.className = CLS;
+		hud.style.setProperty( '--_desktop-name-fade', `${ FADE_MS }ms` );
 		// The only cue a screen-reader user gets that the switch landed.
 		hud.setAttribute( 'role', 'status' );
 	}
@@ -40,8 +41,8 @@ export function showDesktopNameHud( area: HTMLElement, label: string ): void {
 		timer = window.setTimeout( () => {
 			hud?.remove();
 			timer = null;
-		}, FADE_MS ) as unknown as number;
-	}, HOLD_MS ) as unknown as number;
+		}, FADE_MS );
+	}, HOLD_MS );
 }
 
 /** Drop the caption so `destroy()` leaves no timer on detached DOM. */

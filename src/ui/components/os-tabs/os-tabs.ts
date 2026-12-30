@@ -32,6 +32,8 @@ import {
 
 export class OsTab extends Component {
 	static props = [ 'value' ] as const;
+	declare value: string | null;
+
 	static styles = [ tabStyles ];
 
 	static help = {
@@ -85,7 +87,7 @@ export class OsTab extends Component {
 
 	private _onPick(): void {
 		this.emit( 'os-tab-pick', {
-			value: ( this as unknown as { value: string | null } ).value,
+			value: this.value,
 		} );
 	}
 }
@@ -93,6 +95,10 @@ defineComponent( 'os-tab', OsTab );
 
 export class OsTabs extends Component {
 	static props = [ 'value', 'label', 'orientation' ] as const;
+	declare value: string | null;
+	declare label: string | null;
+	declare orientation: string | null;
+
 	static styles = [ tabsStyles ];
 
 	static help = {
@@ -150,7 +156,7 @@ export class OsTabs extends Component {
 		this.addEventListener( 'os-tab-pick', ( e: Event ) => {
 			const detail = ( e as CustomEvent ).detail as { value: string };
 			e.stopPropagation();
-			( this as unknown as { value: string } ).value = detail.value;
+			this.value = detail.value;
 			this.emit( 'os-tab-change', { value: detail.value } );
 		} );
 		this.addEventListener( 'keydown', this._onKeyDown );
@@ -195,9 +201,7 @@ export class OsTabs extends Component {
 	 * focused row that says nothing about what is on screen.
 	 */
 	private _onKeyDown = ( e: KeyboardEvent ): void => {
-		const vertical =
-			( this as unknown as { orientation: string | null } ).orientation ===
-			'vertical';
+		const vertical = this.orientation === 'vertical';
 		const next = vertical ? 'ArrowDown' : 'ArrowRight';
 		const prev = vertical ? 'ArrowUp' : 'ArrowLeft';
 		if (
@@ -215,7 +219,7 @@ export class OsTabs extends Component {
 		if ( tabs.length === 0 ) {
 			return;
 		}
-		const current = ( this as unknown as { value: string | null } ).value;
+		const current = this.value;
 		const at = tabs.findIndex(
 			( tab ) => tab.getAttribute( 'value' ) === current,
 		);
@@ -233,7 +237,7 @@ export class OsTabs extends Component {
 			return;
 		}
 		e.preventDefault();
-		( this as unknown as { value: string } ).value = value;
+		this.value = value;
 		this.emit( 'os-tab-change', { value } );
 		// After the microtask that moves the roving tabindex, or focus
 		// lands on an element the browser has just made unfocusable.
@@ -265,12 +269,11 @@ export class OsTabs extends Component {
 		// entry — otherwise default to the first item. Setting the
 		// property triggers a re-render (which runs the aria mirror
 		// + the panel swap below).
-		const current =
-			( this as unknown as { value: string | null } ).value;
+		const current = this.value;
 		const stillValid =
 			current !== null && list.some( ( i ) => i.value === current );
 		if ( ! stillValid && list.length > 0 ) {
-			( this as unknown as { value: string } ).value = list[ 0 ].value;
+			this.value = list[ 0 ].value;
 		} else {
 			this.requestUpdate();
 		}
@@ -278,15 +281,13 @@ export class OsTabs extends Component {
 
 	protected render() {
 		this.setAttribute( 'role', 'tablist' );
-		const label = ( this as unknown as { label: string | null } ).label || '';
+		const label = this.label || '';
 		if ( label ) {
 			this.setAttribute( 'aria-label', label );
 		}
 		// Anything other than the opt-in keyword stays horizontal, so a
 		// typo degrades to the shipped layout rather than to nothing.
-		const vertical =
-			( this as unknown as { orientation: string | null } ).orientation ===
-			'vertical';
+		const vertical = this.orientation === 'vertical';
 		this.setAttribute(
 			'aria-orientation',
 			vertical ? 'vertical' : 'horizontal',
@@ -302,7 +303,7 @@ export class OsTabs extends Component {
 				tab.removeAttribute( 'data-orientation' );
 			}
 		}
-		const current = ( this as unknown as { value: string | null } ).value;
+		const current = this.value;
 		queueMicrotask( () => {
 			const tabs = this.querySelectorAll( 'os-tab' );
 			for ( const tab of Array.from( tabs ) ) {

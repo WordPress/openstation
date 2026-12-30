@@ -17,6 +17,7 @@
 # build`. Adding a new bundle in vite.config.js does not require updating
 # this list. Hand-written JS files that should stay tracked are explicitly
 # re-included below.
+/assets/js/*.css
 /assets/js/*.js
 !/assets/js/admin-bar.js
 !/assets/js/media-library-enhanced.js

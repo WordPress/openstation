@@ -78,6 +78,14 @@ export class OsRangeField extends Component {
 		'suffix',
 		'decimals',
 	] as const;
+	declare label: string | null;
+	declare value: string | null;
+	declare min: string | null;
+	declare max: string | null;
+	declare step: string | null;
+	declare suffix: string | null;
+	declare decimals: string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -152,16 +160,13 @@ export class OsRangeField extends Component {
 	} as const;
 
 	protected render() {
-		const label = ( this as unknown as { label: string | null } ).label || '';
-		const value =
-			( this as unknown as { value: string | null } ).value || '0';
-		const min = ( this as unknown as { min: string | null } ).min || '0';
-		const max = ( this as unknown as { max: string | null } ).max || '100';
-		const step = ( this as unknown as { step: string | null } ).step || '1';
-		const suffix =
-			( this as unknown as { suffix: string | null } ).suffix || '';
-		const requested = ( this as unknown as { decimals: string | null } )
-			.decimals;
+		const label = this.label || '';
+		const value = this.value || '0';
+		const min = this.min || '0';
+		const max = this.max || '100';
+		const step = this.step || '1';
+		const suffix = this.suffix || '';
+		const requested = this.decimals;
 		const decimals = requested
 			? Math.min( 6, Math.max( 0, Number.parseInt( requested, 10 ) || 0 ) )
 			: decimalsForStep( step );
@@ -208,7 +213,7 @@ export class OsRangeField extends Component {
 		if ( ! Number.isFinite( n ) ) {
 			return;
 		}
-		( this as unknown as { value: string } ).value = String( n );
+		this.value = String( n );
 		this.emit( 'os-range-change', { value: n } );
 	}
 }

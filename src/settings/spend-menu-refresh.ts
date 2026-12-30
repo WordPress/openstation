@@ -35,11 +35,7 @@
  * stored state, so firing earlier harvests the old value.
  */
 export function spendMenuRefresh(): void {
-	const refreshMenu = (
-		window.wp as
-			| { os?: { refreshMenu?: () => Promise< void > } }
-			| undefined
-	)?.os?.refreshMenu;
+	const refreshMenu = window.wp?.os?.refreshMenu;
 	if ( typeof refreshMenu !== 'function' ) {
 		return;
 	}

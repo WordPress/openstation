@@ -139,6 +139,24 @@ describe( 'Posts, Pages and Users', () => {
 		expect( block( lists, 'html[data-os-mode="mobile"] .os-app-list__toolbar-left > .os-app-list__search {' ) ).toMatch( /flex:\s*1 1 160px/ );
 	} );
 
+	test( 'a narrow window folds the same way, only its cards keep an inset', () => {
+		const flat = ( text: string ): string => text.trim().replace( /\s+/g, ' ' );
+		const rules = ( css: string ): string[][] =>
+			Array.from( css.matchAll( /([^{}]+)\{([^{}]*)\}/g ), ( rule ) => [ flat( rule[ 1 ] ), flat( rule[ 2 ] ) ] );
+		const css = lists.replace( /\/\*[\s\S]*?\*\//g, '' );
+		const onPhone = 'html[data-os-mode="mobile"] ';
+
+		const narrow = Object.fromEntries( rules( css.match( /@container \( max-width: 600px \) \{([\s\S]*?\n)\}/ )![ 1 ] ) );
+		const phone = Object.fromEntries(
+			rules( css )
+				.filter( ( [ selector ] ) => selector.startsWith( `${ onPhone }.os-app-list__` ) )
+				.map( ( [ selector, body ] ) => [ selector.replace( onPhone, '' ), body ] ),
+		);
+		narrow[ '.os-app-list__body' ] = phone[ '.os-app-list__body' ];
+
+		expect( phone ).toEqual( narrow );
+	} );
+
 	test( 'the Categories and Tags editors fold under the stage on a phone, and only while a term is focused', () => {
 		// One canvas base (`.os-term-canvas`) serves the mind map and the
 		// tag cloud; the fold is written once.

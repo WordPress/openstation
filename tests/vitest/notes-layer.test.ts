@@ -4,7 +4,12 @@
  * trash/restore round trip.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { NotesLayer } from '../../src/notes/layer';
+import { DragManager } from '../../src/drag/manager';
+import {
+	NotesLayer,
+	type NoteController,
+	type NotesLayerOptions,
+} from '../../src/notes/layer';
 import { __resetNotesHeartbeatForTests } from '../../src/notes/heartbeat';
 import { __resetNotesRestForTests, installNotesRestDeps } from '../../src/notes/rest';
 import type { Note } from '../../src/notes/types';
@@ -30,7 +35,10 @@ function makeNote( overrides: Partial< Note > = {} ): Note {
 	};
 }
 
-function makeLayer( canCreatePosts = false ): NotesLayer {
+function makeLayer(
+	canCreatePosts = false,
+	options: Partial< NotesLayerOptions > = {},
+): NotesLayer {
 	const host = document.createElement( 'div' );
 	// jsdom has no layout — pin down the geometry the position math reads.
 	Object.defineProperty( host, 'clientWidth', { value: 1000 } );
@@ -52,8 +60,45 @@ function makeLayer( canCreatePosts = false ): NotesLayer {
 		host,
 		pluginUrl: 'https://example.test/plugin',
 		canCreatePosts,
+		...options,
 	} );
 }
+
+/** A server that accepts every save. Returns what it was sent, in order. */
+function recordSaves(): Array< Record< string, unknown > > {
+	const saves: Array< Record< string, unknown > > = [];
+	vi.stubGlobal(
+		'fetch',
+		vi.fn( async ( _url: string, init?: RequestInit ) => {
+			const { updatedAtMs, ...changes } = JSON.parse( String( init?.body ) );
+			saves.push( changes );
+			return new Response(
+				JSON.stringify(
+					makeNote( { ...changes, updatedAtMs: updatedAtMs + 1000 } ),
+				),
+			);
+		} ),
+	);
+	return saves;
+}
+
+/** `vi.waitFor()` without its 50 ms between tries. */
+const soon = ( check: () => void ) => vi.waitFor( check, { interval: 1 } );
+
+function press( el: Element, key: string, init: KeyboardEventInit = {} ): void {
+	el.dispatchEvent(
+		new KeyboardEvent( 'keydown', { key, bubbles: true, cancelable: true, ...init } ),
+	);
+}
+
+const pinOf = ( controller: NoteController ) =>
+	controller.element.querySelector< HTMLElement >( '.os-pinned-note__pin' )!;
+/** Where the note is painted, in percent of the desktop. */
+const placeOf = ( controller: NoteController ) => [
+	parseFloat( controller.element.style.left ),
+	parseFloat( controller.element.style.top ),
+];
+const announced = () => document.querySelector( '.os-notes__live' )?.textContent;
 
 describe( 'NotesLayer', () => {
 	beforeEach( () => {
@@ -177,6 +222,29 @@ describe( 'NotesLayer', () => {
 		await new Promise( ( r ) => setTimeout( r, 10 ) );
 		// The capped-out note arrived via the list fallback.
 		expect( layer.has( 5 ) ).toBe( true );
+	} );
+
+	test( 'a re-hydration updates what changed and drops what is gone', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn( async () =>
+				new Response(
+					JSON.stringify( {
+						notes: [ makeNote( { id: 1, text: 'buy oat milk', updatedAtMs: 2000 } ) ],
+					} ),
+				),
+			),
+		);
+		const layer = makeLayer();
+		const kept = layer.upsertNote( makeNote( { id: 1 } ) );
+		layer.upsertNote( makeNote( { id: 2 } ) );
+		layer.applyHeartbeatPayload( { truncated: true } );
+
+		await soon( () => expect( layer.has( 2 ) ).toBe( false ) );
+		expect( layer.get( 1 ) ).toBe( kept );
+		expect(
+			kept.element.querySelector( '.os-pinned-note__body' )?.textContent,
+		).toBe( 'buy oat milk' );
 	} );
 
 	test( 'jitter comes from the creation seed and survives text edits', () => {
@@ -585,5 +653,333 @@ describe( 'NotesLayer', () => {
 			),
 		).toBe( true );
 		expect( layer.has( 1 ) ).toBe( true );
+	} );
+
+	test( 'boot hangs the saved notes and joins the live updates', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn( async () =>
+				new Response(
+					JSON.stringify( {
+						notes: [ makeNote( { id: 4 } ), makeNote( { id: 8, updatedAtMs: 5000 } ) ],
+					} ),
+				),
+			),
+		);
+		const layer = makeLayer();
+		await layer.boot();
+		expect( document.querySelectorAll( '.os-pinned-note' ) ).toHaveLength( 2 );
+		// The next Heartbeat asks only for what is newer than this.
+		expect( layer.getHeartbeatSubscription() ).toEqual( {
+			knownIds: [ 4, 8 ],
+			sinceMs: 5000,
+		} );
+	} );
+
+	test( 'the colour dot paints the next colour and saves it', async () => {
+		const saves = recordSaves();
+		const note = makeLayer().upsertNote( makeNote( { color: 'butter' } ) );
+		const dot = note.element.querySelector< HTMLElement >(
+			'.os-pinned-note__color-dot',
+		)!;
+		dot.click();
+		expect( note.element.dataset.noteColor ).toBe( 'blush' );
+		// The dot always offers the colour after the current one.
+		expect( dot.getAttribute( 'aria-label' ) ).toContain( 'sky' );
+		await note.settleEdits();
+		expect( saves ).toEqual( [ { color: 'blush' } ] );
+	} );
+
+	test( 'the share toggle publishes a note and takes it down again', async () => {
+		const saves = recordSaves();
+		const note = makeLayer( false, { canShare: true } ).upsertNote( makeNote() );
+		const toggle = note.element.querySelector( '.os-pinned-note__visibility' )!;
+
+		toggle.dispatchEvent( new CustomEvent( 'os-button-activate' ) );
+		expect( announced() ).toBe( 'Note is now public.' );
+		await note.settleEdits();
+
+		toggle.dispatchEvent( new CustomEvent( 'os-button-activate' ) );
+		expect( announced() ).toBe( 'Note is now private.' );
+		await note.settleEdits();
+
+		expect( saves ).toEqual( [ { public: true }, { public: false } ] );
+	} );
+
+	test( 'a note changed in another session shows that version and says so', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn( async () =>
+				new Response(
+					JSON.stringify( {
+						code: 'openstation_notes_conflict',
+						message: 'Stale.',
+						data: {
+							status: 409,
+							current: makeNote( { text: 'buy oat milk', updatedAtMs: 5000 } ),
+						},
+					} ),
+					{ status: 409 },
+				),
+			),
+		);
+		const onError = vi.fn();
+		const note = makeLayer( false, { onError } ).upsertNote( makeNote() );
+		note.element
+			.querySelector( 'os-textarea' )!
+			.dispatchEvent(
+				new CustomEvent( 'os-input-change', { detail: { value: 'buy bread' } } ),
+			);
+		await note.settleEdits();
+
+		expect(
+			note.element.querySelector( '.os-pinned-note__body' )?.textContent,
+		).toBe( 'buy oat milk' );
+		expect( onError ).toHaveBeenCalledTimes( 1 );
+		expect( onError.mock.calls[ 0 ][ 0 ].message ).toContain( 'changed in another session' );
+	} );
+
+	test( 'typing saves once, a second after the last key', async () => {
+		vi.useFakeTimers();
+		try {
+			const saves = recordSaves();
+			const note = makeLayer().upsertNote( makeNote() );
+			const editor = note.element.querySelector( 'os-textarea' )!;
+			const type = ( value: string ) =>
+				editor.dispatchEvent(
+					new CustomEvent( 'os-input-change', { detail: { value } } ),
+				);
+			type( 'buy' );
+			await vi.advanceTimersByTimeAsync( 900 );
+			type( 'buy bread' );
+			await vi.advanceTimersByTimeAsync( 900 );
+			expect( saves ).toEqual( [] );
+			await vi.advanceTimersByTimeAsync( 100 );
+			expect( saves ).toEqual( [ { text: 'buy bread' } ] );
+		} finally {
+			vi.useRealTimers();
+		}
+	} );
+
+	test( 'raising a note over and over saves its place in the pile once', async () => {
+		vi.useFakeTimers();
+		try {
+			const saves = recordSaves();
+			const note = makeLayer().upsertNote( makeNote( { z: 3 } ) );
+			for ( let i = 0; i < 3; i++ ) {
+				note.element.dispatchEvent( new Event( 'pointerdown' ) );
+			}
+			await vi.advanceTimersByTimeAsync( 800 );
+			expect( saves ).toEqual( [ { z: 6 } ] );
+		} finally {
+			vi.useRealTimers();
+		}
+	} );
+
+	test( 'Escape leaves the editor with the text kept, and the shell never sees it', () => {
+		recordSaves();
+		const note = makeLayer().upsertNote( makeNote() );
+		const body = note.element.querySelector< HTMLElement >( '.os-pinned-note__body' )!;
+		const editor = note.element.querySelector( 'os-textarea' )!;
+		const shellKeys = vi.fn();
+		document.addEventListener( 'keydown', shellKeys );
+		body.click();
+		editor.dispatchEvent(
+			new CustomEvent( 'os-input-change', { detail: { value: 'buy bread' } } ),
+		);
+
+		press( editor, 'Escape' );
+
+		document.removeEventListener( 'keydown', shellKeys );
+		expect( note.element.classList.contains( 'is-editing' ) ).toBe( false );
+		expect( body.textContent ).toBe( 'buy bread' );
+		expect( document.activeElement ).toBe( body );
+		expect( shellKeys ).not.toHaveBeenCalled();
+	} );
+
+	test( 'switching to another tab keeps the editor open', () => {
+		const note = makeLayer().upsertNote( makeNote() );
+		note.element.querySelector< HTMLElement >( '.os-pinned-note__body' )!.click();
+		const hasFocus = vi.spyOn( document, 'hasFocus' ).mockReturnValue( false );
+		note.element
+			.querySelector( 'os-textarea' )!
+			.dispatchEvent( new FocusEvent( 'focusout', { relatedTarget: null } ) );
+		hasFocus.mockRestore();
+		expect( note.element.classList.contains( 'is-editing' ) ).toBe( true );
+	} );
+
+	test( 'a copy that arrives while the owner types does not hide the conflict', async () => {
+		// The save has to name the version the owner was editing. Naming
+		// the new one would make the server drop the other session's
+		// text without a word.
+		const save = vi.fn< ( url: string, init: RequestInit ) => Promise< Response > >(
+			async () => new Response( JSON.stringify( makeNote() ) ),
+		);
+		vi.stubGlobal( 'fetch', save );
+		const layer = makeLayer();
+		const note = layer.upsertNote( makeNote( { updatedAtMs: 1000 } ) );
+		note.element
+			.querySelector( 'os-textarea' )!
+			.dispatchEvent(
+				new CustomEvent( 'os-input-change', { detail: { value: 'buy bread' } } ),
+			);
+		layer.applyHeartbeatPayload( {
+			notes: [ makeNote( { text: 'buy oat milk', updatedAtMs: 5000 } ) ],
+		} );
+		await note.settleEdits();
+		expect( JSON.parse( String( save.mock.calls[ 0 ][ 1 ].body ) ) ).toEqual( {
+			text: 'buy bread',
+			updatedAtMs: 1000,
+		} );
+	} );
+
+	describe( 'moving a note with the keyboard', () => {
+		test( 'the pin picks it up, the arrows move it, and Enter saves the place', async () => {
+			const saves = recordSaves();
+			const note = makeLayer().upsertNote( makeNote( { x: 0.1, y: 0.2 } ) );
+			const pin = pinOf( note );
+			press( pin, 'ArrowRight' );
+			expect( placeOf( note ) ).toEqual( [ 10, 20 ] );
+
+			pin.click();
+			expect( pin.getAttribute( 'aria-pressed' ) ).toBe( 'true' );
+			expect( announced() ).toContain( 'Arrow keys to move' );
+
+			// The desktop is 1000 x 500: 10px a step, 1px with Shift.
+			press( pin, 'ArrowRight' );
+			press( pin, 'ArrowLeft', { shiftKey: true } );
+			press( pin, 'ArrowDown' );
+			press( pin, 'ArrowUp', { shiftKey: true } );
+			expect( placeOf( note ) ).toEqual( [ 10.9, 21.8 ] );
+			expect( saves ).toEqual( [] );
+
+			press( pin, 'Enter' );
+			expect( pin.getAttribute( 'aria-pressed' ) ).toBe( 'false' );
+			expect( announced() ).toBe( 'Note placed.' );
+			await note.settleEdits();
+			expect( saves ).toHaveLength( 1 );
+			expect( saves[ 0 ].x ).toBeCloseTo( 0.109 );
+			expect( saves[ 0 ].y ).toBeCloseTo( 0.218 );
+		} );
+
+		test.each( [
+			[ 'Escape', ( pin: HTMLElement ) => press( pin, 'Escape' ) ],
+			[ 'focus leaving the pin', ( pin: HTMLElement ) => pin.dispatchEvent( new FocusEvent( 'blur' ) ) ],
+		] )( '%s puts it back and saves nothing', async ( _name, leave ) => {
+			const saves = recordSaves();
+			const note = makeLayer().upsertNote( makeNote( { x: 0.1, y: 0.2 } ) );
+			const pin = pinOf( note );
+			pin.click();
+			press( pin, 'ArrowRight' );
+			leave( pin );
+			expect( placeOf( note ) ).toEqual( [ 10, 20 ] );
+			expect( pin.getAttribute( 'aria-pressed' ) ).toBe( 'false' );
+			await note.settleEdits();
+			expect( saves ).toEqual( [] );
+		} );
+
+		test( 'Delete asks before it moves the note to the Trash', async () => {
+			const layer = makeLayer();
+			const pin = pinOf( layer.upsertNote( makeNote( { id: 1 } ) ) );
+			const answer = async ( event: string ) => {
+				await soon( () =>
+					expect( document.querySelector( 'os-confirm-dialog' ) ).not.toBeNull(),
+				);
+				document
+					.querySelector( 'os-confirm-dialog' )!
+					.dispatchEvent( new CustomEvent( event ) );
+				// The answer travels through a promise.
+				await Promise.resolve();
+				await Promise.resolve();
+			};
+
+			pin.click();
+			press( pin, 'Delete' );
+			await answer( 'os-cancel' );
+			expect( layer.has( 1 ) ).toBe( true );
+
+			pin.click();
+			press( pin, 'Delete' );
+			await answer( 'os-confirm' );
+			expect( layer.has( 1 ) ).toBe( false );
+		} );
+	} );
+
+	describe( 'dragging a note by its pin', () => {
+		let manager: DragManager;
+
+		beforeEach( () => {
+			manager = new DragManager();
+			Object.assign( window.wp as object, { os: { dragManager: manager } } );
+			document.elementFromPoint = () => null;
+		} );
+
+		// The manager listens on the document: a drag left open would
+		// answer the next test's pointer.
+		afterEach( () => manager.getActive()?.cancel() );
+
+		/** jsdom has no `PointerEvent`; the manager reads only these fields. */
+		function pointer( type: string, on: EventTarget, clientX: number, clientY: number ): void {
+			on.dispatchEvent(
+				Object.assign( new Event( type, { bubbles: true, cancelable: true } ), {
+					pointerId: 1,
+					button: 0,
+					clientX,
+					clientY,
+				} ),
+			);
+		}
+
+		test( 'a press that does not travel picks the note up for the keyboard', () => {
+			const note = makeLayer().upsertNote( makeNote() );
+			pointer( 'pointerdown', pinOf( note ), 100, 100 );
+			pointer( 'pointerup', document, 101, 100 );
+			expect( note.element.classList.contains( 'os-pinned-note--move-mode' ) ).toBe( true );
+			expect( manager.getActive() ).toBeNull();
+		} );
+
+		test( 'the paper in hand shows when the bin would take it', () => {
+			const bin = document.createElement( 'div' );
+			document.body.appendChild( bin );
+			const release = manager.registerDropTarget( {
+				id: 'recycle-bin-icon',
+				element: bin,
+				accept: () => true,
+				onDrop: () => undefined,
+			} );
+			const note = makeLayer().upsertNote( makeNote() );
+			pointer( 'pointerdown', pinOf( note ), 100, 100 );
+			pointer( 'pointermove', document, 140, 100 );
+			const inHand = document.querySelector( '.os-pinned-note-ghost' )!;
+			const doomed = () => inHand.classList.contains( 'os-pinned-note-ghost--doom' );
+			expect( doomed() ).toBe( false );
+
+			document.elementFromPoint = () => bin;
+			pointer( 'pointermove', document, 200, 100 );
+			expect( doomed() ).toBe( true );
+
+			document.elementFromPoint = () => null;
+			pointer( 'pointermove', document, 300, 100 );
+			expect( doomed() ).toBe( false );
+			release();
+		} );
+
+		test( 'dropped where nothing takes it, the note stays put and no paper is left over', async () => {
+			const saves = recordSaves();
+			const note = makeLayer().upsertNote( makeNote( { x: 0.1, y: 0.2 } ) );
+			pointer( 'pointerdown', pinOf( note ), 100, 100 );
+			pointer( 'pointermove', document, 300, 100 );
+			pointer( 'pointerup', document, 300, 100 );
+
+			// A copy flies home from where it was let go.
+			expect( document.querySelectorAll( '.os-pinned-note-ghost--flyback' ) ).toHaveLength( 1 );
+			await soon( () =>
+				expect( document.querySelector( '.os-pinned-note-ghost' ) ).toBeNull(),
+			);
+			expect( note.element.isConnected ).toBe( true );
+			expect( placeOf( note ) ).toEqual( [ 10, 20 ] );
+			await note.settleEdits();
+			expect( saves ).toEqual( [] );
+		} );
 	} );
 } );

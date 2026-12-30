@@ -60,6 +60,8 @@ function openstation_notes_rest_permission() {
 
 /**
  * Register the routes.
+ *
+ * @return void
  */
 function openstation_notes_register_rest_routes() {
 	$ns = 'desktop-mode/v1';

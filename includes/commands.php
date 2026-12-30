@@ -194,6 +194,8 @@ function openstation_desktop_command_script_registry( $handle = '', $value = nul
  * Flush the command-script registry. Tests call this in `set_up` so
  * a previous test's stale handle doesn't leak into the next test's
  * payload-build assertions. No production caller.
+ *
+ * @return void
  */
 function openstation_flush_desktop_command_script_registry() {
 	openstation_desktop_command_script_registry( '__flush__' );

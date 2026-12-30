@@ -225,6 +225,66 @@ describe( 'reference counting and the reset escape hatch', () => {
 	} );
 } );
 
+describe( 'trackActivity', () => {
+	const phase = () => ring().getAttribute( 'phase' );
+	const forever = () => new Promise< void >( () => {} );
+
+	beforeEach( () => {
+		vi.useFakeTimers();
+		installHooksStub();
+		win = new Window( baseConfig() );
+		document.body.append( win.element );
+	} );
+
+	afterEach( () => {
+		clearHooksStub();
+		document.body.innerHTML = '';
+		vi.useRealTimers();
+	} );
+
+	test( 'a quick save shows as busy long enough to be seen, then as saved', async () => {
+		await expect( win.trackActivity( Promise.resolve( 'row 7' ) ) ).resolves.toBe( 'row 7' );
+		vi.advanceTimersByTime( Window.MIN_SAVING_DISPLAY_MS - 1 );
+		expect( phase() ).toBe( 'saving' );
+		vi.advanceTimersByTime( 1 );
+		expect( phase() ).toBe( 'saved' );
+		vi.advanceTimersByTime( 2200 );
+		expect( phase() ).toBe( 'idle' );
+	} );
+
+	test( 'a second request in that moment keeps the ring busy', async () => {
+		await win.trackActivity( Promise.resolve() );
+		void win.trackActivity( forever() );
+		vi.advanceTimersByTime( 60_000 );
+		expect( phase() ).toBe( 'saving' );
+	} );
+
+	test( 'one failure in a burst is what the burst reports, until the next request', async () => {
+		let finish!: () => void;
+		const slow = win.trackActivity(
+			new Promise< void >( ( resolve ) => {
+				finish = resolve;
+			} ),
+		);
+		await expect(
+			win.trackActivity( Promise.reject( new Error( 'Disk full.' ) ) ),
+		).rejects.toThrow( 'Disk full.' );
+		vi.advanceTimersByTime( 5000 );
+		expect( phase() ).toBe( 'saving' );
+
+		finish();
+		await slow;
+		expect( phase() ).toBe( 'failed' );
+		// It is the only sign that something is wrong, so it stays.
+		vi.advanceTimersByTime( 60_000 );
+		expect( ring().getAttribute( 'error' ) ).toBe( 'Disk full.' );
+
+		void win.trackActivity( forever() );
+		expect( phase() ).toBe( 'saving' );
+		expect( ring().hasAttribute( 'error' ) ).toBe( false );
+	} );
+} );
+
 describe( 'a form submit, bracketed across two documents', () => {
 	beforeEach( () => {
 		vi.useFakeTimers();

@@ -45,6 +45,10 @@ define( 'OPENSTATION_FILE_ASSOCIATIONS_META', 'desktop_mode_file_associations' )
  * and wallpaper registries.
  *
  * @internal
+ *
+ * @param string     $id    Opener id to read or write.
+ * @param array|null $entry Entry to store, or `null` to read.
+ * @return array|null When called with no args returns the full store.
  */
 function openstation_file_opener_registry( $id = '', $entry = null ) {
 	static $store = array();

@@ -23,8 +23,6 @@
  * page), the existing tag is adopted rather than duplicated.
  */
 
-import type { DesktopConfig } from './types';
-
 /** Handles already injected (or found server-printed) this page. */
 const injected = new Set< string >();
 
@@ -43,9 +41,7 @@ export function ensureDeferredStyle( handle: string ): void {
 	if ( injected.has( handle ) ) {
 		return;
 	}
-	const config = (
-		window as unknown as { openStationConfig?: DesktopConfig }
-	).openStationConfig;
+	const config = window.openStationConfig;
 	const entry = config?.deferredStyles?.[ handle ];
 	if ( ! entry?.url ) {
 		return;

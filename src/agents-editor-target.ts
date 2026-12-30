@@ -29,9 +29,6 @@ import { createSharedStore } from './shared-store';
 /** The explorer app's window id — its Agents section renders the editor. */
 const MY_WORDPRESS_WINDOW_ID = 'my-wordpress';
 
-/** Entity id of the Agents section inside My WordPress. */
-export const AGENTS_ENTITY_ID = 'agents';
-
 export interface AgentEditorTarget {
 	/** Agent user id to select, or null when nothing is pending. */
 	agentId: number | null;
@@ -86,18 +83,7 @@ export function openAgentEditor( agentId: number ): void {
 	// alone never wakes subscribers.
 	agentEditorTarget.notify();
 
-	const openWindow = (
-		window as unknown as {
-			wp?: {
-				os?: {
-					openWindow?: (
-						id: string,
-						opts?: { source?: string },
-					) => boolean;
-				};
-			};
-		}
-	).wp?.os?.openWindow;
+	const openWindow = window.wp?.os?.openWindow;
 	if ( typeof openWindow === 'function' ) {
 		openWindow( MY_WORDPRESS_WINDOW_ID, { source: 'agents/editor' } );
 	}

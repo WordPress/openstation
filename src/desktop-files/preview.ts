@@ -49,20 +49,12 @@ async function getJson< T >( url: string, init: FetchInit = {} ): Promise< T > {
 }
 
 function readRestNonce(): string {
-	const cfg = (
-		window.wp as
-			| { os?: { config?: { restNonce?: string } } }
-			| undefined
-	)?.os?.config;
+	const cfg = window.wp?.os?.config;
 	return cfg?.restNonce ?? '';
 }
 
 function readRestRoot(): string {
-	const cfg = (
-		window.wp as
-			| { os?: { config?: { restUrl?: string; adminUrl?: string } } }
-			| undefined
-	)?.os?.config;
+	const cfg = window.wp?.os?.config;
 	if ( cfg?.restUrl ) {
 		return cfg.restUrl.endsWith( '/' ) ? cfg.restUrl : cfg.restUrl + '/';
 	}
@@ -276,26 +268,12 @@ async function renderPostPreview(
 	editBtn.setAttribute( 'variant', 'primary' );
 	editBtn.textContent = __( 'Open in editor', 'desktop-mode' );
 	editBtn.addEventListener( 'click', () => {
-		const adminUrl = (
-			window.wp as
-				| { os?: { config?: { adminUrl?: string } } }
-				| undefined
-		)?.os?.config?.adminUrl;
+		const adminUrl = window.wp?.os?.config?.adminUrl;
 		if ( ! adminUrl ) {
 			return;
 		}
 		const editUrl = `${ adminUrl }post.php?post=${ id }&action=edit`;
-		const wm = (
-			window.wp as
-				| {
-						os?: {
-							windowManager?: {
-								open: ( cfg: Record< string, unknown > ) => unknown;
-							};
-						};
-				}
-				| undefined
-		)?.os?.windowManager;
+		const wm = window.wp?.os?.windowManager;
 		const postType =
 			typeof file.postType === 'string'
 				? ( file.postType as string )

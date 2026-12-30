@@ -85,6 +85,12 @@ export class OsTokenField extends Component {
 		'preview-label',
 		'open',
 	] as const;
+	declare label: string | null;
+	declare placeholder: string | null;
+	declare hint: string | null;
+	declare 'insert-label': string | null;
+	declare 'preview-label': string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -342,15 +348,14 @@ export class OsTokenField extends Component {
 	};
 
 	protected render() {
-		const label = ( this as unknown as { label: string | null } ).label || '';
-		const hint = ( this as unknown as { hint: string | null } ).hint || '';
-		const placeholder =
-			( this as unknown as { placeholder: string | null } ).placeholder || '';
+		const label = this.label || '';
+		const hint = this.hint || '';
+		const placeholder = this.placeholder || '';
 		// Kebab props live under their literal name — the base class
 		// defines the accessor from the `static props` string and
 		// only kebab-cases the ATTRIBUTE, so `this.insertLabel` would
 		// be undefined and quietly fall back to the default.
-		const attrs = this as unknown as Record< string, string | null >;
+		const attrs = this as Pick< OsTokenField, 'insert-label' | 'preview-label' >;
 		const insertLabel = attrs[ 'insert-label' ] || 'Insert a value';
 		const previewLabel = attrs[ 'preview-label' ] || 'Reads as';
 		const multiline = this.hasAttribute( 'multiline' );

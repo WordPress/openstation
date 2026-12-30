@@ -18,6 +18,8 @@ defined( 'ABSPATH' ) || exit;
  *
  * Only loads the full desktop shell scripts and styles when the user has
  * OpenStation enabled and the request is not a chromeless iframe load.
+ *
+ * @return void
  */
 function openstation_enqueue_assets() {
 	if ( ! is_admin() ) {
@@ -931,6 +933,8 @@ function &openstation_shell_boot_menu_sig() {
  * exception: it is resolved from the dock as it was before
  * `admin_head`, which keeps a hidden page's own title when that page
  * is the boot target.
+ *
+ * @return void
  */
 function openstation_resync_shell_dock_after_admin_head() {
 	$boot_menu_sig = openstation_shell_boot_menu_sig();
@@ -984,6 +988,8 @@ add_action( 'admin_head', 'openstation_resync_shell_dock_after_admin_head', PHP_
  * Priority 0, ahead of Core's default 10, so the removal lands
  * before the callback fires. On WP 6.9 (function exists, no default
  * hook) the `remove_action()` is a harmless no-op.
+ *
+ * @return void
  */
 function openstation_defer_core_command_palette() {
 	if ( ! openstation_is_shell_request() ) {
@@ -1036,6 +1042,8 @@ add_action( 'admin_enqueue_scripts', 'openstation_defer_core_command_palette', 0
  * that serve `wp-content/plugins/` from a different origin should
  * supply absolute URLs through the filter; in that case the consumer
  * is responsible for the `crossorigin` semantics.
+ *
+ * @return void
  */
 function openstation_print_preload_hints() {
 	if ( ! openstation_is_shell_request() ) {

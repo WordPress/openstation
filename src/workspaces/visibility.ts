@@ -17,6 +17,7 @@
  */
 
 import type { NavItem, NavPlacement } from '../nav/types';
+import type { OsSettingsSnapshot } from '../settings/registry';
 import type { WorkspaceProfile } from './types';
 import { WORKSPACE_APPEARANCE_KEYS } from './types';
 
@@ -126,7 +127,7 @@ export function workspaceAppearance(
  * never smuggle an unrelated setting into a profile.
  */
 export function captureWorkspaceAppearance(
-	snapshot: Readonly< Record< string, unknown > >,
+	snapshot: Readonly< Record< string, unknown > > | OsSettingsSnapshot,
 ): Record< string, unknown > {
 	const out: Record< string, unknown > = {};
 	for ( const key of WORKSPACE_APPEARANCE_KEYS ) {

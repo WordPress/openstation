@@ -34,6 +34,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @param bool $force When true, delete the transient and force a fresh
  *                    wp.org check regardless of the 12h throttle.
+ * @return void
  */
 function openstation_plugins_window_maybe_refresh_update_transient( $force = false ) {
 	/**

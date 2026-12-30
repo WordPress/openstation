@@ -27,15 +27,8 @@ import { setFolderPlacements } from './store';
 import { registerTilePayloadHandler, type TilePayloadContext } from './tile-payloads';
 import type { DragSession } from '../drag';
 
-interface MediaConfigShape {
-	canAddToMedia?: boolean;
-}
-
 function canAddToMedia(): boolean {
-	return (
-		( window.openStationConfig as { desktopStorage?: MediaConfigShape } | undefined )
-			?.desktopStorage?.canAddToMedia === true
-	);
+	return window.openStationConfig?.desktopStorage?.canAddToMedia === true;
 }
 
 /** The post id of a live post tile the viewer could add media to, or 0. */
@@ -53,7 +46,7 @@ function postIdOf( ctx: TilePayloadContext ): number {
 
 /** Stored-file ids when EVERY dragged placement is a media upload, else `[]`. */
 function mediaFileIds( data: Record< string, unknown > ): number[] {
-	const placements = dragPlacements( data as unknown as DesktopFileDragData );
+	const placements = dragPlacements( data as DesktopFileDragData );
 	if ( placements.length === 0 ) {
 		return [];
 	}

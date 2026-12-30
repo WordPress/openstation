@@ -30,15 +30,8 @@ import { toastRestFailure } from '../core/rest-failure';
 import { addUploadToMediaLibrary } from './rest';
 import type { DesktopFileShape } from './types';
 
-interface MediaConfigShape {
-	canAddToMedia?: boolean;
-}
-
 function canAddToMedia(): boolean {
-	return (
-		( window.openStationConfig as { desktopStorage?: MediaConfigShape } | undefined )
-			?.desktopStorage?.canAddToMedia === true
-	);
+	return window.openStationConfig?.desktopStorage?.canAddToMedia === true;
 }
 
 /**

@@ -25,6 +25,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Body params:
  *   - pluginzip  file, required
  *   - overwrite  "1" to replace an existing folder
+ *
+ * @return void
  */
 function openstation_plugins_window_ajax_upload() {
 	$guard = openstation_plugins_window_ajax_guard( 'upload_plugins' );

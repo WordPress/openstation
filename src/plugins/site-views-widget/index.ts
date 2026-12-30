@@ -39,7 +39,7 @@ function shortDay( iso: string ): string {
 }
 
 function apiRoot(): string {
-	const s = ( window as unknown as { wpApiSettings?: { root?: string } } ).wpApiSettings ?? {};
+	const s: { root?: string } = window.wpApiSettings ?? {};
 	return ( s.root ?? '/wp-json/' ).replace( /\/$/, '' );
 }
 
@@ -269,8 +269,6 @@ const mount = async ( container: HTMLElement, _ctx: WidgetContext ): Promise< Wi
 	};
 };
 
-const w = window as unknown as {
-	openStationWidgets?: Record< string, typeof mount >;
-};
+const w = window;
 w.openStationWidgets = w.openStationWidgets ?? {};
 w.openStationWidgets[ WIDGET_ID ] = mount;

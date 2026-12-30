@@ -1,95 +1,25 @@
 /**
  * Posts app — the PixiJS surface the term canvases draw on.
  *
- * The narrow structural types the Categories mind map and the Tags
- * cloud use (PixiJS is loaded through the shell's module registry, so
- * there is no package to import types from), the loader, the
- * application bootstrap, and the colour / text helpers both canvases
- * share.
+ * The Pixi types the Categories mind map and the Tags cloud use
+ * (PixiJS is loaded through the shell's module registry, so only its
+ * types come from the `pixi.js` package), the loader, the application
+ * bootstrap, and the colour / text helpers both canvases share.
  *
  * @public
  */
 
+import type {
+	Container as PixiContainer,
+	FederatedPointerEvent as PixiPointerEvent,
+	Graphics as PixiGraphics,
+	PointData as PixiPoint,
+	Text as PixiText,
+} from 'pixi.js';
 import { __ } from '@openstation/app';
+import type { PixiApp, PixiNamespace } from '../../../../src/page-globals';
 
-export interface PixiPoint {
-	x: number;
-	y: number;
-}
-export interface PixiContainer {
-	x: number;
-	y: number;
-	alpha: number;
-	rotation: number;
-	scale: { x: number; y: number; set( s: number ): void };
-	addChild( ...children: unknown[] ): void;
-	removeChild( child: unknown ): void;
-	destroy( opts?: unknown ): void;
-	visible: boolean;
-	eventMode: string;
-	cursor: string;
-	on( event: string, cb: ( e: unknown ) => void ): void;
-	hitArea: unknown;
-	zIndex: number;
-}
-export interface PixiGraphics extends PixiContainer {
-	clear(): PixiGraphics;
-	circle( x: number, y: number, r: number ): PixiGraphics;
-	roundRect( x: number, y: number, w: number, h: number, r: number ): PixiGraphics;
-	moveTo( x: number, y: number ): PixiGraphics;
-	bezierCurveTo( cp1x: number, cp1y: number, cp2x: number, cp2y: number, x: number, y: number ): PixiGraphics;
-	lineTo( x: number, y: number ): PixiGraphics;
-	stroke( style: { color: number; width: number; alpha?: number; alignment?: number } ): PixiGraphics;
-	fill( style: { color: number; alpha?: number } | number ): PixiGraphics;
-}
-export interface PixiApp {
-	canvas: HTMLCanvasElement;
-	stage: PixiContainer;
-	renderer: {
-		resize( w: number, h: number ): void;
-		width: number;
-		height: number;
-		render( container?: unknown ): void;
-	};
-	ticker?: { stop(): void };
-	init( opts: unknown ): Promise< void >;
-	render(): void;
-	/**
-	 * First arg is Pixi's `RendererDestroyOptions`. Pass an options
-	 * object, never a literal `true` — `true` triggers
-	 * `releaseGlobalResources()` and corrupts every other live
-	 * Application on the page (the Content Graph's batcher crash-looped).
-	 */
-	destroy( rendererOpts?: { removeView?: boolean }, opts?: unknown ): void;
-}
-export interface PixiText extends PixiContainer {
-	text: string;
-	width: number;
-	height: number;
-	anchor: { set( v: number ): void; x?: number; y?: number };
-	style: { fill: number; fontSize?: number; fontFamily?: string; fontWeight?: string };
-	resolution: number;
-}
-export interface PixiTextOpts {
-	text: string;
-	style: { fill: number; fontSize?: number; fontFamily?: string; fontWeight?: string; align?: string };
-	resolution?: number;
-	anchor?: { x: number; y: number };
-}
-export interface PixiNamespace {
-	Application: new () => PixiApp;
-	Container: new () => PixiContainer;
-	Graphics: new () => PixiGraphics;
-	Text: new ( opts: PixiTextOpts ) => PixiText;
-	Rectangle: new ( x: number, y: number, w: number, h: number ) => unknown;
-	Circle: new ( x: number, y: number, r: number ) => unknown;
-}
-
-/** A Pixi pointer event, as far as the canvases read it. */
-export interface PixiPointerEvent {
-	global: PixiPoint;
-	stopPropagation?: () => void;
-}
+export type { PixiApp, PixiContainer, PixiGraphics, PixiNamespace, PixiPoint, PixiPointerEvent, PixiText };
 
 export const FONT_FAMILY = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
@@ -121,7 +51,7 @@ export async function loadPixi( host: HTMLElement, unavailable: string ): Promis
 		host.textContent = unavailable;
 		return null;
 	}
-	const pixi = ( window as unknown as { PIXI?: PixiNamespace } ).PIXI;
+	const pixi = window.PIXI;
 	if ( ! pixi ) {
 		host.textContent = unavailable;
 	}
@@ -154,8 +84,11 @@ export async function createPixiApp(
 }
 
 /**
- * Destroy an Application without touching Pixi's page-global pools
- * (see the note on `PixiApp.destroy`), and empty the host.
+ * Destroy an Application without touching Pixi's page-global pools,
+ * and empty the host. `destroy()` takes an options object, never a
+ * literal `true`: `true` triggers `releaseGlobalResources()` and
+ * corrupts every other live Application on the page (the Content
+ * Graph's batcher crash-looped).
  */
 export function destroyPixiApp( app: PixiApp, host: HTMLElement, hostClasses: string[] ): void {
 	try {

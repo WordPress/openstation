@@ -339,7 +339,7 @@ export function renderMenu( ctx: Ctx, section: SectionDef ): TemplateResult | ''
 		const merged = shell().hooks?.applyFilters(
 			'os.my-wordpress.tile-context-menu',
 			options,
-			{ entityId: section.id, kind: section.kind, item: item as unknown as Record< string, unknown > },
+			{ entityId: section.id, kind: section.kind, item },
 		);
 		if ( Array.isArray( merged ) ) {
 			options = withSendToHeading( options, merged as MenuOption[] );

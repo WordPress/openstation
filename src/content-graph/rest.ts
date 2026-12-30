@@ -22,12 +22,6 @@ import type {
 	UserStats,
 } from './types';
 
-declare global {
-	interface Window {
-		openStationWindowConfig?: Record< string, unknown >;
-	}
-}
-
 const WINDOW_ID = 'desktop-mode-content-graph';
 const SOURCE = 'desktop-mode/content-graph';
 

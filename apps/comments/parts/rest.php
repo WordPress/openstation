@@ -304,6 +304,8 @@ function openstation_comments_window_counts() {
 
 /**
  * Register all routes under `desktop-mode/v1`.
+ *
+ * @return void
  */
 function openstation_comments_window_register_rest_routes() {
 	register_rest_route(

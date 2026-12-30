@@ -60,9 +60,7 @@ type Textarea = HTMLElement & { clear?: () => void };
  * post N roots at that post.
  */
 function announcePostIdentity( ctx: Ctx, postId: number, title?: string ): void {
-	const relations = ( window as unknown as {
-		wp?: { os?: { relations?: { set?: ( id: string, ref: unknown ) => void } } };
-	} ).wp?.os?.relations;
+	const relations = window.wp?.os?.relations;
 	if ( ! relations?.set ) {
 		return;
 	}

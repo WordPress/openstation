@@ -22,6 +22,8 @@ const OPENSTATION_USER_PROFILE_HANDLE = 'openstation-user-profile';
 /**
  * Register the bundle. Hooked after the framework has loaded the apps
  * (the parts load DURING `init` @10, so a hook at 10 would never fire).
+ *
+ * @return void
  */
 function openstation_users_profile_register_script() {
 	$suffix = openstation_asset_suffix();

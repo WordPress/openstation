@@ -81,6 +81,7 @@ defined( 'ABSPATH' ) || exit;
  *                                     `style` may be a string or an
  *                                     associative array (see above).
  * @param string              $content Inner HTML. Pass pre-escaped.
+ * @return void
  */
 function openstation_component( $tag, $attrs = array(), $content = '' ) {
 	$tag = strtolower( (string) $tag );

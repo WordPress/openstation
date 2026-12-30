@@ -93,7 +93,7 @@ async function mountWallpaper( container: HTMLElement, ctx: WallpaperContext ): 
 	// Phones: apps open full-screen, so a reserved strip only takes room
 	// from them.
 	const mobile = (): boolean => {
-		const mode = ( window.wp as unknown as { os?: { mode?: { isMobile?: () => boolean } } } | undefined )?.os?.mode;
+		const mode = window.wp?.os?.mode;
 		return mode?.isMobile?.() ?? document.documentElement.dataset.osMode === 'mobile';
 	};
 	const banded = (): boolean => settings.layout === 'band' && shell !== null && ! mobile();

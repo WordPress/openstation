@@ -122,7 +122,11 @@ function openstation_users_window_roles_summary() {
 	);
 }
 
-/** Register the authenticated, read-only role summary. */
+/**
+ * Register the authenticated, read-only role summary.
+ *
+ * @return void
+ */
 function openstation_users_window_register_roles_summary_route() {
 	register_rest_route(
 		'desktop-mode/v1',

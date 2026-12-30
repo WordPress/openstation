@@ -222,7 +222,7 @@ describe( 'workspaces — overview top bar', () => {
 		);
 	} );
 
-	test( 'restore switches to the desk and rebuilds it', () => {
+	test( 'restore switches to the desk and rebuilds it', async () => {
 		install();
 		// Restore is a forced provision, and provisioning opens one
 		// window per declared entry — `openNew`, never a focus.
@@ -255,6 +255,12 @@ describe( 'workspaces — overview top bar', () => {
 		expect( setAppearance ).toHaveBeenCalledWith( { wallpaper: 'mono' } );
 		expect( setVisibleWidgets ).toHaveBeenCalledWith( [ 'clock' ] );
 		expect( open ).toHaveBeenCalledTimes( 1 );
+
+		// The desk is arranged two frames later. Without the wait that could
+		// happen after this test took `wp.hooks` away, and fail the whole run.
+		await new Promise< void >( ( resolve ) =>
+			requestAnimationFrame( () => requestAnimationFrame( () => resolve() ) ),
+		);
 	} );
 
 	test( 'nothing is ever mounted on the desk', () => {

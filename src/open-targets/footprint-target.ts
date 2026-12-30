@@ -67,20 +67,6 @@ export interface FootprintTarget {
 	requestedAt: number;
 }
 
-interface DesktopFacade {
-	createSharedStore?: < T >(
-		key: string,
-		initial: () => T,
-	) => SharedStoreApi< T >;
-	openWindow?: (
-		id: string,
-		opts?: {
-			source?: string;
-			params?: Record< string, string | number | boolean >;
-		},
-	) => boolean | undefined;
-}
-
 // Frozen sentinel — only ever spread into a fresh mutable object
 // (`{ ..._initial }`), never mutated in place. Freezing turns an
 // accidental direct mutation into a loud error instead of silent
@@ -91,9 +77,15 @@ const _initial: Readonly< FootprintTarget > = Object.freeze( {
 	requestedAt: 0,
 } );
 
-function getDesktop(): DesktopFacade | undefined {
-	return ( window as unknown as { wp?: { os?: DesktopFacade } } ).wp
-		?.os;
+function getDesktop() {
+	return window.wp?.os;
+}
+
+declare global {
+	interface Window {
+		/** The stash a target waits in until `wp.os.createSharedStore` exists. */
+		_wpdFootprintTarget?: FootprintTarget;
+	}
 }
 
 let _store: SharedStoreApi< FootprintTarget > | null = null;
@@ -147,9 +139,7 @@ export function setFootprintTarget( userId: number, userName = '' ): void {
 	}
 	// Pre-facade fallback (tests / very early boot before
 	// `wp.os.createSharedStore` exists): stash on `window`.
-	(
-		window as unknown as { _wpdFootprintTarget?: FootprintTarget }
-	)._wpdFootprintTarget = {
+	window._wpdFootprintTarget = {
 		userId,
 		userName,
 		requestedAt: Date.now(),
@@ -162,10 +152,7 @@ export function readFootprintTarget(): FootprintTarget {
 	if ( store ) {
 		return { ...store.state };
 	}
-	return (
-		( window as unknown as { _wpdFootprintTarget?: FootprintTarget } )
-			._wpdFootprintTarget ?? { ..._initial }
-	);
+	return window._wpdFootprintTarget ?? { ..._initial };
 }
 
 /** Clear the target after a consumer has captured it. */
@@ -177,7 +164,7 @@ export function clearFootprintTarget(): void {
 		store.state.requestedAt = 0;
 		store.notify();
 	}
-	const w = window as unknown as { _wpdFootprintTarget?: FootprintTarget };
+	const w = window;
 	if ( w._wpdFootprintTarget ) {
 		w._wpdFootprintTarget = { ..._initial };
 	}

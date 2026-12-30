@@ -35,9 +35,7 @@ const PREVIEW =
 
 /** REST root, falling back to the default when `wpApiSettings` is absent. */
 function restRoot(): string {
-	const settings = ( window as unknown as {
-		wpApiSettings?: { root?: string };
-	} ).wpApiSettings;
+	const settings = window.wpApiSettings;
 	return settings?.root ?? '/wp-json/';
 }
 
@@ -180,12 +178,6 @@ const def: WallpaperDef = {
 		};
 	},
 };
-
-declare global {
-	interface Window {
-		openStationWallpapers?: Record< string, WallpaperDef >;
-	}
-}
 
 window.openStationWallpapers = window.openStationWallpapers || {};
 window.openStationWallpapers[ WALLPAPER_ID ] = def;

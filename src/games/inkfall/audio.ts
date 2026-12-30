@@ -77,8 +77,6 @@ interface AudioContextLike {
 	close: () => Promise< void >;
 }
 
-type AudioContextCtor = new () => AudioContextLike;
-
 function readStoredEnabled(): boolean {
 	try {
 		return window.localStorage.getItem( SOUND_STORAGE_KEY ) !== '0';
@@ -108,15 +106,13 @@ export function createGameAudio(): GameAudio {
 		if ( ctx ) {
 			// A backgrounded tab can suspend the context; nudge it.
 			if ( 'suspended' === ctx.state ) {
-				void ctx.resume().catch( () => undefined );
+				void ctx.resume().catch( () => {
+					// Still suspended: the next sound asks again.
+				} );
 			}
 			return ctx;
 		}
-		const Ctor =
-			( window as unknown as { AudioContext?: AudioContextCtor } )
-				.AudioContext ??
-			( window as unknown as { webkitAudioContext?: AudioContextCtor } )
-				.webkitAudioContext;
+		const Ctor = window.AudioContext ?? window.webkitAudioContext;
 		if ( ! Ctor ) {
 			return null;
 		}
@@ -206,7 +202,9 @@ export function createGameAudio(): GameAudio {
 		dispose() {
 			disposed = true;
 			if ( ctx ) {
-				void ctx.close().catch( () => undefined );
+				void ctx.close().catch( () => {
+					// Already closed, or the page is going away.
+				} );
 				ctx = null;
 				master = null;
 			}

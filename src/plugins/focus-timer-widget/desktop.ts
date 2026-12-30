@@ -18,20 +18,8 @@ export interface DesktopWindow {
 	shake?(): void;
 }
 
-interface WindowManager {
-	getAll(): DesktopWindow[];
-	getById( id: string ): DesktopWindow | undefined;
-	getFocused?(): DesktopWindow | undefined;
-	isActive( id: string ): boolean;
-}
-
-interface DesktopApi {
-	windowManager?: WindowManager;
-}
-
-function desktopApi(): DesktopApi | undefined {
-	return ( window as unknown as { wp?: { os?: DesktopApi } } ).wp
-		?.os;
+function desktopApi() {
+	return window.wp?.os;
 }
 
 /** All open windows, in the window manager's own order. */

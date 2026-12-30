@@ -304,7 +304,10 @@ export function mountMobileLayer( deps: MobileLayerDeps ): MobileLayerHandle {
 			nameTabs( true );
 		} );
 		void vt.finished
-			.catch( () => undefined )
+			.catch( () => {
+				// The browser itself reports an update that threw. The
+				// names have to come off either way.
+			} )
 			.then( () => {
 				nameTabs( false );
 				heroTransition = false;
@@ -384,7 +387,10 @@ export function mountMobileLayer( deps: MobileLayerDeps ): MobileLayerHandle {
 			named?.style.setProperty( 'view-transition-name', HERO_NAME );
 		} );
 		void vt.finished
-			.catch( () => undefined )
+			.catch( () => {
+				// The browser itself reports an update that threw. The
+				// names have to come off either way.
+			} )
 			.then( () => {
 				named?.style.removeProperty( 'view-transition-name' );
 				heroTransition = false;

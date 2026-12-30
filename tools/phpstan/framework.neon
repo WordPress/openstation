@@ -1,0 +1,16 @@
+# The core of the App Framework also runs on a PHP host that is not WordPress
+# (docs/app-framework.md). phpstan.neon.dist knows WordPress, so it would accept
+# a WordPress function in there. This run does not, and reports it as unknown.
+# Level 0 is enough for that: the types are checked in the other run.
+
+parameters:
+	level: 0
+	paths:
+		- ../../includes/framework
+	excludePaths:
+		# The side of the framework that talks to WordPress.
+		- ../../includes/framework/wordpress.php
+		- ../../includes/framework/app/wordpress/*
+	phpVersion:
+		min: 70400
+		max: 80600

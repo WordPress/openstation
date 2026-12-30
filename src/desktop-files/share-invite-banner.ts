@@ -17,9 +17,7 @@ const prompted = new Set< number >();
  * before the OS Settings snapshot is wired (early-boot window).
  */
 function sharingEnabled(): boolean {
-	const settings = ( window as unknown as {
-		wp?: { os?: { getOsSettings?: () => { foldersSharingEnabled?: boolean } } };
-	} ).wp?.os?.getOsSettings?.();
+	const settings = window.wp?.os?.getOsSettings?.();
 	if ( ! settings ) {
 		return true;
 	}

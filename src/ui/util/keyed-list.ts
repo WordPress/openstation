@@ -96,20 +96,25 @@ interface HostState {
 	byKey: Map< string, IndexedNode >;
 }
 
+/** A host and a row, with what this module stores on them. */
+type KeyedHost = HTMLElement & { __openstationKeyedList?: HostState };
+type KeyedNode = HTMLElement & {
+	[ NODE_KEY_PROP ]?: string;
+	[ NODE_DATA_PROP ]?: unknown;
+};
+
 /**
  * Read or initialise the per-host state. Stored on the host element
  * itself so multiple `renderKeyedList` calls on different hosts in
  * the same module don't share indices.
  */
 function getHostState( host: HTMLElement ): HostState {
-	const cached = ( host as unknown as { __openstationKeyedList?: HostState } )
-		.__openstationKeyedList;
+	const cached = ( host as KeyedHost ).__openstationKeyedList;
 	if ( cached ) {
 		return cached;
 	}
 	const fresh: HostState = { byKey: new Map() };
-	( host as unknown as { __openstationKeyedList?: HostState } ).__openstationKeyedList =
-		fresh;
+	( host as KeyedHost ).__openstationKeyedList = fresh;
 	return fresh;
 }
 
@@ -166,8 +171,8 @@ export function renderKeyedList< T >(
 		const el = opts.buildItem( item );
 		// Stamp the key on the node for debugging — the data property
 		// is opaque but inspectable in DevTools. Cheap.
-		( el as unknown as Record< string, unknown > )[ NODE_KEY_PROP ] = key;
-		( el as unknown as Record< string, unknown > )[ NODE_DATA_PROP ] = item;
+		( el as KeyedNode )[ NODE_KEY_PROP ] = key;
+		( el as KeyedNode )[ NODE_DATA_PROP ] = item;
 		next.set( key, { el, data: item } );
 		ordered.push( el );
 	}
@@ -209,8 +214,7 @@ export function renderKeyedList< T >(
  * @public
  */
 export function clearKeyedList( host: HTMLElement ): void {
-	const cached = ( host as unknown as { __openstationKeyedList?: HostState } )
-		.__openstationKeyedList;
+	const cached = ( host as KeyedHost ).__openstationKeyedList;
 	if ( ! cached ) {
 		return;
 	}
@@ -218,6 +222,5 @@ export function clearKeyedList( host: HTMLElement ): void {
 		entry.el.remove();
 	}
 	cached.byKey.clear();
-	delete ( host as unknown as { __openstationKeyedList?: HostState } )
-		.__openstationKeyedList;
+	delete ( host as KeyedHost ).__openstationKeyedList;
 }

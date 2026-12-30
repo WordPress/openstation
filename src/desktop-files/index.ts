@@ -47,7 +47,7 @@ import { installMediaMenuItems } from './media-menu-items';
 import { installAgentMenuItems } from './agent-menu-items';
 import { installMediaDrag } from './media-drag';
 import { installMediaDropTargets } from './media-drop-targets';
-import { ingestPendingInvites, type PendingInvite } from './shares-store';
+import { ingestPendingInvites } from './shares-store';
 import { registerTilePayloadHandler } from './tile-payloads';
 import * as filesRest from './rest';
 import {
@@ -82,9 +82,7 @@ installMediaDropTargets();
 // subscriber when new rows land, so the refresh case (rows seeded
 // server-side, no heartbeat tick yet) needs the store populated up
 // front for the banner's initial walk to see them.
-const seededPending = ( window as unknown as {
-	openStationConfig?: { serverPendingShares?: PendingInvite[] };
-} ).openStationConfig?.serverPendingShares;
+const seededPending = window.openStationConfig?.serverPendingShares;
 if ( Array.isArray( seededPending ) && seededPending.length > 0 ) {
 	ingestPendingInvites( seededPending );
 }

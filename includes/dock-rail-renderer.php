@@ -96,6 +96,8 @@ function openstation_dock_rail_renderer_script_registry( $handle = '', $value = 
 /**
  * Test-only: clear the registry between PHPUnit cases. See
  * {@see openstation_flush_script_handle_registries()}.
+ *
+ * @return void
  */
 function openstation_flush_dock_rail_renderer_script_registry() {
 	openstation_dock_rail_renderer_script_registry( '__flush__' );

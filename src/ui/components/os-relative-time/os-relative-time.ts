@@ -214,6 +214,8 @@ function compactText( date: Date, now: number ): string {
 
 export class OsRelativeTime extends Component {
 	static props = [ 'datetime', 'compact' ] as const;
+	declare datetime: string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -259,7 +261,7 @@ export class OsRelativeTime extends Component {
 	}
 
 	protected render() {
-		const raw = ( this as unknown as { datetime: string | null } ).datetime;
+		const raw = this.datetime;
 		const date = parseDatetime( raw );
 		if ( ! date ) {
 			// Show the raw string verbatim so a malformed input is

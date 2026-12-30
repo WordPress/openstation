@@ -101,7 +101,7 @@ export function buildAdminColorPicker(
 	current: string,
 	opts: { livePreview?: boolean } = {},
 ): ColorPickerElement {
-	const wrap = document.createElement( 'div' ) as unknown as ColorPickerElement;
+	const wrap = document.createElement( 'div' ) as HTMLDivElement & ColorPickerElement;
 	wrap.setAttribute( 'full-width', '' );
 	wrap.style.cssText = 'display:flex;flex-direction:column;gap:6px;';
 

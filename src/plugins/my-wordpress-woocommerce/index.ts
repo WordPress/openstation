@@ -75,6 +75,13 @@ interface WooConfig {
 	customerBands?: WooBand[];
 }
 
+declare global {
+	interface Window {
+		/** Printed by `includes/my-wordpress/integrations/woocommerce.php`. */
+		openStationWooConfig?: WooConfig;
+	}
+}
+
 /** A name paired with the screen that edits it. */
 interface LinkedRef {
 	label: string;
@@ -300,8 +307,7 @@ const SECTION_COUPONS = 'cpt-shop_coupon';
 const SECTION_CUSTOMERS = 'wc-customers';
 
 function getConfig(): WooConfig | null {
-	const cfg = ( window as unknown as { openStationWooConfig?: WooConfig } )
-		.openStationWooConfig;
+	const cfg = window.openStationWooConfig;
 	return cfg && typeof cfg.restRoot === 'string' ? cfg : null;
 }
 
@@ -1612,23 +1618,7 @@ addFilter(
  * @param title Window title.
  */
 function openAdminWindow( url: string, title: string ): void {
-	const os = (
-		window.wp as
-			| {
-					os?: {
-						deriveWindowId?: ( target: string ) => string;
-						windowManager?: {
-							open: ( args: {
-								id: string;
-								url: string;
-								title: string;
-								icon?: string;
-							} ) => unknown;
-						};
-					};
-			}
-			| undefined
-	)?.os;
+	const os = window.wp?.os;
 	const manager = os?.windowManager;
 	if ( ! manager || typeof manager.open !== 'function' ) {
 		window.open( url, '_blank', 'noopener,noreferrer' );
@@ -1809,24 +1799,7 @@ function announceCustomerIdentity(
 		return;
 	}
 
-	const set = (
-		window.wp as
-			| {
-					os?: {
-						relations?: {
-							set?: (
-								id: string,
-								ref: {
-									type: string;
-									id: number | string;
-									label?: string;
-								} | null,
-							) => void;
-						};
-					};
-			}
-			| undefined
-	)?.os?.relations?.set;
+	const set = window.wp?.os?.relations?.set;
 	if ( typeof set !== 'function' ) {
 		return;
 	}
@@ -1850,24 +1823,7 @@ function openCustomerWindow( customerId: number, name: string ): boolean {
 	if ( ! Number.isFinite( customerId ) || customerId <= 0 ) {
 		return false;
 	}
-	const open = (
-		window.wp as
-			| {
-					os?: {
-						openWindow?: (
-							id: string,
-							opts?: {
-								source?: string;
-								params?: Record<
-									string,
-									string | number | boolean
-								>;
-							},
-						) => boolean;
-					};
-			}
-			| undefined
-	)?.os?.openWindow;
+	const open = window.wp?.os?.openWindow;
 	if ( typeof open !== 'function' ) {
 		return false;
 	}
@@ -2385,14 +2341,7 @@ async function renderCustomerWindow(
  * shell reads rather than through an import, because the shell owns
  * the window lifecycle and calls in.
  */
-type NativeWindowRenderer = (
-	body: HTMLElement,
-	ctx?: { params?: Record< string, string | number | boolean > },
-) => unknown;
-
-const nativeWindowRegistry = window as unknown as {
-	openStationNativeWindows?: Record< string, NativeWindowRenderer >;
-};
+const nativeWindowRegistry = window;
 nativeWindowRegistry.openStationNativeWindows =
 	nativeWindowRegistry.openStationNativeWindows ?? {};
 

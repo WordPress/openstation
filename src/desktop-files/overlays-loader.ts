@@ -19,11 +19,7 @@ import { loadVendorScript } from '../wallpapers/vendor-loader';
 
 /** URL from the boot config; `''` disables the surfaces outright. */
 function bundleUrl(): string {
-	const config = (
-		window as unknown as {
-			openStationConfig?: { filesOverlaysBundleUrl?: string };
-		}
-	).openStationConfig;
+	const config = window.openStationConfig;
 	return config?.filesOverlaysBundleUrl ?? '';
 }
 
@@ -88,13 +84,4 @@ export function openUrlDialog(
 	...args: Parameters< Overlays[ 'openUrlDialog' ] >
 ): void {
 	void api().then( ( overlays ) => overlays?.openUrlDialog( ...args ) );
-}
-
-export function closeUrlDialog(): void {
-	window.openStationFilesOverlays?.closeUrlDialog();
-}
-
-/** `false` until the bundle has loaded — an unloaded dialog isn't open. */
-export function isUrlDialogOpen(): boolean {
-	return window.openStationFilesOverlays?.isUrlDialogOpen() ?? false;
 }

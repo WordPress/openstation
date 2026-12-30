@@ -32,6 +32,9 @@ primeOnLoad();
 
 export class OsIcon extends Component {
 	static props = [ 'name', 'size' ] as const;
+	declare name: string | null;
+	declare size: string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -65,7 +68,7 @@ export class OsIcon extends Component {
 	} as const;
 
 	protected render() {
-		const rawName = ( this as unknown as { name: string | null } ).name || '';
+		const rawName = this.name || '';
 		// Tolerate both `calculator` and `dashicons-calculator` — the
 		// prefix is an implementation detail of WP's icon font and
 		// plugin authors shouldn't have to care which form they pass.
@@ -73,7 +76,7 @@ export class OsIcon extends Component {
 			? rawName.slice( 'dashicons-'.length )
 			: rawName;
 
-		const size = ( this as unknown as { size: string | null } ).size;
+		const size = this.size;
 		if ( size && /^\d+$/.test( size ) ) {
 			this.style.setProperty( '--os-ui-icon-size', `${ size }px` );
 		}

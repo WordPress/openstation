@@ -72,6 +72,8 @@ function openstation_desktop_theme_request_is_themable() {
  * per-admin-color-scheme blocks in `variables.css`, and a
  * specificity tie is settled by source order. Drop the dependency
  * and a themed token silently loses to the color scheme.
+ *
+ * @return void
  */
 function openstation_enqueue_desktop_theme_style() {
 	if ( ! openstation_desktop_theme_request_is_themable() ) {

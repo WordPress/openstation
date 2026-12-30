@@ -71,11 +71,7 @@ const KEYBOARD_FINE_STEP_PX = 1;
 type OsTextareaElement = HTMLElement & { focusInput?: () => void };
 
 function getDragManager(): DragManagerApi | null {
-	const api = (
-		window as unknown as {
-			wp?: { os?: { dragManager?: DragManagerApi } };
-		}
-	).wp?.os?.dragManager;
+	const api = window.wp?.os?.dragManager;
 	return api ?? null;
 }
 

@@ -20,7 +20,7 @@
 
 import { tryNativeUrlRemap } from '../native-url-remap';
 import { openActionMenu } from '../selection/menu';
-import type { NativeRenderContext } from '../types';
+import type { RenderCallback } from '../types';
 import type { Window as DesktopWindow } from '../window';
 import {
 	__,
@@ -47,16 +47,6 @@ import { appAnnounceSource, type AppConfig, type AppearanceDef, type ControlDef,
 
 const OWNER = 'openstation-app-runtime';
 const RESIZE_DEBOUNCE_MS = 200;
-
-type RenderCallback = (
-	body: HTMLElement,
-	ctx?: NativeRenderContext,
-) => void | ( () => void ) | Promise< void | ( () => void ) >;
-
-interface RuntimeGlobals {
-	openStationNativeWindows?: Record< string, RenderCallback | undefined >;
-	openStationWindowConfig?: Record< string, unknown >;
-}
 
 /** windowId → view → session. */
 const sessions = new Map< string, Map< string, Session > >();
@@ -161,11 +151,11 @@ export function buildHost( ownerWindowId: string ): RuntimeHost {
 			// hack. The rails own paint state, including survival
 			// across grid rebuilds.
 			interface ArtRail {
-				setArt?: ( id: string, value: string ) => void;
+				setArt: ( id: string, value: string ) => void;
 			}
-			const rails = api as unknown as
-				| { dock?: ArtRail; taskbar?: ArtRail; icons?: ArtRail }
-				| undefined;
+			const rails:
+				| { dock: ArtRail | null; taskbar?: ArtRail; icons: ArtRail }
+				| undefined = api;
 			rails?.dock?.setArt?.( appId, art );
 			rails?.taskbar?.setArt?.( appId, art );
 			rails?.icons?.setArt?.( appId, art );
@@ -456,7 +446,7 @@ function buildRender( config: AppConfig ): RenderCallback {
 
 /** Publish a render callback for every app config not yet seen. */
 export function registerApps(): string[] {
-	const globals = window as unknown as RuntimeGlobals;
+	const globals = window;
 	const configs = globals.openStationWindowConfig ?? {};
 	const registry = globals.openStationNativeWindows ?? ( globals.openStationNativeWindows = {} );
 	const added: string[] = [];
@@ -501,10 +491,28 @@ const CLIENT_API = {
 /** What a queued third-party client view receives. */
 export type ClientApi = typeof CLIENT_API;
 
-interface ClientApiGlobals {
-	openStationAppsPending?:
-		| Array< ( api: ClientApi ) => void >
-		| { push: ( fn: ( api: ClientApi ) => void ) => void };
+/** `wp.os.apps`: a namespace this bundle registers, so the public API type has no `apps`. */
+export interface AppsApi extends ClientApi {
+	debug: ( windowId?: string, on?: boolean ) => void;
+	dispatch: (
+		windowId: string,
+		action: string,
+		args?: Record< string, unknown >,
+		view?: string,
+	) => Promise< boolean >;
+	local: ( windowId: string, action: string, args?: Record< string, unknown > ) => void;
+	session: ( windowId: string, view?: string ) => Session | undefined;
+	refresh: () => string[];
+	prewarm: ( id: string, params?: Record< string, string | number | boolean > ) => boolean;
+}
+
+declare global {
+	interface Window {
+		/** Client views waiting for the runtime. See {@link publishClientApi}. */
+		openStationAppsPending?:
+			| Array< ( api: ClientApi ) => void >
+			| { push: ( fn: ( api: ClientApi ) => void ) => void };
+	}
 }
 
 /**
@@ -520,7 +528,7 @@ interface ClientApiGlobals {
  * whether the script ran before or after the runtime.
  */
 export function publishClientApi(): void {
-	const globals = window as unknown as ClientApiGlobals;
+	const globals = window;
 	const run = ( fn: ( api: ClientApi ) => void ): void => {
 		try {
 			fn( CLIENT_API );
@@ -570,7 +578,7 @@ os()?.registerNamespace( 'apps', {
 	 * shell uses (it loads the bundles first).
 	 */
 	prewarm: ( id: string, params: Record< string, string | number | boolean > = {} ) => {
-		const config = ( window as unknown as RuntimeGlobals ).openStationWindowConfig?.[ id ] as
+		const config = window.openStationWindowConfig?.[ id ] as
 			| Partial< AppConfig >
 			| undefined;
 		if ( ! config || config.osApp !== true || sessions.has( id ) ) {
@@ -578,4 +586,4 @@ os()?.registerNamespace( 'apps', {
 		}
 		return startPrewarm( config as AppConfig, buildHost( id ).fetch, params );
 	},
-} );
+} satisfies AppsApi );

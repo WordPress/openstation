@@ -17,12 +17,15 @@
  *
  * Both shapes are framework-internal but stable for plugin authors
  * who want to register their own drop targets that accept these.
+ *
+ * Each is a `type` because an `interface` does not fit
+ * `DragPayload.data`, a `Record< string, unknown >`.
  */
 
 import type { RestPlacementShape } from './rest';
 import type { DragBridgePayload } from '../drag-bridge';
 
-export interface DesktopFileDragData {
+export type DesktopFileDragData = {
 	/**
 	 * The placement being dragged — the one the user actually grabbed.
 	 *
@@ -55,14 +58,14 @@ export interface DesktopFileDragData {
 	 * WordPress.
 	 */
 	bridgePayload?: DragBridgePayload;
-}
+};
 
 /**
  * One entity in a shortcut drag. A single-item drag carries exactly
  * this shape at the top level; a multi-item drag repeats it in
  * `ShortcutDragData.items`.
  */
-export interface ShortcutDragItem {
+export type ShortcutDragItem = {
 	/** File-type slug — `'post'`, `'page'`, `'user'`, plugin-defined. */
 	kind: string;
 	/** Opaque ref the file type resolves (post id as string, etc.). */
@@ -98,7 +101,7 @@ export interface ShortcutDragItem {
 	 * drop behavior.
 	 */
 	bridgePayload?: DragBridgePayload;
-}
+};
 
 /**
  * A shortcut drag. The top-level fields describe the entity the user
@@ -106,14 +109,14 @@ export interface ShortcutDragItem {
  * `items` carries the whole set when the drag started from a
  * multi-selection.
  */
-export interface ShortcutDragData extends ShortcutDragItem {
+export type ShortcutDragData = ShortcutDragItem & {
 	/**
 	 * Every entity in the gesture, in visual order. Absent for a
 	 * single-item drag; read it through `dragShortcutItems( data )`,
 	 * which falls back to the top-level fields.
 	 */
 	items?: ShortcutDragItem[];
-}
+};
 
 /**
  * Placements a `'desktop-file'` drop should act on.
@@ -149,20 +152,3 @@ export function dragShortcutItems(
 	}
 	return data.ref ? [ data ] : [];
 }
-
-/** Concrete payload shapes consumed by drop targets. */
-export interface DesktopFileDragPayload {
-	type: 'desktop-file';
-	source: HTMLElement;
-	data: DesktopFileDragData;
-}
-
-export interface ShortcutDragPayload {
-	type: 'shortcut';
-	source: HTMLElement;
-	data: ShortcutDragData;
-}
-
-export type DesktopFilesDragPayload =
-	| DesktopFileDragPayload
-	| ShortcutDragPayload;

@@ -178,6 +178,10 @@ function openstation_register_widget( $id, $args = array() ) {
  * {@see openstation_native_window_registry()}.
  *
  * @internal
+ *
+ * @param string     $id    Widget id to read or write.
+ * @param array|null $entry Entry to store, or `null` to read.
+ * @return array|null When called with no args returns the full store.
  */
 function openstation_desktop_widget_registry( $id = '', $entry = null ) {
 	static $store = array();

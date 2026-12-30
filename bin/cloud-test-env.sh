@@ -7,7 +7,7 @@
 #   bin/cloud-test-env.sh                          # prepare (idempotent)
 #   bin/cloud-test-env.sh phpunit [args…]          # prepare, run the suite
 #   WP_MULTISITE=1 bin/cloud-test-env.sh phpunit   # …as a network
-#   bin/cloud-test-env.sh lint [args…]             # phpcs -n, as CI runs it
+#   bin/cloud-test-env.sh lint [args…]             # both phpcs runs, as in CI
 #   bin/cloud-test-env.sh serve                    # prepare, serve a site
 #
 # `phpunit` and `lint` pass their arguments through:
@@ -59,8 +59,7 @@
 #   OPENSTATION_TESTS_WP_VERSION   WordPress + wp-phpunit version (both
 #                                  pinned to the same one). Default: the
 #                                  newest stable wp-phpunit release on
-#                                  Packagist, which is what CI's latest
-#                                  core has a test library for.
+#                                  Packagist.
 #   OPENSTATION_TESTS_PHP_VERSION  PHP of the test image. Default 8.3;
 #                                  CI also runs 8.4.
 #   OPENSTATION_TESTS_CACHE        Download/cache root.
@@ -255,7 +254,7 @@ ensure_docker() {
 	need docker "install the Docker CLI"
 	if docker info >/dev/null 2>&1; then
 		log "dockerd already running"
-		if ! docker info 2>/dev/null | grep -q 'mirror.gcr.io'; then
+		if ! grep -q 'mirror.gcr.io' <<<"$( docker info 2>/dev/null )"; then
 			log "note: the running dockerd has no mirror.gcr.io registry mirror; Docker Hub pulls may hit 429"
 			PULL_HINT=" (this dockerd has no mirror.gcr.io registry mirror, and Docker Hub rate-limits this egress with 429: add it to /etc/docker/daemon.json and restart dockerd)"
 		fi
@@ -276,8 +275,7 @@ ensure_docker() {
 	# later session finds it gone anyway, running this again restarts it.
 	setsid nohup dockerd >"${CACHE_ROOT}/dockerd.log" 2>&1 < /dev/null &
 	disown || true
-	local i
-	for i in $( seq 1 60 ); do
+	for _ in $( seq 1 60 ); do
 		docker info >/dev/null 2>&1 && { log "dockerd is up"; return; }
 		sleep 1
 	done
@@ -314,8 +312,7 @@ ensure_db() {
 			"${DB_IMAGE}" >/dev/null \
 			|| die "could not start ${DB_CONTAINER}: is ${DB_HOST} already taken? Pick another port with OPENSTATION_TESTS_DB_PORT${PULL_HINT}"
 	fi
-	local i
-	for i in $( seq 1 90 ); do
+	for _ in $( seq 1 90 ); do
 		if db_query 'SELECT 1' >/dev/null 2>&1; then
 			db_query "CREATE DATABASE IF NOT EXISTS ${DB_NAME}; CREATE DATABASE IF NOT EXISTS ${DB_SITE_NAME};"
 			log "database accepts connections"
@@ -330,14 +327,16 @@ ensure_db() {
 # 5. Pinned WordPress core + the matching test library
 # ---------------------------------------------------------------------
 
-# CI runs against the latest core (`"core": null`), and core and test
-# library have to match, so the default is the newest stable wp-phpunit
-# release: the latest core that has a test library. Offline, the newest
+# Core and test library have to match, so the default is the newest
+# stable wp-phpunit release: the latest core that has a test library.
+# Pull requests run on the core that `.github/workflows/ci.yml` names,
+# which can be older; its weekly run uses the latest. Offline, the newest
 # version already cached here stands in.
 resolve_wp_version() {
 	if [ -n "${OPENSTATION_TESTS_WP_VERSION:-}" ]; then
 		WP_VERSION="${OPENSTATION_TESTS_WP_VERSION}"
 	else
+		# shellcheck disable=SC2016 # These are PHP's variables, not the shell's.
 		WP_VERSION="$( curl -fsSL --max-time 20 https://repo.packagist.org/p2/wp-phpunit/wp-phpunit.json 2>/dev/null \
 			| php -r '
 				$j = json_decode( stream_get_contents( STDIN ), true );
@@ -483,15 +482,20 @@ run_phpunit() {
 		vendor/bin/phpunit --configuration tests/phpunit/phpunit.xml.dist "$@"
 }
 
-# `npm run lint:php`: phpcs -n (errors only), CI's gate, on CI's PHP.
-run_lint() {
-	log "running phpcs -n in ${TEST_IMAGE}"
+run_phpcs() {
 	docker run --rm --user 0:0 \
 		-v "${REPO_ROOT}:${PLUGIN_MOUNT}" \
 		-w "${PLUGIN_MOUNT}" \
 		--entrypoint php \
 		"${TEST_IMAGE}" \
-		vendor/bin/phpcs -n "$@"
+		vendor/bin/phpcs "$@"
+}
+
+# The two runs of `npm run lint:php`, CI's gate, on CI's PHP.
+run_lint() {
+	log "running phpcs in ${TEST_IMAGE}"
+	run_phpcs -n "$@"
+	run_phpcs --standard=phpcs-every-file.xml "$@"
 }
 
 # ---------------------------------------------------------------------
@@ -560,8 +564,7 @@ EOF
 		( cd "${site}" && exec env PHP_CLI_SERVER_WORKERS="${SERVE_WORKERS}" \
 			setsid php -S "127.0.0.1:${SERVE_PORT}" ) >"${CACHE_ROOT}/php-server.log" 2>&1 < /dev/null &
 		disown || true
-		local i
-		for i in $( seq 1 30 ); do
+		for _ in $( seq 1 30 ); do
 			curl -fsS -o /dev/null "${url}/wp-login.php" 2>/dev/null && break
 			sleep 1
 		done
@@ -613,7 +616,7 @@ main() {
 			run_phpunit "$@"
 			;;
 		serve)
-			php -m | grep -qi '^mysqli$' || die "the host PHP is missing the mysqli extension"
+			grep -qi '^mysqli$' <<<"$( php -m )" || die "the host PHP is missing the mysqli extension"
 			serve_site
 			;;
 		'')

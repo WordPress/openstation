@@ -101,6 +101,16 @@ export class OsTagInput extends Component {
 		'min-query',
 		'open',
 	] as const;
+	declare label: string | null;
+	declare placeholder: string | null;
+	declare 'add-label': string | null;
+	declare creatable: string | null;
+	declare removable: string | null;
+	declare disabled: string | null;
+	declare readonly: string | null;
+	declare 'min-query': string | null;
+	declare open: string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -284,7 +294,7 @@ export class OsTagInput extends Component {
 	}
 
 	get isOpen(): boolean {
-		return ( this as unknown as { open: string | null } ).open !== null;
+		return this.open !== null;
 	}
 
 	/**
@@ -296,7 +306,7 @@ export class OsTagInput extends Component {
 		if ( this.isOpen ) {
 			return;
 		}
-		( this as unknown as { open: string } ).open = '';
+		this.open = '';
 		this._query = '';
 		this._highlight = -1;
 		this.emit( 'os-tag-open', {} );
@@ -316,7 +326,7 @@ export class OsTagInput extends Component {
 		if ( ! this.isOpen ) {
 			return;
 		}
-		( this as unknown as { open: null } ).open = null;
+		this.open = null;
 		this._query = '';
 		this._suggestions = [];
 		this._highlight = -1;
@@ -344,16 +354,12 @@ export class OsTagInput extends Component {
 
 	protected render() {
 		const isOpen = this.isOpen;
-		const disabled =
-			( this as unknown as { disabled: string | null } ).disabled !== null;
-		const readonly =
-			( this as unknown as { readonly: string | null } ).readonly !== null;
+		const disabled = this.disabled !== null;
+		const readonly = this.readonly !== null;
 		const removable =
-			( this as unknown as { removable: string | null } ).removable !== null ||
-			( ( this as unknown as { removable: string | null } ).removable === null &&
-				! readonly );
-		const creatable =
-			( this as unknown as { creatable: string | null } ).creatable !== null;
+			this.removable !== null ||
+			( this.removable === null && ! readonly );
+		const creatable = this.creatable !== null;
 		/*
 		 * "Add", not "+ Add". The button already renders an SVG plus
 		 * beside this text, so a literal one in the label put two of
@@ -365,18 +371,14 @@ export class OsTagInput extends Component {
 		 * modality. A caller who wants a glyph in the text can still
 		 * pass one through `add-label`.
 		 */
-		const addLabel =
-			( this as unknown as { 'add-label': string | null } )[ 'add-label' ] ||
-			'Add';
-		const placeholder =
-			( this as unknown as { placeholder: string | null } ).placeholder ||
-			'Add a tag…';
+		const addLabel = this[ 'add-label' ] || 'Add';
+		const placeholder = this.placeholder || 'Add a tag…';
 
 		return html`
 			<span
 				class="os-tag-input"
 				role="group"
-				aria-label=${ ( this as unknown as { label: string | null } ).label ?? '' }
+				aria-label=${ this.label ?? '' }
 			>
 				${ this._renderChips( removable, disabled ) }
 				${ this._renderTrailing( {
@@ -438,8 +440,7 @@ export class OsTagInput extends Component {
 	}
 
 	private _renderTrigger( addLabel: string ) {
-		const disabled =
-			( this as unknown as { disabled: string | null } ).disabled !== null;
+		const disabled = this.disabled !== null;
 		return html`
 			<button
 				type="button"
@@ -584,7 +585,7 @@ export class OsTagInput extends Component {
 	private _emitSuggest( query: string ): void {
 		const minQuery =
 			parseInt(
-				( this as unknown as { 'min-query': string | null } )[ 'min-query' ] || '0',
+				this[ 'min-query' ] || '0',
 				10,
 			) || 0;
 		if ( query.length < minQuery ) {
@@ -599,8 +600,7 @@ export class OsTagInput extends Component {
 	}
 
 	private _onInputKeyDown( e: KeyboardEvent ): void {
-		const creatable =
-			( this as unknown as { creatable: string | null } ).creatable !== null;
+		const creatable = this.creatable !== null;
 		const items = this._suggestions;
 		const trimmed = this._query.trim();
 		const showCreate =

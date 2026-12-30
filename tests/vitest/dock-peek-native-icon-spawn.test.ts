@@ -7,9 +7,16 @@
  * only iframe whose `src=''` never loaded. The fix routes that case
  * through the native opener so the duplicate spawns as a real
  * native instance.
+ *
+ * Then where the "+" of every other kind of tile leads.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { Dock, type DockItem } from '../../src/dock';
+import {
+	bindNativeUrlRemap,
+	registerNativeUrlRemap,
+	_resetNativeUrlRemap,
+} from '../../src/native-url-remap';
 import type { WindowManager } from '../../src/window-manager';
 import { installHooksStub, clearHooksStub } from './helpers/hooks-stub';
 
@@ -17,6 +24,10 @@ function makeManagerStub() {
 	return {
 		getFocused: () => null,
 		getAllByBaseId: () => [],
+		// The card only shows for a tile with a window open.
+		getAllByBaseIdOnActiveDesktop: () => [
+			{ id: 'open-one', config: { title: 'Open one', icon: 'dashicons-wordpress' } },
+		],
 		getAll: () => [],
 		getById: () => undefined,
 		getActiveDesktopId: () => 'default-1',
@@ -43,29 +54,45 @@ function synthIconDockItem( overrides: Partial< DockItem > = {} ): DockItem {
 }
 
 describe( 'Dock — dock-peek "+" on native-window-targeted icon', () => {
-	beforeEach( () => installHooksStub() );
+	const openNewWindow = vi.fn( () => true );
+	let manager: ReturnType< typeof makeManagerStub >;
+	let container: HTMLElement;
+	let dock: Dock;
+
+	/** Rest on the tile until the card shows, then press its "+". */
+	function pressPlus(): void {
+		const over = new Event( 'pointerenter' );
+		Object.defineProperty( over, 'pointerType', { value: 'mouse' } );
+		container.querySelector( '.os-dock__item' )!.dispatchEvent( over );
+		vi.advanceTimersByTime( 500 );
+		document.querySelector< HTMLElement >( '.os-dock-peek__card--ghost' )!.click();
+	}
+
+	function mount( items: DockItem[] ): void {
+		dock = new Dock( container, manager, items, '/wp-admin/', 'left' );
+	}
+
+	beforeEach( () => {
+		vi.useFakeTimers();
+		installHooksStub();
+		// Beside the hooks stub, never in its place.
+		Object.assign( window.wp!, { os: { openNewWindow } } );
+		openNewWindow.mockClear();
+		manager = makeManagerStub();
+		container = document.createElement( 'nav' );
+		document.body.appendChild( container );
+	} );
 	afterEach( () => {
+		dock.destroy();
+		_resetNativeUrlRemap();
 		clearHooksStub();
+		vi.useRealTimers();
 		document.body.innerHTML = '';
 	} );
 
 	test( '"+" routes through wp.os.openNewWindow when item has windowId + empty url', () => {
-		const openNewWindow = vi.fn().mockReturnValue( true );
-		// `installHooksStub` populated `window.wp.hooks` — extend it
-		// with the public-API `desktop` namespace instead of replacing
-		// `window.wp` (which would clobber the hooks stub).
-		( window as unknown as { wp: { hooks: unknown; os?: { openNewWindow: typeof openNewWindow } } } )
-			.wp.os = { openNewWindow };
-
-		const manager = makeManagerStub();
-		const item = synthIconDockItem();
-		const container = document.createElement( 'nav' );
-		document.body.appendChild( container );
-		const dock = new Dock( container, manager, [ item ], 'http://localhost/wp-admin/', 'left' );
-
-		// Reach the private spawner — same call the dock-peek "+" makes.
-		( dock as unknown as { openNewInstance: ( i: DockItem ) => void } )
-			.openNewInstance( item );
+		mount( [ synthIconDockItem() ] );
+		pressPlus();
 
 		expect( openNewWindow ).toHaveBeenCalledWith(
 			'desktop-mode-my-wordpress',
@@ -79,31 +106,61 @@ describe( 'Dock — dock-peek "+" on native-window-targeted icon', () => {
 	} );
 
 	test( '"+" still falls through to iframe openNew for regular menu items', () => {
-		const manager = makeManagerStub();
 		// Same-origin URL so the off-site short-circuit doesn't try to
 		// `window.open()` (not implemented in jsdom).
-		const item: DockItem = {
+		mount( [ synthIconDockItem( {
 			id: 'plugin-x',
 			title: 'Plugin X',
-			icon: 'dashicons-admin-plugins',
 			url: '/wp-admin/admin.php?page=plugin-x',
-			badge: 0,
-			submenu: [],
-			multi: false,
-		};
-		const container = document.createElement( 'nav' );
-		document.body.appendChild( container );
-		const dock = new Dock( container, manager, [ item ], '/wp-admin/', 'left' );
-
-		( dock as unknown as { openNewInstance: ( i: DockItem ) => void } )
-			.openNewInstance( item );
+			windowId: undefined,
+		} ) ] );
+		pressPlus();
 
 		expect( manager.openNew ).toHaveBeenCalledTimes( 1 );
-		const call = manager.openNew.mock.calls[ 0 ][ 0 ] as {
-			url: string;
-			multi: boolean;
-		};
-		expect( call.url ).toBe( '/wp-admin/admin.php?page=plugin-x' );
-		expect( call.multi ).toBe( true );
+		expect( manager.openNew ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				url: '/wp-admin/admin.php?page=plugin-x',
+				multi: true,
+			} ),
+		);
+	} );
+
+	test( '"+" on a menu a native window replaces opens another of that window', () => {
+		bindNativeUrlRemap( {
+			getSnapshot: () => ( {} ) as never,
+			openById: () => true,
+			adminUrl: `${ window.location.origin }/wp-admin/`,
+		} );
+		registerNativeUrlRemap( {
+			id: 'desktop-mode-posts',
+			nativeWindowId: 'desktop-mode-posts',
+			matches: ( _url, parsed ) => parsed.pathname.endsWith( '/edit.php' ),
+		} );
+		mount( [ synthIconDockItem( {
+			id: 'edit.php',
+			title: 'Posts',
+			url: '/wp-admin/edit.php',
+			windowId: undefined,
+		} ) ] );
+		pressPlus();
+
+		expect( openNewWindow ).toHaveBeenCalledWith( 'desktop-mode-posts', { source: 'dock-peek' } );
+		expect( manager.openNew ).not.toHaveBeenCalled();
+	} );
+
+	test( '"+" on a system tile asks the tile, and takes its ordinary click when it has no answer', () => {
+		mount( [] );
+		const onOpen = vi.fn();
+		const onOpenNew = vi.fn();
+		const item = { id: 'notes', title: 'Notes', icon: 'dashicons-edit', multi: true, onOpen };
+		dock.appendSystemItem( { ...item, onOpenNew } );
+		pressPlus();
+		expect( onOpenNew ).toHaveBeenCalledTimes( 1 );
+		expect( onOpen ).not.toHaveBeenCalled();
+
+		dock.removeSystemItem( 'notes' );
+		dock.appendSystemItem( item );
+		pressPlus();
+		expect( onOpen ).toHaveBeenCalledTimes( 1 );
 	} );
 } );
