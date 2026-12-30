@@ -1,28 +1,94 @@
 /**
- * ESLint configuration for the openstation TypeScript shell.
+ * ESLint configuration for everything in this repository.
  *
- * Baseline is WordPress's first-party rule set — `@wordpress/eslint-plugin`
- * — the same package Calypso uses (Calypso layers its own overrides on
- * top of it). That gives us WP coding-standard alignment (tabs,
- * snake_case vs camelCase, hook-namespacing, dependency groups) with
- * sane modern-JS hygiene out of the box. Then we add TypeScript on top
- * via `typescript-eslint` so the same config covers .ts files.
+ * `npm run lint` reads every JavaScript, TypeScript and CSS file, and the
+ * scripts and styles inside HTML files. A new file is read without being
+ * listed anywhere. What is left out is named in the first two blocks: what
+ * git ignores, and the few committed files that nobody writes by hand.
  *
- * Scope: the files named in the `lint` script of `package.json`. We do
- * NOT lint the built bundles under `assets/js/` or vendor scripts under
- * `assets/vendor/` — those are Vite / Pixi output. Tests and docs aren't
- * linted until we add them to that script deliberately.
+ * What the plugin itself is made of (`src/` and `apps/`) follows the house
+ * rules. Their baseline is WordPress's first-party rule set,
+ * `@wordpress/eslint-plugin`, the same package Calypso uses (Calypso layers
+ * its own overrides on top of it). That gives us WP coding-standard
+ * alignment (tabs, snake_case vs camelCase, hook-namespacing, dependency
+ * groups) with sane modern-JS hygiene out of the box. Then we add TypeScript
+ * on top via `typescript-eslint` so the same config covers .ts files.
+ *
+ * Tests, scripts and the other extensions get the recommended rules, which
+ * look for mistakes and leave style alone.
+ *
+ * The script names this file (`-c`) because ESLint otherwise takes the
+ * nearest `eslint.config.mjs` for each file. An extension with its own would
+ * then lose every rule below that its own does not repeat.
  */
+import { join } from 'node:path';
+
+import css from '@eslint/css';
+import js from '@eslint/js';
 import wordpress from '@wordpress/eslint-plugin';
-import { defineConfig, globalIgnores } from 'eslint/config';
+import { defineConfig, globalIgnores, includeIgnoreFile } from 'eslint/config';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+import inlineCode from './eslint-local-rules/inline-code.cjs';
 import localRules from './eslint-local-rules/index.js';
+import feedBuddy from './extensions/desktop-mode-feed-buddy/eslint.config.mjs';
+import electronAdapter from './extensions/openstation-electron-adapter/eslint.config.mjs';
+
+const FEED_BUDDY = 'extensions/desktop-mode-feed-buddy';
+const ELECTRON_ADAPTER = 'extensions/openstation-electron-adapter';
+const POPUP_SIEGE = 'extensions/desktop-mode-popup-siege';
+
+const SCRIPTS = '**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}';
+const PLUGIN = [ 'src/**/*.{js,ts}', 'apps/**/*.{js,ts}' ];
+// The plugin, and the code of two extensions that have rules of their own.
+const WITH_OWN_RULES = [
+	...PLUGIN,
+	`${ FEED_BUDDY }/src/**/*.ts`,
+	`${ ELECTRON_ADAPTER }/{src,app/src,tests}/**/*.ts`,
+];
+// What a page loads as it is, without a build.
+const PAGE_SCRIPTS = [
+	'assets/js/*.js',
+	'extensions/openstation-beta/assets/*.js',
+	'**/*.html/*.{js,mjs}',
+];
+
+// A leading `_` says that a name is unused on purpose, and a `catch ( err )`
+// that doesn't read `err` is fine.
+const UNUSED_VARS = [
+	'error',
+	{
+		argsIgnorePattern: '^_',
+		varsIgnorePattern: '^_',
+		caughtErrors: 'none',
+	},
+];
 
 export default defineConfig( [
-	globalIgnores( [ 'assets/js/', 'assets/vendor/', '**/dist/', '**/build/' ] ),
+	includeIgnoreFile(
+		[ '.gitignore', `${ ELECTRON_ADAPTER }/.gitignore` ].map( ( file ) =>
+			join( import.meta.dirname, file )
+		),
+		{ gitignoreResolution: true }
+	),
+	globalIgnores( [
+		// PixiJS, copied from its package.
+		'assets/vendor/',
+		// Build output that these extensions commit.
+		'extensions/mio-js/dist/',
+		`${ POPUP_SIEGE }/games/*/assets/popup-siege-runtime-*.js`,
+		`${ FEED_BUDDY }/assets/js/`,
+		`${ ELECTRON_ADAPTER }/assets/js/`,
+	] ),
 	{
+		// The parser wants to know the project's folder when a configuration
+		// imports others, as this one does below.
+		files: [ SCRIPTS ],
+		languageOptions: { parserOptions: { tsconfigRootDir: import.meta.dirname } },
+	},
+	{
+		files: PLUGIN,
 		extends: [
 			wordpress.configs[ 'recommended-with-formatting' ],
 			tseslint.configs.recommended,
@@ -73,15 +139,7 @@ export default defineConfig( [
 			],
 			// @typescript-eslint/no-unused-vars supersedes the base rule.
 			'no-unused-vars': 'off',
-			// A `catch ( err )` that doesn't read `err` is fine.
-			'@typescript-eslint/no-unused-vars': [
-				'error',
-				{
-					argsIgnorePattern: '^_',
-					varsIgnorePattern: '^_',
-					caughtErrors: 'none',
-				},
-			],
+			'@typescript-eslint/no-unused-vars': UNUSED_VARS,
 			// `typescript-eslint` dropped its own copy of this rule.
 			'no-loss-of-precision': 'error',
 			// Comments name `@font-face` and `@click` as plain text, and
@@ -183,8 +241,81 @@ export default defineConfig( [
 		},
 	},
 	{
-		files: [ 'vite.config.js', 'eslint.config.mjs' ],
+		// Node runs all of it, except what a page loads as it is.
+		files: [ SCRIPTS ],
+		ignores: [ ...WITH_OWN_RULES, ...PAGE_SCRIPTS ],
 		languageOptions: { globals: globals.node },
+	},
+	{
+		basePath: FEED_BUDDY,
+		files: [ 'src/**/*.ts' ],
+		extends: [ feedBuddy ],
+	},
+	{
+		basePath: ELECTRON_ADAPTER,
+		files: [ '{src,app/src,tests}/**/*.ts' ],
+		extends: [ electronAdapter ],
+		rules: {
+			// The adapter installs its own packages, and this has to work without.
+			'import/no-unresolved': [ 'error', { ignore: [ '^electron$' ] } ],
+		},
+	},
+	{
+		files: [ SCRIPTS ],
+		ignores: WITH_OWN_RULES,
+		extends: [ js.configs.recommended, tseslint.configs.recommended ],
+		rules: { '@typescript-eslint/no-unused-vars': UNUSED_VARS },
+	},
+	{
+		// Classic scripts, which cannot `import` or `await`.
+		files: PAGE_SCRIPTS,
+		ignores: [ '**/*.mjs' ],
+		languageOptions: { sourceType: 'script' },
+	},
+	{
+		// The tests have a page too, from jsdom or from the browser. Popup
+		// Siege runs in a page, and its tests load the same files in Node.
+		files: [ ...PAGE_SCRIPTS, 'tests/**/*.{ts,mjs,cjs}', `${ POPUP_SIEGE }/**/*.js` ],
+		languageOptions: { globals: { ...globals.browser, wp: 'readonly' } },
+	},
+	{
+		files: [ '**/*.cjs', 'eslint-local-rules/*.js', `${ POPUP_SIEGE }/**/*.js` ],
+		languageOptions: { sourceType: 'commonjs' },
+		rules: {
+			'@typescript-eslint/no-require-imports': 'off',
+			// These files have a scope of their own, so `crypto` can be Node's.
+			'no-redeclare': [ 'error', { builtinGlobals: false } ],
+		},
+	},
+	{
+		// Layers of a released game. `verify-release.mjs` and the tests check
+		// their hashes, so not even a comment can change in them.
+		files: [ `${ POPUP_SIEGE }/games/*/assets/popup-breaker-0.{2.1,4.0,7.0}.js` ],
+		rules: {
+			'@typescript-eslint/no-unused-vars': 'off',
+			'@typescript-eslint/no-unused-expressions': 'off',
+		},
+	},
+	{
+		files: [ '**/*.css' ],
+		language: 'css/css',
+		extends: [ css.configs.recommended ],
+		plugins: { 'local-rules': { rules: localRules } },
+		rules: {
+			'local-rules/os-css-duplicate-properties': 'error',
+			// Takes the place of the official rule. Its file says why.
+			'local-rules/os-css-valid-properties': 'error',
+			'css/no-invalid-properties': 'off',
+			// These two are not about mistakes. Beating wp-admin's own styles
+			// takes `!important`, and which browsers can do without a feature
+			// is a choice, made where the feature is used.
+			'css/no-important': 'off',
+			'css/use-baseline': 'off',
+		},
+	},
+	{
+		files: [ '**/*.html' ],
+		processor: inlineCode,
 	},
 	{
 		// The chromeless bridge — the one first-class bundle whose

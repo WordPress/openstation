@@ -7,5 +7,7 @@
  */
 module.exports = {
 	'os-component-registration': require('./os-component-registration.cjs'),
+	'os-css-duplicate-properties': require('./os-css-duplicate-properties.cjs'),
+	'os-css-valid-properties': require('./os-css-valid-properties.cjs'),
 	'os-file-length': require('./os-file-length.cjs'),
 };

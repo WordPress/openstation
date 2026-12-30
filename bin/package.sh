@@ -100,7 +100,21 @@ for base in "${bases[@]}"; do
 	built+=("$file")
 done
 
-# Reject gitignored .js under assets/js/ that no vite target produces —
+# A widget's stylesheet is built next to its bundle, in both variants:
+# `src/plugins/<name>-widget/styles.css` becomes
+# `assets/js/widget-<name>[.min].css`.
+while IFS= read -r sheet; do
+	name="$(basename "$(dirname "$sheet")" -widget)"
+	for file in "assets/js/widget-$name.css" "assets/js/widget-$name.min.css"; do
+		if [[ ! -f "$file" ]]; then
+			echo "error: expected stylesheet '$file' not found. Run 'npm run build' first." >&2
+			exit 1
+		fi
+		built+=("$file")
+	done
+done < <(git ls-files -- 'src/plugins/*/styles.css')
+
+# Reject gitignored files under assets/js/ that no vite target produces:
 # stale output from another branch would otherwise be unaccounted for.
 # Tracked hand-written files (admin-bar.js, media-library-enhanced.js)
 # ship via `git archive` and are not listed here. Dev bundles
@@ -119,7 +133,7 @@ while IFS= read -r file; do
 		echo "       Stale build output? Remove it ('git clean -fX assets/js/') and re-run." >&2
 		exit 1
 	fi
-done < <(git ls-files --others --ignored --exclude-standard -- 'assets/js/*.js' 'assets/js/apps/*.js')
+done < <(git ls-files --others --ignored --exclude-standard -- 'assets/js/*.js' 'assets/js/apps/*.js' 'assets/js/*.css')
 
 git archive --worktree-attributes --prefix="$prefix/" HEAD -- "${include[@]}" | tar -x -C "$tmp"
 

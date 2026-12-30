@@ -39,6 +39,7 @@ npm run lint:css:unused
 npm run typecheck
 npm run build
 npm run test:js
+vendor/bin/phpcs --standard=phpcs-every-file.xml
 vendor/bin/phpcs -n
 npm run typecheck:php
 
@@ -60,6 +61,7 @@ else
 	npm run test:php:multisite
 	npm run lint:php
 fi
+npm run lint:scripts
 
 # The main checkout's copy, like this script, so a branch can't weaken it.
 bash "$factory/smoke.sh"

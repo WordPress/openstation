@@ -1,9 +1,21 @@
 {
+	// The second half of `npm run typecheck`. The first half checks what ships.
+	// This one checks every TypeScript file in the repository, the tests
+	// included, so a new file is checked without being listed anywhere.
 	"extends": "../../tsconfig.json",
 	"compilerOptions": {
 		// The tests run in Node, so they can use newer built-ins than the shell.
 		"lib": [ "es2023", "dom", "dom.iterable" ]
 	},
-	// `src/` and `apps/` declare the globals that the tests read.
-	"include": [ "**/*.ts", "../../src/**/*.ts", "../../apps/**/*.ts" ]
+	"include": [ "../../**/*" ],
+	"exclude": [
+		"../../vendor",
+		"../../factory/worktrees",
+		// Declares a global `wp` for the code of other plugins. Here a script
+		// has to reach it through `window`.
+		"../../packages/openstation-types",
+		// These two have projects of their own, which CI checks.
+		"../../extensions/desktop-mode-feed-buddy",
+		"../../extensions/openstation-electron-adapter"
+	]
 }
