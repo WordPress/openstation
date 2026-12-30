@@ -2472,15 +2472,9 @@ function init(): void {
 			fallbackContext: () => ( {
 				close: () => aiAssistant.close(),
 				openInWindow: ( url, title, icon ) => {
-					// eslint-disable-next-line local-rules/no-unchecked-cast -- hides a mistake: `open()` throws without an `id`, and this call has none.
-					( manager as unknown as {
-						open( cfg: {
-							id?: string;
-							url: string;
-							title: string;
-							icon?: string;
-						} ): unknown;
-					} ).open( {
+					void manager.open( {
+						// The id a dock click gives the page, so an open window is reused.
+						id: deriveWindowId( url, config.adminUrl ),
 						url,
 						title,
 						icon: icon ?? 'dashicons-admin-generic',
