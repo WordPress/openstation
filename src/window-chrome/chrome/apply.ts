@@ -52,7 +52,9 @@ export const CUSTOM_CHROME_CLASS = 'os-window--custom-chrome';
 /**
  * Resolve the chrome id for a window, passing it through the
  * `os.window.chrome.render` filter. Defaults to
- * `'core/standard'` when no override / filter intervenes.
+ * `'core/standard'` when no override / filter intervenes, and falls
+ * back to it when nothing is registered under the id. That is how a
+ * window learns that the chrome it wears has left the registry.
  *
  * @internal
  */
@@ -66,7 +68,7 @@ export function resolveChromeId( win: DesktopWindow ): string {
 		inline,
 		{ windowId: win.id, config: win.config },
 	);
-	return id;
+	return getWindowChrome( id ) ? id : STANDARD_CHROME_ID;
 }
 
 /**

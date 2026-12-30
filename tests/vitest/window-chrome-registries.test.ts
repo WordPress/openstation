@@ -52,6 +52,7 @@ import {
 
 import {
 	registerWindowChrome,
+	unregisterWindowChrome,
 	unregisterWindowChromesByOwner,
 	listWindowChromes,
 	getWindowChrome,
@@ -667,5 +668,37 @@ describe( 'a window that was open before the plugin registered', () => {
 		win.setAppearanceChrome( 'acme/mac' );
 		win.destroy();
 		expect( handle.destroy ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	test( 'goes back to the standard title bar when its chrome is unregistered', () => {
+		const titleBar = win.element.querySelector( '.os-window__titlebar' )!;
+		const standard = Array.from( titleBar.children );
+		const destroy = vi.fn();
+		// The render of docs/examples/custom-chrome.md: it empties the bar.
+		registerWindowChrome( {
+			id: 'acme/mac',
+			match: everyWindow,
+			render: () => {
+				titleBar.innerHTML = '<b>Mac</b>';
+				return { destroy };
+			},
+		} );
+		expect( titleBar.textContent ).toBe( 'Mac' );
+		// What happens while the standard bar is out has to show on it.
+		win.setTitle( 'Pages' );
+		registerWindowControl( {
+			id: 'acme/pin',
+			label: 'Pin',
+			icon: 'dashicons-sticky',
+			placement: 'controls',
+			match: everyWindow,
+			onClick: () => {},
+		} );
+
+		unregisterWindowChrome( 'acme/mac' );
+		expect( destroy ).toHaveBeenCalledTimes( 1 );
+		expect( Array.from( titleBar.children ) ).toEqual( standard );
+		expect( titleBar.querySelector( '.os-window__title' )!.textContent ).toBe( 'Pages' );
+		expect( titleBar.querySelector( '.os-window__controls [aria-label="Pin"]' ) ).not.toBeNull();
 	} );
 } );

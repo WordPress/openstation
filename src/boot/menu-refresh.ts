@@ -17,7 +17,7 @@
  */
 
 import { HOOKS, doAction } from '../hooks';
-import { createApplyPayload } from '../menu-refresh-apply';
+import { createApplyPayload, type MenuRefreshPayload } from '../menu-refresh-apply';
 import { INITIAL_ORIGIN } from './origin';
 import type { LayoutDispatcher } from '../desktop-layout';
 import type {
@@ -30,6 +30,14 @@ import type {
 	DesktopSettingsTabServerEntry,
 	DesktopTitleBarButtonScriptServerEntry,
 	DesktopWindowActionScriptServerEntry,
+	DesktopWindowThemeScriptServerEntry,
+	DesktopWindowThemeServerEntry,
+	DesktopWindowControlScriptServerEntry,
+	DesktopWindowControlServerEntry,
+	DesktopWindowSlotScriptServerEntry,
+	DesktopWindowSlotServerEntry,
+	DesktopWindowChromeScriptServerEntry,
+	DesktopWindowChromeServerEntry,
 	DesktopUnfocusEffectScriptServerEntry,
 	DesktopWindowLinkRendererScriptServerEntry,
 	DesktopWallpaperServerEntry,
@@ -169,6 +177,22 @@ export interface MenuRefreshDeps {
 	syncServerWindowActions: (
 		scripts: DesktopWindowActionScriptServerEntry[],
 	) => Promise< void >;
+	syncServerWindowThemes: (
+		scripts: DesktopWindowThemeScriptServerEntry[],
+		themes?: DesktopWindowThemeServerEntry[],
+	) => Promise< void >;
+	syncServerWindowControls: (
+		scripts: DesktopWindowControlScriptServerEntry[],
+		controls?: DesktopWindowControlServerEntry[],
+	) => Promise< void >;
+	syncServerWindowSlots: (
+		scripts: DesktopWindowSlotScriptServerEntry[],
+		slots?: DesktopWindowSlotServerEntry[],
+	) => Promise< void >;
+	syncServerWindowChromes: (
+		scripts: DesktopWindowChromeScriptServerEntry[],
+		chromes?: DesktopWindowChromeServerEntry[],
+	) => Promise< void >;
 	syncServerUnfocusEffects: (
 		scripts: DesktopUnfocusEffectScriptServerEntry[],
 	) => Promise< void >;
@@ -209,6 +233,10 @@ export function bindMenuRefresh( deps: MenuRefreshDeps ): () => Promise< void > 
 		syncServerSettingsTabs,
 		syncServerTitleBarButtons,
 		syncServerWindowActions,
+		syncServerWindowThemes,
+		syncServerWindowControls,
+		syncServerWindowSlots,
+		syncServerWindowChromes,
 		syncServerUnfocusEffects,
 		syncServerWindowLinkRenderers,
 		syncServerDockRailRenderers,
@@ -232,6 +260,10 @@ export function bindMenuRefresh( deps: MenuRefreshDeps ): () => Promise< void > 
 		syncServerSettingsTabs,
 		syncServerTitleBarButtons,
 		syncServerWindowActions,
+		syncServerWindowThemes,
+		syncServerWindowControls,
+		syncServerWindowSlots,
+		syncServerWindowChromes,
 		syncServerUnfocusEffects,
 		syncServerWindowLinkRenderers,
 		syncServerDockRailRenderers,
@@ -384,27 +416,7 @@ export function bindMenuRefresh( deps: MenuRefreshDeps ): () => Promise< void > 
 		const data = e.data as {
 			type?: string;
 			sig?: unknown;
-			payload?: {
-				dockItems?: unknown;
-				nativeWindows?: unknown;
-				serverWidgets?: unknown;
-				serverWallpapers?: unknown;
-				serverCommandScripts?: unknown;
-				serverCommands?: unknown;
-				serverSettingsTabScripts?: unknown;
-				serverSettingsTabs?: unknown;
-				serverDockRailRendererScripts?: unknown;
-				serverTitleBarButtonScripts?: unknown;
-				serverWindowActionScripts?: unknown;
-				serverUnfocusEffectScripts?: unknown;
-				serverWindowLinkRendererScripts?: unknown;
-				serverGames?: unknown;
-				serverDesktopThemes?: unknown;
-				desktopIcons?: unknown;
-				/** Handle => dependency payload; the entries above carry handles until `hydrateScriptDeps()` runs. */
-				scriptDepPayloads?: unknown;
-				menuSig?: unknown;
-			};
+			payload?: MenuRefreshPayload & { menuSig?: unknown };
 		} | null;
 		if ( ! data ) {
 			return;

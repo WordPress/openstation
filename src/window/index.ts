@@ -492,6 +492,16 @@ export class Window {
 	public _chromeId: string = STANDARD_CHROME_ID;
 
 	/**
+	 * The standard title bar's own nodes, kept while a custom chrome is
+	 * mounted. A chrome may empty the title bar, and these carry the
+	 * listeners bound at construction, so the way back is to put the
+	 * same nodes in again.
+	 *
+	 * @internal
+	 */
+	private _standardTitleBar: ChildNode[] = [];
+
+	/**
 	 * Unsubscribe handle for the chrome registry. Cleared on close.
 	 *
 	 * @internal
@@ -1754,12 +1764,21 @@ export class Window {
 				// Plugin teardown failures shouldn't block remount.
 			}
 			this._chromeHandle = null;
+			// Back to the standard title bar. It was out of the document
+			// while the registries and the window state moved on, so it
+			// is painted again.
+			this._titleBar.replaceChildren( ...this._standardTitleBar );
+			this.renderCustomTitleBarButtons();
+			this.repaintWindowControls();
+			this.repaintWindowSlots();
+			this._paintActivityIndicator();
 		}
 		// Drop the marker class while no chrome is mounted — the
 		// default chrome should be visible during the brief window
 		// between teardown and the next mount. `mountWindowChrome`
 		// re-adds the class on success.
 		this.element.classList.remove( CUSTOM_CHROME_CLASS );
+		this._standardTitleBar = Array.from( this._titleBar.childNodes );
 		const mounted = mountWindowChrome( this );
 		if ( mounted ) {
 			this._chromeHandle = mounted.handle;

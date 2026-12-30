@@ -4753,6 +4753,8 @@ Layer 4 (custom chrome render) is **Experimental**. Full recipes:
 [themes](./examples/window-theme.md), [controls](./examples/window-controls.md),
 [slots](./examples/window-slot.md), [custom chrome](./examples/custom-chrome.md).
 
+What a plugin registers with these functions appears in open windows when it is activated and leaves when it is deactivated, [without a page reload](./examples/window-theme.md#live-activation-and-deactivation).
+
 ### Layer 1 — Themes (Stable)
 
 ```php

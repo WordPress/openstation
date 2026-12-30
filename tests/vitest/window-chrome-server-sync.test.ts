@@ -1,0 +1,223 @@
+/**
+ * How window themes, controls, slots and chromes follow the plugins that
+ * are active on the server: `src/window-chrome/server-sync.ts` and the
+ * four modules built on it.
+ *
+ * Each call of a sync function stands for one payload, from the boot
+ * config or from a live refresh.
+ */
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { clearHooksStub, installHooksStub } from './helpers/hooks-stub';
+import * as loader from '../../src/wallpapers/vendor-loader';
+import { createWindowThemeRegistrySync } from '../../src/window-chrome/themes/server-sync';
+import { createWindowControlRegistrySync } from '../../src/window-chrome/controls/server-sync';
+import { createWindowSlotRegistrySync } from '../../src/window-chrome/slots/server-sync';
+import { createWindowChromeRegistrySync } from '../../src/window-chrome/chrome/server-sync';
+import {
+	listWindowThemes,
+	registerWindowTheme,
+	subscribeWindowThemes,
+	_resetWindowThemeRegistryForTests,
+} from '../../src/window-chrome/themes/registry';
+import {
+	listWindowControls,
+	registerWindowControl,
+	subscribeWindowControls,
+	_resetWindowControlRegistryForTests,
+} from '../../src/window-chrome/controls/registry';
+import { registerBuiltInControls } from '../../src/window-chrome/controls/built-ins';
+import {
+	listWindowSlots,
+	registerWindowSlot,
+	subscribeWindowSlots,
+	_resetWindowSlotRegistryForTests,
+} from '../../src/window-chrome/slots/registry';
+import {
+	listWindowChromes,
+	registerWindowChrome,
+	subscribeWindowChromes,
+	_resetWindowChromeRegistryForTests,
+} from '../../src/window-chrome/chrome/registry';
+import type { DesktopWindowThemeServerEntry } from '../../src/types';
+
+const HANDLE = 'acme-script';
+const SCRIPT = { handle: HANDLE, scriptUrl: 'https://example.test/acme.js?ver=1' };
+const everyWindow = (): boolean => true;
+
+/**
+ * Stand in for the loader. The document runs a file once, so `run` is
+ * called for the first request only.
+ */
+function onScriptRun( run: () => void ): void {
+	vi.spyOn( loader, 'loadVendorScript' ).mockImplementation( ( url ) => {
+		if ( ! document.head.querySelector( 'script' ) ) {
+			const tag = document.createElement( 'script' );
+			tag.type = 'text/plain';
+			tag.src = url;
+			document.head.append( tag );
+			run();
+		}
+		return Promise.resolve();
+	} );
+}
+
+const ids = ( list: Array< { id: string } > ): string[] => list.map( ( def ) => def.id ).sort();
+
+beforeEach( () => {
+	installHooksStub();
+	_resetWindowThemeRegistryForTests();
+	_resetWindowControlRegistryForTests();
+	_resetWindowSlotRegistryForTests();
+	_resetWindowChromeRegistryForTests();
+} );
+afterEach( () => {
+	clearHooksStub();
+	vi.restoreAllMocks();
+	document.head.innerHTML = '';
+} );
+
+describe.each( [
+	{
+		surface: 'themes',
+		sync: () => createWindowThemeRegistrySync(),
+		list: listWindowThemes,
+		subscribe: subscribeWindowThemes,
+		add: ( id: string, owner?: string ) =>
+			registerWindowTheme( { id, owner, tokens: { '--x': id }, match: everyWindow } ),
+		declared: { label: '', tokens: { '--x': 'php' }, priority: 100 },
+	},
+	{
+		surface: 'controls',
+		sync: () => createWindowControlRegistrySync(),
+		list: listWindowControls,
+		subscribe: subscribeWindowControls,
+		add: ( id: string, owner?: string ) =>
+			registerWindowControl( {
+				id, owner, label: id, icon: 'close', match: everyWindow, onClick: () => {},
+			} ),
+		declared: { label: 'Pin', icon: 'close', placement: 'left', order: 100 },
+	},
+	{
+		surface: 'slots',
+		sync: () => createWindowSlotRegistrySync(),
+		list: listWindowSlots,
+		subscribe: subscribeWindowSlots,
+		add: ( id: string, owner?: string ) =>
+			registerWindowSlot( { id, owner, slot: 'title', match: everyWindow, render: () => {} } ),
+		declared: { slot: 'title', order: 100 },
+	},
+	{
+		surface: 'chromes',
+		sync: () => createWindowChromeRegistrySync(),
+		list: listWindowChromes,
+		subscribe: subscribeWindowChromes,
+		add: ( id: string, owner?: string ) =>
+			registerWindowChrome( {
+				id, owner, match: everyWindow, render: () => ( { destroy: () => {} } ),
+			} ),
+		declared: { label: 'Mac' },
+	},
+] )( 'window $surface from a plugin', ( { sync: create, list, subscribe, add, declared } ) => {
+	// The four functions differ only in what a PHP entry carries.
+	const sync = () => create() as ( scripts: unknown[], entries?: unknown[] ) => Promise< void >;
+	const entry = { ...declared, ...SCRIPT, scriptHandle: HANDLE, id: 'Acme/Declared' };
+
+	test( 'go when it is deactivated, and come back when it is activated again', async () => {
+		onScriptRun( () => {
+			add( 'acme/owned', HANDLE );
+			add( 'acme/declared' );
+			add( 'acme/neither' );
+		} );
+		add( 'shell/own' );
+		add( 'other/owned', 'other-script' );
+		const run = sync();
+
+		await run( [ SCRIPT ], [ entry ] );
+		const all = [ 'acme/declared', 'acme/neither', 'acme/owned', 'other/owned', 'shell/own' ];
+		expect( ids( list() ) ).toEqual( all );
+		const theScripts = list().find( ( def ) => def.id === 'acme/declared' );
+
+		await run( [], [] );
+		expect( ids( list() ) ).toEqual( [ 'acme/neither', 'other/owned', 'shell/own' ] );
+
+		await run( [ SCRIPT ], [ entry ] );
+		expect( ids( list() ) ).toEqual( all );
+		expect( list().find( ( def ) => def.id === 'acme/declared' ) ).toEqual( theScripts );
+	} );
+
+	test( 'stay as they are when a refresh brings nothing new', async () => {
+		onScriptRun( () => add( 'acme/declared' ) );
+		const run = sync();
+		await run( [ SCRIPT ], [ entry ] );
+		const before = list();
+		const repaint = vi.fn();
+		subscribe( repaint );
+
+		await run( [ { ...SCRIPT } ], [ { ...entry } ] );
+		expect( repaint ).not.toHaveBeenCalled();
+		expect( list() ).toEqual( before );
+	} );
+} );
+
+describe( 'a window theme declared in PHP alone', () => {
+	const red = {
+		id: 'acme/red',
+		label: 'Red',
+		tokens: { '--os-titlebar-bg': 'red' },
+		priority: 100,
+		scriptUrl: '',
+		scriptHandle: '',
+	} satisfies DesktopWindowThemeServerEntry;
+
+	test( 'comes with the payload, repaints once per change, and goes with it', async () => {
+		const repaint = vi.fn();
+		subscribeWindowThemes( repaint );
+		const run = createWindowThemeRegistrySync();
+
+		await run( [], [ red ] );
+		await run( [], [ { ...red } ] );
+		expect( listWindowThemes() ).toEqual( [ expect.objectContaining( { id: 'acme/red', tokens: red.tokens } ) ] );
+		expect( repaint ).toHaveBeenCalledTimes( 1 );
+
+		await run( [], [ { ...red, tokens: { '--os-titlebar-bg': 'darkred' } } ] );
+		expect( listWindowThemes()[ 0 ].tokens ).toEqual( { '--os-titlebar-bg': 'darkred' } );
+
+		await run( [], [] );
+		expect( listWindowThemes() ).toEqual( [] );
+		expect( repaint ).toHaveBeenCalledTimes( 3 );
+	} );
+
+	test( 'comes back when only the script that had refined it leaves', async () => {
+		onScriptRun( () =>
+			registerWindowTheme( { id: 'acme/red', tokens: { '--x': 'script' }, match: () => false } ),
+		);
+		const run = createWindowThemeRegistrySync();
+		const declared = { ...red, scriptHandle: HANDLE };
+		await run( [ SCRIPT ], [ declared ] );
+		expect( listWindowThemes()[ 0 ].tokens ).toEqual( { '--x': 'script' } );
+
+		await run( [], [ declared ] );
+		expect( listWindowThemes()[ 0 ].tokens ).toEqual( red.tokens );
+	} );
+} );
+
+test( 'a plugin that replaced the close button gives the built-in back', async () => {
+	registerBuiltInControls();
+	const close = () => listWindowControls().find( ( def ) => def.id === 'core/close' );
+	onScriptRun( () =>
+		registerWindowControl( {
+			id: 'core/close',
+			owner: HANDLE,
+			label: 'Bye',
+			icon: 'close',
+			match: everyWindow,
+			onClick: () => {},
+		} ),
+	);
+	const run = createWindowControlRegistrySync();
+	await run( [ SCRIPT ], [] );
+	expect( close()?.label ).toBe( 'Bye' );
+
+	await run( [], [] );
+	expect( close() ).toMatchObject( { label: 'Close', core: true } );
+} );

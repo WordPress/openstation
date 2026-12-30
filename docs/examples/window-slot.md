@@ -99,6 +99,8 @@ wp.os.whenReady( () => {
 
 `replace: false` means "append my content after whatever's already in the slot." Plugins that want to fully replace the slot (default content + earlier renderers) leave `replace` unset (defaults to `true`) and the framework clears the host before invoking their render.
 
+Activating the plugin loads the script and paints the slot on every matching window, and deactivating it drops every renderer whose `owner` is the script handle and calls its teardown, both without a page reload. A renderer without `owner` leaves too when PHP declares its `id` and `slot` with that `script`, through `openstation_register_window_slot()`. See [Live activation and deactivation](./window-theme.md#live-activation-and-deactivation).
+
 ## Recipe 5 — Per-window slots at registration time
 
 Native windows can declare slot overrides inline:

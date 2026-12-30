@@ -99,7 +99,17 @@ wp.os.whenReady( () => {
 } );
 ```
 
-The `owner` field is the WP script handle. Deactivation drops every control with this owner without F5.
+The `owner` field is the WP script handle. Activating the plugin loads the script and puts the button on every matching window, and deactivating it drops every control with this owner, both without a page reload. A control without `owner` leaves too when PHP declares its `id` with that script:
+
+```php
+openstation_register_window_control( array(
+    'id'     => 'my-plugin/info',
+    'label'  => __( 'Info', 'my-plugin' ),
+    'script' => 'my-plugin-controls',
+) );
+```
+
+See [Live activation and deactivation](./window-theme.md#live-activation-and-deactivation) for what stays until a reload.
 
 ## Recipe 5 — Hide a built-in globally
 
@@ -108,6 +118,8 @@ wp.os.unregisterWindowControl( 'core/focus-tab' );
 ```
 
 Re-register at any time to bring it back; the registry is a Map and entries replace by id.
+
+A built-in that you replaced under its own id comes back when your plugin is deactivated. One that you unregistered stays away until the next page reload, because the shell can't tell who removed it.
 
 ## Recipe 6 — Move the controls cluster to the left edge
 

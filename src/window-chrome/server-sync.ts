@@ -1,0 +1,145 @@
+/**
+ * How the four window-chrome registries (themes, controls, slots,
+ * chromes) follow the plugins that are active on the server.
+ *
+ * A plugin names a script in PHP and the script registers its entries
+ * in JavaScript. The payload lists the scripts of every active plugin,
+ * at boot and again on each live refresh, and each call here compares
+ * that list with the previous one:
+ *
+ *   - A new script is loaded. The registry's subscribers repaint the
+ *     open windows when it registers something.
+ *   - A script that left takes its entries with it: those that carry
+ *     its handle as `owner`, and those whose id the plugin declared in
+ *     PHP together with that script. Every other entry stays, so what
+ *     a script registered without either lasts until the next reload.
+ *   - A script that comes back gets its entries back. The document
+ *     never runs a file twice, so they are set aside when it leaves.
+ *
+ * A list that did not change touches no registry, so nothing repaints.
+ */
+
+import { doAction, HOOKS } from '../hooks';
+import { isScriptInDocument } from '../script-presence';
+import { loadVendorScript } from '../wallpapers/vendor-loader';
+import type { DesktopWindowThemeScriptServerEntry } from '../types';
+
+/** The script entries of the four surfaces share one shape. */
+type ScriptEntry = DesktopWindowThemeScriptServerEntry;
+
+/** What an entry declared in PHP says about the script behind it. */
+interface DeclaredEntry {
+	id: string;
+	scriptHandle: string;
+}
+
+/** The registry one surface syncs, and what is special about it. */
+interface SyncedRegistry<
+	Def extends { id: string; owner?: string },
+	Declared extends DeclaredEntry,
+> {
+	/** First part of the `SHELL_ERROR` scope, e.g. `window-theme`. */
+	surface: string;
+	/** The entries that scripts registered. */
+	list: () => Def[];
+	register: ( def: Def ) => void;
+	unregister: ( id: string ) => void;
+	/**
+	 * Registers what the PHP entries say without any script. Runs once
+	 * the departed scripts are out and before a new one loads.
+	 */
+	applyDeclared?: ( entries: Declared[] ) => void;
+}
+
+/** The id as the registries store it. */
+export function registryId( id: string ): string {
+	return id.trim().toLowerCase();
+}
+
+/**
+ * Create the sync function of one surface. The boot path and the
+ * live-refresh applier have to share the one it returns, because it
+ * remembers which scripts it has seen.
+ */
+export function createWindowRegistrySync<
+	Def extends { id: string; owner?: string },
+	Declared extends DeclaredEntry,
+>(
+	registry: SyncedRegistry< Def, Declared >,
+): ( scripts: ScriptEntry[], declared?: Declared[] ) => Promise< void > {
+	const active = new Set< string >();
+	const setAside = new Map< string, Def[] >();
+	/** Entry id => the script handle it was declared with. */
+	let declaredWith = new Map< string, string >();
+
+	const leave = ( handle: string ): void => {
+		const entries = registry
+			.list()
+			.filter(
+				( def ) =>
+					def.owner === handle || declaredWith.get( def.id ) === handle,
+			);
+		for ( const def of entries ) {
+			registry.unregister( def.id );
+		}
+		setAside.set( handle, entries );
+		active.delete( handle );
+	};
+
+	const arrive = async ( entry: ScriptEntry ): Promise< void > => {
+		if ( entry.scriptUrl ) {
+			const ranBefore = isScriptInDocument( {
+				url: entry.scriptUrl,
+				handle: entry.handle,
+			} );
+			try {
+				await loadVendorScript( entry.scriptUrl, {
+					translations: entry.scriptTranslations,
+					// The packages the bundle declares, brought in first; the
+					// document skips what it already ran.
+					deps: entry.scriptDeps,
+					l10n: entry.scriptL10n,
+					before: entry.scriptBefore,
+					after: entry.scriptAfter,
+				} );
+			} catch ( err ) {
+				doAction( HOOKS.SHELL_ERROR, {
+					scope: `${ registry.surface }-script-load`,
+					handle: entry.handle,
+					url: entry.scriptUrl,
+					error: err,
+				} );
+				return;
+			}
+			if ( ranBefore ) {
+				setAside.get( entry.handle )?.forEach( registry.register );
+			}
+		}
+		setAside.delete( entry.handle );
+		active.add( entry.handle );
+	};
+
+	return async ( scripts, declared ) => {
+		const incoming = new Set( scripts.map( ( entry ) => entry.handle ) );
+		for ( const handle of Array.from( active ) ) {
+			if ( ! incoming.has( handle ) ) {
+				leave( handle );
+			}
+		}
+
+		if ( declared ) {
+			declaredWith = new Map(
+				declared
+					.filter( ( entry ) => entry.id && entry.scriptHandle )
+					.map( ( entry ) => [ registryId( entry.id ), entry.scriptHandle ] ),
+			);
+			registry.applyDeclared?.( declared );
+		}
+
+		for ( const entry of scripts ) {
+			if ( entry.handle && ! active.has( entry.handle ) ) {
+				await arrive( entry );
+			}
+		}
+	};
+}

@@ -40,6 +40,8 @@ description: How the OpenStation shell updates without F5 when plugins or settin
 | Commands | `openstation_register_command_script()` | `src/commands/server-sync.ts` | on sync | a `registerCommand()` call |
 | Preferences tabs | `openstation_register_settings_tab_script()` | `src/settings/server-sync.ts` | on sync | a `registerSettingsTab()` call |
 | Dock rails, title-bar buttons, window actions, unfocus effects, window links | `openstation_register_*_script()` | the `server-sync.ts` of each | on sync | a `register*()` call |
+| Window themes, controls, slots and chromes | `openstation_register_window_*_script()` | `src/window-chrome/server-sync.ts`, through a small module per surface | on sync | a `registerWindow*()` call |
+| Window themes declared in PHP | `openstation_register_window_theme()` | `src/window-chrome/themes/server-sync.ts` | never, unless it names a `script` | nothing |
 | Desktop themes | `openstation_register_desktop_theme()` | `src/desktop-themes/server-sync.ts` | never: a theme has no script | nothing |
 
 `openstation_register_command()` and `openstation_register_settings_tab()` add metadata on the server. They are optional.
@@ -54,6 +56,12 @@ description: How the OpenStation shell updates without F5 when plugins or settin
 - set `owner` in the JavaScript registration.
 
 With neither, they stay until a reload, which is a graceful fallback for older plugins and not something to rely on.
+
+Window themes, controls, slots and chromes follow the same two rules, with `openstation_register_window_theme()` and its siblings.
+
+## Expect a script to run once per page
+
+**When a plugin is activated again in the same session, its script does not run a second time**, because `loadVendorScript()` skips a file that the document already has. What the script had registered comes back only if the sync module kept it: `src/window-chrome/server-sync.ts` does, the other `server-sync.ts` modules don't, so their entries return with the next reload.
 
 ## Never save when the active theme disappears
 
@@ -82,7 +90,6 @@ None of this is in the refresh payload: `/ai/search` (`includes/ai-copilot/searc
 **Don't promise a live update for these.** Close the gap with the pattern above when one is needed:
 
 - **Palettes** (`registerPalette`) and **window reveals** register in JavaScript only, so the server can't announce them. Palettes would need a PHP function like `openstation_register_command_script()`, a payload key, and a copy of the commands' sync module.
-- **Window themes, controls, slots and chromes** are in the payload, but `createApplyPayload()` never reads them. They sync at boot.
 - **Workspace templates** reach the shell at boot only, in `config.workspacePresets`.
 
 ## A setting that gates a server-side registration must spend a menu refresh when it saves
