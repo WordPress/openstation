@@ -583,7 +583,19 @@ export type WindowSlotConfig =
  *
  * @public
  */
-export interface NativeWindowDef extends Omit< WindowConfig, 'native' | 'url' | 'submenu' | 'x' | 'y' > {
+export interface NativeWindowDef
+	extends Omit<
+		WindowConfig,
+		| 'native'
+		| 'url'
+		| 'submenu'
+		| 'x'
+		| 'y'
+		| 'width'
+		| 'height'
+		| 'minWidth'
+		| 'minHeight'
+	> {
 	/** Optional `#hash`-style URL for history. Auto-generated from `id` when absent. */
 	url?: string;
 	/** Always `true` for native windows. Accepted for clarity; the shell enforces it. */
@@ -592,6 +604,11 @@ export interface NativeWindowDef extends Omit< WindowConfig, 'native' | 'url' | 
 	x?: number;
 	/** Initial y position in pixels. Defaults to 0; the shell's cascade positioner usually takes over. */
 	y?: number;
+	/** Initial and minimum size in pixels. The shell has a default for each. */
+	width?: number;
+	height?: number;
+	minWidth?: number;
+	minHeight?: number;
 	/**
 	 * Convenience: declare this native window's body as a single
 	 * iframe with shell-managed lifecycle. The shell creates the

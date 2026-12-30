@@ -278,20 +278,7 @@ function registerOn(
 							( acc[ t.kind ] ??= [] ).push( t.ref );
 							return acc;
 						}, {} );
-					const announce = (
-						window.wp as
-							| {
-									os?: {
-										announceContentChange?: (
-											type: string,
-											action: string,
-											ids: number[],
-											owner?: string,
-										) => void;
-									};
-							}
-							| undefined
-					)?.os?.announceContentChange;
+					const announce = window.wp?.os?.announceContentChange;
 					for ( const [ kind, ids ] of Object.entries( trashed ) ) {
 						announce?.( kind, 'trashed', ids, 'recycle-bin' );
 					}

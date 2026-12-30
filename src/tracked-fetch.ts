@@ -39,9 +39,7 @@ export function trackedFetch(
 	init?: RequestInit,
 	opts: TrackedFetchOpts = {},
 ): Promise< Response > {
-	const fn = ( window.wp as
-		| { os?: { fetch?: ( i: RequestInfo, ri?: RequestInit, o?: TrackedFetchOpts ) => Promise< Response > } }
-		| undefined )?.os?.fetch;
+	const fn = window.wp?.os?.fetch;
 	if ( typeof fn === 'function' ) {
 		return fn( input, init, opts );
 	}

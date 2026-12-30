@@ -15,6 +15,7 @@ import { workAreaRectOf } from '../work-area';
 import * as filesRest from './rest';
 import type { DesktopFile } from './file';
 import type { OpenerContext } from './openers';
+import type { WindowManager } from '../window-manager';
 
 interface SavedGeometry {
 	x: number;
@@ -26,13 +27,6 @@ interface SavedGeometry {
 interface EmbedMeta {
 	name?: string;
 	window?: SavedGeometry;
-}
-
-interface WindowManagerLike {
-	open: ( cfg: Record< string, unknown > ) => unknown;
-	getById?: (
-		id: string,
-	) => { element?: HTMLElement } | undefined;
 }
 
 const ID_PREFIX = 'desktop-mode-embed-';
@@ -61,9 +55,7 @@ export function openEmbedWindow(
 	// External URLs only — same-origin URLs would be served as
 	// chromeless admin pages anyway, but we don't second-guess the
 	// user; whatever they pasted lands in the iframe src as-is.
-	const wm = ( window.wp as
-		| { os?: { windowManager?: WindowManagerLike } }
-		| undefined )?.os?.windowManager;
+	const wm = window.wp?.os?.windowManager;
 	if ( ! wm ) {
 		return;
 	}
@@ -79,7 +71,7 @@ export function openEmbedWindow(
 	const customName = typeof meta?.name === 'string' ? meta.name.trim() : '';
 	const title = customName !== '' ? customName : file.title();
 
-	const cfg: Record< string, unknown > = {
+	const cfg: Parameters< WindowManager[ 'open' ] >[ 0 ] = {
 		id: windowId,
 		baseId: windowId,
 		url,
@@ -145,9 +137,7 @@ export function installEmbedPersistence(): void {
 		if ( ! placementId ) {
 			return; // anon embed — nowhere to persist
 		}
-		const wm = ( window.wp as
-			| { os?: { windowManager?: WindowManagerLike } }
-			| undefined )?.os?.windowManager;
+		const wm = window.wp?.os?.windowManager;
 		const win = wm?.getById?.( id );
 		const el = win?.element;
 		if ( ! el ) {

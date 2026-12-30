@@ -20,14 +20,6 @@
 import { deriveWindowId } from '../utils';
 import type { DockItemConfig } from '../types';
 
-/** Runtime shape of the `window.wp` global the lookup reads. */
-interface ShellGlobalShape {
-	os?: {
-		getMenuItems?: () => DockItemConfig[];
-		config?: { adminUrl?: string };
-	};
-}
-
 /**
  * Find the dock entry — top-level item or the parent of a matching
  * submenu child — whose URL derives the same window id as `url`.
@@ -44,7 +36,7 @@ interface ShellGlobalShape {
  * @return The matching top-level dock item, or `null`.
  */
 export function findMenuEntryForUrl( url: string ): DockItemConfig | null {
-	const wp = ( window.wp as ShellGlobalShape | undefined )?.os;
+	const wp = window.wp?.os;
 	const bootConfig = window.openStationConfig;
 
 	const adminUrl = wp?.config?.adminUrl ?? bootConfig?.adminUrl;

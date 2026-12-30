@@ -29,9 +29,7 @@ import { declineChallenge, fetchChallenges } from './rest';
 import type { GameChallengeRow } from './types';
 
 function currentUserId(): number {
-	const wpGlobal = window.wp as
-		| { os?: { config?: { currentUserId?: number } } }
-		| undefined;
+	const wpGlobal = window.wp;
 	return Number( wpGlobal?.os?.config?.currentUserId ) || 0;
 }
 

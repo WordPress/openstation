@@ -30,7 +30,7 @@
 
 import * as registry from './registry';
 import { ensureDeferredStyle } from '../deferred-styles';
-import type { LazyScriptDependency } from '../types';
+import type { OpenStationPublicApi } from '../desktop';
 import { startPlaytimeTracker } from './playtime';
 import type { PlaytimeTracker } from './playtime';
 import { ingestChallenges } from './challenges-store';
@@ -43,69 +43,9 @@ import type {
 	GameScoreSubmission,
 } from './types';
 
-interface DesktopGlobal {
-	registerWindow?: ( def: {
-		id: string;
-		title: string;
-		icon: string;
-		width?: number;
-		height?: number;
-		minWidth?: number;
-		minHeight?: number;
-		// A Promise is a first-class return here, not a convenience:
-		// `Window.hydrateNative()` holds the window's loading overlay
-		// until it settles, which is what lets a game open its window
-		// on the click and fetch its bundle behind the spinner. The
-		// shim was narrower than the framework it stands in for.
-		render: (
-			body: HTMLElement,
-		) =>
-			| ( () => void )
-			| void
-			| Promise< ( () => void ) | void >;
-	} ) => Promise< unknown >;
-	onWindow?: (
-		id: string,
-		handlers: {
-			closed?: () => void;
-			minimized?: () => void;
-			restored?: () => void;
-		},
-		options?: { persistent?: boolean },
-	) => () => void;
-	wallpaper?: {
-		suspend: ( reason: string ) => void;
-		resume: ( reason: string ) => void;
-	};
-	loadVendorScript?: (
-		url: string,
-		extras?: {
-			translations?: string;
-			l10n?: string[];
-			before?: string[];
-			after?: string[];
-			deps?: LazyScriptDependency[];
-		},
-	) => Promise< void >;
-	windowManager?: {
-		getById: ( id: string ) => GameWindowLike | undefined;
-		getByBaseId?: ( baseId: string ) => GameWindowLike | undefined;
-		getActiveDesktopId?: () => string;
-		switchDesktop?: ( id: string ) => void;
-	};
-	activity?: {
-		publish: ( channel: string, payload?: unknown ) => void;
-	};
-}
-
-interface GameWindowLike {
-	close: () => void;
-	config?: { desktopId?: string };
-}
-
-function desktopGlobal(): DesktopGlobal {
+function desktopGlobal(): Partial< OpenStationPublicApi > {
 	return (
-		( window.wp as { os?: DesktopGlobal } | undefined )?.os ?? {}
+		window.wp?.os ?? {}
 	);
 }
 

@@ -51,17 +51,8 @@ function viewerId(): number {
  * @param id Window id to close. Unknown ids are a no-op.
  */
 function closeWindowById( id: string ): void {
-	const manager = (
-		window.wp as
-			| { os?: { windowManager?: WindowManagerSlice } }
-			| undefined
-	)?.os?.windowManager;
+	const manager = window.wp?.os?.windowManager;
 	manager?.getById?.( id )?.close?.();
-}
-
-/** The slice of the public window manager {@link closeWindowById} needs. */
-interface WindowManagerSlice {
-	getById?: ( id: string ) => { close?: () => void } | undefined;
 }
 
 /**

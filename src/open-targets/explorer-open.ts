@@ -74,18 +74,7 @@ function stash( target: Omit< ExplorerOpenTarget, 'requestedAt' > ): void {
 }
 
 function openApp( source: string ): void {
-	const open = (
-		window.wp as
-			| {
-					os?: {
-						openWindow?: (
-							id: string,
-							opts?: { source?: string },
-						) => boolean | undefined;
-					};
-			}
-			| undefined
-	)?.os?.openWindow;
+	const open = window.wp?.os?.openWindow;
 	open?.( WINDOW_ID, { source } );
 }
 

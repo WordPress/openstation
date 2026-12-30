@@ -46,12 +46,8 @@ import { tryNativeUrlRemap } from '../native-url-remap';
 import { findMenuEntryForUrl } from './menu-entry';
 import { navigateToDownload } from './download-nav';
 
-interface ConfigShape {
-	adminUrl?: string;
-}
-
 function adminBase(): string {
-	const cfg = ( window.wp as { os?: { config?: ConfigShape } } | undefined )?.os?.config;
+	const cfg = window.wp?.os?.config;
 	const url = cfg?.adminUrl ?? '/wp-admin/';
 	return url.endsWith( '/' ) ? url : `${ url }/`;
 }
@@ -219,9 +215,7 @@ export function registerBuiltInFileOpeners(): void {
 				if ( ! folderId ) {
 					return;
 				}
-				const wm = ( window.wp as { os?: { windowManager?: {
-					open: ( cfg: Record< string, unknown > ) => unknown;
-				} } } | undefined )?.os?.windowManager;
+				const wm = window.wp?.os?.windowManager;
 				if ( ! wm ) {
 					return;
 				}
@@ -546,19 +540,7 @@ export function registerBuiltInFileOpeners(): void {
 					shortcutUrl?: string;
 					shortcutSystemTile?: string;
 				};
-				type OpenStationShape = {
-					openWindow?: ( id: string ) => unknown;
-					getSystemTile?: (
-						id: string,
-					) => { onOpen: () => void } | null;
-					windowManager?: {
-						open: ( cfg: Record< string, unknown > ) => unknown;
-					};
-					config?: { adminUrl?: string };
-				};
-				const wp = ( window.wp as
-					| { os?: OpenStationShape }
-					| undefined )?.os;
+				const wp = window.wp?.os;
 				if ( ! wp ) {
 					return;
 				}

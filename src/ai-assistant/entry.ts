@@ -21,5 +21,4 @@ const factory: AiAssistantFactory = ( config ) => new AiAssistant( config );
 // The IIFE wrapper's `name` (`openStationAiAssistant`) provides a
 // secondary handle if anyone wants to reach the module via the IIFE
 // return value, but the contract is the global below.
-( window as Window & { openStationCreateAiAssistant?: AiAssistantFactory } ).openStationCreateAiAssistant =
-	factory;
+window.openStationCreateAiAssistant = factory;

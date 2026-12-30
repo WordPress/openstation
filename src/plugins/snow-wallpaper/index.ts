@@ -70,13 +70,11 @@ const PREVIEW_PARTICLES = 140;
 
 /** Read `wp.os.getWallpaperSurfaces` off the public API. */
 function surfacesSupplier(): ( () => WallpaperSurface[] ) | null {
-	const api = window.wp?.os as
-		| { getWallpaperSurfaces?: () => WallpaperSurface[] }
-		| undefined;
+	const api = window.wp?.os;
 	if ( ! api || typeof api.getWallpaperSurfaces !== 'function' ) {
 		return null;
 	}
-	return () => ( api.getWallpaperSurfaces as () => WallpaperSurface[] )();
+	return () => api.getWallpaperSurfaces();
 }
 
 /**

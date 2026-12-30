@@ -432,7 +432,7 @@ export function wire( ctx: Ctx ): () => void {
 	// itself is `wp.hooks` — absent on a bare host, where the menu
 	// simply carries no plugin rows.
 	setSendToEnabled( ctx.data.agentsEnabled === true );
-	if ( ( window.wp as { hooks?: unknown } | undefined )?.hooks ) {
+	if ( window.wp?.hooks ) {
 		registerSendToMenuFilter();
 	}
 

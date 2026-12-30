@@ -11,6 +11,7 @@
  */
 
 import { __, html, type TemplateResult } from '@openstation/app';
+import type { WpHooks } from '../../../src/hooks';
 import { isMobileStamped } from '../../../src/mode/stamp';
 import {
 	type AppData,
@@ -18,7 +19,6 @@ import {
 	type AppState,
 	type ListItem,
 	type MenuOption,
-	type OsShell,
 	type PreviewAction,
 	type PreviewActionContext,
 	type SectionDef,
@@ -60,7 +60,7 @@ export function listKey( state: AppState ): string {
 export function resolveActions(
 	descriptors: PreviewAction[],
 	ctx: PreviewActionContext,
-	applyFilters?: OsShell[ 'hooks' ],
+	applyFilters?: Pick< WpHooks, 'applyFilters' >,
 ): PreviewAction[] {
 	const scoped = descriptors.filter( ( a ) => {
 		if ( a.sections && a.sections.length > 0 ) {
@@ -127,7 +127,7 @@ export function sectionOf( data: AppData, id: string ): SectionDef | null {
  * `post_type` keys the subscribers read).
  */
 export function resolveBanding(
-	hooks: OsShell[ 'hooks' ],
+	hooks: Pick< WpHooks, 'applyFilters' > | undefined,
 	section: SectionDef,
 ): ListBanding | null {
 	const banding = hooks?.applyFilters( 'os.my-wordpress.list-bands', null, section ) as

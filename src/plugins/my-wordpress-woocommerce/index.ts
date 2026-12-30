@@ -1618,23 +1618,7 @@ addFilter(
  * @param title Window title.
  */
 function openAdminWindow( url: string, title: string ): void {
-	const os = (
-		window.wp as
-			| {
-					os?: {
-						deriveWindowId?: ( target: string ) => string;
-						windowManager?: {
-							open: ( args: {
-								id: string;
-								url: string;
-								title: string;
-								icon?: string;
-							} ) => unknown;
-						};
-					};
-			}
-			| undefined
-	)?.os;
+	const os = window.wp?.os;
 	const manager = os?.windowManager;
 	if ( ! manager || typeof manager.open !== 'function' ) {
 		window.open( url, '_blank', 'noopener,noreferrer' );
@@ -1815,24 +1799,7 @@ function announceCustomerIdentity(
 		return;
 	}
 
-	const set = (
-		window.wp as
-			| {
-					os?: {
-						relations?: {
-							set?: (
-								id: string,
-								ref: {
-									type: string;
-									id: number | string;
-									label?: string;
-								} | null,
-							) => void;
-						};
-					};
-			}
-			| undefined
-	)?.os?.relations?.set;
+	const set = window.wp?.os?.relations?.set;
 	if ( typeof set !== 'function' ) {
 		return;
 	}
@@ -1856,24 +1823,7 @@ function openCustomerWindow( customerId: number, name: string ): boolean {
 	if ( ! Number.isFinite( customerId ) || customerId <= 0 ) {
 		return false;
 	}
-	const open = (
-		window.wp as
-			| {
-					os?: {
-						openWindow?: (
-							id: string,
-							opts?: {
-								source?: string;
-								params?: Record<
-									string,
-									string | number | boolean
-								>;
-							},
-						) => boolean;
-					};
-			}
-			| undefined
-	)?.os?.openWindow;
+	const open = window.wp?.os?.openWindow;
 	if ( typeof open !== 'function' ) {
 		return false;
 	}

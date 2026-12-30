@@ -19,12 +19,11 @@ export type {
 	Text as PixiText,
 } from 'pixi.js';
 import type { PixiApp, PixiNamespace } from '../page-globals';
+import type { OpenStationPublicApi } from '../desktop';
 
 export type { PixiApp, PixiNamespace };
 
-export interface DesktopApiLike {
-	loadModules?: ( ids: string[] ) => Promise< void >;
-}
+export type DesktopApiLike = Partial< Pick< OpenStationPublicApi, 'loadModules' > >;
 
 export function getPixi(): PixiNamespace | null {
 	const pixi = window.PIXI;

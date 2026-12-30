@@ -36,7 +36,6 @@ import { renderToolbar } from './toolbar';
 import { renderPanel } from './panel';
 import { GraphScene, type NodeStyle } from './scene';
 import type { SatelliteRef } from './satellites';
-import type { DesktopApiLike } from './pixi-types';
 import type { GraphNode, GroupFacet, PostTypeDescriptor } from './types';
 
 const WINDOW_ID = 'desktop-mode-content-graph';
@@ -136,8 +135,7 @@ async function renderContentGraph( body: HTMLElement ): Promise< ActiveState > {
 		'[data-os-content-graph-loading]',
 	);
 
-	const desktopApi = ( window.wp as { os?: DesktopApiLike } | undefined )
-		?.os ?? {};
+	const desktopApi = window.wp?.os ?? {};
 
 	let activeTypes: string[] = cfg.postTypes.map( ( t ) => t.slug );
 	// Descriptors with live counts once `/post-types` has answered;

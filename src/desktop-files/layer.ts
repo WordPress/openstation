@@ -134,9 +134,7 @@ function buildBridgePayloadFromPlacement(
  * before the layer mounts).
  */
 function getDragManager(): DragManagerApi | null {
-	const api = (
-		window as { wp?: { os?: { dragManager?: DragManagerApi } } }
-	).wp?.os?.dragManager;
+	const api = window.wp?.os?.dragManager;
 	return api ?? null;
 }
 
