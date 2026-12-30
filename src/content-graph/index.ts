@@ -38,14 +38,7 @@ import { GraphScene, type NodeStyle } from './scene';
 import type { SatelliteRef } from './satellites';
 import type { DesktopApiLike } from './pixi-types';
 import type { GraphNode, GroupFacet, PostTypeDescriptor } from './types';
-
-// The framework's actual signature is wider (`() => void | (() => void) |
-// Promise<…>`) but every feature bundle re-declares it as a narrow
-// `() => void` and global declarations must agree, so keep this in
-// lock-step. The async function below is still valid because TS lets
-// you assign a `Promise<…>`-returning function to a `() => void` type
-// — the framework reads the return value at runtime regardless.
-type RenderCallback = ( body: HTMLElement ) => void;
+import type { RenderCallback } from '../types';
 
 declare global {
 	interface Window {

@@ -5,7 +5,7 @@
  * matching CustomEvents) and the visual side (overlay element, body
  * `--loading` modifier, sync vs. Promise-returning native render).
  */
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { WindowManager } from '../../src/window-manager';
 import { HOOKS } from '../../src/hooks';
 import {
@@ -13,6 +13,7 @@ import {
 	installHooksStub,
 	type FakeWpHooks,
 } from './helpers/hooks-stub';
+import { addStylesheet, transitionEnd } from './helpers/stylesheets';
 import {
 	_resetWindowChannelsForTests,
 	isWindowContentLoading,
@@ -480,16 +481,19 @@ describe( 'loading → ready hand-off — the spinner never overlaps content', a
 	} );
 
 	test( 'a painted spinner keeps the content back for its fade-out', async () => {
+		onTestFinished( addStylesheet( 'window-chrome.css' ) );
 		await manager.open( {
 			id: 'slow',
 			url: '#slow',
 			title: 'Slow',
 		} );
-		paintSpinner( 'slow' );
+		const spinner = paintSpinner( 'slow' );
 		const body = bodyOf( 'slow' );
 
 		vi.useFakeTimers();
 		markWindowContentReady( 'slow' );
+		const fadeOut = transitionEnd( spinner );
+		const fadeIn = transitionEnd( body.querySelector( 'iframe' )! ) - fadeOut;
 
 		// The loading modifier is off, but the content is still held
 		// transparent by the hand-off while the spinner fades.
@@ -503,7 +507,7 @@ describe( 'loading → ready hand-off — the spinner never overlaps content', a
 
 		// One tick short of the fade-out: the overlay is still there,
 		// so the content must still be held.
-		vi.advanceTimersByTime( LOADING_OVERLAY_FADE_OUT_MS - 1 );
+		vi.advanceTimersByTime( fadeOut - 1 );
 		expect( body.querySelector( '.os-window__loading' ) ).not.toBeNull();
 		expect( body.classList.contains( LOADING_HANDOFF_BODY_CLASS ) ).toBe(
 			true,
@@ -518,7 +522,11 @@ describe( 'loading → ready hand-off — the spinner never overlaps content', a
 
 		// Content fade-in done — the hand-off modifier retires with it
 		// rather than leaving a delayed transition on the body.
-		vi.advanceTimersByTime( LOADING_CONTENT_FADE_IN_MS );
+		vi.advanceTimersByTime( fadeIn - 1 );
+		expect( body.classList.contains( LOADING_HANDOFF_BODY_CLASS ) ).toBe(
+			true,
+		);
+		vi.advanceTimersByTime( 1 );
 		expect( body.classList.contains( LOADING_HANDOFF_BODY_CLASS ) ).toBe(
 			false,
 		);

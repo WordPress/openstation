@@ -9,7 +9,8 @@
  *
  * TypeScript's copy is read from its source, which works because these
  * constants are plain data. `tests/vitest/mio-defaults-parity.test.ts`
- * compares Mio's defaults the other way round.
+ * compares Mio's defaults the other way round. A few lists that two other
+ * files share are here too, such as the plugin's version.
  *
  * @package WordPress
  * @subpackage UnitTests
@@ -199,6 +200,21 @@ class Tests_OpenStation_TypescriptCopies extends WP_UnitTestCase {
 		preg_match_all( '/\[data-note-color="([a-z]+)"\]/', file_get_contents( OPENSTATION_DIR . 'assets/css/notes.css' ), $papers );
 
 		$this->assertEqualsCanonicalizing( openstation_notes_colors(), array_unique( $papers[1] ) );
+	}
+
+	/**
+	 * PHPCS reads the list in `phpcs.xml.dist` instead of the one Composer writes.
+	 */
+	public function test_phpcs_looks_in_every_standard_composer_installs() {
+		$installed = array( 'tools/phpcs' );
+		foreach ( json_decode( file_get_contents( OPENSTATION_DIR . 'composer.lock' ), true )['packages-dev'] as $package ) {
+			if ( 'phpcodesniffer-standard' === $package['type'] ) {
+				$installed[] = 'vendor/' . $package['name'];
+			}
+		}
+		preg_match( '/name="installed_paths" value="([^"]*)"/', file_get_contents( OPENSTATION_DIR . 'phpcs.xml.dist' ), $paths );
+
+		$this->assertEqualsCanonicalizing( $installed, explode( ',', $paths[1] ) );
 	}
 
 	/**

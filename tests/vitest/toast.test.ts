@@ -23,6 +23,7 @@ describe( 'toast.ts', () => {
 	afterEach( () => {
 		vi.useRealTimers();
 		document.body.innerHTML = '';
+		document.body.removeAttribute( 'style' );
 		clearHooksStub();
 	} );
 
@@ -67,8 +68,8 @@ describe( 'toast.ts', () => {
 		const container = document.querySelector( 'os-toast-container' )!;
 		expect( container.querySelectorAll( 'os-toast' ) ).toHaveLength( 1 );
 
-		// Default duration (4000 ms) kicks the fade; fade takes 200 ms
-		// to complete and remove the element.
+		// Default duration (4000 ms) starts the exit, which removes the
+		// element.
 		vi.advanceTimersByTime( 4000 );
 		vi.advanceTimersByTime( 200 );
 		expect( container.querySelectorAll( 'os-toast' ) ).toHaveLength( 0 );
@@ -79,7 +80,7 @@ describe( 'toast.ts', () => {
 		const container = document.querySelector( 'os-toast-container' )!;
 		vi.advanceTimersByTime( 400 );
 		expect( container.querySelectorAll( 'os-toast' ) ).toHaveLength( 1 );
-		// Advance past (500 duration + 200 fade) to guarantee removal.
+		// Advance past the duration and the exit to guarantee removal.
 		vi.advanceTimersByTime( 400 );
 		expect( container.querySelectorAll( 'os-toast' ) ).toHaveLength( 0 );
 	} );
@@ -112,7 +113,7 @@ describe( 'toast.ts', () => {
 		expect( clicked ).toBe( true );
 
 		// After the action callback fires, the toast starts fading.
-		vi.advanceTimersByTime( 200 );
+		vi.advanceTimersByTime( 250 );
 		expect(
 			document.querySelectorAll( 'os-toast' ),
 		).toHaveLength( 0 );
@@ -150,7 +151,7 @@ describe( 'toast.ts', () => {
 		close?.click();
 		expect( dismissed ).toBe( true );
 
-		vi.advanceTimersByTime( 200 );
+		vi.advanceTimersByTime( 250 );
 		expect( document.querySelectorAll( 'os-toast' ) ).toHaveLength( 0 );
 	} );
 
@@ -264,6 +265,21 @@ describe( 'toast.ts', () => {
 		elsewhere.focus();
 		dismiss();
 		expect( document.activeElement ).toBe( elsewhere );
+	} );
+
+	test( 'a theme with slower motion does not cut the exit short', async () => {
+		const dismiss = showToast( { message: 'slow', persistent: true } );
+		// Drain the component's first render so its styles apply.
+		vi.useRealTimers();
+		await Promise.resolve();
+		vi.useFakeTimers();
+		document.body.style.setProperty( '--os-ui-holo-transition', '900ms' );
+
+		dismiss();
+		vi.advanceTimersByTime( 899 );
+		expect( document.querySelectorAll( 'os-toast' ) ).toHaveLength( 1 );
+		vi.advanceTimersByTime( 1 );
+		expect( document.querySelectorAll( 'os-toast' ) ).toHaveLength( 0 );
 	} );
 
 	test( 'calling dismiss twice is a no-op (idempotent)', () => {

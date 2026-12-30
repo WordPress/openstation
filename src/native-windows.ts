@@ -62,6 +62,7 @@ import type {
 	NativeWindowServerEntry,
 	NativeWindowTabEntry,
 	NativeWindowWireEntry,
+	RenderCallback,
 	WindowConfig,
 } from './types';
 import type { WindowManager } from './window-manager';
@@ -1106,29 +1107,6 @@ export interface NativeWindowRegistryDeps {
 	removeSystemTile: ( id: string ) => void;
 	desktopArea: HTMLElement;
 }
-
-/**
- * Render callback contract for native desktop windows.
- *
- * When the window opens, the shell clones the registered `<template>`
- * into `body`, then invokes the callback. Implementations enhance:
- * query for mount points the template declared (data attributes, ids,
- * classes) and light them up. To start from a blank canvas, call
- * `body.replaceChildren()` first.
- *
- * The optional second argument is a {@link NativeRenderContext} carrying
- * window-scoped helpers — `signal` (fires on close), `onResize`,
- * `onHide`, `onShow`, `markLoading`, `markReady`, plus the nested
- * `window.send/on` channel API. Existing unary callbacks
- * (`( body ) => …`) keep working — `ctx` is detected by arity, never
- * required.
- *
- * @public
- */
-type RenderCallback = (
-	body: HTMLElement,
-	ctx?: NativeRenderContext,
-) => void | ( () => void ) | Promise< void | ( () => void ) >;
 
 interface NativeWindowGlobals {
 	openStationNativeWindows?: Record< string, RenderCallback | undefined >;

@@ -52,6 +52,7 @@ import {
 	openConversation,
 	type AgentConversationSummary,
 } from './agents-conversations';
+import type { RenderCallback } from './types';
 import { osConfirm } from './ui/components/os-confirm-dialog/os-confirm-dialog';
 
 const WINDOW_ID = 'desktop-mode-agent-run';
@@ -63,17 +64,6 @@ interface RunWindowConfig {
 	currentUser?: { id: number; name: string; avatarUrl: string };
 }
 
-type RenderCallback = (
-	body: HTMLElement,
-	ctx?: { signal?: AbortSignal },
-) => void | ( () => void );
-
-/**
- * Global bags shared with the shell. Typed via cast rather than
- * `declare global` — every window bundle declares its own
- * RenderCallback alias and TS rejects same-name global redeclarations
- * across bundles.
- */
 interface MinimalDropTarget {
 	id: string;
 	element: HTMLElement;
@@ -84,6 +74,7 @@ interface MinimalDropTarget {
 	} ): void;
 }
 
+/** Global bags shared with the shell, typed via cast: only what this window uses. */
 interface RunWindowGlobals {
 	openStationWindowConfig?: Record< string, unknown >;
 	openStationNativeWindows?: Record< string, RenderCallback | undefined >;

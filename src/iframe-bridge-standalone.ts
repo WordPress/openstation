@@ -15,11 +15,12 @@
  *      the parent shell auto-injects this bundle via `<script src>`
  *      after the iframe loads (same-origin only).
  *
- * The chromeless bridge embedded in `includes/render/chromeless-bridge.php`
- * ships its own copy of the same logic inline so chromeless wp-admin
- * pages don't need a separate enqueue. Keep the two in sync — any
- * change here must be mirrored there (search for `os-bridge-`
- * in `chromeless-bridge.php`).
+ * `src/chromeless-bridge.js` has its own copy of the same logic, so a
+ * chromeless wp-admin page has the API even if this bundle did not
+ * load. Any change here must be made there too (search for `os-bridge-`
+ * in it): `tests/vitest/media-bridge-lifecycle.test.ts` runs the same
+ * steps on both and fails when they differ. The answerer for editor
+ * saves below is the exception. It exists only here.
  *
  * Built by Vite to:
  *   - `assets/js/iframe-bridge.js`     (development)
@@ -1129,7 +1130,8 @@ export function installEditorAutosaveHandler(): void {
 		// matching channel.
 		if (
 			data.type === 'os-window-send' &&
-			typeof ( data as { channel?: unknown } ).channel === 'string'
+			typeof ( data as { channel?: unknown } ).channel === 'string' &&
+			( data as { channel?: unknown } ).channel !== ''
 		) {
 			const d = data as { channel: string; payload?: unknown };
 			const meta = { channel: d.channel };

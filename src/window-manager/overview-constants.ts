@@ -6,6 +6,18 @@
  * side's function exports.
  */
 
+/** Height of a thumbnail's label. `createOverviewLabel()` sets it on the element. */
+export const OVERVIEW_LABEL_HEIGHT = 28;
+
+/**
+ * What a label takes above its thumbnail: its height and a 6 px gap.
+ *
+ * The layout keeps this free at the top of every cell. The gap between
+ * two rows is only 24 px, so without it the labels from the second row
+ * on would land on the thumbnails above them.
+ */
+export const OVERVIEW_LABEL_RESERVE = OVERVIEW_LABEL_HEIGHT + 6;
+
 /**
  * Vertical space reserved at the top of the desktop area for the
  * overview top bar. Used by `enterOverview` and the close-desktop

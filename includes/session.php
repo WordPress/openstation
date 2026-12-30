@@ -716,11 +716,14 @@ function openstation_sanitize_session_grid_span( $raw ) {
  * they are untrusted, unbounded, and arbitrarily nested unless this
  * says otherwise.
  *
- * The rules mirror the client's own sanitizer so both ends agree on
- * what survives: scalar values only (string, finite number, bool),
- * and hard caps on both the number of keys and the length of a string
- * value. Anything else is dropped rather than rejected — one careless
- * value from a plugin must not cost the user every window's geometry.
+ * Only scalar values survive (string, finite number, bool), as in the
+ * client's own sanitizer. Anything else is dropped rather than
+ * rejected: one careless value from a plugin must not cost the user
+ * every window's geometry.
+ *
+ * The hard caps, on the number of keys and on the length of a key and
+ * of a string value, exist only here. The client sends everything; what
+ * is over a cap is cut, and the window restores without it.
  *
  * Keys are filtered to `[A-Za-z0-9_-]` rather than passed through
  * `sanitize_key()`, which **lowercases**. Every param name in the
