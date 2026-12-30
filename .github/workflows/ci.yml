@@ -12,13 +12,14 @@ on:
 
 # Pull requests and trunk run on these versions. They are fixed, so only a
 # change in this repository can turn a pull request red, never a release
-# somewhere else. The weekly run leaves them empty, which means the newest.
-# When it passes, raise them to what it used, and Node in `.nvmrc`.
+# somewhere else. The weekly run leaves them empty, which means the newest,
+# and takes the newest Node that `package.json` allows. When it passes, raise
+# them to what it used, and Node in `.nvmrc`.
 env:
   WP_ENV_CORE: ${{ github.event_name != 'schedule' && 'WordPress/WordPress#7.2' || '' }}
   WP_ENV_MARIADB_VERSION: ${{ github.event_name != 'schedule' && '12.3.4' || '' }}
   PLUGIN_CHECK_VERSION: ${{ github.event_name != 'schedule' && '2.2.0' || '' }}
-  NODE_VERSION: ${{ github.event_name == 'schedule' && '24' || '' }}
+  NODE_VERSION_FILE: ${{ github.event_name == 'schedule' && 'package.json' || '.nvmrc' }}
 
 # Least privilege: this workflow only reads the repo to lint, build, and test.
 # It never writes commits, comments, or releases, so every job gets read access
@@ -42,8 +43,8 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          node-version-file: .nvmrc
+          node-version-file: ${{ env.NODE_VERSION_FILE }}
+          check-latest: ${{ github.event_name == 'schedule' }}
           cache: 'npm'
           cache-dependency-path: package-lock.json
 
@@ -125,8 +126,8 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          node-version-file: .nvmrc
+          node-version-file: ${{ env.NODE_VERSION_FILE }}
+          check-latest: ${{ github.event_name == 'schedule' }}
           cache: 'npm'
           cache-dependency-path: package-lock.json
 
@@ -216,8 +217,8 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          node-version-file: .nvmrc
+          node-version-file: ${{ env.NODE_VERSION_FILE }}
+          check-latest: ${{ github.event_name == 'schedule' }}
           cache: 'npm'
           cache-dependency-path: package-lock.json
 
@@ -254,8 +255,8 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          node-version-file: .nvmrc
+          node-version-file: ${{ env.NODE_VERSION_FILE }}
+          check-latest: ${{ github.event_name == 'schedule' }}
           cache: 'npm'
           cache-dependency-path: package-lock.json
 
