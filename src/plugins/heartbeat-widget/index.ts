@@ -428,8 +428,10 @@ async function mountWithPixi(
 	// none`). `resizeTo: stage` only sees a real size AFTER the
 	// stage gains its 170 px height; force a re-measure on the
 	// next frame so the canvas + heart paint at full scale.
+	let resyncFrame = 0;
 	const resyncCanvasToStage = (): void => {
-		requestAnimationFrame( () => {
+		cancelAnimationFrame( resyncFrame );
+		resyncFrame = requestAnimationFrame( () => {
 			try {
 				( app as unknown as { resize?: () => void } ).resize?.();
 			} catch ( _e ) {
@@ -484,18 +486,12 @@ async function mountWithPixi(
 		container.removeEventListener( 'contextmenu', onContextMenu );
 		detach();
 		ro.disconnect();
+		cancelAnimationFrame( resyncFrame );
 		app.ticker.remove( tick );
-		// Same Pixi v8 multi-Application destroy race as
-		// posts-window/categories-mindmap.ts and posts-window/tags-
-		// cloud.ts — calling `app.destroy()` while another Pixi.
-		// Application is on the page (e.g. the Content Graph window)
-		// corrupts the surviving app's batcher pipe map. Detach the
-		// canvas and let the page GC reclaim once references drop.
-		try {
-			( app as unknown as { canvas?: { remove(): void } } ).canvas?.remove();
-		} catch {
-			// Best-effort.
-		}
+		// Without this the widget keeps drawing, and keeps its WebGL
+		// context, after it is gone. Never `destroy( true )`: that also
+		// releases the pools every other canvas on the page draws from.
+		app.destroy( { removeView: true }, { children: true } );
 		container.classList.remove( 'os-widget-heartbeat' );
 		container.classList.remove( 'os-widget-heartbeat--no-heart' );
 	};
