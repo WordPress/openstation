@@ -163,7 +163,8 @@ function openstation_my_wordpress_woo_can_read_orders() {
  *
  * Dropping refunds is also the truer answer. "Who bought this" and
  * "where was this coupon used" are questions about purchases, and a
- * refund is the undoing of one.
+ * refund is the undoing of one. The Orders section asks the same of an
+ * id it is given, and a refund's is not found there.
  *
  * Deliberately *not* `instanceof WC_Order`. The abstract base is the
  * type every order class actually extends, including HPOS's overrides

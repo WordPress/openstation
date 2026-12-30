@@ -350,6 +350,27 @@ describe( 'my-wordpress — WooCommerce integration', () => {
 			).toBe( 'success' );
 		} );
 
+		// The first is already the next day in UTC, the second still the
+		// day before, so no timezone of the browser gets both by luck.
+		test( 'a date is the day it is in the shop, wherever the browser is', async () => {
+			stubSummary( {
+				type: 'coupon',
+				discount: '€5.00 off',
+				description: '',
+				granted: '',
+				minSpend: '',
+				maxSpend: '',
+				editUrl: '',
+				created: '2026-12-18T22:30:00-05:00',
+				expires: '2027-01-06T00:00:00+13:00',
+			} );
+
+			const text = ( await paint( 'cpt-shop_coupon' ) ).textContent;
+
+			expect( text ).toContain( 'Dec 18, 2026' );
+			expect( text ).toContain( 'Jan 6, 2027' );
+		} );
+
 		test( 'a failed request shows the error row, not a stuck skeleton', async () => {
 			stubSummary( { code: 'nope' }, 500 );
 

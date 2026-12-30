@@ -4067,7 +4067,13 @@ apply_filters( 'openstation_my_wordpress_woo_order_args', array $args, WP_REST_R
 
 `wc_get_orders()` args for the site window's Orders section. Defaults
 to every registered order status, newest first, so the folder count
-matches WooCommerce's own Orders screen.
+matches WooCommerce's own Orders screen. Refunds are left out, unless
+you set a `type`.
+
+A search arrives in `s`, in both order storages. When orders are kept
+as posts, the section then looks it up with WooCommerce's
+`wc_order_search()` and queries the ids it finds. A `post__in` of yours
+still holds: the search only finds orders inside it.
 
 ```php
 apply_filters( 'openstation_my_wordpress_woo_summary', array $data, string $type, int $id ): array
@@ -4118,7 +4124,8 @@ The status bands the Orders section groups tiles into, ordered so the
 ones a merchant must act on come first. Each entry declares `id`,
 `label`, `order` (lower renders first), and `statuses` — WooCommerce
 status slugs **without** the `wc-` prefix. Keep a catch-all with no
-statuses last; it collects anything no other band claims.
+statuses last; it collects anything no other band claims. A band whose
+statuses are all gone from the shop shows nothing.
 
 ```php
 apply_filters( 'openstation_my_wordpress_woo_product_bands', array[] $bands ): array[]

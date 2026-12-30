@@ -21,7 +21,21 @@ class WC_DateTime extends DateTime {
 	public function date( $format ) {
 		return gmdate( $format, $this->getTimestamp() + $this->getOffset() );
 	}
+
+	public function date_i18n( $format ) {
+		return date_i18n( $format, $this->getTimestamp() + $this->getOffset() );
+	}
 }
+
+/** Where the shop keeps its orders: as posts, or in tables of their own. */
+class OpenStation_Test_Order_Storage {
+	public static $own_tables = false;
+
+	public static function custom_orders_table_usage_is_enabled() {
+		return self::$own_tables;
+	}
+}
+class_alias( 'OpenStation_Test_Order_Storage', 'Automattic\WooCommerce\Utilities\OrderUtil' );
 
 /**
  * An id and a getter for each thing the object knows. A getter for
@@ -67,6 +81,10 @@ abstract class WC_Abstract_Order extends WC_Data {
 		$this->data['id']               = 900001 + count( self::$all );
 		self::$all[ $this->data['id'] ] = $this;
 		return $this->data['id'];
+	}
+
+	public function get_type() {
+		return 'shop_order';
 	}
 
 	public function get_items( $type = 'line_item' ) {
@@ -119,7 +137,11 @@ class WC_Order extends WC_Abstract_Order {
 }
 
 /** Has no number, no customer, no payment method and no screen. */
-class WC_Order_Refund extends WC_Abstract_Order {}
+class WC_Order_Refund extends WC_Abstract_Order {
+	public function get_type() {
+		return 'shop_order_refund';
+	}
+}
 
 class WC_Order_Item_Product extends WC_Data {
 	protected $data = array(
@@ -240,9 +262,31 @@ function wc_get_order_statuses() {
 	);
 }
 
-/** Orders, the newest first. */
+/** The types to view, refunds among them. */
+function wc_get_order_types( $purpose ) {
+	return 'view-orders' === $purpose ? array( 'shop_order', 'shop_order_refund' ) : array();
+}
+
+/** The ids of the orders and refunds with a customer or an item of this name. */
+function wc_order_search( $term ) {
+	$found = array_filter(
+		WC_Abstract_Order::$all,
+		static function ( $order ) use ( $term ) {
+			$names = $order instanceof WC_Order ? $order->get_formatted_billing_full_name() : '';
+			foreach ( $order->get_items() as $item ) {
+				$names .= "\n" . $item->get_name();
+			}
+			return false !== stripos( $names, $term );
+		}
+	);
+	return array_keys( $found );
+}
+
+/** Orders, the newest first. `s` finds nothing among orders kept as posts. */
 function wc_get_orders( $args ) {
 	$args  += array(
+		'type'         => wc_get_order_types( 'view-orders' ),
+		'post__in'     => array(),
 		'status'       => array_keys( wc_get_order_statuses() ),
 		'limit'        => 10,
 		'offset'       => 0,
@@ -251,12 +295,15 @@ function wc_get_orders( $args ) {
 		'date_created' => '>=1970-01-01',
 		's'            => '',
 	);
-	$found = array_filter(
+	$matches = '' !== $args['s'] && OpenStation_Test_Order_Storage::$own_tables ? wc_order_search( $args['s'] ) : array();
+	$found   = array_filter(
 		WC_Abstract_Order::$all,
-		static function ( $order ) use ( $args ) {
+		static function ( $order ) use ( $args, $matches ) {
 			return in_array( 'wc-' . $order->get_status(), $args['status'], true )
+				&& in_array( $order->get_type(), $args['type'], true )
+				&& ( ! $args['post__in'] || in_array( $order->get_id(), $args['post__in'], true ) )
 				&& $order->get_date_created()->getTimestamp() >= strtotime( substr( $args['date_created'], 2 ) )
-				&& ( '' === $args['s'] || false !== stripos( $order->get_formatted_billing_full_name(), $args['s'] ) );
+				&& ( '' === $args['s'] || in_array( $order->get_id(), $matches, true ) );
 		}
 	);
 	usort(
@@ -333,6 +380,11 @@ function wc_price( $price, $args = array() ) {
 	);
 	return '<span class="woocommerce-Price-amount amount"><bdi>' . number_format( (float) $price, 2, ',', '.' )
 		. '&nbsp;<span class="woocommerce-Price-currencySymbol">' . $symbols[ $args['currency'] ?? 'EUR' ] . '</span></bdi></span>';
+}
+
+/** The date as the shop writes it, for who reads it. */
+function wc_format_datetime( $date ) {
+	return $date ? $date->date_i18n( get_option( 'date_format' ) ) : '';
 }
 
 function wc_format_localized_decimal( $value ) {

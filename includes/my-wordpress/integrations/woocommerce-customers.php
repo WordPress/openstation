@@ -665,8 +665,8 @@ function openstation_my_wordpress_woo_customer_facts( $user_id ) {
 		// compares on this, and no locale can break a float.
 		'spendRaw'   => round( $spend, 2 ),
 		'aov'        => $orders > 0 ? openstation_my_wordpress_woo_price( $spend / $orders ) : '',
-		'firstOrder' => '' !== $stats['first'] ? mysql2date( 'c', $stats['first'], false ) : '',
-		'lastOrder'  => '' !== $stats['last'] ? mysql2date( 'c', $stats['last'], false ) : '',
+		'firstOrder' => '' !== $stats['first'] ? get_date_from_gmt( $stats['first'], 'c' ) : '',
+		'lastOrder'  => '' !== $stats['last'] ? get_date_from_gmt( $stats['last'], 'c' ) : '',
 		'daysSince'  => $days,
 		// The list screen filtered to this person. On the row rather
 		// than only in the summary so the tile's context menu can open
@@ -1021,9 +1021,7 @@ function openstation_my_wordpress_woo_customer_recent_orders( $user_id, $limit =
 			'number'      => (string) $order->get_order_number(),
 			'status'      => (string) $order->get_status(),
 			'statusLabel' => (string) ( $statuses[ 'wc-' . $order->get_status() ] ?? $order->get_status() ),
-			'date'        => $order->get_date_created()
-				? $order->get_date_created()->date( 'c' )
-				: '',
+			'date'        => openstation_my_wordpress_woo_iso_date( $order->get_date_created() ),
 			'total'       => openstation_my_wordpress_woo_price( $order->get_total(), $order->get_currency() ),
 			'items'       => (int) $order->get_item_count(),
 			'editUrl'     => method_exists( $order, 'get_edit_order_url' )
@@ -1167,7 +1165,7 @@ function openstation_my_wordpress_woo_customer_summary( $id ) {
 		'favourite'      => openstation_my_wordpress_woo_customer_favourite( $user->ID ),
 		'location'       => $location,
 		'registered'     => '' !== $user->user_registered
-			? mysql2date( 'c', $user->user_registered, false )
+			? get_date_from_gmt( $user->user_registered, 'c' )
 			: '',
 		'ordersUrl'      => openstation_my_wordpress_woo_customer_orders_url( $user->ID ),
 		'profileUrl'     => current_user_can( 'edit_user', $user->ID )

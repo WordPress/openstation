@@ -376,16 +376,24 @@ async function fetchJson< T >(
  * Panel primitives
  * ---------------------------------------------------------------- */
 
-/** Format an ISO date as a short local date, or '' when absent. */
+/**
+ * Format an ISO date as a short date, or '' when absent.
+ *
+ * The integration writes its dates in the shop's own time, so the day
+ * is read as written: the one WooCommerce shows, whatever the timezone
+ * of the browser.
+ */
 function shortDate( iso: string ): string {
 	if ( ! iso ) {
 		return '';
 	}
 	try {
-		return new Date( iso ).toLocaleDateString( undefined, {
+		return new Date( iso.slice( 0, 10 ) ).toLocaleDateString( undefined, {
 			year: 'numeric',
 			month: 'short',
 			day: 'numeric',
+			// A date without a time is midnight in UTC.
+			timeZone: 'UTC',
 		} );
 	} catch {
 		return iso;
