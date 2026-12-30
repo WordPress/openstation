@@ -488,8 +488,7 @@
 		0 0 0 1px rgba( 255, 255, 255, 0.15 ) inset,
 		0 12px 36px rgba( 0, 0, 0, 0.22 );
 	pointer-events: none;
-	z-index: 99; /* Just under windows (which start at 100) so a */
-	             /* still-dragging window renders on top. */
+	z-index: 99; /* Fallback; showSnapPreview() stacks it under the dragged window. */
 	opacity: 0;
 	transition:
 		opacity 0.15s ease,

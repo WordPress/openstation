@@ -306,7 +306,14 @@ export function showSnapPreview(
 		const el = document.createElement( 'div' );
 		el.className = 'os-snap-preview';
 		el.setAttribute( 'aria-hidden', 'true' );
-		mgr._desktop.appendChild( el );
+		// Under the dragged window, above the rest: it shares the
+		// window's z-index and precedes it, so the window paints on top.
+		if ( win && win.element.parentElement === mgr._desktop ) {
+			el.style.zIndex = win.element.style.zIndex;
+			mgr._desktop.insertBefore( el, win.element );
+		} else {
+			mgr._desktop.appendChild( el );
+		}
 		mgr._snapPreviewEl = el;
 		// Kick the fade-in: class applied in a microtask so the
 		// opacity transition has a frame to latch onto.
