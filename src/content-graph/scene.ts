@@ -52,6 +52,7 @@ import {
 	getPixi,
 	type DesktopApiLike,
 	type PixiApp,
+	type PixiCircle,
 	type PixiContainer,
 	type PixiGraphics,
 	type PixiNamespace,
@@ -1689,7 +1690,7 @@ export class GraphScene {
 			container.x = node.x;
 			container.y = node.y;
 			container.alpha = baseAlpha;
-			const area = container.hitArea as { radius: number };
+			const area = container.hitArea as PixiCircle;
 			area.radius = hitRadius( node.radius, detail );
 
 			// In icon style the glyph itself carries the state colour

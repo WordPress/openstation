@@ -12,6 +12,8 @@
  * for example `jQuery` in `src/heartbeat.ts`.
  */
 
+import type { Application, DestroyOptions } from 'pixi.js';
+
 /** One TinyMCE editor. */
 export interface TinyMceEditor {
 	on( events: string, callback: () => void ): unknown;
@@ -21,6 +23,20 @@ export interface TinyMceEditor {
 }
 
 type TinyMceListener = ( event: { editor?: TinyMceEditor } ) => void;
+
+/**
+ * PixiJS's `Application`, except that `destroy( true )` does not compile.
+ * That call also releases the pools that every other canvas on the page
+ * uses.
+ */
+export interface PixiApp extends Application {
+	destroy( renderer?: { removeView?: boolean }, options?: DestroyOptions ): void;
+}
+
+/** PixiJS as `window.PIXI` has it. */
+export type PixiNamespace = Omit< typeof import( 'pixi.js' ), 'Application' > & {
+	Application: new () => PixiApp;
+};
 
 declare global {
 	interface Window {
@@ -36,7 +52,7 @@ declare global {
 			off( name: string, callback?: TinyMceListener ): unknown;
 		};
 		/** PixiJS, loaded on demand through `wp.os.loadModules( [ 'pixijs' ] )`. */
-		PIXI?: typeof import( 'pixi.js' );
+		PIXI?: PixiNamespace;
 		/** Safari's name for `AudioContext`. */
 		webkitAudioContext?: typeof AudioContext;
 	}

@@ -54,7 +54,7 @@ export function createTagChip( pixi: PixiNamespace, layer: PixiContainer, term: 
 	container.cursor = 'pointer';
 	const shadow = new pixi.Graphics();
 	const bg = new pixi.Graphics();
-	const text = ( value: string, fill: number, size: number, weight: string ): PixiText =>
+	const text = ( value: string, fill: number, size: number, weight: '600' | '700' ): PixiText =>
 		new pixi.Text( { text: value, style: { fill, fontSize: size, fontFamily: FONT_FAMILY, fontWeight: weight }, resolution: CHIP_TEXT_RES } );
 	const hashText = text( '#', palette.accent, fontSize, '700' );
 	const nameText = text( truncate( term.name, CHIP_NAME_MAX_CHARS ), palette.fg, fontSize, '600' );

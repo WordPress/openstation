@@ -24,7 +24,8 @@
  * …) is checked against the library's first-party definitions with
  * zero runtime overhead.
  */
-import type { Application, Container, Sprite, Texture } from 'pixi.js';
+import type { Container, Sprite, Texture } from 'pixi.js';
+import type { PixiApp, PixiNamespace } from '../../page-globals';
 
 export interface SceneHandle {
 	/** Stop the render loop and release WebGL resources. */
@@ -211,7 +212,7 @@ export async function mountScene(
 	const priorBackground = container.style.background;
 	container.style.background = BACKDROP_CSS;
 
-	const app: Application = new pixi.Application();
+	const app: PixiApp = new pixi.Application();
 	await app.init( {
 		resizeTo: container,
 		backgroundAlpha: 0,
@@ -564,7 +565,7 @@ function step(
  * off aggressively past the core — prevents the entire sprite area
  * from registering as a washed-out square under additive blending.
  */
-function buildBrushTexture( pixi: typeof import( 'pixi.js' ) ): Texture {
+function buildBrushTexture( pixi: PixiNamespace ): Texture {
 	const size = CONFIG.brushSize;
 	const canvas = document.createElement( 'canvas' );
 	canvas.width = size;

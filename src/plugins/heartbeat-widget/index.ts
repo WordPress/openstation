@@ -20,7 +20,8 @@
 // computing flex constraints.
 import './styles.css';
 
-import type { Application, Container, Graphics, Sprite, Texture } from 'pixi.js';
+import type { Container, Graphics, Sprite, Texture } from 'pixi.js';
+import type { PixiApp, PixiNamespace } from '../../page-globals';
 import { __ } from '../../i18n';
 import { createSharedStore } from '../../shared-store';
 import { clampToViewport } from '../../ui/util/menu-position';
@@ -242,7 +243,7 @@ async function mountWithPixi(
 	bar.appendChild( fill );
 	container.appendChild( bar );
 
-	const app: Application = new pixi.Application();
+	const app: PixiApp = new pixi.Application();
 	await app.init( {
 		resizeTo: stage,
 		backgroundAlpha: 0,
@@ -410,7 +411,7 @@ async function mountWithPixi(
 	const resyncCanvasToStage = (): void => {
 		requestAnimationFrame( () => {
 			try {
-				( app as unknown as { resize?: () => void } ).resize?.();
+				app.resize?.();
 			} catch ( _e ) {
 				// Defensive — older PIXI versions exposed
 				// `renderer.resize(w, h)` instead. Fall back to
@@ -419,7 +420,7 @@ async function mountWithPixi(
 					const sw = stage.clientWidth;
 					const sh = stage.clientHeight;
 					if ( sw > 0 && sh > 0 ) {
-						( app.renderer as unknown as { resize: ( w: number, h: number ) => void } ).resize( sw, sh );
+						app.renderer.resize( sw, sh );
 					}
 				} catch ( _err ) {
 					// Last-resort: nothing to do, the resting tick
@@ -471,7 +472,7 @@ async function mountWithPixi(
 		// corrupts the surviving app's batcher pipe map. Detach the
 		// canvas and let the page GC reclaim once references drop.
 		try {
-			( app as unknown as { canvas?: { remove(): void } } ).canvas?.remove();
+			app.canvas?.remove();
 		} catch {
 			// Best-effort.
 		}
@@ -554,7 +555,7 @@ function openHeartbeatMenu(
 	document.addEventListener( 'keydown', onKey, true );
 }
 
-function buildHalo( pixi: typeof import( 'pixi.js' ) ): Graphics {
+function buildHalo( pixi: PixiNamespace ): Graphics {
 	const g = new pixi.Graphics();
 	// Soft radial gradient by stacking translucent circles. PIXI v8
 	// has filters/shaders for real gradients but a stack of fills
@@ -612,7 +613,7 @@ function heartPath( scaleMul = 1 ): number[] {
  * into the body color.
  */
 function buildHeart(
-	pixi: typeof import( 'pixi.js' ),
+	pixi: PixiNamespace,
 ): { view: Container; body: Sprite } {
 	const wrap = new pixi.Container();
 	const bounds = heartBoundingY();
@@ -741,7 +742,7 @@ function makeGradientCanvas(): HTMLCanvasElement {
 }
 
 function buildLogoSprite(
-	pixi: typeof import( 'pixi.js' ),
+	pixi: PixiNamespace,
 	url: string,
 ): Container {
 	const wrap = new pixi.Container();

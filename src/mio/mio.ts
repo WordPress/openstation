@@ -23,7 +23,8 @@
  * there.
  */
 
-import type { Application, Container, Graphics } from 'pixi.js';
+import type { Container, Graphics } from 'pixi.js';
+import type { PixiApp, PixiNamespace } from '../page-globals';
 import { doAction } from '../hooks';
 import { resizeMioCanvas } from './canvas-resize';
 import { advanceMioThinking, mioThinkingExpression } from './thinking';
@@ -159,7 +160,7 @@ export async function mountMio(
 
 	const { host, savePosition } = options;
 
-	const app: Application = new pixi.Application();
+	const app: PixiApp = new pixi.Application();
 	await app.init( {
 		resizeTo: host,
 		backgroundAlpha: 0,
@@ -1011,8 +1012,8 @@ function calmed( config: MioConfig ): MioConfig {
 
 /** Build the stacked Graphics layers, back to front. */
 function buildLayers(
-	pixi: typeof import( 'pixi.js' ),
-	app: Application,
+	pixi: PixiNamespace,
+	app: PixiApp,
 	config: MioConfig,
 ): MioLayers {
 	const root: Container = new pixi.Container();
@@ -1100,7 +1101,7 @@ const GLOW_BLEND = 'add';
  * perfectly good Mio, just with a crisper glow.
  */
 function applyGlow(
-	pixi: typeof import( 'pixi.js' ),
+	pixi: PixiNamespace,
 	layers: MioLayers,
 	config: MioConfig,
 ): void {
@@ -1152,7 +1153,7 @@ function applyGlow(
  * Mio.
  */
 function applySheenBlur(
-	pixi: typeof import( 'pixi.js' ),
+	pixi: PixiNamespace,
 	layers: MioLayers,
 	config: MioConfig,
 ): void {
