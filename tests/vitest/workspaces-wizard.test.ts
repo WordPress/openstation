@@ -23,6 +23,11 @@ import {
 import { blankWorkspaceProfile } from '../../src/workspaces';
 import type { WorkspacePreset, WorkspaceProfile } from '../../src/workspaces';
 import { clearHooksStub, installHooksStub } from './helpers/hooks-stub';
+import { buildStub, clearPending, setPending } from '../../src/wallpapers/lazy';
+import * as wallpaperRegistry from '../../src/wallpapers/registry';
+import * as vendorLoader from '../../src/wallpapers/vendor-loader';
+import type { DesktopWallpaperServerEntry } from '../../src/types';
+import type { WallpaperDef } from '../../src/wallpapers/types';
 
 const COMMERCE: WorkspacePreset = {
 	id: 'commerce',
@@ -450,6 +455,92 @@ describe( 'workspace wizard', () => {
 		);
 		button( 'Save' ).click();
 		expect( onSave.mock.calls[ 0 ][ 0 ].profile ).toBeNull();
+	} );
+
+	test( 'the look step loads deferred wallpapers so their tiles animate, and a pick keeps them running', async () => {
+		const entry = {
+			id: 'test-tree',
+			label: 'Tree',
+			preview: '#062',
+			type: 'canvas',
+			value: '',
+			description: '',
+			scriptUrl: 'https://example.test/tree.js',
+		} as DesktopWallpaperServerEntry;
+		const globals = window as unknown as {
+			openStationWallpapers?: Record< string, WallpaperDef >;
+		};
+		vi.stubGlobal(
+			'IntersectionObserver',
+			class {
+				observe(): void {}
+				unobserve(): void {}
+				disconnect(): void {}
+			},
+		);
+		const load = vi
+			.spyOn( vendorLoader, 'loadVendorScript' )
+			.mockImplementation( async () => {
+				globals.openStationWallpapers = {
+					'test-tree': {
+						id: 'test-tree',
+						label: 'Tree',
+						type: 'canvas',
+						preview: '#062',
+						mount: () => () => {},
+						renderPreview: () => () => {},
+					},
+				};
+			} );
+		wallpaperRegistry.register( buildStub( entry ) );
+		setPending( entry );
+
+		try {
+			openWorkspaceWizard(
+				options( {
+					wallpapers: [
+						{ id: 'dark', label: 'Dark', preview: '#111' },
+						{ id: 'test-tree', label: 'Tree', preview: '#062' },
+					],
+				} ),
+			);
+			// Opening the wizard is not looking at wallpapers.
+			expect( load ).not.toHaveBeenCalled();
+
+			jumpTo( 'Look' );
+			modal()
+				.querySelector( 'os-switch' )!
+				.dispatchEvent(
+					new CustomEvent( 'os-switch-change', { detail: { checked: true } } ),
+				);
+			await vi.advanceTimersByTimeAsync( 0 );
+
+			const tile = (): HTMLElement =>
+				modal().querySelector< HTMLElement >(
+					'[data-wallpaper-id="test-tree"]',
+				)!;
+			const overlay = tile().querySelector(
+				'.os-settings__wallpaper-live-preview',
+			);
+			expect( overlay ).not.toBeNull();
+
+			tile().dispatchEvent( new CustomEvent( 'os-pick' ) );
+			expect(
+				Array.from(
+					modal().querySelectorAll< HTMLElement >(
+						'[data-wallpaper-id][selected]',
+					),
+				).map( ( t ) => t.dataset.wallpaperId ),
+			).toEqual( [ 'test-tree' ] );
+			expect( overlay!.isConnected ).toBe( true );
+		} finally {
+			closeWorkspaceWizard();
+			clearPending( 'test-tree' );
+			wallpaperRegistry.unregister( 'test-tree' );
+			delete globals.openStationWallpapers;
+			load.mockRestore();
+			vi.unstubAllGlobals();
+		}
 	} );
 
 	test( 'opening twice replaces rather than stacks', () => {
