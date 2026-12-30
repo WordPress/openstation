@@ -258,7 +258,10 @@ Registering an ability agents can call:
       cannot read. Scope the thread to that post, and test each
       member's own status too: a member reached by id never passed a
       status-filtered query. The thread code in
-      `includes/my-wordpress/comment-stats.php` is the worked example.
+      `includes/my-wordpress/comment-stats.php` is the worked example. For
+      a list, it is `apps/comments/parts/conversations.php`: Core lists
+      people their own comments on any post, so what is around one asks
+      for the post again.
 - [ ] Does it ask the **post type** whether it has a readable front
       end? `map_meta_cap()` resolves `read_post` on a *published* post
       to the type's `read` cap — plain `read` on any type registered

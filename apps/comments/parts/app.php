@@ -30,8 +30,8 @@ const THREAD_FIELDS = 'id,post,parent,author,author_name,author_avatar_urls,date
 	. 'openstation_post_title,openstation_post_link,openstation_can_edit';
 
 /**
- * The most thread pages fetched for one level of a conversation (100 rows
- * each). One with more replies than that is a forum, not a comment thread;
+ * The most thread pages fetched for one conversation (100 rows each).
+ * One with more replies than that is a forum, not a comment thread;
  * the pane says that it is cut off rather than paging forever.
  */
 const THREAD_MAX_PAGES = 10;
@@ -154,6 +154,19 @@ function reply_counts( array $ids ) {
 }
 
 /**
+ * Whether a row shows its reply count. A reply that stands alone, because
+ * the viewer can't go further up, shows it to who may edit it.
+ *
+ * @param int $id Comment id.
+ * @return bool
+ */
+function can_count_replies( $id ) {
+	$comment = get_comment( $id );
+	return $comment instanceof \WP_Comment
+		&& ( 0 === (int) $comment->comment_parent || current_user_can( 'edit_comment', $id ) );
+}
+
+/**
  * The rail page for a state, memoised per dispatch so an action that
  * needs the rows (to auto-select) and `data()` share one query (the
  * memo is dropped when `data()` has read it — a later dispatch in the
@@ -175,7 +188,7 @@ function rail( ?State $state ) {
 	if ( ! isset( $memo[ $key ] ) ) {
 		$page   = isset( $query['parent'] ) ? \openstation_app_rest_page( 'wp/v2/comments', $query ) : conversations_page( $query );
 		$ids    = array_map( 'intval', wp_list_pluck( $page['items'], 'id' ) );
-		$counts = reply_counts( array_filter( $ids, __NAMESPACE__ . '\can_read_discussion' ) );
+		$counts = reply_counts( array_filter( $ids, __NAMESPACE__ . '\can_count_replies' ) );
 		foreach ( $page['items'] as $i => $row ) {
 			$page['items'][ $i ]['openstation_replies_count'] = $counts[ (int) ( $row['id'] ?? 0 ) ] ?? 0;
 		}
@@ -187,8 +200,8 @@ function rail( ?State $state ) {
 /**
  * The selected conversation, all depths, all statuses: its first comment
  * and, level by level, the replies under it. The conversation pane builds
- * the nested tree from it. A level is read newest first, so a long one is
- * cut at its oldest replies.
+ * the nested tree from it. A long conversation is cut, and keeps what the
+ * tab lists it for ({@see matches_in_conversation()}).
  *
  * `status=any` is the vocabulary for "no status clause at all", so a
  * spam or trashed reply still renders in context; it is a protected
@@ -198,11 +211,11 @@ function rail( ?State $state ) {
  * Null when nothing is selected or the read failed (the client then
  * paints the root alone).
  *
- * @param int $selected Selected root comment id.
+ * @param State $state State.
  * @return array{rows:array<int,mixed>,truncated:bool}|null
  */
-function thread( $selected ) {
-	$selected = (int) $selected;
+function thread( State $state ) {
+	$selected = (int) $state->get( 'selected' );
 	$rows     = $selected > 0 ? comments_by_id( array( $selected ), array( '_fields' => THREAD_FIELDS ) )['items'] : array();
 	if ( array() === $rows ) {
 		return null;
@@ -217,12 +230,12 @@ function thread( $selected ) {
 
 	$truncated = false;
 	$level     = array( $selected );
-	for ( $depth = 0; array() !== $level; $depth++ ) {
+	for ( $depth = 0; array() !== $level && ! $truncated; $depth++ ) {
 		$query['parent'] = $level;
 		$level           = array();
 		$pages           = 1;
 		for ( $page = 1; $page <= $pages; $page++ ) {
-			if ( $depth > MAX_DEPTH || $page > THREAD_MAX_PAGES ) {
+			if ( $depth > MAX_DEPTH || $page > THREAD_MAX_PAGES || count( $rows ) >= 100 * THREAD_MAX_PAGES ) {
 				$truncated = true;
 				break;
 			}
@@ -236,6 +249,12 @@ function thread( $selected ) {
 					$level[] = (int) $reply['id'];
 				}
 			}
+		}
+	}
+	if ( $truncated ) {
+		$cut = array_diff( matches_in_conversation( rail_query( $state ), $selected, $post ), array_column( $rows, 'id' ) );
+		foreach ( array_chunk( $cut, 100 ) as $ids ) {
+			$rows = array_merge( $rows, comments_by_id( $ids, array( '_fields' => THREAD_FIELDS ) )['items'] );
 		}
 	}
 	// The tree build relies on sibling order being chronological —
@@ -289,7 +308,7 @@ function data( State $state ) {
 		$out['railKey'] = rail_key( $state );
 	}
 	if ( empty( $skip['thread'] ) ) {
-		$out['thread'] = thread( (int) $state->get( 'selected' ) );
+		$out['thread'] = thread( $state );
 	}
 	rail( null );
 	return $out;

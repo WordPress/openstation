@@ -442,6 +442,7 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 			$this->comment( self::$post_id, '1', $hidden[0], $mine ),
 			$this->comment( $internal, '1', $hidden[1], $mine ),
 		);
+		$this->comment( self::$post_id, '0', $own[0] );
 		$this->comment( $internal, '1', $own[1] );
 
 		wp_set_current_user( self::$contributor_id );
@@ -481,24 +482,52 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The post the window was opened for beats a default scope that a
-	 * plugin adds, in the rail and in the thread.
+	 * The post the window was opened for and the search typed in it beat the
+	 * default ones that a plugin adds, in the rail and in the thread.
 	 *
 	 * @covers \OpenStation\Apps\Comments\read_comments
 	 */
-	public function test_the_opened_scope_beats_a_filtered_default_one() {
+	public function test_the_viewers_scope_beats_a_filtered_default_one() {
 		$root  = $this->comment( self::$post_id, '1' );
-		$held  = $this->comment( self::$post_id, '0', $root );
+		$held  = $this->comment( self::$post_id, '0', $root, array( 'comment_content' => 'Needle' ) );
 		$scope = static function ( array $args ) {
-			$args['post'] = array( self::$other_post_id );
+			$args['post']   = array( self::$other_post_id );
+			$args['search'] = 'Something else';
 			return $args;
 		};
 		add_filter( 'openstation_comments_window_query_args', $scope );
-		$response = $this->dispatch( 'filter', array( 'tab' => 'pending', 'post' => self::$post_id ) );
+		$response = $this->dispatch( 'filter', array( 'tab' => 'pending', 'post' => self::$post_id, 'search' => 'Needle' ) );
 		remove_filter( 'openstation_comments_window_query_args', $scope );
 
 		$this->assertSame( array( $root ), $this->rail_ids( $response ) );
 		$this->assertSame( array( $root, $held ), wp_list_pluck( $response['data']['thread']['rows'], 'id' ) );
+	}
+
+	/**
+	 * A conversation too long for the pane keeps the comment it is listed
+	 * for, and its many matches do not hide the conversations after it.
+	 *
+	 * @covers \OpenStation\Apps\Comments\matches_in_conversation
+	 * @covers \OpenStation\Apps\Comments\conversations_page
+	 */
+	public function test_a_long_conversation_keeps_what_it_is_listed_for() {
+		global $wpdb;
+		$add = static function ( $count, $parent, $approved, $date ) use ( $wpdb ) {
+			$row = $wpdb->prepare( '(%d,%d,%s,%s,%s,%s)', self::$post_id, $parent, $approved, $date, $date, 'One of many' );
+			$wpdb->query( "INSERT INTO {$wpdb->comments} (comment_post_ID,comment_parent,comment_approved,comment_date,comment_date_gmt,comment_content) VALUES " . implode( ',', array_fill( 0, $count, $row ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL -- Prepared above; one query, because a thousand factory comments take seconds.
+		};
+		$older  = $this->comment( self::$post_id, '0', 0, array( 'comment_date_gmt' => '2020-01-01 00:00:00', 'comment_date' => '2020-01-01 00:00:00' ) );
+		$root   = $this->comment( self::$post_id, '1' );
+		$oldest = $this->comment( self::$post_id, '1', $root, array( 'comment_date_gmt' => '2020-01-02 00:00:00', 'comment_date' => '2020-01-02 00:00:00' ) );
+		$add( 1000, $root, '1', '2021-01-01 00:00:00' );
+		$add( 120, $oldest, '0', '2022-01-01 00:00:00' );
+		$held = $this->comment( self::$post_id, '0', $oldest );
+
+		$response = $this->dispatch( 'filter', array( 'tab' => 'pending' ) );
+		$this->assertSame( array( $root, $older ), $this->rail_ids( $response ) );
+		$thread = $response['data']['thread'];
+		$this->assertTrue( $thread['truncated'] );
+		$this->assertSame( array(), array_diff( array( $root, $oldest, $held ), wp_list_pluck( $thread['rows'], 'id' ) ) );
 	}
 
 	/**
