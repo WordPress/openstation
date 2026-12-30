@@ -437,9 +437,10 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 		$public = $this->comment( self::$post_id, '1' );
 		$this->comment( self::$post_id, '0', $public, array( 'comment_content' => 'Needle' ) );
 		$mine   = array( 'user_id' => self::$contributor_id );
+		$hidden = array( $this->comment( self::$post_id, 'spam' ), $this->comment( $internal, '1' ) );
 		$own    = array(
-			$this->comment( self::$post_id, '1', $this->comment( self::$post_id, 'spam' ), $mine ),
-			$this->comment( $internal, '1', $this->comment( $internal, '1' ), $mine ),
+			$this->comment( self::$post_id, '1', $hidden[0], $mine ),
+			$this->comment( $internal, '1', $hidden[1], $mine ),
 		);
 		$this->comment( $internal, '1', $own[1] );
 
@@ -449,7 +450,12 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 		$this->assertSame( array(), $this->rail_ids( $found ) );
 		$this->assertSame( 0, $found['data']['rail']['total'] );
 
-		$this->assertEqualSets( $own, $this->rail_ids( $this->dispatch( 'filter', array( 'tab' => 'mine' ) ) ) );
+		$listed = $this->dispatch( 'filter', array( 'tab' => 'mine' ) );
+		$this->assertEqualSets( $own, $this->rail_ids( $listed ) );
+		$this->assertSame( array( 0, 0 ), wp_list_pluck( $listed['data']['rail']['items'], 'openstation_replies_count' ) );
+		foreach ( $hidden as $id ) {
+			$this->assertNull( $this->dispatch( 'select', array( 'tab' => 'mine' ), array( 'id' => $id ) )['data']['thread'] );
+		}
 		foreach ( $own as $id ) {
 			$thread = $this->dispatch( 'select', array( 'tab' => 'mine' ), array( 'id' => $id ) )['data']['thread'];
 			$this->assertSame( array( $id ), wp_list_pluck( $thread['rows'], 'id' ) );
@@ -472,6 +478,27 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 		$thread = $this->dispatch( 'select', array( 'tab' => 'pending' ), array( 'id' => $root ) )['data']['thread'];
 		$this->assertSame( array( $root, $held ), wp_list_pluck( $thread['rows'], 'id' ) );
 		_unregister_post_type( 'recipe' );
+	}
+
+	/**
+	 * The post the window was opened for beats a default scope that a
+	 * plugin adds, in the rail and in the thread.
+	 *
+	 * @covers \OpenStation\Apps\Comments\read_comments
+	 */
+	public function test_the_opened_scope_beats_a_filtered_default_one() {
+		$root  = $this->comment( self::$post_id, '1' );
+		$held  = $this->comment( self::$post_id, '0', $root );
+		$scope = static function ( array $args ) {
+			$args['post'] = array( self::$other_post_id );
+			return $args;
+		};
+		add_filter( 'openstation_comments_window_query_args', $scope );
+		$response = $this->dispatch( 'filter', array( 'tab' => 'pending', 'post' => self::$post_id ) );
+		remove_filter( 'openstation_comments_window_query_args', $scope );
+
+		$this->assertSame( array( $root ), $this->rail_ids( $response ) );
+		$this->assertSame( array( $root, $held ), wp_list_pluck( $response['data']['thread']['rows'], 'id' ) );
 	}
 
 	/**

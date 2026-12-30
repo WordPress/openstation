@@ -31,9 +31,8 @@ const THREAD_FIELDS = 'id,post,parent,author,author_name,author_avatar_urls,date
 
 /**
  * The most thread pages fetched for one level of a conversation (100 rows
- * each), and for the whole of it. One with more replies than that is a
- * forum, not a comment thread; the pane says that it is cut off rather
- * than paging forever.
+ * each). One with more replies than that is a forum, not a comment thread;
+ * the pane says that it is cut off rather than paging forever.
  */
 const THREAD_MAX_PAGES = 10;
 
@@ -175,7 +174,8 @@ function rail( ?State $state ) {
 	$key   = (string) wp_json_encode( $query );
 	if ( ! isset( $memo[ $key ] ) ) {
 		$page   = isset( $query['parent'] ) ? \openstation_app_rest_page( 'wp/v2/comments', $query ) : conversations_page( $query );
-		$counts = reply_counts( array_map( 'intval', wp_list_pluck( $page['items'], 'id' ) ) );
+		$ids    = array_map( 'intval', wp_list_pluck( $page['items'], 'id' ) );
+		$counts = reply_counts( array_filter( $ids, __NAMESPACE__ . '\can_read_discussion' ) );
 		foreach ( $page['items'] as $i => $row ) {
 			$page['items'][ $i ]['openstation_replies_count'] = $counts[ (int) ( $row['id'] ?? 0 ) ] ?? 0;
 		}
@@ -187,8 +187,8 @@ function rail( ?State $state ) {
 /**
  * The selected conversation, all depths, all statuses: its first comment
  * and, level by level, the replies under it. The conversation pane builds
- * the nested tree from it. A long conversation is cut at its oldest
- * replies: the newest are where a held one is.
+ * the nested tree from it. A level is read newest first, so a long one is
+ * cut at its oldest replies.
  *
  * `status=any` is the vocabulary for "no status clause at all", so a
  * spam or trashed reply still renders in context; it is a protected
@@ -203,36 +203,35 @@ function rail( ?State $state ) {
  */
 function thread( $selected ) {
 	$selected = (int) $selected;
-	$rows     = $selected > 0 ? comments_by_id( array( $selected ), array( '_fields' => THREAD_FIELDS ) ) : array();
+	$rows     = $selected > 0 ? comments_by_id( array( $selected ), array( '_fields' => THREAD_FIELDS ) )['items'] : array();
 	if ( array() === $rows ) {
 		return null;
 	}
-	$post  = (int) $rows[0]['post'];
-	$query = \openstation_comments_window_default_query_args();
-
-	$query['per_page'] = 100;
-	$query['orderby']  = 'date';
-	$query['order']    = 'desc';
-	$query['status']   = 'any';
-	$query['_fields']  = THREAD_FIELDS;
+	$post  = $rows[0]['post'];
+	$query = array(
+		'per_page' => 100,
+		'orderby'  => 'date',
+		'order'    => 'desc',
+		'_fields'  => THREAD_FIELDS,
+	);
 
 	$truncated = false;
-	$level     = can_read_discussion( $post ) ? array( $selected ) : array();
-	while ( array() !== $level && ! $truncated ) {
+	$level     = array( $selected );
+	for ( $depth = 0; array() !== $level; $depth++ ) {
 		$query['parent'] = $level;
 		$level           = array();
 		$pages           = 1;
 		for ( $page = 1; $page <= $pages; $page++ ) {
-			if ( $page > THREAD_MAX_PAGES || count( $rows ) > 100 * THREAD_MAX_PAGES ) {
+			if ( $depth > MAX_DEPTH || $page > THREAD_MAX_PAGES ) {
 				$truncated = true;
 				break;
 			}
 			$query['page'] = $page;
-			$replies       = \openstation_app_rest_page( 'wp/v2/comments', $query );
+			$replies       = read_comments( $query );
 			$truncated     = $truncated || '' !== $replies['error'];
 			$pages         = $replies['pages'];
 			foreach ( $replies['items'] as $reply ) {
-				if ( (int) $reply['post'] === $post ) {
+				if ( $reply['post'] === $post ) {
 					$rows[]  = $reply;
 					$level[] = (int) $reply['id'];
 				}
