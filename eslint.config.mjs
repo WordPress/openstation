@@ -187,19 +187,6 @@ export default defineConfig( [
 		},
 	},
 	{
-		// A test writes the markup it needs, and nobody else's text.
-		files: [ '**/*.test.ts' ],
-		rules: {
-			'local-rules/os-no-raw-controls': 'off',
-			'local-rules/os-untrusted-html': 'off',
-		},
-	},
-	{
-		// The kit is what the raw controls are wrapped in.
-		files: [ 'src/ui/**' ],
-		rules: { 'local-rules/os-no-raw-controls': 'off' },
-	},
-	{
 		files: [ 'vite.config.js', 'eslint.config.mjs' ],
 		languageOptions: { globals: globals.node },
 	},
@@ -250,5 +237,18 @@ export default defineConfig( [
 			// this file ever runs in.
 			'@wordpress/no-global-active-element': 'off',
 		},
+	},
+	{
+		// A test writes the markup it needs, and nobody else's text.
+		files: [ '**/*.test.ts' ],
+		rules: {
+			'local-rules/os-no-raw-controls': 'off',
+			'local-rules/os-untrusted-html': 'off',
+		},
+	},
+	{
+		// The kit is what the raw controls are wrapped in.
+		files: [ 'src/ui/**' ],
+		rules: { 'local-rules/os-no-raw-controls': 'off' },
 	},
 ] );
