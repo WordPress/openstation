@@ -10,8 +10,8 @@
  *
  * Production main bundle does NOT load these — that's the whole
  * point of the lazy split. The setup file is in
- * `tests/vitest/` and only runs under vitest, so esbuild's
- * tree-shake of the production build never sees it.
+ * `tests/vitest/` and only runs under vitest, so the production
+ * build never sees it.
  *
  * Keep this list in sync with `src/shell-overlays/entry.ts`.
  */
