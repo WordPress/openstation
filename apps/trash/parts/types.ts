@@ -45,11 +45,6 @@ export interface RecycleBinItemRef {
 	type: string;
 }
 
-export interface ListResponse {
-	items: RecycleBinItem[];
-	total: number;
-}
-
 export interface BulkResponse {
 	ok: number[];
 	errors: Array< { id: number; code: string; message: string } >;

@@ -23,7 +23,7 @@ npm run lint:php:all       # PHPCS including advisory warnings
 npm run lint:php:fix       # PHPCBF — applies every auto-fixable rule
 npm run env:stop:tests     # when you're done
 
-# Dead-code detectors (advisory; neither gates CI):
+# Unused code (CI runs both):
 npm run lint:unused        # knip — unused files, exports and types under src/ and apps/
 npm run lint:css:unused    # class selectors in the app + runtime sheets nothing emits
 ```
@@ -158,12 +158,12 @@ Before reaching for a `phpcs:ignore`, check that the finding is genuinely not a 
 
 Extensions under `extensions/` are excluded here and scanned against their own rulesets — they ship as separate plugins with their own prefixes and text domains.
 
-### Dead code — two detectors, both advisory
+### Unused code: two checks
 
-ESLint catches an unused import or local inside a file; it cannot see an export nothing imports, a file nothing reaches, or a stylesheet rule nothing emits. Two scripts cover that ground and are meant to be run before a refactor PR, not on every save:
+ESLint catches an unused import or local inside a file. It cannot see an export nothing imports, a file nothing reaches, or a stylesheet rule nothing emits. Two scripts cover that, and CI fails on anything they report:
 
-- **`npm run lint:unused`** runs [knip](https://knip.dev) with the repo's `knip.json` (the Vite/Vitest plugins are off there: `vite.config.js` builds one target per run, so knip would find one bundle entry through it, and the entries are listed by hand instead). It reports files nothing reaches, exports used only inside their own file (drop the `export`), and exported types nothing imports. Read the "unused exports" list with the file open: a symbol used in its own file is over-exported, a symbol with no other reference is dead.
-- **`npm run lint:css:unused`** (`bin/unused-css.sh`) greps every `.class` selector of the app sheets and the runtime sheet over the TypeScript and PHP that could emit it, and lists the misses; pass a sheet path to check one. The markup here is built in templates, so the HTML-driven CSS pruners have nothing to look at; this literal scan is the honest first pass. A hit proves nothing (a longer name contains a shorter one); a miss is a rule to look at — the cells rendered inside `<os-table>`'s shadow root, for one, can never be reached by a document sheet.
+- **`npm run lint:unused`** runs [knip](https://knip.dev) with `knip.config.js`, which reads the list of bundles from `vite.config.js`. It reports files no bundle, app or test reaches, and exports and types nothing uses. Delete what it finds; Git keeps it if it is needed again. The names a folder's `index.ts` offers, and what `@openstation/app` exports, count as used. For the rare export something outside this repository needs, put `@public` in its docblock with the reason.
+- **`npm run lint:css:unused`** (`bin/unused-css.sh`) searches the TypeScript and PHP that could emit it for every `.class` selector of the app sheets and the runtime sheet, and lists the ones it can't find; pass a sheet path to check one. The markup here is built in templates, so the CSS pruners that read HTML have nothing to look at. It only proves a miss: a longer class name hides a shorter one. Cells rendered inside `<os-table>`'s shadow root, for one, can never be reached by a document sheet.
 
 PHP has no equivalent worth wiring: a WordPress plugin calls functions by string name from hooks, so the static tools (`psalm --find-unused-code`, PHPStan's unused rules) report every hook callback as dead. A grep for the function name is the reliable test.
 

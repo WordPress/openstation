@@ -185,13 +185,3 @@ export function stop(): void {
 	state.heartbeatSendHandler = null;
 	state.heartbeatTickHandler = null;
 }
-
-/**
- * Internal — read-only access to the high-water mark for tests
- * and debugging. Not part of the public API.
- *
- * @internal
- */
-export function _seenTs(): number {
-	return state.seenTs;
-}

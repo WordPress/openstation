@@ -93,20 +93,6 @@ export function _n(
 	);
 }
 
-/** Plural + context. */
-export function _nx(
-	single: string,
-	plural: string,
-	number: number,
-	context: string,
-	domain: string = TEXT_DOMAIN,
-): string {
-	return (
-		i18n()?._nx( single, plural, number, context, domain ) ??
-		( number === 1 ? single : plural )
-	);
-}
-
 /**
  * Format a translation template. Supports `%s`, `%d`, `%1$s` style
  * positional tokens (the real `sprintf` implementation). Falls back

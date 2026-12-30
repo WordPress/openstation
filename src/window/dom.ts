@@ -407,30 +407,6 @@ function createSlotHost( name: string ): HTMLElement {
 }
 
 /**
- * Build a title-bar control button via the `<os-window-button>` web
- * component. The component ships the SVG icon, variant styling,
- * focused-/unfocused-aware coloring (via custom properties set on the
- * outer window element), and pressed-down state. Legacy class names are
- * kept for CSS that still targets specific buttons (e.g. the title-bar
- * layout selector that reshapes around the menu button).
- */
-export function createControlButton(
-	variant: string,
-	label: string,
-	icon: string,
-): HTMLElement {
-	const btn = document.createElement( 'os-window-button' );
-	btn.setAttribute( 'icon', icon );
-	btn.setAttribute( 'aria-label', label );
-	btn.classList.add( 'os-window__btn' );
-	btn.classList.add( `os-window__btn--${ variant }` );
-	if ( variant === 'close' ) {
-		btn.setAttribute( 'danger', '' );
-	}
-	return btn;
-}
-
-/**
  * Build the submenu tab buttons an iframe window's strip opens with:
  * the synthetic "back to parent" tab, then one per sub-page, the one
  * matching `config.url` lit.
