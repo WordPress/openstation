@@ -20,7 +20,7 @@ For any JS change:
 3. Run `npm run lint` (or `lint:fix`). It must pass on everything you touched.
 4. Run `npm run test:js` and `npm run typecheck`. Both must stay green.
 
-**Lint scope:** `npm run lint` reads every JavaScript, TypeScript and CSS file, and the code inside HTML files. `npm run typecheck` reads every TypeScript file, `npm run lint:php` every PHP file, and `npm run lint:scripts` the shell and Python scripts. A new file is covered without being listed.
+**Lint scope:** `npm run lint` reads every JavaScript, TypeScript and CSS file that is written by hand, and the code inside HTML files. `npm run lint:php` reads every PHP file, and `npm run lint:scripts` the shell and Python scripts. `npm run typecheck` reads every TypeScript file except in `packages/openstation-types`, SOL and the Electron adapter; the last two have a type check of their own, which CI runs. A new file is covered without being listed.
 
 CI also fails on an export, a file or a CSS class that nothing uses: `npm run lint:unused` and `npm run lint:css:unused`.
 
@@ -38,7 +38,7 @@ An app splits into a `parts/` directory: see ["Splitting a large app"](docs/app-
 
 **Read every token as `var( --token, <literal> )`, and never tidy the literal away.** The literal is the WordPress-admin value from before the brand. An iframe window renders on it, and so does the shell if the stylesheet fails to load. The Legacy theme was collected from it.
 
-`tests/vitest/stylesheet-token-reachability.test.ts` fails when a stylesheet writes a colour without reading a token, or reads a palette token without its literal.
+`tests/vitest/stylesheet-token-reachability.test.ts` fails when a stylesheet in `assets/css/`, `apps/` or `src/` writes a colour without reading a token, or reads a palette token without its literal. It lists the ones that may, with the reason. It does not read the extensions.
 
 ### After a palette change, try the hover and pressed states
 
@@ -57,7 +57,7 @@ Look at the fills too: a chain can now end in a wash of 10% alpha.
 
 **Focus rings are the exception on every surface.** Focus does not dim and does not go neutral.
 
-`tests/vitest/accent-reach.test.ts` holds the component kit to this: a style file that reads `--os-ui-accent*` needs a line there with the state it marks. For `assets/css/`, `stylesheet-token-reachability.test.ts` fails when a rule wears the accent and its selector names no state, icon or link. It goes by the name, so decoration on an `.is-…` class still passes.
+`tests/vitest/accent-reach.test.ts` holds the component kit to this: a style file that reads `--os-ui-accent*` needs a line there with the state it marks. For the features' stylesheets in `assets/css/`, `apps/` and `src/`, `stylesheet-token-reachability.test.ts` fails when a rule wears the accent and its selector names no state, icon or link. It goes by the name, so decoration on an `.is-…` class still passes.
 
 ### The holographic layer lives in `src/ui/holo.ts`
 
