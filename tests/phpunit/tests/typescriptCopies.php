@@ -125,6 +125,31 @@ class Tests_OpenStation_TypescriptCopies extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The filter gets every shipped template. The function itself leaves out
+	 * the ones whose plugin is not active.
+	 *
+	 * @covers ::openstation_workspace_presets
+	 */
+	public function test_both_sides_ship_the_same_workspace_templates() {
+		$php = array();
+		add_filter(
+			'openstation_workspace_presets',
+			static function ( $presets ) use ( &$php ) {
+				$php = $presets;
+				return $presets;
+			}
+		);
+		openstation_workspace_presets();
+
+		$file = 'src/workspaces/presets.ts';
+		$this->assertSame( 1, preg_match( '/^function builtInPresets\(.*?^\}/ms', file_get_contents( OPENSTATION_DIR . $file ), $ts ), "$file has no `builtInPresets`." );
+		foreach ( array( 'id', 'label', 'icon', 'color', 'layout' ) as $field ) {
+			preg_match_all( "/^\t{3}$field: (?:__\( )?'([^'\n]*)'/m", $ts[0], $values );
+			$this->assertSame( array_column( $php, $field ), $values[1], $field );
+		}
+	}
+
+	/**
 	 * @covers ::openstation_sanitize_session
 	 */
 	public function test_the_server_keeps_every_field_of_a_saved_window() {
