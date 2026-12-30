@@ -39,7 +39,9 @@ const HTML_BINDING = /\.(innerHTML|outerHTML|srcdoc)=["']?$/;
 /**
  * Functions whose result is safe to parse: the renderer, the icon
  * builder, the sanitizers for HTML and SVG that arrive as such,
- * translations, and what can only give a number.
+ * translations, and what can only give a number. A file that keeps a
+ * function of its own under one of these names, without exporting it,
+ * has that one looked into.
  */
 const SAFE_FUNCTION =
 	/^(?:renderMarkdown|osIconSvg|sanitizeHtml|sanitizeIconSvg|__|_x|_n|_nx|Number|parseInt|parseFloat|toFixed)$/;
@@ -181,7 +183,8 @@ module.exports = {
 					const name = nameOf( callee );
 					const fn = functionOf( callee );
 					const escapes = ESCAPER.test( name ) && ( ! fn || ESCAPES_HTML.test( sourceCode.getText( fn ) ) );
-					if ( escapes || SAFE_FUNCTION.test( name ) || seen.includes( fn ) ) {
+					const shared = ! fn || fn.parent.type === 'ExportNamedDeclaration';
+					if ( escapes || ( shared && SAFE_FUNCTION.test( name ) ) || seen.includes( fn ) ) {
 						return [];
 					}
 					if ( fn ) {
