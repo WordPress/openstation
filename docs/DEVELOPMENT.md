@@ -5,7 +5,7 @@ This file is for people working **on** `openstation` — the plugin itself, not 
 ## Dev loop
 
 ```bash
-nvm install                # or `fnm install`: the newest Node 24, from .nvmrc
+nvm install                # or `fnm install`: the Node version CI uses, from .nvmrc
 npm install                # one-time; needs Node 24.15+ and npm 11.10+ (devEngines refuses older)
 npm run dev                # watch: rebuilds assets/js/desktop.js on save
 npm run lint               # ESLint — our CI runs this
@@ -58,7 +58,7 @@ bin/cloud-test-env.sh lint                     # phpcs -n, the PHP lint gate CI 
 bin/cloud-test-env.sh serve                    # also serves this checkout as a site on :8890 (admin / password), 4 PHP workers
 ```
 
-The environment's network allowlist needs `wordpress.org`, `api.wordpress.org` and `downloads.wordpress.org`. `OPENSTATION_TESTS_WP_VERSION` picks the WordPress version, and core and test library always move together; the default is looked up on every run as the newest stable `wp-phpunit` release on Packagist, the latest core that has a test library (CI runs the latest core, which that release can briefly trail). `OPENSTATION_TESTS_PHP_VERSION=8.4` runs CI's other PHP row. `OPENSTATION_TESTS_DB_PORT` moves MariaDB off `3306` (a second checkout, or a port already taken) into a container of its own. The `serve` site listens on `127.0.0.1` only, with `WP_DEBUG` on and a well-known `admin` / `password` login: never forward its port.
+The environment's network allowlist needs `wordpress.org`, `api.wordpress.org` and `downloads.wordpress.org`. `OPENSTATION_TESTS_WP_VERSION` picks the WordPress version, and core and test library always move together; the default is looked up on every run as the newest stable `wp-phpunit` release on Packagist, the latest core that has a test library. Pull requests run on the core that `.github/workflows/ci.yml` names, which can be older. `OPENSTATION_TESTS_PHP_VERSION=8.4` runs CI's other PHP row. `OPENSTATION_TESTS_DB_PORT` moves MariaDB off `3306` (a second checkout, or a port already taken) into a container of its own. The `serve` site listens on `127.0.0.1` only, with `WP_DEBUG` on and a well-known `admin` / `password` login: never forward its port.
 
 A clean run here has no failures, single site and multisite: a failure is a failure, not the environment.
 
@@ -405,6 +405,7 @@ The workflows under `.github/workflows/` follow one set of rules, written for an
 - **Fork PRs never meet a credential.** `pull_request` jobs build with a read-only token; anything privileged (the Playground preview) runs as a separate `workflow_run` job that takes the PR's identity from the event payload, never from the artifact, and never executes the artifact. No workflow uses `pull_request_target`.
 - **Builds that ship hold no publishing credential.** `release.yml` and `trunk-build.yml` build in a job with `contents: read`, no secrets and `cache-mode: none` (a release never restores the shared Actions cache), then publish from jobs that download the build's artifact, hold one credential each and run no project code. The SVN credentials are requested only by the `wordpress-org` environment job; see [`RELEASE.md`](./RELEASE.md#the-wordpressorg-deploy).
 - **npm installs run no lifecycle scripts and adopt nothing brand new.** The root `.npmrc` sets `ignore-scripts=true` and `min-release-age=2`; `devEngines` requires npm 11.10+, below which `min-release-age` is silently ignored. `npm --prefix <dir>` reads `<dir>`'s config instead of the root `.npmrc`, so CI passes `--ignore-scripts` to those installs explicitly.
+- **Pull requests run on fixed versions.** `ci.yml` names the versions of WordPress, MariaDB and Plugin Check at the top, and `.nvmrc` the one of Node, so a release somewhere else can't turn a pull request red. Every Monday the same checks run on trunk with the newest of all four. When that run passes, raise the fixed versions to match. When it fails, a new release broke something: fix that in its own pull request.
 - **No `curl | bash`.** A tool fetched at build time is pinned to a version, verified against a checksum committed in the workflow, and run in a separate step (see the actionlint job).
 
 A zizmor finding that has been reviewed and accepted is silenced on the line it points at, with a reason: `# zizmor: ignore[dangerous-triggers] reviewed: …`. The two that exist are `claude.yml`'s `issue_comment` and `pr-preview-publish.yml`'s `workflow_run`; each file's comments explain why it is safe.
