@@ -16,16 +16,16 @@ import { resolve } from 'node:path';
 export default defineConfig( {
 	resolve: {
 		alias: {
-			'@/':              resolve( __dirname, 'src/' ) + '/',
-			'@api/':           resolve( __dirname, 'src/api/' ) + '/',
-			'@boot/':          resolve( __dirname, 'src/boot/' ) + '/',
-			'@core/':          resolve( __dirname, 'src/core/' ) + '/',
-			'@features/':      resolve( __dirname, 'src/features/' ) + '/',
-			'@layout/':        resolve( __dirname, 'src/layout/' ) + '/',
-			'@protocol/':      resolve( __dirname, 'src/protocol/' ) + '/',
-			'@ui/':            resolve( __dirname, 'src/ui/' ) + '/',
-			'@window-system/': resolve( __dirname, 'src/window-system/' ) + '/',
-			'@openstation/app': resolve( __dirname, 'src/app-runtime/client.ts' ),
+			'@/':              resolve( import.meta.dirname, 'src/' ) + '/',
+			'@api/':           resolve( import.meta.dirname, 'src/api/' ) + '/',
+			'@boot/':          resolve( import.meta.dirname, 'src/boot/' ) + '/',
+			'@core/':          resolve( import.meta.dirname, 'src/core/' ) + '/',
+			'@features/':      resolve( import.meta.dirname, 'src/features/' ) + '/',
+			'@layout/':        resolve( import.meta.dirname, 'src/layout/' ) + '/',
+			'@protocol/':      resolve( import.meta.dirname, 'src/protocol/' ) + '/',
+			'@ui/':            resolve( import.meta.dirname, 'src/ui/' ) + '/',
+			'@window-system/': resolve( import.meta.dirname, 'src/window-system/' ) + '/',
+			'@openstation/app': resolve( import.meta.dirname, 'src/app-runtime/client.ts' ),
 		},
 	},
 	test: {
