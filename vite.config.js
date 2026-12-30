@@ -4,8 +4,8 @@
  * Builds the TypeScript entries listed in the `TARGETS` map below into
  * IIFE bundle pairs under `assets/js/`:
  *
- *   `<fileBase>.js`     (development, unminified — loaded when SCRIPT_DEBUG is true)
- *   `<fileBase>.min.js` (production, esbuild-minified — loaded otherwise)
+ *   `<fileBase>.js`     (development, unminified; loaded when SCRIPT_DEBUG is true)
+ *   `<fileBase>.min.js` (production, minified; loaded otherwise)
  *
  * Which entry the current invocation builds is controlled by the
  * `OPENSTATION_TARGET` env var (`desktop` is the default). `npm run build`
@@ -131,12 +131,12 @@ function stripStaticHelpInProd( enabled ) {
 /**
  * Minify the contents of `css\`...\`` tagged-template literals.
  *
- * Esbuild's JS minifier treats template literals as opaque string
- * data — it won't touch their content even when that content is CSS.
+ * A JS minifier treats template literals as opaque string data. It
+ * won't touch their content even when that content is CSS.
  * Every `*.styles.ts` file in `src/ui/components/` defines its
  * stylesheet inside one of these templates, so its CSS comments and
  * indentation ship into the bundle byte-for-byte. This transform
- * runs at the Vite `transform` stage (before esbuild) and rewrites
+ * runs at the Vite `transform` stage (before Oxc) and rewrites
  * each `css\`…\`` body with a minimal CSS minifier: strip `/* … *\/`
  * block comments, collapse runs of whitespace, drop whitespace
  * adjacent to `{ } : ; , >`.
@@ -148,7 +148,7 @@ function stripStaticHelpInProd( enabled ) {
  *   - Interpolation slots (`${…}`) are preserved verbatim — we
  *     minify the literal segments between them and leave the
  *     expression text alone.
- *   - Disabled in dev so source still maps cleanly during debug.
+ *   - Runs in development builds too, so both carry the same CSS.
  */
 function minifyCssTemplates() {
 	// Minify one CSS chunk *between* template interpolations.
@@ -260,6 +260,54 @@ function minifyCssTemplates() {
 				}
 			}
 			return changed ? { code: out, map: null } : null;
+		},
+	};
+}
+
+/**
+ * Keep the `translators:` comments in the development builds.
+ *
+ * Rolldown drops ordinary comments and keeps JSDoc ones, so
+ * `// translators: …` has to become `/** translators: … *\/` to reach
+ * the bundle. String extractors accept both forms.
+ */
+function keepTranslatorsComments( enabled ) {
+	if ( ! enabled ) {
+		return null;
+	}
+	return {
+		name: 'openstation-keep-translators-comments',
+		enforce: 'pre',
+		apply: 'build',
+		transform( code, id ) {
+			if ( ! id.endsWith( '.ts' ) || ! code.includes( 'translators:' ) ) {
+				return null;
+			}
+			const out = code
+				.replace( /\/\*\s*translators:/g, '/** translators:' )
+				.replace( /\/\/\s*(translators:.*)$/gm, '/** $1 */' );
+			return { code: out, map: null };
+		},
+	};
+}
+
+/**
+ * Remove the marker Vite uses internally from the end of a stylesheet.
+ *
+ * Vite strips `/*$vite$:1*\/` itself, but it does so before Rolldown
+ * lists the stylesheet of a library build, so there it would ship.
+ */
+function stripViteCssMarker() {
+	return {
+		name: 'openstation-strip-vite-css-marker',
+		enforce: 'post',
+		apply: 'build',
+		generateBundle( _options, bundle ) {
+			for ( const asset of Object.values( bundle ) ) {
+				if ( asset.type === 'asset' && asset.fileName.endsWith( '.css' ) ) {
+					asset.source = String( asset.source ).replace( /\/\*\$vite\$:\d+\*\/$/, '' );
+				}
+			}
 		},
 	};
 }
@@ -701,7 +749,7 @@ const TARGETS = {
  */
 function discoverAppTargets() {
 	const out = {};
-	const appsDir = resolve( __dirname, 'apps' );
+	const appsDir = resolve( import.meta.dirname, 'apps' );
 	if ( ! existsSync( appsDir ) ) {
 		return out;
 	}
@@ -758,21 +806,23 @@ export default defineConfig( ( { mode } ) => {
 		plugins: [
 			minifyCssTemplates(),
 			stripStaticHelpInProd( isProd ),
+			keepTranslatorsComments( ! isProd ),
+			stripViteCssMarker(),
 			...reportPlugins,
 		].filter( Boolean ),
 		resolve: {
 			alias: {
-				'@/':              resolve( __dirname, 'src/' ) + '/',
-				'@api/':           resolve( __dirname, 'src/api/' ) + '/',
-				'@boot/':          resolve( __dirname, 'src/boot/' ) + '/',
-				'@core/':          resolve( __dirname, 'src/core/' ) + '/',
-				'@features/':      resolve( __dirname, 'src/features/' ) + '/',
-				'@layout/':        resolve( __dirname, 'src/layout/' ) + '/',
-				'@protocol/':      resolve( __dirname, 'src/protocol/' ) + '/',
-				'@ui/':            resolve( __dirname, 'src/ui/' ) + '/',
-				'@window-system/': resolve( __dirname, 'src/window-system/' ) + '/',
+				'@/':              resolve( import.meta.dirname, 'src/' ) + '/',
+				'@api/':           resolve( import.meta.dirname, 'src/api/' ) + '/',
+				'@boot/':          resolve( import.meta.dirname, 'src/boot/' ) + '/',
+				'@core/':          resolve( import.meta.dirname, 'src/core/' ) + '/',
+				'@features/':      resolve( import.meta.dirname, 'src/features/' ) + '/',
+				'@layout/':        resolve( import.meta.dirname, 'src/layout/' ) + '/',
+				'@protocol/':      resolve( import.meta.dirname, 'src/protocol/' ) + '/',
+				'@ui/':            resolve( import.meta.dirname, 'src/ui/' ) + '/',
+				'@window-system/': resolve( import.meta.dirname, 'src/window-system/' ) + '/',
 				// What an `apps/*/*.os.ts` imports: `defineApp`, `html`, i18n.
-				'@openstation/app': resolve( __dirname, 'src/app-runtime/client.ts' ),
+				'@openstation/app': resolve( import.meta.dirname, 'src/app-runtime/client.ts' ),
 			},
 		},
 		build: {
@@ -781,12 +831,13 @@ export default defineConfig( ( { mode } ) => {
 			// delete what earlier ones produced.
 			emptyOutDir: false,
 			target: 'es2020',
-			// esbuild minification is ~10x faster than terser with comparable
-			// output for plain TS; no separate dep needed.
-			minify: isProd ? 'esbuild' : false,
+			// The stylesheets are written for the browsers we support, so
+			// minify them without rewriting anything for older ones.
+			cssTarget: 'esnext',
+			minify: isProd,
 			sourcemap: false,
 			lib: {
-				entry: resolve( __dirname, target.entry ),
+				entry: resolve( import.meta.dirname, target.entry ),
 				// IIFE wraps the module so it runs on script load without any
 				// module-system glue. WordPress admin can't reliably import
 				// <script type="module">, so we ship a self-contained bundle.
@@ -797,11 +848,14 @@ export default defineConfig( ( { mode } ) => {
 						? `${ target.fileBase }.min.js`
 						: `${ target.fileBase }.js`,
 			},
-			rollupOptions: {
+			rolldownOptions: {
 				output: {
+					// Rolldown writes no "use strict" into an IIFE. The sources
+					// are modules, which are always strict, so say it here.
+					intro: '"use strict";',
 					// An app's `.os.ts` exports its model for tests beside
 					// the default `defineApp()`; nothing reads the IIFE's
-					// return value, so silence Rollup's mixed-exports note.
+					// return value, so silence the mixed-exports note.
 					exports: 'named',
 					// Vite's lib mode defaults `style.css` for bundled CSS.
 					// Rename to match the target's fileBase so a widget
