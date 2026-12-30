@@ -107,7 +107,7 @@ A rename migrates nothing. The code looks somewhere empty, and the user's icons,
 
 | What | One side | The other side | Compared by |
 |---|---|---|---|
-| Shipped workspace template ids | `openstation_workspace_presets()` | `builtInPresets()` in `src/workspaces/presets.ts` | **no test**: each side has its own (`openStationWorkspaces.php`, `workspaces-model.test.ts`) |
+| Shipped workspace templates | `openstation_workspace_presets()` | `builtInPresets()` in `src/workspaces/presets.ts` | `typescriptCopies.php` |
 | Appearance a workspace may set | `OPENSTATION_WORKSPACE_APPEARANCE_KEYS` | `WORKSPACE_APPEARANCE_KEYS` in `src/workspaces/types.ts` | `typescriptCopies.php` |
 | Icon slots of a desktop theme | `openstation_desktop_theme_icon_slots()` | `src/desktop-themes/slots.ts` | `desktopThemesManifest.php` |
 | Fields of a title-bar button or window action | `App::normalise_control()` | `src/app-runtime/types.ts` | `typescriptCopies.php` |
