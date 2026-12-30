@@ -232,4 +232,11 @@ export default defineConfig( [
 			'@wordpress/no-global-active-element': 'off',
 		},
 	},
+	{
+		// `x as unknown as T` hides as much as `any`, which the recommended
+		// set refuses already. A test may hand over a fake.
+		files: [ 'src/**/*.ts', 'apps/**/*.ts' ],
+		ignores: [ '**/*.test.ts' ],
+		rules: { 'local-rules/no-unchecked-cast': 'error' },
+	},
 ] );

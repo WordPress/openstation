@@ -1,0 +1,12 @@
+{
+  "src/desktop.ts": {
+    "local-rules/no-unchecked-cast": {
+      "count": 1
+    }
+  },
+  "src/window/index.ts": {
+    "local-rules/no-unchecked-cast": {
+      "count": 1
+    }
+  }
+}

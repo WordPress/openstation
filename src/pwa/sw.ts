@@ -122,6 +122,7 @@ interface SWGlobal {
 // Single typed alias to the SW global. Avoids redeclaring `self`
 // (which DOM lib already binds to `Window`) and keeps the call sites
 // concise.
+// eslint-disable-next-line local-rules/no-unchecked-cast -- the DOM library types a worker's global object as a window.
 const sw = globalThis as unknown as SWGlobal;
 
 const VERSION = '0.8.0-pwa-6';
