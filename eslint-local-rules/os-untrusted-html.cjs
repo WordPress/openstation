@@ -10,7 +10,8 @@
  * It has no types and reads one file at a time. What it takes as ours:
  *
  *   - a literal, a number, and a translated string;
- *   - the result of a function that renders, sanitizes or escapes;
+ *   - the result of a function that renders, sanitizes or escapes, by its
+ *     name; one of this file that says it escapes also has to do it;
  *   - a variable of this file, by every value it is given, and an
  *     imported constant, by its name in capitals (`ICON_CLOSE`);
  *   - what is put together from those: a template, a `+`, a ternary, a
@@ -37,12 +38,20 @@ const HTML_BINDING = /\.(innerHTML|outerHTML|srcdoc)=["']?$/;
 
 /**
  * Functions whose result is safe to parse: the renderer, the icon
- * builder, the sanitizers for HTML and SVG that arrive as such, an
- * `escapeHtml()` by any of its names, translations, and what can only
- * give a number.
+ * builder, the sanitizers for HTML and SVG that arrive as such,
+ * translations, and what can only give a number.
  */
 const SAFE_FUNCTION =
-	/^(?:renderMarkdown|osIconSvg|sanitizeHtml|sanitizeIconSvg|_?esc(?:ape)?(?:Html|HTML|Attr)?|__|_x|_n|_nx|Number|parseInt|parseFloat|toFixed)$/;
+	/^(?:renderMarkdown|osIconSvg|sanitizeHtml|sanitizeIconSvg|__|_x|_n|_nx|Number|parseInt|parseFloat|toFixed)$/;
+
+/** An `escapeHtml()` by any of its names. `CSS.escape()` is not one. */
+const ESCAPER = /^_?(?:esc|esc(?:ape)?(?:Html|HTML|Attr))$/;
+
+/**
+ * How one of this file shows that it is for HTML: it writes an entity, or
+ * drops every character it doesn't list. One for a CSS selector does neither.
+ */
+const ESCAPES_HTML = /&lt;|\[\^/;
 
 const CONSTANT = /^[A-Z][A-Z0-9_]*$/;
 
@@ -146,9 +155,19 @@ module.exports = {
 				case 'TSSatisfiesExpression':
 				case 'ChainExpression':
 					return among( [ node.expression ] );
-				case 'MemberExpression':
-					// `ICONS.close`, `ICONS[ name ]` and `list.length`.
-					return CONSTANT.test( nameOf( node.object ) ) || nameOf( node ) === 'length' ? [] : [ node ];
+				case 'ObjectExpression':
+					return among( node.properties.map( ( { value, argument } ) => value ?? argument ) );
+				case 'MemberExpression': {
+					if ( nameOf( node ) === 'length' ) {
+						return [];
+					}
+					// `ICONS.close` and `ICONS[ name ]`: all that `ICONS` holds, if this file fills it.
+					const { object } = node;
+					if ( ! CONSTANT.test( nameOf( object ) ) ) {
+						return [ node ];
+					}
+					return object.type === 'Identifier' ? among( [ object ] ) : [];
+				}
 				case 'Identifier': {
 					const variable = variableOf( node, sourceCode.getScope( node ) );
 					if ( seen.includes( variable ) || isOursByName( variable ) ) {
@@ -161,7 +180,8 @@ module.exports = {
 					const { callee, arguments: args } = node;
 					const name = nameOf( callee );
 					const fn = functionOf( callee );
-					if ( SAFE_FUNCTION.test( name ) || seen.includes( fn ) ) {
+					const escapes = ESCAPER.test( name ) && ( ! fn || ESCAPES_HTML.test( sourceCode.getText( fn ) ) );
+					if ( escapes || SAFE_FUNCTION.test( name ) || seen.includes( fn ) ) {
 						return [];
 					}
 					if ( fn ) {
