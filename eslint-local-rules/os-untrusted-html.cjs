@@ -22,8 +22,9 @@
  * What is safe between two tags can still end an attribute. So inside
  * `title="…"` it does not take a function that gives markup, and
  * elsewhere in a tag, as in `title='…'` and `title=…`, only a literal
- * and a number. It does not see a tag that starts in one statement and
- * goes on in the next.
+ * and a number. The same goes for an attribute that can run what is in
+ * it, such as `href="…"`. It does not see a tag that starts in one
+ * statement and goes on in the next.
  *
  * Everything else is reported, a plain `html: string` parameter
  * included: whoever calls that function decides what is in it.
@@ -84,10 +85,15 @@ const NEXT_PLACE = {
 	'single quotes': { "'": 'tag' },
 };
 
-/** Where the next character of this markup lands: one of the places above. */
+/** The start of an address that can be `javascript:…`, or any part of a script, a style or a page. */
+const RUNS =
+	/\s(?:(?:xlink:)?href|(?:form)?action)\s*=\s*"\s*$|<(?:iframe|script|embed|object)\b[^<]*\s(?:src|data)\s*=\s*"\s*$|\s(?:on\w+|style|srcdoc)\s*=\s*"[^"]*$/i;
+
+/** Where the next character of this markup lands: one of the places above, or what runs. */
 function placeAfter( markup ) {
 	const signs = markup.match( /<(?=[a-z/])|[>"']/gi ) ?? [];
-	return signs.reduce( ( place, sign ) => NEXT_PLACE[ place ][ sign ] ?? place, 'text' );
+	const place = signs.reduce( ( from, sign ) => NEXT_PLACE[ from ][ sign ] ?? from, 'text' );
+	return place === 'double quotes' && RUNS.test( markup ) ? 'what runs' : place;
 }
 
 /** A pattern that is one list of what to keep: `[^a-z0-9-]`. */
@@ -115,13 +121,15 @@ module.exports = {
 				'This becomes HTML through `{{sink}}`. If somebody else wrote it (a note, a chat message, a model answer), it can carry a script. Use `textContent` for text, or `renderMarkdown()` from `src/markdown.ts` when it has formatting, and never write a second renderer. For markup of your own, use the kit\'s `html` template, which escapes what you insert, or escape `&`, `<`, `>` and `"` in this value. The rule: AGENTS.md, "Untrusted text becomes HTML through one renderer".',
 			inTag:
 				'This becomes HTML through `{{sink}}`, inside a tag. There a quote, an apostrophe or a space in it can end the attribute and start another. Put the attribute in double quotes, and in it only a text with `&`, `<`, `>` and `"` escaped.',
+			runs:
+				'This becomes HTML through `{{sink}}`, in an attribute that can run what is in it: an address like `javascript:…`, a handler, a style or a whole page. Escaping does not stop that. Check the value and set it on the element, not in the markup.',
 		},
 	},
 
 	create( context ) {
 		const { sourceCode } = context;
 		const reported = new Set();
-		const inTag = new Set();
+		const inTag = new Map();
 
 		function variableOf( { name }, scope ) {
 			return scope && ( scope.set.get( name ) ?? variableOf( { name }, scope.upper ) );
@@ -265,12 +273,14 @@ module.exports = {
 					markup += piece;
 					return [];
 				}
-				markup += '-';
+				// A letter, because it can be the name of a tag.
+				markup += 'x';
 				const parts = foreignParts( piece, seen );
-				if ( parts.length || placeAfter( here ) === 'text' || ! foreignParts( piece, seen, here ).length ) {
+				const place = placeAfter( here );
+				if ( parts.length || place === 'text' || ! foreignParts( piece, seen, here ).length ) {
 					return parts;
 				}
-				inTag.add( piece );
+				inTag.set( piece, place === 'what runs' ? 'runs' : 'inTag' );
 				return [ piece ];
 			} );
 		}
@@ -360,7 +370,7 @@ module.exports = {
 				// Two sinks can share a helper.
 				if ( ! reported.has( node ) ) {
 					reported.add( node );
-					context.report( { node, messageId: inTag.has( node ) ? 'inTag' : 'untrusted', data: { sink } } );
+					context.report( { node, messageId: inTag.get( node ) ?? 'untrusted', data: { sink } } );
 				}
 			}
 		}

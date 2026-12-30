@@ -31,6 +31,7 @@ new RuleTester().run( 'os-untrusted-html', rule, {
 		`${ ESC } box.innerHTML = \`<a class='\${ open ? 'on' : '' }' width=\${ Number( note.size ) } title="\${ esc( note.text ) }">\`;`,
 		`${ ESC } box.innerHTML = \`<a \${ note.text ? \`title="\${ esc( note.text ) }"\` : '' }>\`;`,
 		`${ ESC } box.innerHTML = '<p>name=' + esc( note.text ) + '</p>';`,
+		`${ ESC } box.innerHTML = \`<a href="https://example.org/\${ esc( note.slug ) }"><img src="\${ esc( note.icon ) }"></a>\`;`,
 	].map( inNotes ),
 	invalid: [
 		`box.innerHTML = note.text;`,
@@ -49,11 +50,16 @@ new RuleTester().run( 'os-untrusted-html', rule, {
 		`const esc = ( s ) => ${ escaped( QUOTE ) }.replace( /&lt;/g, '<' ); box.innerHTML = esc( note.text );`,
 		`const attr = ( s ) => s.replace( /[^ -~]/g, '' ); box.innerHTML = attr( note.icon );`,
 		// Safe between two tags, but not where it stands.
-		`import { renderMarkdown } from '../markdown'; box.innerHTML = \`<a title="\${ renderMarkdown( note.text ) }">\`;`,
+		`import { renderMarkdown } from '../markdown'; box.innerHTML = \`<A title="\${ renderMarkdown( note.text ) }">\`;`,
 		`${ ESC } box.innerHTML = [ '<a title=', esc( note.text ), '>' ].join( "'" );`,
 		`${ ESC } const row = ( s ) => \`<b class="\${ esc( s ) }">\`; box.innerHTML = \`<a title="\${ row( note.text ) }">\`;`,
 		`${ ESC } box.innerHTML = \`<a class="\${ esc( note.kind ) }" title='\${ esc( note.text ) }'>\`;`,
 		`${ ESC } const title = esc( note.text ); box.innerHTML = '<a title=' + title + '>';`,
 		`import { __ } from '../i18n'; box.innerHTML = \`<a title='\${ __( 'Close' ) }'>\`;`,
+		`${ ESC } box.innerHTML = \`<\${ open ? 'a' : 'b' } title='\${ esc( note.text ) }'>\`;`,
+		// Escaped, in an attribute that runs it.
+		`${ ESC } box.innerHTML = \`<a href="\${ esc( note.url ) }">\`;`,
+		`${ ESC } box.innerHTML = \`<iframe src="\${ esc( note.url ) }">\`;`,
+		`${ ESC } box.innerHTML = \`<b onclick="go( '\${ esc( note.text ) }' )">\`;`,
 	].map( ( code ) => ( { ...inNotes( code ), errors: 1 } ) ),
 } );
