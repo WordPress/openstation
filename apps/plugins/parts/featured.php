@@ -88,6 +88,8 @@ function openstation_plugins_window_featured_slugs() {
  *
  * Cached for 1h. Failures cached for 15m so a flaky wp.org doesn't
  * hammer the API on every tab open.
+ *
+ * @return void
  */
 function openstation_plugins_window_ajax_featured() {
 	$guard = openstation_plugins_window_ajax_guard( 'install_plugins' );

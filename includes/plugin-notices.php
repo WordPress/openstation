@@ -127,6 +127,8 @@ function openstation_plugin_notice_action_scheduler() {
  * Detaches the allowlisted plugin/library notices inside chromeless iframes so
  * they don't repeat in every window — the shell surfaces each once (see
  * `openstation_get_plugin_notices()`).
+ *
+ * @return void
  */
 function openstation_chromeless_suppress_plugin_notices() {
 	if ( ! openstation_is_chromeless_request() ) {

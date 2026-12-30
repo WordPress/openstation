@@ -322,6 +322,8 @@ function openstation_rest_debug_permission() {
 
 /**
  * Register the debug REST routes.
+ *
+ * @return void
  */
 function openstation_register_debug_rest_routes() {
 	register_rest_route(

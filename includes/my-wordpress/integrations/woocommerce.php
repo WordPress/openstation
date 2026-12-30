@@ -664,7 +664,8 @@ add_action( 'delete_product_cat', 'openstation_my_wordpress_woo_flush_band_count
  * exactly the band order, so a band's rows arrive together instead of
  * trickling in across pages.
  *
- * @param array $args Query args.
+ * @param array           $args    Query args.
+ * @param WP_REST_Request $request The request.
  * @return array
  */
 function openstation_my_wordpress_woo_order_products( $args, $request ) {
@@ -1345,8 +1346,8 @@ function openstation_my_wordpress_woo_order( $request ) {
  * Format an amount in the store's currency, entity-decoded so the
  * bundle can render it as text.
  *
- * @param float       $amount   Amount.
- * @param string|null $currency Currency code.
+ * @param float|string $amount   Amount. WooCommerce's getters return a string.
+ * @param string|null  $currency Currency code.
  * @return string
  */
 function openstation_my_wordpress_woo_price( $amount, $currency = null ) {

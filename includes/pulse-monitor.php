@@ -122,6 +122,8 @@ function &openstation_pulse_state() {
 
 /**
  * Clears the per-request state. Used by tests.
+ *
+ * @return void
  */
 function openstation_pulse_reset() {
 	$state           = &openstation_pulse_state();
@@ -184,6 +186,8 @@ function openstation_pulse_uses_object_cache() {
  * Sends the response and closes the connection before the log is
  * written, so the visitor never waits for it. A no-op where the server
  * API cannot do it (mod_php, CLI).
+ *
+ * @return void
  */
 function openstation_pulse_finish_response() {
 	/**
@@ -372,6 +376,7 @@ function openstation_pulse_read_log( $now ) {
  *
  * @param array $rows Rows with `kind`, `status`, `error`, `user`.
  * @param int   $now  Current time in milliseconds.
+ * @return void
  */
 function openstation_pulse_append( $rows, $now ) {
 	$log     = openstation_pulse_read_log( $now );
@@ -427,6 +432,8 @@ function openstation_pulse_claim_write( $now ) {
 
 /**
  * `shutdown` handler — records this request when a shell is listening.
+ *
+ * @return void
  */
 function openstation_pulse_on_shutdown() {
 	$listeners = openstation_pulse_listeners();
@@ -666,6 +673,7 @@ function openstation_pulse_heartbeat_received( $response, $data ) {
  *
  * @param int             $comment_id Comment id.
  * @param WP_Comment|null $comment    Comment.
+ * @return void
  */
 function openstation_pulse_on_comment( $comment_id, $comment = null ) {
 	$type = ( $comment instanceof WP_Comment ) ? $comment->comment_type : get_comment_type( $comment_id );
@@ -681,6 +689,7 @@ function openstation_pulse_on_comment( $comment_id, $comment = null ) {
  * @param string  $new_status New status.
  * @param string  $old_status Old status.
  * @param WP_Post $post       Post.
+ * @return void
  */
 function openstation_pulse_on_transition_post_status( $new_status, $old_status, $post ) {
 	if ( 'publish' !== $new_status || 'publish' === $old_status ) {
@@ -700,6 +709,8 @@ function openstation_pulse_on_transition_post_status( $new_status, $old_status, 
  * whichever face is on the desk. `heartbeat` is a dependency because
  * the monitor rides Heartbeat for site-wide events and for the
  * Heartbeat beat itself.
+ *
+ * @return void
  */
 function openstation_pulse_register_assets() {
 	$suffix  = openstation_asset_suffix();
@@ -719,6 +730,8 @@ function openstation_pulse_register_assets() {
 /**
  * Registers the Pulse Monitor widget: the wallpaper's trace, numbers
  * and labels in a resizable card, sharing its settings.
+ *
+ * @return void
  */
 function openstation_pulse_register_widget() {
 	if ( ! function_exists( 'openstation_register_widget' ) ) {
@@ -743,6 +756,8 @@ function openstation_pulse_register_widget() {
 
 /**
  * Wires the recorder.
+ *
+ * @return void
  */
 function openstation_pulse_register_hooks() {
 	add_action( 'wp_insert_comment', 'openstation_pulse_on_comment', 10, 2 );

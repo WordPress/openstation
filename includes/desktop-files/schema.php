@@ -76,6 +76,8 @@ function openstation_files_table_names() {
  * Idempotent `dbDelta` call. Hooked on plugin activation and on
  * `admin_init` (gated by a version-option mismatch) so a manual
  * file copy install still ends up with the tables.
+ *
+ * @return void
  */
 function openstation_files_install_schema() {
 	global $wpdb;
@@ -256,6 +258,7 @@ function openstation_files_install_schema() {
  * `ALTER` only fires when the column is not already there.
  *
  * @internal
+ * @return void
  */
 function openstation_files_ensure_trash_columns() {
 	global $wpdb;
@@ -330,6 +333,7 @@ function openstation_files_ensure_trash_columns() {
  * and leave the index absent until those rows are cleaned up.
  *
  * @internal
+ * @return void
  */
 function openstation_files_dedupe_placements() {
 	global $wpdb;
@@ -382,6 +386,7 @@ function openstation_files_dedupe_placements() {
  * InnoDB index-key limit on `utf8mb4`.
  *
  * @internal
+ * @return void
  */
 function openstation_files_ensure_unique_placement_index() {
 	global $wpdb;
@@ -428,6 +433,7 @@ function openstation_files_ensure_unique_placement_index() {
  * to `owner_id` when this column is NULL, matching the old behavior.
  *
  * @internal
+ * @return void
  */
 function openstation_files_ensure_updated_by_column() {
 	global $wpdb;
@@ -480,6 +486,7 @@ function openstation_files_ensure_updated_by_column() {
  * so healthy v11 installs see a cheap no-op on the retry.
  *
  * @internal
+ * @return void
  */
 function openstation_files_rename_user_id_to_owner_id() {
 	global $wpdb;
@@ -555,6 +562,7 @@ function openstation_files_rename_user_id_to_owner_id() {
  * pattern and `CREATE TABLE IF NOT EXISTS` the row explicitly.
  *
  * @internal
+ * @return void
  */
 function openstation_files_ensure_shares_table() {
 	global $wpdb;
@@ -619,6 +627,7 @@ function openstation_files_ensure_shares_table() {
  * Belt-and-suspenders verifier for the decisions table.
  *
  * @internal
+ * @return void
  */
 function openstation_files_ensure_decisions_table() {
 	global $wpdb;
@@ -654,6 +663,8 @@ function openstation_files_ensure_decisions_table() {
  * Lazy migrator — runs on `admin_init` when the stored schema
  * version doesn't match the constant. Idempotent: `dbDelta`
  * itself is a no-op when the table already matches.
+ *
+ * @return void
  */
 function openstation_files_maybe_install_schema() {
 	$installed = get_option( OPENSTATION_FILES_SCHEMA_OPTION, '' );

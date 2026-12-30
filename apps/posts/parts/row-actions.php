@@ -214,6 +214,8 @@ function openstation_posts_window_row_actions_refuse( $code, $message ) {
  * build for a row, and only for rows the caller could edit on
  * `edit.php`. An id that is skipped, or whose row has neither plugin
  * links nor plugin labels, is absent from the answer.
+ *
+ * @return void
  */
 function openstation_posts_window_ajax_row_actions() {
 	if ( ! check_ajax_referer( OPENSTATION_POSTS_ROW_ACTIONS_NONCE, '_ajax_nonce', false ) ) {

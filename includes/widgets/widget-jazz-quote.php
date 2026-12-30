@@ -15,6 +15,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Register JS + CSS assets.
+ *
+ * @return void
  */
 function openstation_register_jazz_quote_widget_assets() {
 	$suffix  = openstation_asset_suffix();
@@ -51,6 +53,8 @@ add_action( 'init', 'openstation_register_jazz_quote_widget_assets', 5 );
  *
  * window.openStationJazzQuote is therefore available from page load,
  * before the widget bundle is ever fetched.
+ *
+ * @return void
  */
 function openstation_jazz_quote_inline_version() {
 	if ( ! openstation_is_enabled() ) {
@@ -73,6 +77,8 @@ add_action( 'admin_enqueue_scripts', 'openstation_jazz_quote_inline_version', 15
 
 /**
  * Eagerly enqueue the CSS on shell pages.
+ *
+ * @return void
  */
 function openstation_enqueue_jazz_quote_widget_styles() {
 	if ( function_exists( 'openstation_is_enabled' ) && ! openstation_is_enabled() ) {
@@ -87,6 +93,8 @@ add_action( 'admin_enqueue_scripts', 'openstation_enqueue_jazz_quote_widget_styl
 
 /**
  * Register the widget definition.
+ *
+ * @return void
  */
 function openstation_register_jazz_quote_widget() {
 	if ( ! function_exists( 'openstation_register_widget' ) ) {

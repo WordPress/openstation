@@ -249,6 +249,8 @@ function openstation_my_wordpress_post_contributors_payload( $post_id ) {
  *   - `openstation_lock`         — active edit-lock holder.
  *   - `openstation_contributors` — additional contributor users
  *                                   beyond the primary author.
+ *
+ * @return void
  */
 function openstation_my_wordpress_register_lock_field() {
 	$types = openstation_my_wordpress_rest_field_post_types();

@@ -16,6 +16,8 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Registers the built-in file types (post, attachment, user,
  * term, comment, bookmark, folder, shortcut, link, embed).
+ *
+ * @return void
  */
 function openstation_register_builtin_file_types() {
 	$types = array(

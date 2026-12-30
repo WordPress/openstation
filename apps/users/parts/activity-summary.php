@@ -154,6 +154,7 @@ function openstation_users_window_activity_summary() {
  * @param array $person Compact profile.
  * @param int   $score Sort metric.
  * @param int   $limit Maximum retained profiles.
+ * @return void
  */
 function openstation_users_activity_sample( array &$list, array $person, $score, $limit ) {
 	$person['_score'] = $score;
@@ -172,7 +173,11 @@ function openstation_users_activity_sample( array &$list, array $person, $score,
 	$list = array_slice( $list, 0, $limit );
 }
 
-/** Register the authenticated read-only activity snapshot. */
+/**
+ * Register the authenticated read-only activity snapshot.
+ *
+ * @return void
+ */
 function openstation_users_window_register_activity_summary_route() {
 	register_rest_route(
 		'desktop-mode/v1',

@@ -158,6 +158,8 @@ add_filter( 'openstation_dock_item', 'openstation_filter_appearance_customize_fa
  * is scoped to `.themes-php`. Gating on `$pagenow` would emit this header
  * unstyled on top of unrelated Appearance screens. The screen ID also keeps
  * network admin (`themes-network`, a different list table entirely) out.
+ *
+ * @return void
  */
 function openstation_render_themes_workspace_intro() {
 	if ( ! openstation_is_chromeless_request() ) {
@@ -240,6 +242,8 @@ add_action( 'admin_notices', 'openstation_render_themes_workspace_intro', 0 );
  * A MutationObserver on `.filter-links` keeps the tab synced when WP's
  * router fires or state changes (e.g. switching tabs to Latest or
  * returning via pushState).
+ *
+ * @return void
  */
 function openstation_theme_install_active_tab_script() {
 	if ( ! openstation_is_chromeless_request() ) {

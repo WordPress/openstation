@@ -234,6 +234,8 @@ function openstation_my_wordpress_user_summary_payload( $user_id ) {
  * Register the field on the `user` REST resource. The field is
  * read-only (no `update_callback`); `get_callback` receives the
  * user response array, from which we read `id`.
+ *
+ * @return void
  */
 function openstation_my_wordpress_register_user_summary_field() {
 	register_rest_field(

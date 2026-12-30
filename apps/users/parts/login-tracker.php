@@ -39,6 +39,7 @@ const OPENSTATION_LAST_LOGIN_META_KEY = '_desktop_mode_last_login_at';
  *
  * @param string  $user_login Login of the user.
  * @param WP_User $user       The user object.
+ * @return void
  */
 function openstation_users_window_record_login( $user_login, $user = null ) {
 	$user_id = 0;

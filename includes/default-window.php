@@ -179,6 +179,8 @@ function openstation_validate_default_window_url( $url ) {
  * REST route: `POST /desktop-mode/v1/default-window`.
  *
  * Body: `{ url: string | null }`. Null disables the default.
+ *
+ * @return void
  */
 function openstation_register_default_window_routes() {
 	register_rest_route(

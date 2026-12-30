@@ -19,6 +19,8 @@ const OPENSTATION_STATION_HOME_TRIBUTE_HANDLE = 'openstation-station-home-tribut
 /**
  * Register the bundle. Hooked after the framework has loaded the apps
  * (the parts load DURING `init` @10, so a hook at 10 would never fire).
+ *
+ * @return void
  */
 function openstation_station_home_tribute_register_script() {
 	$suffix = openstation_asset_suffix();

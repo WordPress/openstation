@@ -80,6 +80,8 @@ defined( 'ABSPATH' ) || exit;
  * keep the second walk at `load`. The current minimum (IE 11+)
  * already ships MO, so the fallback only fires on extreme
  * outliers — but it's free insurance.
+ *
+ * @return void
  */
 function openstation_chromeless_offset_neutralizer_script() {
 	if ( ! openstation_is_chromeless_request() ) {
@@ -225,6 +227,8 @@ add_action( 'admin_head', 'openstation_chromeless_offset_neutralizer_script', 1 
  * not a navigation, so it settles no submit and resets no title. The
  * wrap is installed here, ahead of every other script, so Core's own
  * canonical-URL `replaceState()` in this same head is reported too.
+ *
+ * @return void
  */
 function openstation_chromeless_navigation_ping_script() {
 	if ( ! openstation_is_chromeless_request() ) {
@@ -278,6 +282,8 @@ add_action( 'admin_head', 'openstation_chromeless_navigation_ping_script', 1 );
  * CSS `::before` on `#adminmenu .menu-icon-<slug>` fall back to the
  * default gear icon on a live refresh until the next full page load
  * — strictly better than today's "dock doesn't update at all."
+ *
+ * @return void
  */
 function openstation_emit_menu_refresh_probe() {
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only payload harvest; capability-gated by chromeless gate below.
@@ -418,6 +424,8 @@ function openstation_menu_refresh_probe_screen_id() {
  * their availability + open/closed state to the parent desktop shell
  * via postMessage. The parent shell uses this to render matching
  * buttons in the window title bar.
+ *
+ * @return void
  */
 function openstation_chromeless_bridge_script() {
 	if ( ! openstation_is_chromeless_request() ) {
@@ -669,6 +677,8 @@ add_filter( 'wp_redirect', 'openstation_chromeless_hand_off_plugins_redirect', 9
 /**
  * Opens the screen {@see openstation_chromeless_hand_off_plugins_redirect()}
  * kept back, posted as the bridge posts a `target="_blank"` admin link.
+ *
+ * @return void
  */
 function openstation_chromeless_open_handed_off_redirect() {
 	if ( 'plugins.php' !== ( $GLOBALS['pagenow'] ?? '' ) || ! openstation_is_chromeless_request() ) {

@@ -110,6 +110,8 @@ function openstation_games_user_can_use() {
  * The `data-os-games-*` hooks are the contract the JS
  * render callback relies on — keep them intact (or rename via the
  * filter) when customizing the layout.
+ *
+ * @return void
  */
 function openstation_games_render_template() {
 	ob_start();
@@ -140,6 +142,8 @@ function openstation_games_render_template() {
  *
  * Priority 20, after the native-window registry bootstraps — same
  * timing as the Recycle Bin.
+ *
+ * @return void
  */
 function openstation_games_register_window() {
 	if ( ! openstation_games_user_can_use() ) {
@@ -223,6 +227,8 @@ add_action( 'init', 'openstation_games_register_window', 20 );
  *
  * The bundle reads its config off `window.openStationGamesConfig`
  * and never hardcodes URLs.
+ *
+ * @return void
  */
 function openstation_games_localize_config() {
 	if ( ! openstation_games_user_can_use() ) {

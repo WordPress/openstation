@@ -58,6 +58,8 @@ function openstation_games_table_names() {
  * on `admin_init` / `rest_api_init` / `init` (gated by a
  * version-option mismatch) so a manual file-copy install still ends
  * up with the tables.
+ *
+ * @return void
  */
 function openstation_games_install_schema() {
 	global $wpdb;
@@ -131,6 +133,7 @@ function openstation_games_install_schema() {
  *
  * @param string $table Fully-prefixed table name.
  * @param string $sql   The dbDelta CREATE TABLE statement for it.
+ * @return void
  */
 function openstation_games_ensure_table( $table, $sql ) {
 	global $wpdb;
@@ -157,6 +160,8 @@ function openstation_games_ensure_table( $table, $sql ) {
  * Lazy migrator — runs when the stored schema version doesn't match
  * the constant. Idempotent: `dbDelta` itself is a no-op when the
  * tables already match.
+ *
+ * @return void
  */
 function openstation_games_maybe_install_schema() {
 	$installed = get_option( OPENSTATION_GAMES_SCHEMA_OPTION, '' );

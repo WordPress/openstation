@@ -30,6 +30,7 @@ defined( 'ABSPATH' ) || exit;
  * shell's own toolbar when it is not one.
  *
  * @param WP_Admin_Bar $wp_admin_bar The WP_Admin_Bar instance.
+ * @return void
  */
 function openstation_admin_bar_toggle( $wp_admin_bar ) {
 	if ( ! is_admin() || ! is_user_logged_in() ) {
@@ -71,6 +72,8 @@ add_action( 'admin_bar_menu', 'openstation_admin_bar_toggle', 190 );
  * The JS is the external assets/js/admin-bar.js bundle, registered as
  * `os-admin-bar` with `admin-bar` as a dependency; its config is
  * emitted as an inline JSON literal `before` the script.
+ *
+ * @return void
  */
 function openstation_enqueue_toggle_assets() {
 	if ( ! is_admin() || ! is_user_logged_in() ) {

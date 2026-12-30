@@ -26,6 +26,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Typed, schema-bound window state.
+ *
+ * @implements \ArrayAccess<string, mixed>
  */
 final class State implements \ArrayAccess, \JsonSerializable {
 

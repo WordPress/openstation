@@ -38,6 +38,8 @@ const OPENSTATION_PLUGINS_SIZE_TRANSIENT = 'dm_pwsz_map';
 
 /**
  * Register the six enrichment fields on the `plugin` REST resource.
+ *
+ * @return void
  */
 function openstation_plugins_window_register_rest_fields() {
 	$fields = array(

@@ -62,7 +62,11 @@ function openstation_files_sharing_enabled_for( $user_id ) {
 	return (bool) apply_filters( 'openstation_files_sharing_enabled_for', $enabled, $user_id );
 }
 
-/** Allowed principal-type values. */
+/**
+ * Allowed principal-type values.
+ *
+ * @return string[]
+ */
 function openstation_files_share_principal_types() {
 	return array( 'user', 'role' );
 }
@@ -142,12 +146,20 @@ function openstation_files_share_target_owner( $target_type, $target_id ) {
 	return (int) apply_filters( 'openstation_files_share_target_owner', $owner, (string) $target_type, (string) $target_id );
 }
 
-/** Allowed capability values. */
+/**
+ * Allowed capability values.
+ *
+ * @return string[]
+ */
 function openstation_files_share_capabilities() {
 	return array( 'read', 'write' );
 }
 
-/** Allowed state values. */
+/**
+ * Allowed state values.
+ *
+ * @return string[]
+ */
 function openstation_files_share_states() {
 	return array( 'pending', 'accepted', 'denied' );
 }
@@ -633,6 +645,7 @@ function openstation_files_get_user_decision( $share_id, $user_id ) {
  * @param int    $share_id Share id.
  * @param int    $user_id  User.
  * @param string $state    'pending' | 'accepted' | 'denied'.
+ * @return void
  */
 function openstation_files_upsert_user_decision( $share_id, $user_id, $state ) {
 	global $wpdb;
@@ -1229,6 +1242,10 @@ function openstation_folder_trusted_ancestors( $folder_id ) {
  * non-cascading resolver.
  *
  * @internal
+ *
+ * @param int $folder_id Folder id.
+ * @param int $user_id   Viewer.
+ * @return string 'none' | 'read' | 'write'
  */
 function openstation_folder_share_user_capability_direct( $folder_id, $user_id ) {
 	$folder_id = (int) $folder_id;
@@ -1440,6 +1457,7 @@ function openstation_files_get_pending_shares_for_user( $user_id, $since_ms = 0 
  * @internal
  *
  * @param int $folder_id Folder id.
+ * @return void
  */
 function openstation_files_bump_folder_updated_at( $folder_id ) {
 	global $wpdb;

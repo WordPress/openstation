@@ -105,6 +105,8 @@ function openstation_chromeless_trimmed_styles() {
  * after every plugin has had its say. No-op outside chromeless
  * requests — the shell itself draws a real admin bar and must keep all
  * of this.
+ *
+ * @return void
  */
 function openstation_chromeless_trim_assets() {
 	if ( ! openstation_is_chromeless_request() ) {
@@ -155,6 +157,8 @@ add_action( 'admin_enqueue_scripts', 'openstation_chromeless_trim_assets', PHP_I
  * the handle trim above runs at `PHP_INT_MAX`, it has already fired.
  * This is the same hook and the same reasoning as the admin-bar
  * suppression in `includes/helpers.php`.
+ *
+ * @return void
  */
 function openstation_chromeless_suppress_emoji() {
 	if ( ! openstation_is_chromeless_request() ) {
@@ -729,6 +733,8 @@ function openstation_chromeless_screen_uses_block_editor() {
  * Priority 0, ahead of Core's default 10. The shell's own deferral
  * lives in {@see openstation_defer_core_command_palette()}; this is
  * the window half of the same idea.
+ *
+ * @return void
  */
 function openstation_chromeless_defer_command_palette() {
 	if ( ! openstation_chromeless_should_trim_command_palette() ) {
@@ -756,6 +762,8 @@ add_action( 'admin_enqueue_scripts', 'openstation_chromeless_defer_command_palet
  * had its say. Dequeue, never deregister: a handle that stays
  * registered can still be resolved as a dependency by something that
  * genuinely needs it.
+ *
+ * @return void
  */
 function openstation_chromeless_trim_command_palette() {
 	if ( ! openstation_chromeless_should_trim_command_palette() ) {
@@ -810,6 +818,7 @@ add_action( 'admin_enqueue_scripts', 'openstation_chromeless_trim_command_palett
  * nothing.
  *
  * @param WP_Scripts $scripts The scripts registry.
+ * @return void
  */
 function openstation_chromeless_keep_components_style( $scripts ) {
 	if ( ! wp_style_is( 'wp-components', 'registered' ) || wp_style_is( 'wp-components', 'enqueued' ) ) {
@@ -985,6 +994,8 @@ add_filter(
  * de-duplicates by handle, so a dependency the Core manifest already
  * lists is never executed twice — and re-running `wp-data` would wipe
  * every store registered against the first copy.
+ *
+ * @return void
  */
 function openstation_shell_hoist_command_palette_contributors() {
 	if ( ! openstation_is_shell_request() ) {

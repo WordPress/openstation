@@ -1361,8 +1361,9 @@ The message field is always a friendly sentence or two shown directly to the use
 		return $turn;
 	}
 
-	$last_tool     = $initial_tool ?? 'search_posts';
-	$last_offset   = $start_offset;
+	$last_tool   = $initial_tool ?? 'search_posts';
+	$last_offset = $start_offset;
+	/** @var bool $last_has_more */
 	$last_has_more = true;
 	$iterations    = 0;
 
@@ -2171,6 +2172,8 @@ Rules:
 
 /**
  * Registers the AI search REST route.
+ *
+ * @return void
  */
 function openstation_register_ai_search_rest_route() {
 	register_rest_route(
