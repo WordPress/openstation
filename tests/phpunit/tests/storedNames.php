@@ -49,6 +49,9 @@ class Tests_OpenStation_StoredNames extends WP_UnitTestCase {
 		'User meta: locale',
 	);
 
+	/** The section with ids, which are in registries and not in a call that stores them. */
+	const IDS = '/^Ids in saved choices: /';
+
 	/** @var Node\Stmt\Function_[] Every function, by name. */
 	private $functions = array();
 
@@ -63,7 +66,7 @@ class Tests_OpenStation_StoredNames extends WP_UnitTestCase {
 	}
 
 	public function test_the_page_and_the_code_have_the_same_names() {
-		$page = self::names_on_the_page();
+		$page = preg_grep( self::IDS, self::names_on_the_page(), PREG_GREP_INVERT );
 		$code = $this->names_in_the_code();
 
 		$this->assertSame(
@@ -78,6 +81,22 @@ class Tests_OpenStation_StoredNames extends WP_UnitTestCase {
 			"Live sites have data under the names in docs/data-model.md.\n"
 			. "Only on the page: the code has another name for it now, or none. Put the old one back, or move the data in includes/migrations.php before you change the page.\n"
 			. "Only in the code: add a new name to the page. A lone `*` is a name this test cannot read: write it out where it is used.\n"
+		);
+	}
+
+	/**
+	 * Other tests leave ids of their own in these registries, so this one
+	 * cannot ask for the ids that are not on the page.
+	 */
+	public function test_what_a_user_picked_is_still_there() {
+		$page = preg_replace( self::IDS, '', preg_grep( self::IDS, self::names_on_the_page() ) );
+		$code = openstation_desktop_wallpaper_registry() + openstation_desktop_widget_registry() + openstation_file_opener_registry();
+
+		$this->assertNotEmpty( $page );
+		$this->assertSame(
+			array(),
+			array_values( array_diff( $page, array_keys( $code ) ) ),
+			'Users have these ids in their saved choices, and nothing has them any more. Put the old id back, or move the choices before you change docs/data-model.md.'
 		);
 	}
 

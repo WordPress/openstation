@@ -411,6 +411,20 @@ and links from other installs have them, and a new spelling breaks those.
 | `openstation_sw` | PWA | The service worker, on a host that does not pass `/openstation/sw.js` on to WordPress. |
 | `openstation_hop`, `openstation_hop_from`, `openstation_hop_link`, `openstation_hop_return` | Network | A switch to another install: the login token, the direction of the slide, the link request and the shell to go back to. |
 
+## Ids in saved choices
+
+A choice is saved as the id of what the user picked. Once that id has
+another name, the wallpaper falls back to the default, the widget leaves
+the desktop, and the file opens in its default app again. The test fails
+when an id of this table is gone. It does not ask for a new one, so add it
+yourself.
+
+| Id | Kind | Saved in |
+|---|---|---|
+| `galaxy`, `space`, `holomesh`, `pulsemesh`, `dark`, `aurora`, `sunset`, `forest`, `mono`, `wp-animated-logo`, `wp-snow`, `wp-pulse`, `wp-living-tree` | Wallpaper | `desktop_mode_os_settings` |
+| `desktop-mode/heartbeat`, `desktop-mode/recent-comments`, `desktop-mode/post-stats`, `desktop-mode/site-views`, `desktop-mode/jazz-quote`, `desktop-mode/starter`, `desktop-mode/notes`, `desktop-mode/focus-timer`, `desktop-mode/pulse` | Widget | `desktop-mode-widgets`, in the browser |
+| `wp-post-editor`, `wp-media-editor`, `wp-user-profile`, `wp-term-editor`, `wp-comment-editor`, `browser-navigate`, `desktop-mode-link-opener`, `desktop-mode-embed-opener` | File opener | `desktop_mode_file_associations` |
+
 ## Browser storage
 
 `localStorage`, but for the last row, which is `sessionStorage`. None of it
