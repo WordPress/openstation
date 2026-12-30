@@ -53,6 +53,7 @@ class Tests_OpenStation_PwaSwFallbackEndpoint extends WP_UnitTestCase {
 	 * @return string
 	 */
 	private static function printed_by( $endpoint ) {
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- Only for the call below.
 		set_error_handler(
 			static function ( $code, $message ) {
 				return false !== strpos( $message, 'headers already sent' );
