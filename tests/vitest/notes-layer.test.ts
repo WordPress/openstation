@@ -35,6 +35,9 @@ function makeNote( overrides: Partial< Note > = {} ): Note {
 	};
 }
 
+/** The layers of the running test. */
+const layers: NotesLayer[] = [];
+
 function makeLayer(
 	canCreatePosts = false,
 	options: Partial< NotesLayerOptions > = {},
@@ -56,12 +59,14 @@ function makeLayer(
 			toJSON: () => ( {} ),
 		} ) as DOMRect;
 	document.body.appendChild( host );
-	return new NotesLayer( {
+	const layer = new NotesLayer( {
 		host,
 		pluginUrl: 'https://example.test/plugin',
 		canCreatePosts,
 		...options,
 	} );
+	layers.push( layer );
+	return layer;
 }
 
 /** A server that accepts every save. Returns what it was sent, in order. */
@@ -115,6 +120,12 @@ describe( 'NotesLayer', () => {
 	} );
 
 	afterEach( () => {
+		// A note that came to the front saves that 800 ms later, which
+		// is in the middle of another test.
+		for ( const { dataset } of document.querySelectorAll< HTMLElement >( '[data-note-id]' ) ) {
+			layers.forEach( ( layer ) => layer.removeNote( Number( dataset.noteId ) ) );
+		}
+		layers.length = 0;
 		document.body.innerHTML = '';
 		clearHooksStub();
 		vi.unstubAllGlobals();
