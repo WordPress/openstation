@@ -61,6 +61,8 @@ function openstation_comments_window_default_query_args() {
 
 /**
  * Register the app's REST fields on the `comment` resource.
+ *
+ * @return void
  */
 function openstation_comments_window_register_rest_fields() {
 	$readonly = static function ( $description, $type, array $extra = array() ) {

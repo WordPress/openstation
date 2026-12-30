@@ -162,6 +162,7 @@ require_once OPENSTATION_DIR . 'includes/agents/jobs.php';
  * Loads the agents module when the framework is enabled.
  *
  * @access private
+ * @return void
  */
 function openstation_agents_load() {
 	if ( ! openstation_agents_enabled() ) {

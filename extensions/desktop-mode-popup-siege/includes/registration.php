@@ -9,6 +9,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Register Popup Siege's discovery metadata and lazy-loaded browser runtime.
+ *
+ * @return void
  */
 function popup_siege_register_game() {
 	if ( ! function_exists( 'openstation_register_game' ) ) {

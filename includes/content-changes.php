@@ -95,6 +95,7 @@ function &openstation_content_changes_state() {
  * Resets the per-request state. Test isolation only.
  *
  * @internal
+ * @return void
  */
 function openstation_content_changes_reset() {
 	$state = &openstation_content_changes_state();
@@ -252,6 +253,7 @@ function openstation_content_changes_buffer_key( $user_id ) {
  * @param WP_Post      $post        Saved post.
  * @param bool         $update      Whether this is an update.
  * @param WP_Post|null $post_before Pre-save post, null on creation.
+ * @return void
  */
 function openstation_content_changes_on_after_insert_post( $post_id, $post, $update, $post_before ) {
 	if ( ! $post instanceof WP_Post ) {
@@ -289,6 +291,7 @@ function openstation_content_changes_on_after_insert_post( $post_id, $post, $upd
  * @param string     $new_status New comment status.
  * @param string     $old_status Old comment status.
  * @param WP_Comment $comment    Comment object.
+ * @return void
  */
 function openstation_content_changes_on_comment_transition( $new_status, $old_status, $comment ) {
 	if ( 'trash' === $new_status || 'trash' === $old_status ) {
@@ -373,6 +376,8 @@ function openstation_content_changes_register_wc_hooks() {
  *
  * Runs at `admin_footer` priority 100, same slot as the Recycle Bin's
  * bin-specific ts signal.
+ *
+ * @return void
  */
 function openstation_content_changes_emit_footer() {
 	if ( ! function_exists( 'openstation_is_chromeless_request' ) || ! openstation_is_chromeless_request() ) {
@@ -479,6 +484,8 @@ function openstation_content_changes_emit_footer() {
  *
  * One `update_option` per mutating request; requests that recorded
  * nothing pay a static-array read and return.
+ *
+ * @return void
  */
 function openstation_content_changes_on_shutdown() {
 	$state = &openstation_content_changes_state();
@@ -682,6 +689,8 @@ function openstation_content_changes_plugin_id( $plugin_file ) {
  * classic `plugins.php`) will then refresh via the
  * `os.plugin.changed` broadcast — the same mechanism
  * posts/pages use for `os.post.changed`.
+ *
+ * @return void
  */
 function openstation_content_changes_register_plugin_hooks() {
 	add_action(
@@ -758,6 +767,8 @@ function openstation_content_changes_register_plugin_hooks() {
  *
  * One bootstrap so the wiring is auditable —
  * `grep openstation_content_changes_record` finds every emitter.
+ *
+ * @return void
  */
 function openstation_content_changes_register_hooks() {
 	add_action( 'wp_after_insert_post', 'openstation_content_changes_on_after_insert_post', 10, 4 );

@@ -25,6 +25,7 @@ interface Hooks {
 	 * @param string $hook  Hook name.
 	 * @param mixed  $value Value to filter.
 	 * @param mixed  ...$args Extra arguments handed to the callbacks.
+	 * @no-named-arguments
 	 * @return mixed Filtered value.
 	 */
 	public function filter( $hook, $value, ...$args );
@@ -34,6 +35,7 @@ interface Hooks {
 	 *
 	 * @param string $hook    Hook name.
 	 * @param mixed  ...$args Arguments handed to the callbacks.
+	 * @no-named-arguments
 	 * @return void
 	 */
 	public function action( $hook, ...$args );

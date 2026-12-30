@@ -148,6 +148,8 @@ function openstation_welcome_dialog_icon( $slug ) {
  * feature icons. Every colour is a literal from the brand palette rather
  * than a `--os-*` token, because `variables.css` is not loaded in classic
  * admin. Spacing sits on an 8px grid.
+ *
+ * @return void
  */
 function openstation_render_welcome_dialog() {
 	if ( ! openstation_should_show_welcome_dialog() ) {

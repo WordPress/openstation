@@ -93,6 +93,7 @@
 		"lint:css:unused": "bin/unused-css.sh",
 		"lint:php:fix": "wp-env run --config=.wp-env.tests.json cli --env-cwd=wp-content/plugins/desktop-mode vendor/bin/phpcbf",
 		"typecheck": "tsc --noEmit && tsc --noEmit -p tests/vitest",
+		"typecheck:php": "vendor/bin/phpstan analyse --configuration=tools/phpstan/framework.neon --memory-limit=1G && vendor/bin/phpstan analyse --memory-limit=1G",
 		"package": "bin/package.sh",
 		"package:dev": "OPENSTATION_BUILD_STAMP=1 bin/package.sh",
 		"package:beta": "bin/package-beta.sh",

@@ -182,6 +182,8 @@ function openstation_sanitize_seen_intros( $raw ) {
  *
  * Both return the post-mutation list so the client can refresh its
  * local snapshot without a follow-up GET.
+ *
+ * @return void
  */
 function openstation_register_seen_intros_routes() {
 	register_rest_route(

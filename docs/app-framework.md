@@ -265,7 +265,7 @@ $whole = $runtime->describe( 'hello', array(), OpenStation\App\Os::standalone() 
 
 `describe()` is the "give me the whole window" call: the manifest plus the body (and every tab) it would paint for a state. The host moves those arrays over whatever wire it has.
 
-**What this is and is not.** The seam is real — `includes/framework/` minus `wordpress.php` and `app/wordpress/` calls no WordPress function, and `Tests_OpenStation_AppFramework` exercises the standalone adapters. What does not exist yet is a shipped bootstrap: nothing in this repo or in CI boots a site that way, so treat the snippet above as the shape of the contract rather than a supported install mode. An app is only as portable as its own code, too — Code Blue calls `__()`, so it runs on WordPress and not on bare PHP. Apps that stay inside `$os` run on both.
+**What this is and is not.** The seam is real — `includes/framework/` minus `wordpress.php` and `app/wordpress/` calls no WordPress function (`npm run typecheck:php` fails when one does), and `Tests_OpenStation_AppFramework` exercises the standalone adapters. What does not exist yet is a shipped bootstrap: nothing in this repo or in CI boots a site that way, so treat the snippet above as the shape of the contract rather than a supported install mode. An app is only as portable as its own code, too — Code Blue calls `__()`, so it runs on WordPress and not on bare PHP. Apps that stay inside `$os` run on both.
 
 ---
 

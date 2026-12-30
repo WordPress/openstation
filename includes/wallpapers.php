@@ -24,6 +24,8 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Registers the built-in wallpapers: five gradient / solid CSS presets
  * plus the Animated WordPress Logo canvas wallpaper.
+ *
+ * @return void
  */
 function openstation_register_builtin_wallpapers() {
 	/*

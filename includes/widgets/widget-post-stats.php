@@ -21,6 +21,8 @@ defined( 'ABSPATH' ) || exit;
  *
  * Route: GET /desktop-mode/v1/post-stats
  * Permission: edit_posts.
+ *
+ * @return void
  */
 function openstation_register_post_stats_rest_route() {
 	register_rest_route(
@@ -140,6 +142,8 @@ function openstation_post_stats_callback() {
 
 /**
  * Register the JS + CSS assets.
+ *
+ * @return void
  */
 function openstation_register_post_stats_widget_assets() {
 	$suffix  = openstation_asset_suffix();
@@ -167,6 +171,8 @@ add_action( 'init', 'openstation_register_post_stats_widget_assets', 5 );
 
 /**
  * Eagerly enqueue the CSS on shell pages.
+ *
+ * @return void
  */
 function openstation_enqueue_post_stats_widget_styles() {
 	if ( function_exists( 'openstation_is_enabled' ) && ! openstation_is_enabled() ) {
@@ -181,6 +187,8 @@ add_action( 'admin_enqueue_scripts', 'openstation_enqueue_post_stats_widget_styl
 
 /**
  * Register the widget definition.
+ *
+ * @return void
  */
 function openstation_register_post_stats_widget() {
 	if ( ! function_exists( 'openstation_register_widget' ) ) {

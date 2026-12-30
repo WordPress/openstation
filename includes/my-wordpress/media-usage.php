@@ -37,6 +37,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Register the route.
+ *
+ * @return void
  */
 function openstation_my_wordpress_register_media_usage_route() {
 	register_rest_route(
@@ -416,7 +418,7 @@ function openstation_my_wordpress_media_usage_build( $attachment, $rows_by_post 
  * `wp-image-N` block from a post would leave the cache for
  * attachment N stale until the TTL expires.
  *
- * @var array<int,array<int,true>>
+ * @global array<int,array<int,true>> $openstation_media_usage_pre_save_refs
  */
 $GLOBALS['openstation_media_usage_pre_save_refs'] = array();
 
@@ -475,6 +477,7 @@ function openstation_my_wordpress_media_usage_extract_refs( $post ) {
  * in a per-request global and read it back in the `save_post` hook.
  *
  * @param int $post_id Post id about to be updated.
+ * @return void
  */
 function openstation_my_wordpress_media_usage_snapshot_pre_save( $post_id ) {
 	$post_id = (int) $post_id;
@@ -501,6 +504,7 @@ add_action( 'pre_post_update', 'openstation_my_wordpress_media_usage_snapshot_pr
  * version of the content + the post's `_thumbnail_id`.
  *
  * @param int $post_id Post id that was just modified.
+ * @return void
  */
 function openstation_my_wordpress_media_usage_bust_for_post( $post_id ) {
 	$post_id = (int) $post_id;
@@ -539,6 +543,7 @@ add_action( 'before_delete_post', 'openstation_my_wordpress_media_usage_bust_for
  * Bust the transient when the attachment itself is deleted.
  *
  * @param int $post_id Attachment id.
+ * @return void
  */
 function openstation_my_wordpress_media_usage_bust_for_attachment( $post_id ) {
 	$post_id = (int) $post_id;

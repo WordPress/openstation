@@ -191,6 +191,8 @@ function openstation_users_window_stats_for( array $ids ) {
  * for the first three only; the stats and the assignable roles are a
  * query per row, and the app has both cheaper (a grouped page of
  * stats, the viewer's assignable roles in the config extra).
+ *
+ * @return void
  */
 function openstation_users_window_register_rest_fields() {
 	$readonly = static function ( $description, $type, $extra = array() ) {

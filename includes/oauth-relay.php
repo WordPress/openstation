@@ -173,6 +173,10 @@ function openstation_register_oauth_relay( $service, $args = array() ) {
  * window / wallpaper registries.
  *
  * @internal
+ *
+ * @param string            $service Service slug to read or write.
+ * @param array|string|null $entry   Entry to store, `__unset__` to remove it, or `null` to read.
+ * @return array|null When called with no args returns the full store.
  */
 function openstation_oauth_relay_registry( $service = '', $entry = null ) {
 	static $store = array();
@@ -344,7 +348,7 @@ function openstation_rest_oauth_start( WP_REST_Request $request ) {
  * render an HTML page that `postMessage`s the opener and closes.
  *
  * @param WP_REST_Request $request
- * @return WP_REST_Response|WP_Error
+ * @return WP_REST_Response
  */
 function openstation_rest_oauth_callback( WP_REST_Request $request ) {
 	$state = (string) $request->get_param( 'state' );

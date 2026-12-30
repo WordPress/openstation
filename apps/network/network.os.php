@@ -78,6 +78,7 @@ function can_use( Os $os ) {
  * @param State  $state  State.
  * @param mixed  $result A WP_Error, or anything else for success.
  * @param string $notice Notice on success.
+ * @return void
  */
 function outcome( State $state, $result, $notice ) {
 	if ( is_wp_error( $result ) ) {
@@ -121,6 +122,7 @@ function current_instance() {
  * @param array<string,mixed> $site    `id`, `name`, `url`, `shellUrl`, `kind`, `status`, `error`.
  * @param bool                $can_remove Whether a Remove button is offered.
  * @param string              $current    The switcher entry this shell is; see `current_instance()`.
+ * @return void
  */
 function site_row( array $site, $can_remove, $current ) {
 	$is_member = 'member' === $site['kind'];
@@ -182,6 +184,7 @@ function site_row( array $site, $can_remove, $current ) {
  * @param string $action      Action the button dispatches.
  * @param string $button      Button label.
  * @param string $placeholder Placeholder.
+ * @return void
  */
 function address_form( State $state, $label, $action, $button, $placeholder = 'https://' ) {
 	?>
@@ -202,6 +205,7 @@ function address_form( State $state, $label, $action, $button, $placeholder = 'h
  * The notices, when there are any.
  *
  * @param State $state State.
+ * @return void
  */
 function notices( State $state ) {
 	if ( '' !== (string) $state->get( 'error' ) ) {
@@ -217,6 +221,7 @@ function notices( State $state ) {
  *
  * @param State $state State.
  * @param Os    $os    Host.
+ * @return void
  */
 function hub_view( State $state, Os $os ) {
 	$identity = \openstation_network_identity();
@@ -277,6 +282,7 @@ function hub_view( State $state, Os $os ) {
  *
  * @param State $state State.
  * @param Os    $os    Host.
+ * @return void
  */
 function member_view( State $state, Os $os ) {
 	$hub     = \openstation_network_hub();
@@ -349,6 +355,7 @@ function member_view( State $state, Os $os ) {
  *
  * @param State $state State.
  * @param Os    $os    Host.
+ * @return void
  */
 function unpaired_view( State $state, Os $os ) {
 	$identity = \openstation_network_identity();
@@ -374,6 +381,7 @@ function unpaired_view( State $state, Os $os ) {
  * from any of them logs this user in here. Nothing when there are none.
  *
  * @param Os $os Host.
+ * @return void
  */
 function links_section( Os $os ) {
 	$links = \openstation_network_linked_accounts( (int) $os->auth->user_id() );
@@ -417,6 +425,7 @@ function links_section( Os $os ) {
  *
  * @param State $state State.
  * @param Os    $os    Host.
+ * @return void
  */
 function render( State $state, Os $os ) {
 	$mode = mode( $os );

@@ -198,6 +198,8 @@ function openstation_chromeless_title_action_css( $tab_urls ) {
  * CSS rather than removing the node: the rule lands in `<head>`
  * before first paint, so the button never flashes, and it stays in
  * the DOM for the core scripts that toggle `.page-title-action`.
+ *
+ * @return void
  */
 function openstation_chromeless_title_action_styles() {
 	if ( ! openstation_is_chromeless_request() ) {

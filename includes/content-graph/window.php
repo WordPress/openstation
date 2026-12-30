@@ -143,6 +143,8 @@ function openstation_content_graph_post_types() {
 /**
  * Render the Content Graph window's static template body. The bundle
  * mounts its UI into `[data-os-content-graph-root]`.
+ *
+ * @return void
  */
 function openstation_content_graph_render_template() {
 	ob_start();
@@ -178,6 +180,8 @@ function openstation_content_graph_render_template() {
 /**
  * Register the native window + the desktop icon on `init` priority 20,
  * matching the my-wordpress + recycle-bin modules.
+ *
+ * @return void
  */
 function openstation_content_graph_register_window() {
 	if ( ! openstation_content_graph_user_can_use() ) {

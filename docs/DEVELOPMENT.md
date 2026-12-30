@@ -13,6 +13,9 @@ npm run test:js            # Vitest — the full JS suite (jsdom)
 npm run test:js:watch      # Vitest in watch mode
 npm run build              # produces both assets/js/desktop{,.min}.js
 
+# PHPStan runs on your own PHP, without Docker (run `composer install` first):
+npm run typecheck:php      # types in the PHP code, our CI runs this
+
 # PHPUnit and PHPCS run inside a dedicated wp-env instance (requires Docker):
 npm run env:start:tests    # first run pulls WP + MariaDB images
 npm run test:php:install   # composer install inside the tests instance (once)
@@ -175,6 +178,25 @@ Two twin rules keep an eye on file size, one per language, both **warnings by de
 - **PHP**: `OpenStation.Files.FileLength` (`tools/phpcs/OpenStation/`), hidden by the errors-only gate, shown by `npm run lint:php:all` and in editors.
 
 Past 1,000 total lines a file gets one encouraging warning: split it along its natural seams and aim for modules of ~300–600 lines — small enough to hold in one head, one review and one test file. A long file is a smell, not a defect, which is why neither rule ever fails a build; the right moment to split is a judgement call. When the file is an App Framework app, the split recipe is documented: [`app-framework.md` → "Splitting a large app"](./app-framework.md#splitting-a-large-app).
+
+## PHP types (PHPStan)
+
+`npm run typecheck:php` does for PHP what `npm run typecheck` does for TypeScript. [PHPStan](https://phpstan.org/) reads the code and its docblocks without running them. CI fails on a function or method that does not exist, an argument of the wrong type, a docblock that contradicts the code, and a function that does not say the types of its parameters or of what it returns.
+
+It runs on your own PHP and needs no Docker, only the Composer packages: run `composer install`, or use the `vendor/` that `npm run test:php:install` leaves. Extra arguments go to PHPStan, so `npm run typecheck:php -- includes/notes` checks one folder.
+
+There are two runs behind the command:
+
+- `tools/phpstan/framework.neon` covers the core of the [App Framework](./app-framework.md), which also has to work without WordPress. This run does not know WordPress, so it reports a WordPress function in there as one that does not exist.
+- `phpstan.neon.dist` covers all the PHP we ship, the plugins under `extensions/` included, and checks the types. The file says why each setting is there.
+
+When it reports an error:
+
+1. **Fix the code or the docblock**, whichever is wrong. A docblock can be as exact as you need: `string|false`, `array<string, int>`, `array{id: int, name?: string}`. A function that returns nothing says `@return void`.
+2. **When it does not know something from outside the plugin**, such as a class of another plugin or a constant that is set at runtime, declare what we use of it in `tools/phpstan/outside.stub` or `tools/phpstan/bootstrap.php`.
+3. **When PHPStan is wrong**, say so on that line or the one above it, with the reason: `// @phpstan-ignore argument.type (why this is fine)`. Without a reason the check fails.
+
+`phpstan-baseline.neon` lists the known errors, so that everything else can be held to the full check. A new error never goes in there: use the steps above. An entry that no longer matches fails the check, so an error you fix has to leave the file. `npm run typecheck:php -- --generate-baseline` writes the file again. Read its diff before you commit it: entries may only disappear and counts may only go down.
 
 ## Module layout
 

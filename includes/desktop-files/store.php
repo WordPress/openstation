@@ -934,6 +934,7 @@ function openstation_files_normalize_placement_row( $row ) {
  *
  * @param string $kind 'placement' | 'folder'.
  * @param int    $ref  Removed id.
+ * @return void
  */
 function openstation_files_write_tombstone( $kind, $ref ) {
 	global $wpdb;
@@ -959,6 +960,7 @@ function openstation_files_write_tombstone( $kind, $ref ) {
  *
  * @param string $kind 'placement' | 'folder'.
  * @param int    $ref_id Row id whose tombstones should be dropped.
+ * @return void
  */
 function openstation_files_clear_tombstones_for( $kind, $ref_id ) {
 	global $wpdb;
@@ -981,6 +983,8 @@ function openstation_files_clear_tombstones_for( $kind, $ref_id ) {
  * Daily prune of tombstones older than 7 days. That is plenty:
  * a client that's been offline that long will always need a full
  * REST resync anyway.
+ *
+ * @return void
  */
 function openstation_files_prune_tombstones() {
 	global $wpdb;
@@ -994,6 +998,8 @@ add_action( 'desktop_mode_files_daily_prune', 'openstation_files_prune_tombstone
  * Schedule the daily prune. Hooked on `init` and idempotent via
  * wp_next_scheduled(), so a manual file-copy install (no activation
  * hook) still gets the cron event.
+ *
+ * @return void
  */
 function openstation_files_schedule_prune() {
 	if ( ! wp_next_scheduled( 'desktop_mode_files_daily_prune' ) ) {

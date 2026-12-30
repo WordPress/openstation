@@ -35,6 +35,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Register the route.
+ *
+ * @return void
  */
 function openstation_my_wordpress_register_term_stats_route() {
 	register_rest_route(

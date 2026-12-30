@@ -594,6 +594,7 @@ function openstation_stored_file_user_can_read( $file_id, $user_id ) {
  *
  * @param int   $placement_id Removed placement id.
  * @param array $row          The removed row.
+ * @return void
  */
 function openstation_stored_files_handle_unplaced( $placement_id, $row ) {
 	global $wpdb;
@@ -632,6 +633,7 @@ add_action( 'openstation_file_unplaced', 'openstation_stored_files_handle_unplac
  * bytes, shares, recipient placements) and remove their directory.
  *
  * @param int $user_id Deleted user id.
+ * @return void
  */
 function openstation_stored_files_handle_deleted_user( $user_id ) {
 	global $wpdb;

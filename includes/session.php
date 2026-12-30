@@ -129,7 +129,11 @@ function openstation_session_now_ms() {
 	return (int) round( microtime( true ) * 1000 );
 }
 
-/** Default desktop entry seeded into empty / corrupt sessions. */
+/**
+ * Default desktop entry seeded into empty / corrupt sessions.
+ *
+ * @return array{id: string, label: string}
+ */
 function openstation_default_desktop() {
 	return array(
 		'id'    => 'desktop-1',
@@ -773,6 +777,8 @@ function openstation_sanitize_session_params( $params ) {
 /**
  * Registers the REST routes used by the desktop shell to load and save
  * the current user's session.
+ *
+ * @return void
  */
 function openstation_register_session_rest_routes() {
 	// `network` addresses the network admin's own session. The route

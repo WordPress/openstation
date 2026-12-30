@@ -1,0 +1,241 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Property WP_Taxonomy\:\:\$rest_base \(bool\|string\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: apps/my-wordpress/parts/lists.php
+
+		-
+			message: '#^Call to an undefined method WC_Abstract_Order\:\:get_order_number\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: apps/my-wordpress/parts/woocommerce.php
+
+		-
+			message: '#^Call to function is_object\(\) with WC_Abstract_Order will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: apps/my-wordpress/parts/woocommerce.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 2
+			path: apps/plugins/parts/ajax.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<non\-empty\-array\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: apps/plugins/parts/featured.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: apps/plugins/parts/featured.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: apps/plugins/parts/reviews.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<mixed\>\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: extensions/desktop-mode-feed-buddy/includes/class-feed-buddy-service.php
+
+		-
+			message: '#^Parameter \#1 \$userdata of function wp_insert_user expects array\{ID\?\: int, user_pass\?\: string, user_login\?\: string, user_nicename\?\: string, user_url\?\: string, user_email\?\: string, display_name\?\: string, nickname\?\: string, \.\.\.\}\|object, array\{user_login\: string, user_email\: string, user_pass\: string, display_name\: non\-empty\-string, nickname\: non\-empty\-string, role\: non\-empty\-string, show_admin_bar_front\: false\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/agents/identity.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\) of array_values is already a list, call has no effect\.$#'
+			identifier: arrayValues.list
+			count: 1
+			path: includes/agents/store.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between null and non\-empty\-string will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: includes/content-graph/graph-builder.php
+
+		-
+			message: '#^Parameter \#1 \$array \(list\<non\-falsy\-string\>\) to function array_filter does not contain falsy values, the array will always stay the same\.$#'
+			identifier: arrayFilter.same
+			count: 1
+			path: includes/core/payload.php
+
+		-
+			message: '#^Call to function method_exists\(\) with ZipArchive and ''setCompressionName'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: includes/desktop-files/downloads.php
+
+		-
+			message: '#^Parameter \#1 \$file_array of function media_handle_sideload expects array\<string\>, array\<string, int\|string\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/desktop-files/media-library.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: includes/desktop-files/rest.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: includes/desktop-files/shares-store.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and mixed will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: includes/desktop-files/shares-store.php
+
+		-
+			message: '#^Parameter \#4 \$autoload of function add_option expects bool\|null, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: includes/desktop-themes/store.php
+
+		-
+			message: '#^Call to method OpenStation\\App\\State\:\:get\(\) on a separate line has no effect\.$#'
+			identifier: method.resultUnused
+			count: 1
+			path: includes/framework/app/class-runtime.php
+
+		-
+			message: '#^Offset ''from'' on array\{from\: ''dark'', to\: ''galaxy''\}\|array\{from\: ''wp\-blue'', to\: ''pulse''\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: includes/migrations.php
+
+		-
+			message: '#^Offset ''to'' on array\{from\: ''dark'', to\: ''galaxy''\}\|array\{from\: ''wp\-blue'', to\: ''pulse''\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: includes/migrations.php
+
+		-
+			message: '#^Property WP_User\:\:\$ID \(int\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: includes/migrations.php
+
+		-
+			message: '#^Property WP_Post\:\:\$post_content \(string\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: includes/my-wordpress/attached-media.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between '''' and non\-empty\-string will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: includes/my-wordpress/attached-media.php
+
+		-
+			message: '#^Call to an undefined method WC_Abstract_Order\:\:get_order_number\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: includes/my-wordpress/integrations/woocommerce-customers.php
+
+		-
+			message: '#^Call to an undefined method WC_Abstract_Order\:\:get_order_number\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: includes/my-wordpress/integrations/woocommerce-relations.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_code\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: includes/my-wordpress/integrations/woocommerce-relations.php
+
+		-
+			message: '#^Call to an undefined method WC_Abstract_Order\:\:get_order_number\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: includes/my-wordpress/integrations/woocommerce.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_code\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: includes/my-wordpress/integrations/woocommerce.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_discount\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: includes/my-wordpress/integrations/woocommerce.php
+
+		-
+			message: '#^Call to an undefined method WC_Order_Item\:\:get_total\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: includes/my-wordpress/integrations/woocommerce.php
+
+		-
+			message: '#^Call to function is_object\(\) with WC_Abstract_Order will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: includes/my-wordpress/integrations/woocommerce.php
+
+		-
+			message: '#^Call to function is_object\(\) with object\{orders\: array, total\: \(float\|int\), max_num_pages\: mixed\}&stdClass will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: includes/my-wordpress/integrations/woocommerce.php
+
+		-
+			message: '#^Property WP_Post_Type\:\:\$name \(string\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: includes/my-wordpress/integrations/woocommerce.php
+
+		-
+			message: '#^Property WP_Post\:\:\$ID \(int\<0, max\>\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: includes/my-wordpress/media-usage.php
+
+		-
+			message: '#^Property WP_Post\:\:\$post_content \(string\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 2
+			path: includes/my-wordpress/media-usage.php
+
+		-
+			message: '#^Property WP_Post_Type\:\:\$menu_icon \(string\) in isset\(\) is not nullable\.$#'
+			identifier: isset.property
+			count: 1
+			path: includes/my-wordpress/post-types.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: includes/oauth-relay.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Automattic\\Jetpack\\Stats\\WPCOM_Stats and ''get_visits'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: includes/widgets/widget-site-views.php
+
+		-
+			message: '#^Instanceof between WP_Post and WP_Post will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: includes/window-links.php

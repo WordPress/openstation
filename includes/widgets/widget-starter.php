@@ -65,6 +65,8 @@ defined( 'ABSPATH' ) || exit;
  * automatically whenever the file changes on disk — no manual version bumping.
  * Falls back to OPENSTATION_VERSION if the file does not exist yet (e.g.
  * during development before the first build).
+ *
+ * @return void
  */
 function openstation_register_starter_widget_assets() {
 	$suffix  = openstation_asset_suffix();
@@ -115,6 +117,8 @@ add_action( 'init', 'openstation_register_starter_widget_assets', 5 );
  * OpenStation is not active:
  *   openstation_is_enabled()            — user has OpenStation turned on
  *   openstation_is_chromeless_request() — not an iframe content request
+ *
+ * @return void
  */
 function openstation_enqueue_starter_widget_styles() {
 	if ( function_exists( 'openstation_is_enabled' ) && ! openstation_is_enabled() ) {
@@ -159,6 +163,8 @@ add_action( 'admin_enqueue_scripts', 'openstation_enqueue_starter_widget_styles'
  *   capabilities   array    Optional. ALL listed capabilities must be held by the
  *                           current user or the widget will not register for them.
  *                           e.g. array( 'edit_posts', 'publish_posts' )
+ *
+ * @return void
  */
 function openstation_register_starter_widget() {
 	if ( ! function_exists( 'openstation_register_widget' ) ) {
