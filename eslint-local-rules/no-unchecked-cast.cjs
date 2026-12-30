@@ -29,6 +29,11 @@ module.exports = {
 	},
 
 	create( context ) {
+		// A test may hand over a fake.
+		if ( context.filename.endsWith( '.test.ts' ) ) {
+			return {};
+		}
+
 		const check = ( node ) => {
 			if (
 				CASTS.includes( node.expression.type ) ||

@@ -176,19 +176,6 @@ Two twin rules keep an eye on file size, one per language, both **warnings by de
 
 Past 1,000 total lines a file gets one encouraging warning: split it along its natural seams and aim for modules of ~300–600 lines — small enough to hold in one head, one review and one test file. A long file is a smell, not a defect, which is why neither rule ever fails a build; the right moment to split is a judgement call. When the file is an App Framework app, the split recipe is documented: [`app-framework.md` → "Splitting a large app"](./app-framework.md#splitting-a-large-app).
 
-### Casts
-
-TypeScript checks `x as T`: it refuses the cast when the two types have nothing in common. It cannot check `x as unknown as T`, `x as never` or `any`. After one of those, a renamed property or a wrong argument is an error that nobody sees until the code runs. `npm run lint` refuses all three in `src/` and `apps/`. Only `any` is refused in a test, because a test may hand over a fake.
-
-What to write instead:
-
-- **A global.** Read `window.something` directly. Our own globals are declared in a `declare global` block beside the code that owns them, and the ones from WordPress and the libraries in `src/page-globals.ts`. Whatever can be missing is optional.
-- **A property of a component.** Every name in `static props` becomes a property at run time. A `declare name: string | null;` line gives it a type and adds no code.
-- **Something that a type lacks.** `el as typeof el & { … }` keeps the type of `el` and adds to it.
-- **Data from outside**, such as a message or an answer from the server. Take it as `unknown` and check what you read.
-
-If none of them fits, give the reason on the line: `// eslint-disable-next-line local-rules/no-unchecked-cast -- <reason>`.
-
 ## Module layout
 
 ```
@@ -342,6 +329,19 @@ interface in `src/desktop.ts`. To add a method:
 - **Comments**: the "why", not the "what". If a workaround exists for
   a browser quirk or a subtle invariant, note it inline. Otherwise
   let the code speak.
+
+### Casts
+
+TypeScript checks `x as T`: it refuses the cast when the two types have nothing in common. It cannot check `x as unknown as T`, `x as never` or `any`. After one of those, a renamed property or a wrong argument is an error that nobody sees until the code runs. `npm run lint` refuses all three in `src/` and `apps/`. Only `any` is refused in a test, because a test may hand over a fake.
+
+What to write instead:
+
+- **A global.** Read `window.something` directly. Our own globals are declared in a `declare global` block beside the code that owns them, and the ones from WordPress and the libraries in `src/page-globals.ts`. Whatever can be missing is optional.
+- **A property of a component.** Every name in `static props` becomes a property at run time. A `declare name: string | null;` line gives it a type and adds no code.
+- **Something that a type lacks.** `el as typeof el & { … }` keeps the type of `el` and adds to it.
+- **Data from outside**, such as a message or an answer from the server. Take it as `unknown` and check what you read.
+
+If none of them fits, give the reason on the line: `// eslint-disable-next-line local-rules/no-unchecked-cast -- <reason>`.
 
 ## i18n
 
