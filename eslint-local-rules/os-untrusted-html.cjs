@@ -19,6 +19,10 @@
  *   - what is put together from those: a template, a `+`, a ternary, a
  *     mapped list, or a function of this file that returns one.
  *
+ * An escaped text is only safe between tags and inside double quotes. In
+ * `<a title='${ … }'>` and `<a title=${ … }>` it can still end the
+ * attribute, so there only a literal and a number are taken as ours.
+ *
  * Everything else is reported, a plain `html: string` parameter
  * included: whoever calls that function decides what is in it.
  */
@@ -63,6 +67,9 @@ const SHARED = {
 /** What a text has to lose before it is HTML, or an attribute in double quotes. */
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 
+/** Text that stops in a tag, in the value of an attribute without double quotes. */
+const BARE_ATTRIBUTE = /<[^<>]*=\s*(?:'[^']*|[^\s"'<>]*)$/;
+
 /** A pattern that is one list of what to keep: `[^a-z0-9-]`. */
 const ALL_BUT = /^\[\^[^\]]+\]$/;
 
@@ -86,12 +93,15 @@ module.exports = {
 		messages: {
 			untrusted:
 				'This becomes HTML through `{{sink}}`. If somebody else wrote it (a note, a chat message, a model answer), it can carry a script. Use `textContent` for text, or `renderMarkdown()` from `src/markdown.ts` when it has formatting, and never write a second renderer. For markup of your own, use the kit\'s `html` template, which escapes what you insert, or escape `&`, `<`, `>` and `"` in this value. The rule: AGENTS.md, "Untrusted text becomes HTML through one renderer".',
+			bareAttribute:
+				'This becomes HTML through `{{sink}}`, in an attribute without double quotes. An apostrophe or a space in it can end that attribute and start another, even when it is escaped. Put double quotes around the value.',
 		},
 	},
 
 	create( context ) {
 		const { sourceCode } = context;
 		const reported = new Set();
+		const inBareAttribute = new Set();
 
 		function variableOf( { name }, scope ) {
 			return scope && ( scope.set.get( name ) ?? variableOf( { name }, scope.upper ) );
@@ -201,18 +211,53 @@ module.exports = {
 				: type === 'Parameter' && node.params[ 1 ] === name && nameOf( node.parent.callee ) === 'map';
 		}
 
-		/** The parts of a value that may be somebody else's text. `seen` stops a loop. */
-		function foreignParts( node, seen = [] ) {
-			const among = ( nodes, inside = seen ) => nodes.filter( Boolean ).flatMap( ( one ) => foreignParts( one, inside ) );
+		/** What a template or a `+` puts together, in order: text, and a node for the rest. */
+		function piecesOf( node ) {
+			switch ( node?.type ) {
+				case undefined:
+					return [];
+				case 'Literal':
+					return [ String( node.value ) ];
+				case 'TemplateLiteral':
+					return node.quasis.flatMap( ( { value }, i ) => [ value.raw, ...piecesOf( node.expressions[ i ] ) ] );
+				case 'BinaryExpression':
+					return node.operator === '+' ? [ node.left, node.right ].flatMap( piecesOf ) : [ node ];
+				default:
+					return [ node ];
+			}
+		}
+
+		/** The parts of a template or a `+` that may be somebody else's text. */
+		function foreignPieces( node, seen, bare ) {
+			let before = '';
+			return piecesOf( node ).flatMap( ( piece ) => {
+				const text = typeof piece === 'string';
+				const startsBare = ! bare && BARE_ATTRIBUTE.test( before );
+				const parts = text ? [] : foreignParts( piece, seen, bare || startsBare );
+				before += text ? piece : '-';
+				if ( startsBare && parts.length ) {
+					inBareAttribute.add( piece );
+					return [ piece ];
+				}
+				return parts;
+			} );
+		}
+
+		/**
+		 * The parts of a value that may be somebody else's text. `seen`
+		 * stops a loop. In a `bare` attribute an escaped text is foreign too.
+		 */
+		function foreignParts( node, seen = [], bare = false ) {
+			const among = ( nodes, inside = seen ) => nodes.filter( Boolean ).flatMap( ( one ) => foreignParts( one, inside, bare ) );
 
 			switch ( node.type ) {
 				case 'Literal':
 				case 'UnaryExpression':
 					return [];
 				case 'TemplateLiteral':
-					return among( node.expressions );
+					return foreignPieces( node, seen, bare );
 				case 'BinaryExpression':
-					return node.operator === '+' ? among( [ node.left, node.right ] ) : [];
+					return node.operator === '+' ? foreignPieces( node, seen, bare ) : [];
 				case 'LogicalExpression':
 					// `note.text && row`: the left side only comes through empty.
 					return among( node.operator === '&&' ? [ node.right ] : [ node.left, node.right ] );
@@ -248,11 +293,17 @@ module.exports = {
 					const { callee, arguments: args } = node;
 					const shared = sharedOf( callee );
 					const fn = functionOf( callee );
+					if ( givesNumber( callee ) || seen.includes( fn ) ) {
+						return [];
+					}
+					if ( bare && ( shared || escapesHtml( node ) ) ) {
+						return [ node ];
+					}
 					if ( SHARED[ shared ] === 'src/i18n' ) {
 						// `_n( one, many, number )`: the number only chooses.
 						return among( shared === 'sprintf' ? args : args.slice( 0, 2 ) );
 					}
-					if ( shared || givesNumber( callee ) || escapesHtml( node ) || seen.includes( fn ) ) {
+					if ( shared || escapesHtml( node ) ) {
 						return [];
 					}
 					if ( fn ) {
@@ -276,7 +327,7 @@ module.exports = {
 				// Two sinks can share a helper.
 				if ( ! reported.has( node ) ) {
 					reported.add( node );
-					context.report( { node, messageId: 'untrusted', data: { sink } } );
+					context.report( { node, messageId: inBareAttribute.has( node ) ? 'bareAttribute' : 'untrusted', data: { sink } } );
 				}
 			}
 		}

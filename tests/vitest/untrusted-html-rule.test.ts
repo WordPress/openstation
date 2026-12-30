@@ -17,6 +17,7 @@ const inNotes = ( code: string ) => ( { code, filename: 'src/notes/example.ts' }
 
 const escaped = ( quote: string ) => `s.replace( /&/g, '&amp;' ).replace( /</g, '&lt;' ).replace( />/g, '&gt;' )${ quote }`;
 const QUOTE = `.replace( /"/g, '&quot;' )`;
+const ESC = `const esc = ( s ) => ${ escaped( QUOTE ) };`;
 
 new RuleTester().run( 'os-untrusted-html', rule, {
 	valid: [
@@ -24,9 +25,11 @@ new RuleTester().run( 'os-untrusted-html', rule, {
 		`import { osIconSvg } from '../ui/icons'; box.innerHTML = osIconSvg( note.icon );`,
 		`import { __, sprintf } from '../i18n'; box.innerHTML = sprintf( __( '%d notes' ), notes.length );`,
 		`import { _n } from '../i18n'; box.innerHTML = _n( 'One note', 'Many notes', total );`,
-		`const esc = ( s ) => ${ escaped( QUOTE ) }; box.innerHTML = '<b>' + esc( note.text ) + '</b>';`,
+		`${ ESC } box.innerHTML = '<b>' + esc( note.text ) + '</b>';`,
 		`const attr = ( s ) => s.replace( /[^a-z0-9 _-]/gi, '' ); box.innerHTML = '<i class="' + attr( note.icon ) + '">';`,
 		`box.innerHTML = size.toFixed( 1 ) + Number( note.text );`,
+		`${ ESC } box.innerHTML = \`<a class='\${ open ? 'on' : '' }' width=\${ Number( note.size ) } title="\${ esc( note.text ) }">\`;`,
+		`${ ESC } box.innerHTML = '<p>name=' + esc( note.text ) + '</p>';`,
 	].map( inNotes ),
 	invalid: [
 		`box.innerHTML = note.text;`,
@@ -44,5 +47,9 @@ new RuleTester().run( 'os-untrusted-html', rule, {
 		`const esc = ( s ) => ${ escaped( QUOTE.replace( '/g', '/' ) ) }; box.innerHTML = esc( note.text );`,
 		`const esc = ( s ) => ${ escaped( QUOTE ) }.replace( /&lt;/g, '<' ); box.innerHTML = esc( note.text );`,
 		`const attr = ( s ) => s.replace( /[^ -~]/g, '' ); box.innerHTML = attr( note.icon );`,
+		// Escaped, in an attribute that an apostrophe or a space ends.
+		`${ ESC } box.innerHTML = \`<a class="\${ esc( note.kind ) }" title='\${ esc( note.text ) }'>\`;`,
+		`${ ESC } const title = esc( note.text ); box.innerHTML = '<a title=' + title + '>';`,
+		`import { __ } from '../i18n'; box.innerHTML = \`<a title='\${ __( 'Close' ) }'>\`;`,
 	].map( ( code ) => ( { ...inNotes( code ), errors: 1 } ) ),
 } );
