@@ -28,6 +28,7 @@
  *
  * @group openstation
  * @group os-security
+ * @requires function wp_get_abilities
  */
 class Tests_OpenStation_SecurityReadGates extends WP_UnitTestCase {
 
