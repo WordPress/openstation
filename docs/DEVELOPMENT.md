@@ -482,5 +482,8 @@ locally with `npm run package:beta`.
   `ResizeObserver` need mocks. Check `tests/vitest/helpers/` before
   adding a fresh one.
 - **Vite IIFE** means dynamic `import()` flattens into the main
-  bundle. Vendor scripts (PixiJS) ship separately and inject via
-  `loadVendorScript` on first use — don't code-split inside `src/`.
+  bundle. The module's code ships there, but it only runs when the
+  `import()` is reached, so nothing else may count on what it sets up
+  (a component it registers, a store it creates). Vendor scripts
+  (PixiJS) ship separately and inject via `loadVendorScript` on first
+  use. Don't code-split inside `src/`.

@@ -5975,7 +5975,7 @@ function init(): void {
 	// `file-drop` bundle and loads on the first dragenter carrying
 	// files. (This used to be a `void import( './os-file-drop' )` —
 	// good intent the IIFE build flattened straight back into the
-	// shell bundle; rollup inlines dynamic imports in single-chunk
+	// shell bundle; Vite inlines dynamic imports in single-chunk
 	// output, so lazy here has to mean a separate build target.)
 	installFileDropSentinel( {
 		bundleUrl: config.fileDropBundleUrl ?? '',
