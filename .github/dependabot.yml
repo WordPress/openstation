@@ -11,8 +11,11 @@ updates:
     # updates only; security updates are never delayed.
     cooldown:
       default-days: 7
-  # One PR a month for everything that promises not to break, and one for each
-  # new major version, which needs its own look.
+  # One PR a month for everything that promises not to break. New major versions
+  # are ours to do by hand, and `npm outdated` lists them: they need changes in
+  # our code, or only install together with others (ESLint and its plugins). Left
+  # to Dependabot, each becomes a PR of its own that cannot pass, and that
+  # package's smaller updates drop out of the monthly one.
   - package-ecosystem: npm
     directories:
       - /
@@ -26,8 +29,7 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
     ignore:
-      # Its major version is the Node version it describes, so it moves with ours.
-      - dependency-name: '@types/node'
+      - dependency-name: '*'
         update-types: ['version-update:semver-major']
   - package-ecosystem: composer
     directory: /
