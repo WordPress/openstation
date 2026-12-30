@@ -429,6 +429,13 @@ statuses, count oracle, hidden taxonomies). A new read path gets a test
 in that shape: give a low-capability user a restricted object and assert
 on what does **not** come back, counters included.
 
+`securityReadGates.php` is the net under all of them. It creates one of
+each thing WordPress hides, then asks every GET route, read-only ability
+and app for it as a visitor, a Subscriber and a Contributor. A new one
+is covered without a change to the test. Two things need a line there: a
+new kind of private object (in `hide_everything()`), and a route or
+ability the test cannot fill in (in `NOT_ASKED`, with the reason).
+
 ## See also
 
 - [Hooks reference — AI Agents](./hooks-reference.md#ai-agents)
