@@ -18,6 +18,7 @@ import type {
 	WallpaperPreviewContext,
 	WallpaperTeardown,
 } from '../../wallpapers/types';
+import { joinRestUrl, shellRestUrl } from '../../rest-url';
 import { trackedFetch } from '../../tracked-fetch';
 import { mountScene } from './scene';
 import type { TreeSnapshot } from './types';
@@ -33,14 +34,6 @@ const WALLPAPER_ID = 'wp-living-tree';
 const PREVIEW =
 	'linear-gradient(180deg, #24304a 0%, #6b4a63 70%, #b5744f 100%)';
 
-/** REST root, falling back to the default when `wpApiSettings` is absent. */
-function restRoot(): string {
-	const settings = ( window as unknown as {
-		wpApiSettings?: { root?: string };
-	} ).wpApiSettings;
-	return settings?.root ?? '/wp-json/';
-}
-
 /**
  * Fetch the site DNA. Routes through the framework fetch so the request
  * feeds the activity bus; `silent` because the user didn't initiate it.
@@ -49,7 +42,7 @@ function restRoot(): string {
 async function fetchSnapshot(): Promise< TreeSnapshot | null > {
 	try {
 		const res = await trackedFetch(
-			`${ restRoot() }desktop-mode/v1/living-tree/snapshot`,
+			joinRestUrl( shellRestUrl(), 'desktop-mode/v1/living-tree/snapshot' ),
 			undefined,
 			{ source: 'desktop-mode/living-tree', silent: true },
 		);

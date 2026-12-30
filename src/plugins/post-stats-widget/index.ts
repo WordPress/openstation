@@ -12,6 +12,7 @@
  * Refresh: every 5 minutes, paused while the tab is hidden.
  */
 import './styles.css';
+import { joinRestUrl, shellRestUrl } from '../../rest-url';
 import { trackedFetch } from '../../tracked-fetch';
 import { restErrorFromResponse } from '../../core/api-client';
 import { describeRestFailure } from '../../core/rest-failure';
@@ -55,10 +56,8 @@ function shortLabel( ym: string ): string {
  * MONTHS_BACK zero-filled buckets, oldest first.
  */
 async function fetchBuckets(): Promise< Bucket[] > {
-	const root = ( window as unknown as { wpApiSettings?: { root?: string } } )
-		.wpApiSettings?.root ?? '/wp-json/';
 	const res = await trackedFetch(
-		root.replace( /\/$/, '' ) + '/desktop-mode/v1/post-stats',
+		joinRestUrl( shellRestUrl(), 'desktop-mode/v1/post-stats' ),
 		{ credentials: 'same-origin' },
 		{ source: 'desktop-mode/post-stats', silent: true },
 	);

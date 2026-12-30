@@ -19,6 +19,7 @@ import '../../ui/components/os-button/os-button';
 import '../../ui/components/os-notice/os-notice';
 import '../../ui/components/os-spinner/os-spinner';
 import { __, sprintf } from '../../i18n';
+import { joinRestUrl, shellRestUrl } from '../../rest-url';
 import { trackedFetch } from '../../tracked-fetch';
 import { RestError, restErrorFromResponse } from '../../core/api-client';
 import { describeRestFailure, toastRestFailure } from '../../core/rest-failure';
@@ -41,13 +42,6 @@ function desktopApi(): DesktopApi | undefined {
 		?.os;
 }
 
-function restRoot(): string {
-	return (
-		( window as unknown as { wpApiSettings?: { root?: string } } )
-			.wpApiSettings?.root ?? '/wp-json/'
-	).replace( /\/$/, '' );
-}
-
 /**
  * Numeric id of the viewer, or 0 when the shell hasn't published one.
  * Used to scope the draft list to the current user.
@@ -62,7 +56,7 @@ function currentUserId(): number {
 /** Move a draft to the Trash (reversible — not a permanent delete). */
 async function trashDraft( id: number ): Promise< void > {
 	const res = await trackedFetch(
-		`${ restRoot() }/wp/v2/posts/${ id }`,
+		joinRestUrl( shellRestUrl(), `wp/v2/posts/${ id }` ),
 		{ method: 'DELETE', credentials: 'same-origin' },
 		{ source: 'desktop-mode/drafts' },
 	);
@@ -130,7 +124,7 @@ function suggestionsFailure( err: RestError ): SuggestionsFailure {
 
 async function fetchSuggestions( id: number ): Promise< DraftSuggestions > {
 	const res = await trackedFetch(
-		`${ restRoot() }/desktop-mode/v1/draft-suggestions`,
+		joinRestUrl( shellRestUrl(), 'desktop-mode/v1/draft-suggestions' ),
 		{
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
@@ -166,7 +160,7 @@ async function applyDraftField(
 	fields: ApplyFields,
 ): Promise< void > {
 	const res = await trackedFetch(
-		`${ restRoot() }/desktop-mode/v1/draft-apply`,
+		joinRestUrl( shellRestUrl(), 'desktop-mode/v1/draft-apply' ),
 		{
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
@@ -566,10 +560,12 @@ async function fetchDrafts(): Promise< DraftRow[] > {
 	// published their id.
 	const uid = currentUserId();
 	const res = await trackedFetch(
-		restRoot() +
-			`/wp/v2/posts?status=draft&orderby=modified&order=desc&per_page=${ LIMIT }` +
-			'&context=edit&_fields=id,title,modified_gmt' +
-			( uid > 0 ? `&author=${ uid }` : '' ),
+		joinRestUrl(
+			shellRestUrl(),
+			`wp/v2/posts?status=draft&orderby=modified&order=desc&per_page=${ LIMIT }` +
+				'&context=edit&_fields=id,title,modified_gmt' +
+				( uid > 0 ? `&author=${ uid }` : '' ),
+		),
 		{ credentials: 'same-origin' },
 		{ source: 'desktop-mode/drafts', silent: true },
 	);

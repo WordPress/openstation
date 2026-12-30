@@ -16,7 +16,7 @@ import '../ui/components/os-modal/os-modal';
 import '../ui/components/os-user-search/os-user-search';
 
 import { __, sprintf } from '../i18n';
-import { joinRestUrl } from '../rest-url';
+import { joinRestUrl, shellRestUrl } from '../rest-url';
 import { showToast } from '../toast';
 import { createChallenge } from './rest';
 
@@ -41,11 +41,7 @@ function usersSearchUrl(): string {
 	if ( localized ) {
 		return localized;
 	}
-	const wpGlobal = window.wp as
-		| { os?: { config?: { restUrl?: string } } }
-		| undefined;
-	const restUrl = wpGlobal?.os?.config?.restUrl || '/wp-json/';
-	return joinRestUrl( restUrl, 'desktop-mode/v1/games/users/search' );
+	return joinRestUrl( shellRestUrl(), 'desktop-mode/v1/games/users/search' );
 }
 
 /**
