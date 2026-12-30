@@ -909,39 +909,6 @@ describe( 'chromeless bridge: a content-change broadcast', () => {
 	} );
 } );
 
-describe( 'chromeless bridge: the Cmd+K forwarder', () => {
-	/** Presses Cmd+K on the iframe Gutenberg re-dispatches keydowns from. */
-	function pressCmdK( handledInCanvas: boolean ): void {
-		document.body.innerHTML = '<iframe name="editor-canvas"></iframe>';
-		const event = new KeyboardEvent( 'keydown', {
-			key: 'k',
-			metaKey: true,
-			bubbles: true,
-			cancelable: true,
-		} );
-		// The canvas clones a keydown its own handlers already claimed
-		// with the flag set — the rich-text Add Link shortcut does.
-		if ( handledInCanvas ) {
-			event.preventDefault();
-		}
-		document.querySelector( 'iframe' )?.dispatchEvent( event );
-	}
-
-	function paletteMessages(): Array< Record< string, unknown > > {
-		return posted.filter( ( m ) => m.type === 'os-palette-cycle' );
-	}
-
-	test( 'opens the shell palette when nothing in the page claimed it', () => {
-		pressCmdK( false );
-		expect( paletteMessages() ).toHaveLength( 1 );
-	} );
-
-	test( 'yields to the editor that already claimed it for Add Link', () => {
-		pressCmdK( true );
-		expect( paletteMessages() ).toHaveLength( 0 );
-	} );
-} );
-
 describe( 'the head script for a bar that leaves room for the admin bar', () => {
 	/** The script PHP prints, out of the strings PHP puts together. */
 	const php = readFileSync( resolve( ROOT, 'includes/render/chromeless-bridge.php' ), 'utf8' );
@@ -998,5 +965,38 @@ describe( 'the head script for a bar that leaves room for the admin bar', () => 
 		( 0, eval )( script );
 
 		expect( topOf( 'bar' ) ).toBe( '32px' );
+	} );
+} );
+
+describe( 'chromeless bridge: the Cmd+K forwarder', () => {
+	/** Presses Cmd+K on the iframe Gutenberg re-dispatches keydowns from. */
+	function pressCmdK( handledInCanvas: boolean ): void {
+		document.body.innerHTML = '<iframe name="editor-canvas"></iframe>';
+		const event = new KeyboardEvent( 'keydown', {
+			key: 'k',
+			metaKey: true,
+			bubbles: true,
+			cancelable: true,
+		} );
+		// The canvas clones a keydown its own handlers already claimed
+		// with the flag set — the rich-text Add Link shortcut does.
+		if ( handledInCanvas ) {
+			event.preventDefault();
+		}
+		document.querySelector( 'iframe' )?.dispatchEvent( event );
+	}
+
+	function paletteMessages(): Array< Record< string, unknown > > {
+		return posted.filter( ( m ) => m.type === 'os-palette-cycle' );
+	}
+
+	test( 'opens the shell palette when nothing in the page claimed it', () => {
+		pressCmdK( false );
+		expect( paletteMessages() ).toHaveLength( 1 );
+	} );
+
+	test( 'yields to the editor that already claimed it for Add Link', () => {
+		pressCmdK( true );
+		expect( paletteMessages() ).toHaveLength( 0 );
 	} );
 } );
