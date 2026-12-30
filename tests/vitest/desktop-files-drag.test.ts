@@ -288,10 +288,71 @@ describe( 'desktop-files drag (DragManager-backed)', () => {
 		// resolve.
 		await new Promise( ( r ) => setTimeout( r, 10 ) );
 
+		// The icon is back where the server still has it.
+		expect(
+			store.getFilesState().placementsByFolder.get( 0 )?.[ 0 ],
+		).toMatchObject( { x: 100, y: 100 } );
 		// After rollback, no orphaned `--dragging` class anywhere.
 		expect( document.querySelectorAll( '.os-file-tile--dragging' ).length ).toBe( 0 );
 		expect( document.querySelector( '.os-drag-ghost' ) ).toBeNull();
 
+		handle.dispose();
+	} );
+
+	test( 'a payload another feature asked for reaches it, from the desktop and from an icon', async () => {
+		// Pinned notes ride on this: the layer owns the drop targets, so
+		// it has to pass on what is not a file.
+		const { layer, store, rest } = await load();
+		const { registerCanvasPayloadHandler } = await import(
+			'../../src/desktop-files/canvas-payloads'
+		);
+		const { registerTilePayloadHandler } = await import(
+			'../../src/desktop-files/tile-payloads'
+		);
+		store.__resetFilesStoreForTests();
+		rest.installRestDeps( { baseUrl: 'https://example.test/files', nonce: 'n' } );
+		setupRestStub();
+		const manager = installManagerOnWindow();
+		store.setFolderPlacements( 0, [ placement( 1 ), placement( 2, { x: 400 } ) ] );
+		const host = document.createElement( 'div' );
+		document.body.appendChild( host );
+		const handle = layer.mountFilesLayer( host, 0 );
+		const tile = ( id: number ) =>
+			host.querySelector< HTMLElement >( `[data-placement-id="${ id }"]` )!;
+
+		const landed: string[] = [];
+		const offCanvas = registerCanvasPayloadHandler( 'vendor-card', {
+			accept: () => true,
+			onDrop: ( _session, ev, ctx ) =>
+				landed.push( `folder ${ ctx.folderId } at ${ ev.clientX }` ),
+		} );
+		const offTile = registerTilePayloadHandler( 'vendor-card', {
+			appliesTo: ( ctx ) => ctx.placement.file.ref === '1',
+			accept: () => true,
+			acceptLabel: 'Attach to the post',
+			onDrop: ( _session, _ev, ctx ) => landed.push( `post ${ ctx.placement.file.ref }` ),
+		} );
+		const dropOn = ( target: Element ) => {
+			document.elementFromPoint = () => target;
+			manager.start( {
+				payload: { type: 'vendor-card', source: document.body, data: {} },
+				origin: pointerEvent( 'pointerdown', 10, 10, document.body ),
+			} );
+			document.dispatchEvent( pointerEvent( 'pointermove', 300, 200 ) );
+			const chip = document.querySelector( '.os-drag-hint' )?.textContent;
+			document.dispatchEvent( pointerEvent( 'pointerup', 300, 200 ) );
+			return chip;
+		};
+
+		dropOn( host );
+		expect( dropOn( tile( 1 ) ) ).toBe( 'Attach to the post' );
+		// Nobody asked for it on this icon, and it must not fall through
+		// to the desktop behind.
+		dropOn( tile( 2 ) );
+		expect( landed ).toEqual( [ 'folder 0 at 300', 'post 1' ] );
+
+		offCanvas();
+		offTile();
 		handle.dispose();
 	} );
 

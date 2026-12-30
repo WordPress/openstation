@@ -475,6 +475,23 @@ describe( 'chromeless bridge: which clicks reach the shell', () => {
 		expect( adminLinkMessages() ).toHaveLength( 0 );
 	} );
 
+	test( 'selecting text in an order row does not open the order', () => {
+		document.body.innerHTML =
+			'<table class="wc-orders-list-table"><tbody><tr>' +
+			'<th><a href="/wp-admin/admin.php?page=wc-orders&action=edit&id=1042" class="order-view">#1042</a></th>' +
+			'<td>ana@example.com</td>' +
+			'</tr></tbody></table>';
+		const cell = document.querySelector( 'td' )!;
+		const click = () =>
+			cell.dispatchEvent( new MouseEvent( 'click', { bubbles: true, cancelable: true } ) );
+		window.getSelection()!.selectAllChildren( cell );
+		click();
+		expect( posted ).toHaveLength( 0 );
+		window.getSelection()!.removeAllRanges();
+		click();
+		expect( adminLinkMessages() ).toHaveLength( 1 );
+	} );
+
 	test( 'claimed order row navigation stops propagation to in-page listeners, but ordinary admin links do not', () => {
 		document.body.innerHTML =
 			'<div class="woocommerce_page_wc-orders">' +
@@ -692,6 +709,43 @@ describe( 'chromeless bridge: links that name another browsing context', () => {
 	} );
 } );
 
+describe( 'chromeless bridge: links that are not a visit to a page', () => {
+	test.each( [
+		'mailto:ana@example.com',
+		'tel:+34600000000',
+		'javascript:void(0)',
+		'data:text/plain,hello',
+		'#the-list',
+		'ftp://example.com/file',
+		'http://[broken',
+	] )( '%s is left to the browser', ( href ) => {
+		const open = vi.spyOn( window, 'open' ).mockReturnValue( null );
+		try {
+			expect( clickLink( `<a href="${ href }">Go</a>` ) ).toBe( href );
+			expect( posted ).toHaveLength( 0 );
+			expect( open ).not.toHaveBeenCalled();
+		} finally {
+			open.mockRestore();
+		}
+	} );
+
+	test( 'a download is left to the browser', () => {
+		clickLink( '<a href="/wp-admin/export.php?download=true" download>Export</a>' );
+		expect( posted ).toHaveLength( 0 );
+	} );
+
+	test( '“View activity footprint” opens that person’s activity, not the profile it links to', () => {
+		const row = ( id: string ) =>
+			`<a href="/wp-admin/user-edit.php?user_id=7" data-os-footprint="${ id }" data-os-footprint-name="Ana">Footprint</a>`;
+		clickLink( row( '7' ) );
+		expect( posted ).toEqual( [ { type: 'os-open-user-footprint', userId: 7, userName: 'Ana' } ] );
+		posted = [];
+		// With no person in it, it is the plain link again.
+		clickLink( row( '0' ) );
+		expect( adminLinkMessages() ).toHaveLength( 1 );
+	} );
+} );
+
 describe( 'chromeless bridge: the referer stamp on unowned links', () => {
 	// The Media list table stamps `aria-button-if-js` on its row
 	// actions but binds no handler, so these navigate for real. The
@@ -832,6 +886,21 @@ describe( 'chromeless bridge: which submits light the status ring', () => {
 		submitForm( html as string, onForm as ( ( f: HTMLFormElement ) => void ) | undefined );
 
 		expect( activityMessages() ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'chromeless bridge: a form that opens a page keeps it in the window', () => {
+	test.each( [
+		[ 'options.php', 'http://localhost/wp-admin/options.php?openstation_chromeless=1' ],
+		// No action posts to the page itself, which has the flag already.
+		[ '', '' ],
+		[ '/wp-admin/edit.php?openstation_chromeless=1', '/wp-admin/edit.php?openstation_chromeless=1' ],
+		[ '/wp-login.php', '/wp-login.php' ],
+		[ '/site2/wp-admin/options.php', '/site2/wp-admin/options.php' ],
+		[ 'https://example.com/wp-admin/subscribe', 'https://example.com/wp-admin/subscribe' ],
+	] )( 'action "%s" becomes "%s"', ( action, sentTo ) => {
+		submitForm( `<form method="post" action="${ action }"></form>` );
+		expect( document.querySelector( 'form' )!.getAttribute( 'action' ) ).toBe( sentTo );
 	} );
 } );
 
@@ -998,5 +1067,56 @@ describe( 'chromeless bridge: the Cmd+K forwarder', () => {
 	test( 'yields to the editor that already claimed it for Add Link', () => {
 		pressCmdK( true );
 		expect( paletteMessages() ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'chromeless bridge: the window shortcuts', () => {
+	/** Presses a key in an element that has the focus. */
+	function pressIn( markup: string, init: KeyboardEventInit ): KeyboardEvent {
+		document.body.innerHTML = markup;
+		const target = document.body.querySelector< HTMLElement >( '*' )!;
+		// jsdom does not have this property.
+		Object.defineProperty( target, 'isContentEditable', { value: target.hasAttribute( 'contenteditable' ) } );
+		target.focus();
+		const event = new KeyboardEvent( 'keydown', { bubbles: true, cancelable: true, ...init } );
+		target.dispatchEvent( event );
+		return event;
+	}
+	const BACKTICK = { code: 'Backquote', key: '`' };
+
+	test( 'a backtick goes to the next window, and with Shift to the one before', () => {
+		expect( pressIn( '<button>Apply</button>', BACKTICK ).defaultPrevented ).toBe( true );
+		pressIn( '<input type="checkbox">', { ...BACKTICK, shiftKey: true } );
+		expect( posted ).toEqual( [
+			{ type: 'os-window-switch', direction: 'next' },
+			{ type: 'os-window-switch', direction: 'prev' },
+		] );
+	} );
+
+	test.each( [
+		'<input type="text">',
+		'<input type="search">',
+		'<textarea></textarea>',
+		'<p contenteditable="true" tabindex="0"></p>',
+		'<iframe tabindex="0"></iframe>',
+	] )( 'a backtick typed in %s stays there', ( markup ) => {
+		expect( pressIn( markup, BACKTICK ).defaultPrevented ).toBe( false );
+		expect( posted ).toHaveLength( 0 );
+	} );
+
+	test( 'Ctrl+Alt+W closes all the windows, also while typing', () => {
+		pressIn( '<textarea></textarea>', { code: 'KeyW', key: '∑', ctrlKey: true, altKey: true } );
+		expect( posted ).toEqual( [ { type: 'os-window-close-all' } ] );
+	} );
+
+	test.each( [
+		[ 'Ctrl+W', { code: 'KeyW', key: 'w', ctrlKey: true } ],
+		[ 'Ctrl+Alt+Shift+W', { code: 'KeyW', key: 'W', ctrlKey: true, altKey: true, shiftKey: true } ],
+		[ 'Ctrl+backtick', { ...BACKTICK, ctrlKey: true } ],
+		[ 'Cmd+Shift+K', { key: 'K', metaKey: true, shiftKey: true } ],
+		[ 'K', { key: 'k' } ],
+	] )( '%s is not one of them', ( _name, init ) => {
+		expect( pressIn( '<button>Apply</button>', init ).defaultPrevented ).toBe( false );
+		expect( posted ).toHaveLength( 0 );
 	} );
 } );
