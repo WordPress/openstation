@@ -180,7 +180,9 @@ export class OsUserProfile extends HTMLElement {
 					this._pluginSections?.afterHostSave();
 				}
 			},
-		} ).catch( () => undefined );
+		} ).catch( ( err ) => {
+			console.warn( '[user-edit] could not show the profile form', err );
+		} );
 		this._mountPluginSections();
 		void this._loadInsights( generation, false );
 	}

@@ -155,11 +155,9 @@ function applyExplicitOrder(
 }
 
 /**
- * Build a single control button. Mirrors the legacy
- * `createControlButton` factory in `src/window/dom.ts` so existing
- * CSS selectors (`.os-window__btn--minimize`, etc.) still
- * match — the variant suffix is derived from the trailing segment of
- * the control id (`core/minimize` → `minimize`).
+ * Build a single control button. The class names are the ones the CSS
+ * selects on (`.os-window__btn--minimize`, etc.): the variant suffix is
+ * the trailing segment of the control id (`core/minimize` → `minimize`).
  */
 function buildControlElement(
 	def: WindowControlDef,

@@ -893,7 +893,7 @@ function openstation_offsite_redirect_document( $location ) {
 		),
 		JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES
 	);
-	$script  = 'try{window.parent.postMessage(' . $message . ',window.location.origin);}catch(e){}';
+	$script  = 'try{window.parent.postMessage(' . $message . ',window.location.origin);}catch(e){/* The link on this page opens the same URL. */}';
 
 	/* translators: %s: Host name of the site the link opens, e.g. woocommerce.com. */
 	$label = sprintf( __( 'Continue to %s', 'desktop-mode' ), $host );

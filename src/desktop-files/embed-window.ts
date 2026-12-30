@@ -10,7 +10,7 @@
  * fits when the user comes back on a laptop.
  */
 
-import { addAction, removeAction, HOOKS } from '../hooks';
+import { addAction, HOOKS } from '../hooks';
 import { workAreaRectOf } from '../work-area';
 import * as filesRest from './rest';
 import type { DesktopFile } from './file';
@@ -175,17 +175,6 @@ export function installEmbedPersistence(): void {
 
 	addAction( HOOKS.WINDOW_DRAG_END, 'os-embed-persist', onChange );
 	addAction( HOOKS.WINDOW_RESIZE_END, 'os-embed-persist', onChange );
-}
-
-/** For tests only — tear down the persistence wiring. */
-export function __uninstallEmbedPersistenceForTests(): void {
-	if ( ! installed ) {
-		return;
-	}
-	removeAction( HOOKS.WINDOW_DRAG_END, 'os-embed-persist' );
-	removeAction( HOOKS.WINDOW_RESIZE_END, 'os-embed-persist' );
-	lastPersisted.clear();
-	installed = false;
 }
 
 async function persist( placementId: number, geo: SavedGeometry ): Promise< void > {

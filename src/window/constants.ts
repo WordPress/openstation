@@ -73,10 +73,10 @@ export const UNSAVED_GUARD_COMMIT_WINDOW_MS = 15000;
 
 /**
  * Duration of the loading overlay's fade-out before the element is
- * removed from the DOM. Must match the `transition: opacity` duration
- * on `.os-window__loading` in
- * `assets/css/window-chrome.css` — overshooting wastes a frame,
- * undershooting yanks the spinner mid-fade.
+ * removed from the DOM. `createWindowElement()` hands it to the
+ * stylesheet as `--_overlay-fade-out` on the window's body, so
+ * `.os-window__loading` in `assets/css/window-chrome.css` fades for
+ * exactly this long.
  *
  * Also the delay the window-reveal surface waits before it starts
  * receding, so the spinner's exit and the reveal read as one sequence
@@ -97,10 +97,10 @@ export const LOADING_OVERLAY_SHOW_DELAY_MS = 120;
 
 /**
  * How long the content takes to fade in after the overlay has faded
- * out. The `transition` on `.os-window__body--loading-out` in
- * `assets/css/window-chrome.css` encodes both halves of the hand-off:
- * its duration is this constant, its delay is
- * {@link LOADING_OVERLAY_FADE_OUT_MS}. Keep all three in step.
+ * out. The stylesheet gets it as `--_content-fade-in`. The `transition`
+ * on `.os-window__body--loading-out` in `assets/css/window-chrome.css`
+ * holds both halves of the hand-off: its duration is this constant, its
+ * delay is {@link LOADING_OVERLAY_FADE_OUT_MS}.
  *
  * The two fades run back to back, never together, so the spinner and
  * the content are never both on screen.

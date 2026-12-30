@@ -692,7 +692,7 @@ function openstation_render_welcome_dialog() {
 	var primary = root.querySelector( '[data-os-welcome-enable]' )
 		|| root.querySelector( '[data-os-welcome-cta]' );
 	if ( primary ) {
-		try { primary.focus( { preventScroll: true } ); } catch ( e ) {}
+		primary.focus( { preventScroll: true } );
 	}
 
 	function close() {
@@ -752,7 +752,9 @@ function openstation_render_welcome_dialog() {
 					return;
 				}
 			}
-		} catch ( e ) {}
+		} catch ( e ) {
+			// Refused: the request below carries the dismissal instead.
+		}
 
 		// Fallback: `keepalive: true` keeps the POST alive across the
 		// "Switch to OpenStation" redirect on browsers without sendBeacon.
@@ -767,8 +769,12 @@ function openstation_render_welcome_dialog() {
 				keepalive: true,
 				headers: headers,
 				body: payload,
-			} ).catch( function () {} );
-		} catch ( e ) {}
+			} ).catch( function () {
+				// Not saved: the dialog shows again on the next page.
+			} );
+		} catch ( e ) {
+			// The callers still have a dialog to close or a mode to turn on.
+		}
 	}
 
 	function dismiss() {

@@ -446,7 +446,7 @@ echo "Waiting for CI to register a run on ${sha} (polling for up to 5 min)..."
 # CI may take a few minutes to register the run after the push.
 run_id=""
 for i in $(seq 1 100); do
-	run_id=$(gh run list --repo "$repo" --branch trunk --workflow ci.yml --commit "$sha" --limit 1 --json databaseId -q '.[0].databaseId' 2>/dev/null || true)
+	run_id=$(gh run list --repo "$repo" --branch trunk --workflow ci.yml --event push --commit "$sha" --limit 1 --json databaseId -q '.[0].databaseId' 2>/dev/null || true)
 	[[ -n "$run_id" ]] && break
 	# Heartbeat every 30 s so the script doesn't look frozen while CI registers.
 	if (( i % 10 == 0 )); then

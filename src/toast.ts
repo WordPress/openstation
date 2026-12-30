@@ -34,12 +34,6 @@ import { openWithShellOverlays } from './shell-overlays/loader';
 const DEFAULT_DURATION_MS = 4000;
 
 /**
- * Fade-out transition duration in ms — keeps JS + CSS in sync.
- * Must match the `:host` transition on `<os-toast>`.
- */
-const FADE_OUT_MS = 200;
-
-/**
  * Floor on the countdown handed back when a hold releases.
  *
  * A toast that was one tick from expiring when the pointer arrived
@@ -198,6 +192,18 @@ function toastTone( type: string | undefined ): ToastTone | null {
 }
 
 /**
+ * How long the toast's transitions take, in ms. Its styles and the
+ * desktop theme decide that, so the element is the one to ask.
+ */
+function transitionTime( toast: HTMLElement ): number {
+	const seconds = getComputedStyle( toast )
+		.getPropertyValue( 'transition-duration' )
+		.split( ',' )
+		.map( parseFloat );
+	return Math.max( ...seconds ) * 1000 || 0;
+}
+
+/**
  * Construct + mount the toast element. Pre-condition: the
  * `<os-toast>` / `<os-toast-container>` custom elements are
  * already registered (the lazy bundle has loaded).
@@ -259,7 +265,7 @@ function renderToast( intent: ToastIntent ): () => void {
 		window.setTimeout( () => {
 			toast.remove();
 			releaseFocusTracking();
-		}, FADE_OUT_MS );
+		}, transitionTime( toast ) );
 	};
 
 	const startTimer = (): void => {

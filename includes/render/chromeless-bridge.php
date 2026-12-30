@@ -239,7 +239,7 @@ function openstation_chromeless_navigation_ping_script() {
 		'try{if(window.parent&&window.parent!==window){'
 		. "window.parent.postMessage({type:'os-iframe-navigated',url:window.location.href},window.location.origin);"
 		. 'var osParent=window.parent,osOrigin=window.location.origin,'
-		. "osMoved=function(){try{osParent.postMessage({type:'os-iframe-location',url:window.location.href},osOrigin);}catch(e){}};"
+		. "osMoved=function(){try{osParent.postMessage({type:'os-iframe-location',url:window.location.href},osOrigin);}catch(e){/* The page's own history call must not fail over this. */}};"
 		. "['pushState','replaceState'].forEach(function(name){"
 		. 'var original=window.history[name];'
 		. "if(typeof original!=='function'){return;}"
@@ -247,7 +247,7 @@ function openstation_chromeless_navigation_ping_script() {
 		. 'osMoved();return result;};'
 		. '});'
 		. "window.addEventListener('popstate',osMoved);"
-		. '}}catch(e){}'
+		. '}}catch(e){/* The bridge in the footer still reports the page, only later. */}'
 	);
 }
 add_action( 'admin_head', 'openstation_chromeless_navigation_ping_script', 1 );
@@ -316,7 +316,7 @@ function openstation_emit_menu_refresh_probe() {
 	echo '<script>';
 	echo '(function(){try{if(window.parent&&window.parent!==window){window.parent.postMessage({type:"os-plugins-changed",payload:';
 	echo $encoded; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_json_encode produces JSON-safe output.
-	echo '},window.location.origin);}}catch(e){}})();';
+	echo '},window.location.origin);}}catch(e){/* No answer: the shell stops waiting and reports it. */}})();';
 	echo '</script>';
 	echo '</body></html>';
 	exit;
@@ -699,6 +699,6 @@ function openstation_chromeless_open_handed_off_redirect() {
 			'newContext' => true,
 		)
 	);
-	wp_print_inline_script_tag( 'try{window.parent.postMessage(' . $message . ',window.location.origin);}catch(e){}' );
+	wp_print_inline_script_tag( 'try{window.parent.postMessage(' . $message . ',window.location.origin);}catch(e){/* No shell to open it: the plugins screen stays as it is. */}' );
 }
 add_action( 'admin_footer', 'openstation_chromeless_open_handed_off_redirect' );
