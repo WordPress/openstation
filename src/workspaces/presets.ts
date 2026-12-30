@@ -57,6 +57,11 @@ const ALWAYS_KEEP: readonly string[] = [
  * Not a `const` array the module exports directly: the registry below
  * is what callers read, so a plugin's preset and a shipped one are the
  * same kind of thing to every consumer.
+ *
+ * The ids must equal those in `openstation_workspace_presets()`
+ * (`includes/workspaces.php`). Each side has its own test and none
+ * compares the two. An id that drifts turns a site's "drop the Commerce
+ * desk" filter into one that removes nothing.
  */
 function builtInPresets(): WorkspacePreset[] {
 	return [

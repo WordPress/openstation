@@ -12,6 +12,11 @@
  * that act on it (`visibility.ts`, `provision.ts`) are pure functions
  * over that data plus the live navigation.
  *
+ * **A workspace never writes to the user's settings.** The rails, the
+ * widget column and the look are views over the user's own state, and
+ * leaving the desk restores it. Code that saves a workspace's value into
+ * `navPlacement`, the enabled-widget list or the settings is a bug.
+ *
  * See `docs/workspaces.md`.
  */
 
@@ -108,6 +113,10 @@ export interface WorkspaceWidgets {
  * hide a performance setting); and an allowlist is what lets the
  * persisted profile be validated on the server without the sanitizer
  * needing to know the whole settings schema.
+ *
+ * It must equal `OPENSTATION_WORKSPACE_APPEARANCE_KEYS` in
+ * `includes/workspaces.php`. A key on one side only is a setting the desk
+ * cannot paint, or one the server drops when it saves.
  *
  * Everything here is visual and instantly reversible, which is the
  * test for belonging: switching desks must never leave the user
