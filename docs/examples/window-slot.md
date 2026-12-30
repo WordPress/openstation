@@ -65,6 +65,9 @@ When the same slot decoration should apply to many windows, register globally wi
 
 ```php
 add_action( 'admin_enqueue_scripts', function () {
+    if ( ! function_exists( 'openstation_register_window_slot_script' ) ) {
+        return; // OpenStation is not active.
+    }
     wp_register_script(
         'my-decorator',
         plugins_url( 'decorator.js', __FILE__ ),
@@ -72,8 +75,8 @@ add_action( 'admin_enqueue_scripts', function () {
         '1.0.0', true
     );
     wp_enqueue_script( 'my-decorator' );
-} );
-openstation_register_window_slot_script( 'my-decorator' );
+    openstation_register_window_slot_script( 'my-decorator' );
+}, 5 ); // Before the shell harvests the payload at priority 10.
 ```
 
 **decorator.js**

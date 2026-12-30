@@ -11,8 +11,9 @@
  *     open windows when it registers something.
  *   - A script that left takes its entries with it: those that carry
  *     its handle as `owner`, and those whose id the plugin declared in
- *     PHP together with that script. Every other entry stays, so what
- *     a script registered without either lasts until the next reload.
+ *     PHP together with that script, unless another active script owns
+ *     them by now. Every other entry stays, so what a script registered
+ *     without either lasts until the next reload.
  *   - A script that comes back gets its entries back. The document
  *     never runs a file twice, so they are set aside when it leaves.
  *
@@ -67,17 +68,21 @@ export function createWindowRegistrySync<
 >(
 	registry: SyncedRegistry< Def, Declared >,
 ): ( scripts: ScriptEntry[], declared?: Declared[] ) => Promise< void > {
+	/** The scripts of the newest payload. Loading one takes a while. */
+	let wanted = new Set< string >();
 	const active = new Set< string >();
 	const setAside = new Map< string, Def[] >();
 	/** Entry id => the script handle it was declared with. */
 	let declaredWith = new Map< string, string >();
 
-	const leave = ( handle: string ): void => {
+	const leave = ( handle: string, declared: Map< string, string > ): void => {
 		const entries = registry
 			.list()
 			.filter(
-				( def ) =>
-					def.owner === handle || declaredWith.get( def.id ) === handle,
+				( { id, owner } ) =>
+					owner === handle ||
+					( declared.get( id ) === handle &&
+						! ( owner && active.has( owner ) ) ),
 			);
 		for ( const def of entries ) {
 			registry.unregister( def.id );
@@ -87,6 +92,7 @@ export function createWindowRegistrySync<
 	};
 
 	const arrive = async ( entry: ScriptEntry ): Promise< void > => {
+		const declared = declaredWith;
 		if ( entry.scriptUrl ) {
 			const ranBefore = isScriptInDocument( {
 				url: entry.scriptUrl,
@@ -117,13 +123,17 @@ export function createWindowRegistrySync<
 		}
 		setAside.delete( entry.handle );
 		active.add( entry.handle );
+		if ( ! wanted.has( entry.handle ) ) {
+			// The plugin was deactivated while its script was loading.
+			leave( entry.handle, declared );
+		}
 	};
 
 	return async ( scripts, declared ) => {
-		const incoming = new Set( scripts.map( ( entry ) => entry.handle ) );
+		wanted = new Set( scripts.map( ( entry ) => entry.handle ) );
 		for ( const handle of Array.from( active ) ) {
-			if ( ! incoming.has( handle ) ) {
-				leave( handle );
+			if ( ! wanted.has( handle ) ) {
+				leave( handle, declaredWith );
 			}
 		}
 
@@ -137,7 +147,7 @@ export function createWindowRegistrySync<
 		}
 
 		for ( const entry of scripts ) {
-			if ( entry.handle && ! active.has( entry.handle ) ) {
+			if ( wanted.has( entry.handle ) && ! active.has( entry.handle ) ) {
 				await arrive( entry );
 			}
 		}

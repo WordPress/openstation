@@ -1250,7 +1250,7 @@ function handleDesktopNotification( title: string, body: string ): void {
  * each navigation, and different pages expose different panels.
  */
 export function addScreenMetaButtons( win: Window, panels: string[] ): void {
-	const container = win.element.querySelector( '.os-window__screen-meta' );
+	const container = win._screenMetaEl;
 	if ( ! container ) {
 		return;
 	}
@@ -1295,7 +1295,7 @@ export function addScreenMetaButtons( win: Window, panels: string[] ): void {
  * title-bar buttons. At most one button is active at a time.
  */
 export function setActiveScreenMetaPanel( win: Window, panel: string | null ): void {
-	const container = win.element.querySelector( '.os-window__screen-meta' );
+	const container = win._screenMetaEl;
 	if ( ! container ) {
 		return;
 	}

@@ -253,6 +253,14 @@ export class Window {
 	public _titleBar: HTMLElement;
 	/** @internal */
 	public _titleEl: HTMLElement;
+	/**
+	 * Where the Screen Options and Help buttons go. Held, not looked
+	 * up, because a custom chrome may have taken it out of the title bar
+	 * when the page says which panels it has.
+	 *
+	 * @internal
+	 */
+	public _screenMetaEl: HTMLElement | null;
 
 	/**
 	 * In-flight async operation count. `markActivityStart()` /
@@ -755,6 +763,7 @@ export class Window {
 			: ( this.element.querySelector( '.os-window__iframe' ) as HTMLIFrameElement );
 		this._titleBar = this.element.querySelector( '.os-window__titlebar' ) as HTMLElement;
 		this._titleEl = this.element.querySelector( '.os-window__title' ) as HTMLElement;
+		this._screenMetaEl = this.element.querySelector( '.os-window__screen-meta' );
 		this._boundOnMessage = ( e: MessageEvent ) => handleWindowMessage( this, e );
 
 		this.bindEvents();
@@ -1750,6 +1759,23 @@ export class Window {
 	}
 
 	/**
+	 * Put the standard title bar's nodes back after a custom chrome.
+	 * They were out of the document while the registries, the desktop
+	 * theme and the window state moved on, so they are painted again.
+	 *
+	 * @internal
+	 */
+	public restoreStandardTitleBar(): void {
+		this._titleBar.replaceChildren( ...this._standardTitleBar );
+		this.renderCustomTitleBarButtons();
+		this.repaintWindowControls();
+		this.repaintWindowSlots();
+		// After the slots, whose own copy of the icon is the first one.
+		this.repaintThemedChrome();
+		this._paintActivityIndicator();
+	}
+
+	/**
 	 * Tear down the active custom chrome (if any) and mount the
 	 * resolved one. No-op when both old and new resolve to
 	 * `'core/standard'`. Idempotent.
@@ -1764,14 +1790,7 @@ export class Window {
 				// Plugin teardown failures shouldn't block remount.
 			}
 			this._chromeHandle = null;
-			// Back to the standard title bar. It was out of the document
-			// while the registries and the window state moved on, so it
-			// is painted again.
-			this._titleBar.replaceChildren( ...this._standardTitleBar );
-			this.renderCustomTitleBarButtons();
-			this.repaintWindowControls();
-			this.repaintWindowSlots();
-			this._paintActivityIndicator();
+			this.restoreStandardTitleBar();
 		}
 		// Drop the marker class while no chrome is mounted — the
 		// default chrome should be visible during the brief window

@@ -69,6 +69,9 @@ When the same control should appear in many windows, register it via `wp.os.regi
 
 ```php
 add_action( 'admin_enqueue_scripts', function () {
+    if ( ! function_exists( 'openstation_register_window_control_script' ) ) {
+        return; // OpenStation is not active.
+    }
     wp_register_script(
         'my-plugin-controls',
         plugins_url( 'controls.js', __FILE__ ),
@@ -76,8 +79,8 @@ add_action( 'admin_enqueue_scripts', function () {
         '1.0.0', true
     );
     wp_enqueue_script( 'my-plugin-controls' );
-} );
-openstation_register_window_control_script( 'my-plugin-controls' );
+    openstation_register_window_control_script( 'my-plugin-controls' );
+}, 5 ); // Before the shell harvests the payload at priority 10.
 ```
 
 **controls.js**

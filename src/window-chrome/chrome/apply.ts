@@ -129,10 +129,11 @@ export function mountWindowChrome(
 			state: captureChromeState( win ),
 		} );
 	} catch ( err ) {
-		// Plugin failed to render — pull the marker class so the
-		// default chrome becomes visible again rather than leaving
-		// the titlebar empty.
+		// Plugin failed to render — pull the marker class and put
+		// back what it may have taken out of the title bar already,
+		// so the default chrome becomes visible again.
 		win.element.classList.remove( CUSTOM_CHROME_CLASS );
+		win.restoreStandardTitleBar();
 		doAction( HOOKS.SHELL_ERROR, {
 			scope: 'window-chrome-render',
 			windowId: win.id,

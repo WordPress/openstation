@@ -61,7 +61,7 @@ Window themes, controls, slots and chromes follow the same two rules, with `open
 
 ## Expect a script to run once per page
 
-**When a plugin is activated again in the same session, its script does not run a second time**, because `loadVendorScript()` skips a file that the document already has. What the script had registered comes back only if the sync module kept it: `src/window-chrome/server-sync.ts` does, the other `server-sync.ts` modules don't, so their entries return with the next reload.
+**When a plugin is activated again in the same session, its script does not run a second time**, because `loadVendorScript()` skips a file that the document already has. An entry that only the script can register comes back if the sync module kept it. `src/window-chrome/server-sync.ts` does. Commands, Preferences tabs, title-bar buttons, window actions, unfocus effects, window links and dock rails don't, so theirs return with the next reload.
 
 ## Never save when the active theme disappears
 

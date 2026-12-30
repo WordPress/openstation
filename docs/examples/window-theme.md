@@ -62,6 +62,9 @@ When a theme should apply only to specific windows (the post editor, a single pl
 defined( 'ABSPATH' ) || exit;
 
 add_action( 'admin_enqueue_scripts', function () {
+    if ( ! function_exists( 'openstation_register_window_theme_script' ) ) {
+        return; // OpenStation is not active.
+    }
     wp_register_script(
         'gutenberg-neon-theme',
         plugins_url( 'theme.js', __FILE__ ),
@@ -70,8 +73,8 @@ add_action( 'admin_enqueue_scripts', function () {
         true
     );
     wp_enqueue_script( 'gutenberg-neon-theme' );
-} );
-openstation_register_window_theme_script( 'gutenberg-neon-theme' );
+    openstation_register_window_theme_script( 'gutenberg-neon-theme' );
+}, 5 ); // Before the shell harvests the payload at priority 10.
 ```
 
 **theme.js**

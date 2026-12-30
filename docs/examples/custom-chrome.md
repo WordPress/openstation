@@ -71,6 +71,9 @@ Name the script in PHP, and tag the registration with the same handle:
 
 ```php
 add_action( 'admin_enqueue_scripts', function () {
+    if ( ! function_exists( 'openstation_register_window_chrome_script' ) ) {
+        return; // OpenStation is not active.
+    }
     wp_register_script(
         'my-plugin-chrome',
         plugins_url( 'chrome.js', __FILE__ ),
@@ -78,8 +81,8 @@ add_action( 'admin_enqueue_scripts', function () {
         '1.0.0', true
     );
     wp_enqueue_script( 'my-plugin-chrome' );
-} );
-openstation_register_window_chrome_script( 'my-plugin-chrome' );
+    openstation_register_window_chrome_script( 'my-plugin-chrome' );
+}, 5 ); // Before the shell harvests the payload at priority 10.
 ```
 
 ```js

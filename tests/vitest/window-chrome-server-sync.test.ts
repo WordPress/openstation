@@ -145,6 +145,37 @@ describe.each( [
 		expect( list().find( ( def ) => def.id === 'acme/declared' ) ).toEqual( theScripts );
 	} );
 
+	test( 'do not appear when it is deactivated while its script loads', async () => {
+		let finish = (): void => {};
+		vi.spyOn( loader, 'loadVendorScript' ).mockImplementation(
+			() =>
+				new Promise( ( resolve ) => {
+					finish = () => {
+						add( 'acme/owned', HANDLE );
+						add( 'acme/declared' );
+						resolve();
+					};
+				} ),
+		);
+		const run = sync();
+		const loading = run( [ SCRIPT ], [ entry ] );
+		await run( [], [] );
+		finish();
+		await loading;
+		expect( list() ).toEqual( [] );
+	} );
+
+	test( 'stay when another active plugin took over the id that it declared', async () => {
+		onScriptRun( () => {} );
+		const run = sync();
+		const other = { handle: 'other-script', scriptUrl: '' };
+		await run( [ SCRIPT, other ], [ entry ] );
+		add( 'acme/declared', 'other-script' );
+
+		await run( [ other ], [] );
+		expect( ids( list() ) ).toEqual( [ 'acme/declared' ] );
+	} );
+
 	test( 'stay as they are when a refresh brings nothing new', async () => {
 		onScriptRun( () => add( 'acme/declared' ) );
 		const run = sync();

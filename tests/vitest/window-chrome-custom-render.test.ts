@@ -40,6 +40,7 @@ function fakeWin( id: string, chromeId?: string ): unknown {
 		},
 		element: document.createElement( 'div' ),
 		state: 'normal',
+		restoreStandardTitleBar: () => {},
 	};
 }
 

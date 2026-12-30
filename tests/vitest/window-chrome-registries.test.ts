@@ -62,6 +62,7 @@ import {
 
 import { RegistrationError } from '../../src/registration-errors';
 import { Window } from '../../src/window';
+import { addScreenMetaButtons } from '../../src/window/iframe-bridge';
 
 /**
  * Fake window — the registries only call `match( window )`, so any
@@ -686,6 +687,7 @@ describe( 'a window that was open before the plugin registered', () => {
 		expect( titleBar.textContent ).toBe( 'Mac' );
 		// What happens while the standard bar is out has to show on it.
 		win.setTitle( 'Pages' );
+		addScreenMetaButtons( win, [ 'help' ] );
 		registerWindowControl( {
 			id: 'acme/pin',
 			label: 'Pin',
@@ -700,5 +702,20 @@ describe( 'a window that was open before the plugin registered', () => {
 		expect( Array.from( titleBar.children ) ).toEqual( standard );
 		expect( titleBar.querySelector( '.os-window__title' )!.textContent ).toBe( 'Pages' );
 		expect( titleBar.querySelector( '.os-window__controls [aria-label="Pin"]' ) ).not.toBeNull();
+		expect( titleBar.querySelector( '[data-panel="help"]' ) ).not.toBeNull();
+	} );
+
+	test( 'keeps the standard title bar when its chrome breaks halfway', () => {
+		const titleBar = win.element.querySelector( '.os-window__titlebar' )!;
+		const standard = Array.from( titleBar.children );
+		registerWindowChrome( {
+			id: 'acme/mac',
+			match: everyWindow,
+			render: () => {
+				titleBar.innerHTML = '';
+				throw new Error( 'no title bar for you' );
+			},
+		} );
+		expect( Array.from( titleBar.children ) ).toEqual( standard );
 	} );
 } );
