@@ -3299,6 +3299,20 @@
 				return;
 			}
 			/*
+			 * On the Plugins screen, core's updates.js binds "update
+			 * now", "Delete" and the bulk actions to this form, and the
+			 * live search to this field, once per page. They stay, and
+			 * the form takes the new rows.
+			 */
+			[ '#bulk-action-form', '#plugin-search-input' ].forEach( function ( selector ) {
+				var bound = live.querySelector( selector );
+				var next = fresh.querySelector( selector );
+				if ( bound && next ) {
+					bound.replaceChildren.apply( bound, Array.prototype.slice.call( next.childNodes ) );
+					next.replaceWith( bound );
+				}
+			} );
+			/*
 			 * Swap the CONTENTS of `#wpbody-content`, keeping the
 			 * node. Keeping it preserves handlers delegated on it,
 			 * which is where `common.js` puts the row-actions focus
@@ -3433,21 +3447,27 @@
 	 * When updates.js is processing a queue (bulk-selected shiny
 	 * updates), per-job events fire while later jobs are still
 	 * pending — skip those and let the final job's event send the one
-	 * nudge. The shell debounces on its side too, so this is purely
-	 * an optimization, not a correctness gate.
+	 * nudge. Any job can be the final one: an install, which changes
+	 * no count, may have waited behind an update.
 	 *
 	 * If jQuery never loads on this page this block is a no-op — and
 	 * so is updates.js, which requires it.
 	 * ----------------------------------------------------------------- */
 	( function _wpdInstallShinyUpdateWatcher() {
 		var attached = false;
-		function notify() {
+		var owed = false;
+		function notify( ev ) {
+			owed = owed || ev.type.indexOf( '-install-' ) === -1;
+			if ( ! owed ) {
+				return;
+			}
 			try {
 				var queue = window.wp && window.wp.updates && window.wp.updates.queue;
 				if ( queue && queue.length > 0 ) {
 					return;
 				}
 			} catch ( _err ) { /* queue introspection is best-effort */ }
+			owed = false;
 			try {
 				var shell = window.top || window.parent;
 				if ( shell && shell !== window ) {
@@ -3493,9 +3513,15 @@
 					'wp-plugin-update-success.osUpdates',
 					'wp-plugin-update-error.osUpdates',
 					'wp-plugin-delete-success.osUpdates',
+					'wp-plugin-delete-error.osUpdates',
+					'wp-plugin-install-success.osUpdates',
+					'wp-plugin-install-error.osUpdates',
 					'wp-theme-update-success.osUpdates',
 					'wp-theme-update-error.osUpdates',
-					'wp-theme-delete-success.osUpdates'
+					'wp-theme-delete-success.osUpdates',
+					'wp-theme-delete-error.osUpdates',
+					'wp-theme-install-success.osUpdates',
+					'wp-theme-install-error.osUpdates'
 				].join( ' ' ),
 				notify
 			);

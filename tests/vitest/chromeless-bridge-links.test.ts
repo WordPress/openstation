@@ -953,10 +953,11 @@ describe( 'chromeless bridge: a trash on its way to the server', () => {
 describe( 'chromeless bridge: a content-change broadcast', () => {
 	test( 'refreshes the list it matches in place', async () => {
 		const fetchMock = vi.fn(
-			async () => new Response( '<div id="wpbody-content">Published</div>' )
+			async () => new Response( '<div id="wpbody-content"><form id="bulk-action-form">Published</form></div>' )
 		);
 		vi.stubGlobal( 'fetch', fetchMock );
-		document.body.innerHTML = '<div id="wpbody-content">Draft</div>';
+		document.body.innerHTML = '<div id="wpbody-content"><form id="bulk-action-form">Draft</form></div>';
+		const form = document.getElementById( 'bulk-action-form' );
 
 		try {
 			// What the shell posts to every window when a media item
@@ -972,6 +973,8 @@ describe( 'chromeless bridge: a content-change broadcast', () => {
 				expect( document.getElementById( 'wpbody-content' )?.textContent ).toBe( 'Published' )
 			);
 			expect( fetchMock ).toHaveBeenCalledWith( window.location.href, expect.anything() );
+			// Core's updates.js bound its buttons to this very node.
+			expect( document.getElementById( 'bulk-action-form' ) ).toBe( form );
 		} finally {
 			vi.unstubAllGlobals();
 		}

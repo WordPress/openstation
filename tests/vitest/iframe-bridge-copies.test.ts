@@ -287,12 +287,10 @@ describe( 'the two copies of the iframe bridge', () => {
 			};
 			const w = dom.window.document.querySelector( 'iframe' )!.contentWindow as unknown as JSDOM[ 'window' ];
 			w.document.body.innerHTML = SCREEN_META;
-			const handlers: Record< string, ( event: object, data?: object ) => void > = {};
+			const handlers: Array< { name: string; run: ( event: object, data?: object ) => void } > = [];
 			const jQuery = () => ( {
-				on: ( names: string, handler: () => void ) => {
-					for ( const name of names.split( ' ' ) ) {
-						handlers[ name.split( '.' )[ 0 ] ] = handler;
-					}
+				on: ( names: string, run: () => void ) => {
+					handlers.push( ...names.split( ' ' ).map( ( name ) => ( { name: name.split( '.' )[ 0 ], run } ) ) );
 				},
 			} );
 			const updates = { queue: [] as object[] };
@@ -302,7 +300,7 @@ describe( 'the two copies of the iframe bridge', () => {
 			/** What the shell gets when core fires this event in the page. */
 			const after = ( name: string, data?: object ) => {
 				sent.length = 0;
-				handlers[ name ]?.( {}, data );
+				handlers.filter( ( handler ) => handler.name === name ).forEach( ( { run } ) => run( { type: name }, data ) );
 				return [ ...sent ];
 			};
 			return { sent, updates, after };
@@ -324,6 +322,12 @@ describe( 'the two copies of the iframe bridge', () => {
 			updates.queue.pop();
 			expect( after( 'wp-plugin-update-success' ) ).toEqual( [ 'os-updates-changed' ] );
 			expect( after( 'wp-plugin-install-success' ) ).toEqual( [ 'os.plugin.changed' ] );
+
+			// The install waited behind the update, so it ends the queue.
+			updates.queue.push( {} );
+			expect( after( 'wp-plugin-update-success' ) ).toEqual( [] );
+			updates.queue.pop();
+			expect( after( 'wp-plugin-install-success' ) ).toEqual( [ 'os-updates-changed', 'os.plugin.changed' ] );
 		} );
 
 		test( 'tells the shell about a new login, and not about a session that never ended', () => {

@@ -251,11 +251,11 @@ The watch dies with the page (it's plain JS in the iframe), so the shell **re-ar
 
 ### Session re-auth nudge — `os-reauth-detected`
 
-Every chromeless iframe runs its own Heartbeat, and each heartbeat response carries core's `wp-auth-check` boolean (attached server-side, independent of whether the modal JS is loaded — chromeless iframes have the modal suppressed so the parent shell owns the single login prompt). When an iframe's heartbeat sees the flag flip `false → true` — the user re-authenticated somewhere — the bridge nudges the parent before reloading itself, so the shell's recovery (`src/auth-recovery/index.ts`) starts immediately instead of waiting out the parent's own heartbeat schedule.
+A chromeless iframe runs its own Heartbeat when its page loads WordPress's `heartbeat` script (the list of posts and the editors do, the Plugins screen does not), and each heartbeat response carries core's `wp-auth-check` boolean (attached server-side, independent of whether the modal JS is loaded — chromeless iframes have the modal suppressed so the parent shell owns the single login prompt). When an iframe's heartbeat sees the flag flip `false → true` — the user re-authenticated somewhere — the bridge nudges the parent before reloading itself, so the shell's recovery (`src/auth-recovery/index.ts`) starts immediately instead of waiting out the parent's own heartbeat schedule. A page without Heartbeat can't notice, and gets its reload from that recovery.
 
 | Type | Direction | Carries | Purpose |
 |---|---|---|---|
-| `os-reauth-detected` | iframe → parent | *(none)* | "My heartbeat just saw the session come back." The parent forces a tick of its own (fresh nonces ride it), sweeps a reload over the other iframes, and fires `os-auth-restored` (see [`javascript-reference.md`](./javascript-reference.md#session-expiry--recovery-stable)). Recovery is cooldown-gated, so the one-message-per-open-window fan-in collapses into a single run. |
+| `os-reauth-detected` | iframe → parent | *(none)* | "My heartbeat just saw the session come back." The parent forces a tick of its own, and the answer decides. When it replaces the parent's nonces, or an earlier tick did and no recovery followed, the parent sweeps a reload over the iframes that did not report, and fires `os-auth-restored` (see [`javascript-reference.md`](./javascript-reference.md#session-expiry--recovery-stable)). Otherwise the parent has recovered from this login already and does nothing, so one message per open window is one recovery. |
 
 ## Lifecycle walkthrough — parent-initiated connection
 

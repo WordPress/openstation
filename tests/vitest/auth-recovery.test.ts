@@ -60,11 +60,12 @@ function tick(
 	handlers[ 'heartbeat-tick' ]?.( {}, response );
 }
 
-function postReauthMessage(): void {
+function postReauthMessage( source: Window | null = null ): void {
 	window.dispatchEvent(
 		new MessageEvent( 'message', {
 			data: { type: 'os-reauth-detected' },
 			origin: window.location.origin,
+			source,
 		} ),
 	);
 }
@@ -152,14 +153,48 @@ describe( 'auth-recovery', () => {
 		expect( lost ).toHaveBeenCalledTimes( 2 );
 	} );
 
-	test( 'iframe reauth message triggers recovery even without a seen outage', () => {
+	test( 'an iframe report recovers without a seen outage, once a tick brought the fresh nonces', () => {
 		const restored = domEventSpy( 'os-auth-restored' );
 		bootAuthRecovery();
 
 		postReauthMessage();
-
-		expect( restored ).toHaveBeenCalledTimes( 1 );
 		expect( connectNow ).toHaveBeenCalledTimes( 1 );
+		// Whoever listens may send a request at once, and these nonces are old.
+		expect( restored ).not.toHaveBeenCalled();
+
+		tick( handlers, { nonces_expired: true } );
+		expect( restored ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	test( 'an iframe report recovers when the shell had healed its own nonces without noticing the outage', () => {
+		const restored = domEventSpy( 'os-auth-restored' );
+		bootAuthRecovery();
+
+		tick( handlers, { nonces_expired: true } );
+		tick( handlers, { 'wp-auth-check': true } );
+		expect( restored ).not.toHaveBeenCalled();
+
+		postReauthMessage();
+		tick( handlers, { 'wp-auth-check': true } );
+		expect( restored ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	test( 'an iframe report of a login the shell has recovered from reloads nothing again', () => {
+		const restored = domEventSpy( 'os-auth-restored' );
+		bootAuthRecovery();
+		tick( handlers, { 'wp-auth-check': false } );
+		tick( handlers, { nonces_expired: true } );
+		expect( restored ).toHaveBeenCalledTimes( 1 );
+
+		// The block editor ticks on its own schedule.
+		vi.setSystemTime( Date.now() + 20_000 );
+		postReauthMessage();
+		tick( handlers, { 'wp-auth-check': true } );
+		expect( restored ).toHaveBeenCalledTimes( 1 );
+
+		// The report is spent: nonces that age later are no new login.
+		tick( handlers, { nonces_expired: true } );
+		expect( restored ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	test( 'racing recovery triggers inside the cooldown collapse into one run', () => {
@@ -241,6 +276,18 @@ describe( 'auth-recovery', () => {
 
 		const targets = _reloadableIframes().map( ( f ) => f.id );
 		expect( targets ).toEqual( [ 'window-a', 'window-b' ] );
+	} );
+
+	test( 'the sweep excludes an iframe that reported, until the session ends again', () => {
+		document.body.innerHTML = '<iframe id="window-a"></iframe><iframe id="window-b"></iframe>';
+		const targets = () => _reloadableIframes().map( ( f ) => f.id );
+		bootAuthRecovery();
+
+		postReauthMessage( document.querySelector( 'iframe' )!.contentWindow );
+		expect( targets() ).toEqual( [ 'window-b' ] );
+
+		tick( handlers, { 'wp-auth-check': false } );
+		expect( targets() ).toEqual( [ 'window-a', 'window-b' ] );
 	} );
 
 	test( 'user switch on the auth field reloads the shell', () => {
