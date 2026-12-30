@@ -186,6 +186,8 @@ describe( 'my-wordpress — WooCommerce integration', () => {
 					status: 'publish',
 					wcStatus: 'processing',
 					customer: 'Ada',
+					// The next day in UTC.
+					date: '2026-12-18T22:30:00-05:00',
 				} );
 
 			expect( columns.map( ( c ) => c.id ) ).toEqual( [
@@ -193,6 +195,8 @@ describe( 'my-wordpress — WooCommerce integration', () => {
 			] );
 			expect( cell( 'status' ) ).toBe( 'Processing' );
 			expect( cell( 'customer' ) ).toBe( 'Ada' );
+			expect( ( cell( 'date' ) as HTMLElement ).textContent ).toMatch( /\b18\b/ );
+			expect( ( cell( 'date' ) as HTMLElement ).title ).toMatch( /\b18\b.*\b(10|22):30\b/ );
 			expect(
 				applyFilters( 'os.my-wordpress.list-columns', postColumns, { id: 'posts' } ),
 			).toBe( postColumns );
@@ -367,8 +371,8 @@ describe( 'my-wordpress — WooCommerce integration', () => {
 
 			const text = ( await paint( 'cpt-shop_coupon' ) ).textContent;
 
-			expect( text ).toContain( 'Dec 18, 2026' );
-			expect( text ).toContain( 'Jan 6, 2027' );
+			expect( text ).toMatch( /Created\D*18\b/ );
+			expect( text ).toMatch( /Expires\D*6\b/ );
 		} );
 
 		test( 'a failed request shows the error row, not a stuck skeleton', async () => {

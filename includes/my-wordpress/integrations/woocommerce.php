@@ -1143,14 +1143,14 @@ function openstation_my_wordpress_woo_order_row( $order, $full = false ) {
  * @return array
  */
 function openstation_my_wordpress_woo_order_query_args( $args ) {
-	$args += array(
-		'type' => array_values( array_diff( wc_get_order_types( 'view-orders' ), array( 'shop_order_refund' ) ) ),
-	);
+	$types        = (array) ( $args['type'] ?? wc_get_order_types( 'view-orders' ) );
+	$args['type'] = array_values( array_diff( $types, array( 'shop_order_refund' ) ) );
 
 	$search = (string) ( $args['s'] ?? '' );
 	if ( '' !== $search && ! openstation_my_wordpress_woo_hpos_enabled() ) {
-		$found = wc_order_search( $search );
-		if ( isset( $args['post__in'] ) ) {
+		// Next to a `post__in`, WordPress does not look at `exclude`.
+		$found = array_diff( wc_order_search( $search ), (array) ( $args['exclude'] ?? array() ) );
+		if ( ! empty( $args['post__in'] ) ) {
 			$found = array_intersect( (array) $args['post__in'], $found );
 		}
 		// An empty list would be no condition at all.
@@ -1164,11 +1164,12 @@ function openstation_my_wordpress_woo_order_query_args( $args ) {
 /**
  * Per-band counts for the Orders section, in display order.
  *
- * Each entry is `array( 'statuses' => string[], 'count' => int )`. The
- * catch-all band (the one declaring no statuses) collects every status
- * no earlier band claimed, so nothing is dropped and nothing is
- * counted twice. A band whose statuses the shop has removed is not a
- * catch-all: it has nothing to show.
+ * Each entry is `array( 'statuses' => string[], 'count' => int )`. A
+ * status belongs to the first band that declares it, and the catch-all
+ * band (the one declaring no statuses) collects every status no earlier
+ * band claimed, so nothing is dropped and nothing is counted twice. A
+ * band whose statuses the shop has removed is not a catch-all: it has
+ * nothing to show.
  *
  * @param array $base Shared `wc_get_orders()` args, from
  *                    `openstation_my_wordpress_woo_order_query_args()`.
@@ -1186,9 +1187,7 @@ function openstation_my_wordpress_woo_order_band_slices( $base ) {
 
 	foreach ( openstation_my_wordpress_woo_order_bands() as $band ) {
 		$declared = (array) ( $band['statuses'] ?? array() );
-		$statuses = array_values(
-			$declared ? array_intersect( $declared, $all ) : array_diff( $all, $claimed )
-		);
+		$statuses = array_values( array_diff( $declared ? array_intersect( $declared, $all ) : $all, $claimed ) );
 		$claimed = array_merge( $claimed, $statuses );
 		if ( empty( $statuses ) ) {
 			continue;
@@ -1249,7 +1248,7 @@ function openstation_my_wordpress_woo_orders( $request ) {
 	 *
 	 * Merged into every per-band query — `status`, `limit`, `offset`
 	 * and `paginate` are set by the band walker and will be
-	 * overwritten. Without a `type`, the query leaves refunds out.
+	 * overwritten. Refunds are taken out of any `type`.
 	 *
 	 * **Status: Experimental**
 	 *

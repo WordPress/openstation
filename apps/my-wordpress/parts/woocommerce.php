@@ -263,11 +263,10 @@ function woo_order_item( $order ) {
 		'canEdit'   => method_exists( $order, 'get_edit_order_url' ),
 		'canDelete' => false,
 		'wcStatus'  => (string) $order->get_status(),
-		// The list view's facts. `format()`, as `WC_DateTime::date()`
-		// labels site time +00:00 and the client reads the offset.
+		// The list view's facts.
 		'customer'  => '' !== $name ? $name : __( 'Guest', 'desktop-mode' ),
-		'date'      => $order->get_date_created() ? $order->get_date_created()->format( 'c' ) : '',
-		'modified'  => $order->get_date_modified() ? $order->get_date_modified()->format( 'c' ) : '',
+		'date'      => openstation_my_wordpress_woo_iso_date( $order->get_date_created() ),
+		'modified'  => openstation_my_wordpress_woo_iso_date( $order->get_date_modified() ),
 	);
 }
 

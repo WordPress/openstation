@@ -379,20 +379,21 @@ async function fetchJson< T >(
 /**
  * Format an ISO date as a short date, or '' when absent.
  *
- * The integration writes its dates in the shop's own time, so the day
+ * The integration writes its dates in the shop's own time, so the date
  * is read as written: the one WooCommerce shows, whatever the timezone
  * of the browser.
  */
-function shortDate( iso: string ): string {
+function shortDate( iso: string, time: Intl.DateTimeFormatOptions = {} ): string {
 	if ( ! iso ) {
 		return '';
 	}
 	try {
-		return new Date( iso.slice( 0, 10 ) ).toLocaleDateString( undefined, {
+		// Without its offset, and read and written in the same timezone.
+		return new Date( `${ iso.slice( 0, 19 ) }Z` ).toLocaleString( undefined, {
 			year: 'numeric',
 			month: 'short',
 			day: 'numeric',
-			// A date without a time is midnight in UTC.
+			...time,
 			timeZone: 'UTC',
 		} );
 	} catch {
@@ -1240,7 +1241,8 @@ const NOT_ORDER_COLUMNS = new Set( [ 'slug', 'comments', 'words' ] );
  * The Orders list view reads like an order list: the customer where a
  * post has its author, and the status in WooCommerce's own words. The
  * row's `status` is `publish` on purpose (see `woo_order_item()`), so
- * the column reads `wcStatus` instead.
+ * the column reads `wcStatus` instead. The date is the shop's, as in
+ * the panel next to the list.
  */
 addFilter(
 	'os.my-wordpress.list-columns',
@@ -1266,6 +1268,19 @@ addFilter(
 						render: ( item ) => {
 							const status = String( item.wcStatus ?? '' );
 							return labels[ `wc-${ status }` ] ?? status;
+						},
+					};
+				}
+				if ( column.id === 'date' ) {
+					return {
+						...column,
+						render: ( item ) => {
+							const iso = String( item.date ?? '' );
+							const time = document.createElement( 'time' );
+							time.dateTime = iso;
+							time.title = shortDate( iso, { hour: '2-digit', minute: '2-digit' } );
+							time.textContent = shortDate( iso );
+							return time;
 						},
 					};
 				}

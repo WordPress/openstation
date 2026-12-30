@@ -498,6 +498,12 @@ class Tests_OpenStation_MyWordpressWoocommerce extends WP_UnitTestCase {
 		$this->assertSame( array( '1', array( $order ) ), $this->orders() );
 		$this->assertSame( array( '1', array( $order ) ), $this->orders( array( 'search' => 'mug' ) ) );
 
+		$all_types = static function ( $args ) {
+			return array( 'type' => wc_get_order_types( 'view-orders' ) ) + $args;
+		};
+		add_filter( 'openstation_my_wordpress_woo_order_args', $all_types );
+		$this->assertSame( array( '1', array( $order ) ), $this->orders() );
+
 		$this->assertSame( 404, openstation_my_wordpress_woo_order( $this->request( array( 'id' => $id ) ) )->get_error_data()['status'] );
 		$this->assertSame( 404, openstation_my_wordpress_woo_order_summary( $id )->get_error_data()['status'] );
 	}
@@ -514,30 +520,38 @@ class Tests_OpenStation_MyWordpressWoocommerce extends WP_UnitTestCase {
 			'billing_first_name' => 'Ana',
 			'billing_last_name'  => 'García',
 		);
-		$completed = $this->order( $ana + array( 'status' => 'completed' ) );
-		$pending   = $this->order( $ana + array( 'status' => 'pending' ), '-1 hour' );
 		$other     = $this->order( array( 'status' => 'pending' ) );
-		$find      = function ( $page ) {
+		$completed = $this->order( $ana + array( 'status' => 'completed' ) );
+		// With the other one, more than WooCommerce answers when nobody
+		// asks for a number.
+		$pending = array();
+		for ( $i = 1; $i <= 10; $i++ ) {
+			$pending[] = $this->order( $ana + array( 'status' => 'pending' ), "-$i hours" );
+		}
+		$find = function ( $page ) {
 			return $this->orders(
 				array(
 					'search'   => 'garc',
 					'page'     => $page,
-					'per_page' => 1,
+					'per_page' => 5,
 				)
 			);
 		};
 
 		foreach ( array( false, true ) as $own_tables ) {
 			OpenStation_Test_Order_Storage::$own_tables = $own_tables;
-			$this->assertSame( array( '2', array( $pending ) ), $find( 1 ) );
-			$this->assertSame( array( '2', array( $completed ) ), $find( 2 ) );
+			$this->assertSame( array( '11', array_slice( $pending, 0, 5 ) ), $find( 1 ) );
+			$this->assertSame( array( '11', array( $completed ) ), $find( 3 ) );
 			$this->assertSame( array( '0', array() ), $this->orders( array( 'search' => 'Nobody' ) ) );
 		}
 
 		// Who narrows the section down narrows the search with it.
 		OpenStation_Test_Order_Storage::$own_tables = false;
-		$only = static function ( $args ) use ( $completed, $other ) {
-			return array( 'post__in' => array( $completed, $other ) ) + $args;
+		$only = static function ( $args ) use ( $completed, $other, $pending ) {
+			return array(
+				'post__in' => array( $completed, $other, $pending[0] ),
+				'exclude'  => array( $pending[0] ),
+			) + $args;
 		};
 		add_filter( 'openstation_my_wordpress_woo_order_args', $only );
 		$this->assertSame( array( '1', array( $completed ) ), $this->orders( array( 'search' => 'garc' ) ) );
@@ -546,10 +560,11 @@ class Tests_OpenStation_MyWordpressWoocommerce extends WP_UnitTestCase {
 	/**
 	 * A band whose statuses the shop took away is empty. It is not the band
 	 * for everything else, which would count the orders of the others again.
+	 * A status that two bands declare belongs to the first one.
 	 *
 	 * @covers ::openstation_my_wordpress_woo_order_band_slices
 	 */
-	public function test_without_a_status_each_order_still_counts_once() {
+	public function test_whatever_the_bands_each_order_counts_once() {
 		$this->shop();
 		add_filter(
 			'wc_order_statuses',
@@ -561,6 +576,15 @@ class Tests_OpenStation_MyWordpressWoocommerce extends WP_UnitTestCase {
 		$packed    = $this->order( array( 'status' => 'packed' ) );
 		$completed = $this->order( array( 'status' => 'completed' ) );
 
+		$this->assertSame( array( '2', array( $completed, $packed ) ), $this->orders() );
+
+		add_filter(
+			'openstation_my_wordpress_woo_order_bands',
+			static function ( $bands ) {
+				$bands[0]['statuses'][] = 'completed';
+				return $bands;
+			}
+		);
 		$this->assertSame( array( '2', array( $completed, $packed ) ), $this->orders() );
 	}
 

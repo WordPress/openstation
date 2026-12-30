@@ -4041,7 +4041,7 @@ liable to grow. Index, in the order they are documented below:
 
 | Filter | Shapes |
 |---|---|
-| `openstation_my_wordpress_woo_order_args` | the `wc_get_orders()` args behind the Orders section |
+| `openstation_my_wordpress_woo_order_args` | the `wc_get_orders()` args of the orders route |
 | `openstation_my_wordpress_woo_summary` | the merchant summary rendered in the right pane |
 | `openstation_my_wordpress_woo_summary_type` | the summary payload for a type the plugin doesn't know |
 | `openstation_my_wordpress_woo_summary_capability` | who may read a summary of that type |
@@ -4065,15 +4065,15 @@ liable to grow. Index, in the order they are documented below:
 apply_filters( 'openstation_my_wordpress_woo_order_args', array $args, WP_REST_Request $request ): array
 ```
 
-`wc_get_orders()` args for the site window's Orders section. Defaults
-to every registered order status, newest first, so the folder count
-matches WooCommerce's own Orders screen. Refunds are left out, unless
-you set a `type`.
+`wc_get_orders()` args of `GET /woocommerce/orders`. Defaults to every
+registered order status, newest first, so its total matches
+WooCommerce's own Orders screen. Refunds are left out, also of a `type`
+that you set.
 
 A search arrives in `s`, in both order storages. When orders are kept
-as posts, the section then looks it up with WooCommerce's
-`wc_order_search()` and queries the ids it finds. A `post__in` of yours
-still holds: the search only finds orders inside it.
+as posts, the route then looks it up with WooCommerce's
+`wc_order_search()` and queries the ids it finds. A `post__in` or an
+`exclude` of yours still holds for the search.
 
 ```php
 apply_filters( 'openstation_my_wordpress_woo_summary', array $data, string $type, int $id ): array
@@ -4124,8 +4124,9 @@ The status bands the Orders section groups tiles into, ordered so the
 ones a merchant must act on come first. Each entry declares `id`,
 `label`, `order` (lower renders first), and `statuses` — WooCommerce
 status slugs **without** the `wc-` prefix. Keep a catch-all with no
-statuses last; it collects anything no other band claims. A band whose
-statuses are all gone from the shop shows nothing.
+statuses last; it collects anything no other band claims. A status that
+two bands declare belongs to the first one, and a band whose statuses
+are all gone from the shop shows nothing.
 
 ```php
 apply_filters( 'openstation_my_wordpress_woo_product_bands', array[] $bands ): array[]

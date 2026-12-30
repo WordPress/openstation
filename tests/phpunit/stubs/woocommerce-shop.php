@@ -34,6 +34,14 @@ class OpenStation_Test_Order_Storage {
 	public static function custom_orders_table_usage_is_enabled() {
 		return self::$own_tables;
 	}
+
+	public static function matches( $order, $term ) {
+		$names = $order instanceof WC_Order ? $order->get_formatted_billing_full_name() : '';
+		foreach ( $order->get_items() as $item ) {
+			$names .= "\n" . $item->get_name();
+		}
+		return false !== stripos( $names, $term );
+	}
 }
 class_alias( 'OpenStation_Test_Order_Storage', 'Automattic\WooCommerce\Utilities\OrderUtil' );
 
@@ -267,22 +275,29 @@ function wc_get_order_types( $purpose ) {
 	return 'view-orders' === $purpose ? array( 'shop_order', 'shop_order_refund' ) : array();
 }
 
-/** The ids of the orders and refunds with a customer or an item of this name. */
+/** The orders and refunds with a customer or an item of this name. In tables of their own, only the first ten. */
 function wc_order_search( $term ) {
+	if ( OpenStation_Test_Order_Storage::$own_tables ) {
+		return wc_get_orders(
+			array(
+				's'      => $term,
+				'return' => 'ids',
+			)
+		);
+	}
 	$found = array_filter(
 		WC_Abstract_Order::$all,
 		static function ( $order ) use ( $term ) {
-			$names = $order instanceof WC_Order ? $order->get_formatted_billing_full_name() : '';
-			foreach ( $order->get_items() as $item ) {
-				$names .= "\n" . $item->get_name();
-			}
-			return false !== stripos( $names, $term );
+			return OpenStation_Test_Order_Storage::matches( $order, $term );
 		}
 	);
 	return array_keys( $found );
 }
 
-/** Orders, the newest first. `s` finds nothing among orders kept as posts. */
+/**
+ * Orders, the newest first. Among orders kept as posts, `s` finds nothing
+ * and `exclude` does not count next to a `post__in`.
+ */
 function wc_get_orders( $args ) {
 	$args  += array(
 		'type'         => wc_get_order_types( 'view-orders' ),
@@ -295,15 +310,14 @@ function wc_get_orders( $args ) {
 		'date_created' => '>=1970-01-01',
 		's'            => '',
 	);
-	$matches = '' !== $args['s'] && OpenStation_Test_Order_Storage::$own_tables ? wc_order_search( $args['s'] ) : array();
-	$found   = array_filter(
+	$found = array_filter(
 		WC_Abstract_Order::$all,
-		static function ( $order ) use ( $args, $matches ) {
+		static function ( $order ) use ( $args ) {
 			return in_array( 'wc-' . $order->get_status(), $args['status'], true )
 				&& in_array( $order->get_type(), $args['type'], true )
 				&& ( ! $args['post__in'] || in_array( $order->get_id(), $args['post__in'], true ) )
 				&& $order->get_date_created()->getTimestamp() >= strtotime( substr( $args['date_created'], 2 ) )
-				&& ( '' === $args['s'] || in_array( $order->get_id(), $matches, true ) );
+				&& ( '' === $args['s'] || ( OpenStation_Test_Order_Storage::$own_tables && OpenStation_Test_Order_Storage::matches( $order, $args['s'] ) ) );
 		}
 	);
 	usort(
