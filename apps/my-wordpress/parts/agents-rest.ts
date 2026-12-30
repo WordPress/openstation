@@ -24,11 +24,7 @@ import type {
 const SOURCE = { source: 'desktop-mode/agents' };
 
 function shellRest(): { restRoot: string; restNonce: string } {
-	const config = (
-		window.wp as
-			| { os?: { config?: { restUrl?: string; restNonce?: string } } }
-			| undefined
-	)?.os?.config;
+	const config = window.wp?.os?.config;
 	return {
 		restRoot: String( config?.restUrl ?? '' ),
 		restNonce: String( config?.restNonce ?? '' ),

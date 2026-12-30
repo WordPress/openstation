@@ -33,28 +33,19 @@ import { removePlacement, setFolderPlacements } from './store';
 // `share-menu-items.ts`.
 import { osConfirm } from '../os-confirm';
 import type { TileMenuItem } from './tile-menu';
+import type { DesktopConfig } from '../types';
 
 function viewerId(): number {
 	return Number( window.openStationConfig?.currentUserId ?? 0 );
 }
 
-interface StorageConfigShape {
-	canUpload?: boolean;
-	zipAvailable?: boolean;
-}
-
-function storageConfig(): StorageConfigShape {
-	return (
-		( window.openStationConfig as { desktopStorage?: StorageConfigShape } | undefined )
-			?.desktopStorage ?? {}
-	);
+function storageConfig(): Partial< NonNullable< DesktopConfig[ 'desktopStorage' ] > > {
+	return window.openStationConfig?.desktopStorage ?? {};
 }
 
 /** Mirrors the folder-share kill-switch read in share-menu-items. */
 function sharingEnabled(): boolean {
-	const settings = ( window as unknown as {
-		wp?: { os?: { getOsSettings?: () => { foldersSharingEnabled?: boolean } } };
-	} ).wp?.os?.getOsSettings?.();
+	const settings = window.wp?.os?.getOsSettings?.();
 	if ( ! settings ) {
 		return true;
 	}
@@ -234,11 +225,7 @@ async function routePickedFiles( files: File[], directory: boolean ): Promise< v
 	// were flattened straight into the shell bundle by the IIFE
 	// build). A picker flow is a click-then-choose gesture — the
 	// bundle fetch hides entirely inside the file-picker dialog time.
-	const url = (
-		window as unknown as {
-			openStationConfig?: { fileDropBundleUrl?: string };
-		}
-	).openStationConfig?.fileDropBundleUrl;
+	const url = window.openStationConfig?.fileDropBundleUrl;
 	if ( ! url ) {
 		return;
 	}

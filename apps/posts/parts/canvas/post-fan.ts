@@ -163,7 +163,7 @@ export function createPostFan( deps: PostFanDeps ): PostFan {
 		gfx.circle( 0, 0, 14 );
 		gfx.fill( { color: disabled ? palette.surface : palette.raised, alpha: disabled ? 0.7 : 1 } );
 		gfx.stroke( { color: palette.border, width: 1, alpha: 1 } );
-		const label = ( ( gfx as unknown as { children?: PixiContainer[] } ).children?.[ 0 ] as PixiText | undefined ) ?? null;
+		const label = ( gfx.children?.[ 0 ] as PixiText | undefined ) ?? null;
 		if ( ! label ) {
 			const t = new pixi.Text( {
 				text: glyph,

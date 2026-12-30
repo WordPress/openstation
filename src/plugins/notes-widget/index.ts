@@ -40,32 +40,19 @@ import {
 	NOTE_DRAFT_PAYLOAD_TYPE,
 	type NoteDraftDragData,
 } from '../../notes/types';
+import type { DesktopConfig } from '../../types';
 import type { WidgetContext, WidgetTeardown } from '../../widgets/types';
 
 const WIDGET_ID = 'desktop-mode/notes';
 
 type OsTextareaElement = HTMLElement & { focusInput?: () => void };
 
-interface ShellConfig {
-	notesUrl?: string;
-	restNonce?: string;
-}
-
-function readShellConfig(): ShellConfig {
-	return (
-		( window as unknown as { openStationConfig?: ShellConfig } )
-			.openStationConfig ?? {}
-	);
+function readShellConfig(): Partial< DesktopConfig > {
+	return window.openStationConfig ?? {};
 }
 
 function getDragManager(): DragManagerApi | null {
-	return (
-		(
-			window as unknown as {
-				wp?: { os?: { dragManager?: DragManagerApi } };
-			}
-		).wp?.os?.dragManager ?? null
-	);
+	return window.wp?.os?.dragManager ?? null;
 }
 
 const mount = (
@@ -433,8 +420,6 @@ const mount = (
 	};
 };
 
-const w = window as unknown as {
-	openStationWidgets?: Record< string, typeof mount >;
-};
+const w = window;
 w.openStationWidgets = w.openStationWidgets ?? {};
 w.openStationWidgets[ WIDGET_ID ] = mount;

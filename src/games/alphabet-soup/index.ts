@@ -13,10 +13,6 @@ import { __ } from '../../i18n';
 import type { GameDef } from '../types';
 import { mountAlphabetSoup } from './game';
 
-interface GamesGlobal {
-	openStationGames?: Record< string, GameDef | undefined >;
-}
-
 const def: GameDef = {
 	id: 'alphabet-soup',
 	title: __( 'Alphabet Soup' ),
@@ -41,6 +37,6 @@ const def: GameDef = {
 	render: ( ctx ) => mountAlphabetSoup( ctx ),
 };
 
-const globals = window as unknown as GamesGlobal;
+const globals = window;
 globals.openStationGames = globals.openStationGames || {};
 globals.openStationGames[ def.id ] = def;

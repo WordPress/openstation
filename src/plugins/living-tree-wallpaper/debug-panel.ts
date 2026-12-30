@@ -63,9 +63,7 @@ export const SLIDER_DEFS: SliderDef[] = [
  * every trunk click so flipping the toggle needs no wallpaper remount.
  */
 export function isDeveloperModeEnabled(): boolean {
-	const api = window.wp?.os as
-		| { getOsSettings?: () => { developerModeEnabled?: boolean } }
-		| undefined;
+	const api = window.wp?.os;
 	try {
 		return api?.getOsSettings?.().developerModeEnabled === true;
 	} catch {

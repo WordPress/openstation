@@ -45,6 +45,12 @@ interface ShellTourApi {
 	isShellTourRunning: () => boolean;
 }
 
+declare global {
+	interface Window {
+		openStationShellTour?: ShellTourApi;
+	}
+}
+
 export interface ShellTourLoaderDeps extends Omit< ShellTourDeps, 'config' > {
 	config: DesktopConfig;
 	/** The phone layer has no dock tiles and no snap gesture. */
@@ -61,10 +67,7 @@ export interface ShellTourLoaderDeps extends Omit< ShellTourDeps, 'config' > {
 let generation = 0;
 
 function loadedApi(): ShellTourApi | null {
-	return (
-		( window as unknown as { openStationShellTour?: ShellTourApi } ).openStationShellTour ??
-		null
-	);
+	return window.openStationShellTour ?? null;
 }
 
 /**

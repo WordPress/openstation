@@ -137,12 +137,14 @@ interface InternalRecord< T > {
  */
 const SHARED_STORES_SLOT = '__openStationSharedStores';
 
-interface SharedStoresWindow {
-	[ SHARED_STORES_SLOT ]?: Map< string, InternalRecord< unknown > >;
+declare global {
+	interface Window {
+		[ SHARED_STORES_SLOT ]?: Map< string, InternalRecord< unknown > >;
+	}
 }
 
 function resolveSlot(): Map< string, InternalRecord< unknown > > {
-	const w = window as unknown as SharedStoresWindow;
+	const w = window;
 	let slot = w[ SHARED_STORES_SLOT ];
 	if ( ! slot ) {
 		slot = new Map();
@@ -291,7 +293,7 @@ export function createSharedStore< T >(
  * @internal
  */
 export function _resetAllSharedStoresForTests(): void {
-	const w = window as unknown as SharedStoresWindow;
+	const w = window;
 	const slot = w[ SHARED_STORES_SLOT ];
 	if ( ! slot ) {
 		return;

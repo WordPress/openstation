@@ -25,6 +25,10 @@ import { styles } from './os-cluster.styles';
 
 export class OsCluster extends Component {
 	static props = [ 'gap', 'justify', 'align' ] as const;
+	declare gap: string | null;
+	declare justify: string | null;
+	declare align: string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -69,9 +73,9 @@ export class OsCluster extends Component {
 	} as const;
 
 	protected render() {
-		const gap = ( this as unknown as { gap: string | null } ).gap;
-		const justify = ( this as unknown as { justify: string | null } ).justify;
-		const align = ( this as unknown as { align: string | null } ).align;
+		const gap = this.gap;
+		const justify = this.justify;
+		const align = this.align;
 
 		const gapPx = gap && /^\d+$/.test( gap ) ? `${ gap }px` : '';
 		if ( gapPx ) {

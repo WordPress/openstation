@@ -45,6 +45,11 @@
  * comes to rest. One combined constant would make Mio feel
  * like it was falling through syrup.
  *
+ * Before changing a force, a rest length or a limit, read the four
+ * design decisions under "The simulation" in `docs/mio.md`: no core
+ * particle, pressure along edge normals, one rest shape for every
+ * spring family, and the angular order that stops a fold.
+ *
  * Pure and DOM-free: the renderer reads the resulting point cloud,
  * the tests drive it headlessly.
  */

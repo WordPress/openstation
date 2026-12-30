@@ -12,6 +12,7 @@
 /.gitattributes     export-ignore
 /.gitignore         export-ignore
 /eslint.config.mjs  export-ignore
+/eslint-suppressions.json export-ignore
 /.nvmrc             export-ignore
 /.wp-env.json       export-ignore
 /.wordpress-org/    export-ignore
@@ -39,6 +40,7 @@ apps/**/*.ts       export-ignore
 /tests/             export-ignore
 /composer.json      export-ignore
 /composer.lock      export-ignore
+/phpcs-every-file.xml export-ignore
 /phpcs.xml.dist     export-ignore
 /phpstan.neon.dist  export-ignore
 /phpstan-baseline.neon export-ignore

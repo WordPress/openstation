@@ -560,11 +560,7 @@ function _paintBadgeNode( host: HTMLElement, count: number ): void {
  * fallback is fine for the realistic id space.
  */
 function _cssEscape( value: string ): string {
-	const c = (
-		window as unknown as {
-			CSS?: { escape?: ( s: string ) => string };
-		}
-	).CSS;
+	const c = window.CSS;
 	return c?.escape ? c.escape( value ) : value;
 }
 

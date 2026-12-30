@@ -5,37 +5,91 @@ description: How the OpenStation shell updates without F5 when plugins or settin
 
 # Live-refresh on plugin install/activate — how it actually works
 
-When the user installs or activates a plugin, the **chromeless bridge** inside the `plugins.php` iframe postMessages `os-plugins-changed` to the parent shell with a **payload captured in real admin context** (plugins that gate `admin_menu` on `is_admin()` at load time register correctly there; a REST roundtrip from the shell cannot replicate that, so don't try).
+**Follow this path for anything that has to appear without a reload:**
 
-Payload shape (`openstation_build_menu_payload()` in `includes/core/payload.php` builds it, `includes/render/chromeless-bridge.php` emits it, `src/menu-refresh-apply.ts` owns the consumer contract — `createApplyPayload()` there returns the `applyPayload` function that `src/boot/menu-refresh.ts` wires up):
+1. The chromeless bridge (`includes/render/chromeless-bridge.php`) runs in an admin page inside an iframe. On the screens that change plugins or themes, and in the hidden iframe that `wp.os.refreshMenu()` opens, it posts `os-plugins-changed` to the shell. The payload comes from `openstation_build_menu_payload()` (`includes/core/payload.php`).
+2. `src/boot/menu-refresh.ts` receives it and calls the `applyPayload` that `createApplyPayload()` (`src/menu-refresh-apply.ts`) returns. The keys it reads are in the `MenuRefreshPayload` type there.
+3. Each list goes to its sync module, which compares it with its registry, then adds and removes the difference. The registry's subscribers repaint.
 
-```
-{ dockItems, nativeWindows,
-  serverWidgets, serverWallpapers,
-  serverCommandScripts, serverCommands,
-  serverSettingsTabScripts, serverSettingsTabs,
-  serverDockRailRendererScripts, serverTitleBarButtonScripts,
-  serverWindowActionScripts,
-  serverUnfocusEffectScripts, serverWindowLinkRendererScripts,
-  serverWindowThemeScripts, serverWindowThemes,
-  serverWindowControlScripts, serverWindowControls,
-  serverWindowSlotScripts, serverWindowSlots,
-  serverWindowChromeScripts, serverWindowChromes,
-  serverWindowNotices, serverGames, serverDesktopThemes,
-  desktopIcons, updateCounts, multisite,
-  scriptDepPayloads }
-```
+**Never build the payload in a REST request from the shell.** A plugin that gates `admin_menu` on `is_admin()` at load time registers only in a real admin page, and a REST request can't replicate that.
 
-On the wire every entry's `scriptDeps` is a list of **handles**, and each handle's payload (URL, l10n, before/after) rides once in `scriptDepPayloads` (GH#892). Native windows resolve their bundles, companions and tabs through the same map, so there is one handle-keyed map, not two (GH#898); `windowScriptData()` in `src/native-windows.ts` still accepts an older server's `nativeWindowScriptData`. `openstation_compact_script_deps()` builds it on the server, at entry depth only; `hydrateScriptDeps()` in `src/script-dep-payloads.ts` puts the payloads back before any sync module reads them, and the applier merges the refresh's map into `config.scriptDepPayloads`. A new `server*` list gets this for free; a new sync module must run after hydration, never read `scriptDeps` straight off the wire.
+## Extend this pattern when something does not update live
 
-- **PHP-declared** things are in the payload: dock, native windows, widgets, wallpapers. The shell diffs them and fires `registry.subscribe` listeners → UI repaints. No F5.
-- For widgets and wallpapers, the pattern is: PHP payload carries metadata + `scriptUrl`; the `server-sync` module (`src/{widgets,wallpapers}/server-sync.ts`) dynamically loads the plugin's JS, which then publishes a full def on a global (`window.openStationWallpapers[id]` / `window.openStationWidgets[id]`). The sync reads the def and registers it.
-- **Commands** use the same pattern via `openstation_register_command_script( $handle )` (primary, minimum-ceremony) or `openstation_register_command( $args )` (optional, declares metadata server-side). Sync module: `src/commands/server-sync.ts`. Live unregistration on deactivation works for commands that either (a) declare `script` in PHP metadata, or (b) set `owner` on their JS `registerCommand` call. Plugins that do neither still require F5 on deactivate, graceful backwards-compat.
-- **OpenStation Preferences tabs** use the same pattern via `openstation_register_settings_tab_script( $handle )` (primary) or `openstation_register_settings_tab( $args )` (optional, id/label/capability/order/script). Sync module: `src/settings/server-sync.ts`; registry: `src/settings/registry.ts`; built-in pages (appearance=10, themes=12, windows=18, navigation=22, features=30, help=40; help is admin-only and labelled "Components" in the UI, About is pinned last via `order: Number.MAX_SAFE_INTEGER`) are interleaved with the registry in `apps/os-settings/parts/pages.ts` `pageRows()` and re-painted live via `subscribeSettingsTabs`. The Preferences window is an App Framework app (`apps/os-settings/`) whose client view edits the shell's settings store through the public `wp.os.getOsSettings()` / `updateOsSettings()` API — the store itself (`src/settings/index.ts`, `state.ts`) stays in the shell bundle because it applies before the first paint. Same (a)/(b) live-unregister rules as commands.
-- **AI Copilot extensibility** lives on a different axis from the live-refresh payloads, it's all per-request wiring inside `/ai/search` (`includes/ai-copilot/search.php`) plus the WordPress Abilities API. Two distinct registration surfaces. **Server-dispatched tools are abilities** (`includes/ai-copilot/abilities.php`): register with `wp_register_ability()` on `wp_abilities_api_init`, under the `openstation` category registered on `wp_abilities_api_categories_init`. The loop offers the model every registered ability whose `meta.annotations.readonly` is set and runs the chosen one through `wp_get_ability()->execute()`, which is where `permission_callback` and input-schema validation happen. There's no Desktop-Mode-specific opt-in: register a read-only ability (yours, Core's, another plugin's) and the assistant can call it. Read-only is a **security boundary, not an oversight**: a search turn can be driven by attacker-controlled content (comment or post text landing in a tool result), so the model is never handed an ability that could change the site. Model-facing tool names are the ability name minus its namespace with dashes as underscores (`desktop-mode/search-posts` → `search_posts`, see `openstation_ai_ability_tool_name()`), which keeps the system prompt, answer schema, and progress labels stable across the migration. The second surface is client-side `registerCommand({ aiCallable: true })` for JS-dispatched slash-commands the AI can pick via `/ai/search`'s `command_tools` param. The full filter/action surface is `openstation_ai_{system_prompt,system_prompt_appendix,system_prompt_replace_capability,request,tools,command_tools,command_allowed,tool_result,answer}` + observability actions `openstation_ai_{search_started,tool_called,search_completed,search_error}`, every call carries a shared `request_id` UUID for trace correlation. `openstation_register_ai_tool()` and the `openstation_ai_tool_registered` action no longer exist; server-dispatched tools are abilities. `wp.os.ai.ask()` (`src/ai/ask.ts`) is the client-side programmatic entry point; it harvests `aiCallable: true` commands into `command_tools` and handles the server's `answer_type: 'tool_call'` short-circuit by running `run()` locally. The command's `run` function always lives JS-side, the server only emits a slug+args intent; the client invokes.
-- **Games** (`openstation_register_game( $id, $args )`) use the metadata + `scriptUrl` pattern with one deliberate deviation: `src/games/server-sync.ts` registers metadata-only **stubs** on sync (no script load — the metadata is enough for the Games launcher grid + scoreboard tabs) and `launchGame()` in `src/games/launch.ts` fetches the script on first play, reading the full def off `window.openStationGames[id]`. Games are heavyweight (game bundle + PixiJS + a dictionary asset); eager loading would tax every boot for nothing.
-- **Desktop themes** (`openstation_register_desktop_theme()`, plus admin-uploaded ZIPs) ship metadata + a compiled stylesheet reference and carry **no script at all**, which makes `src/desktop-themes/server-sync.ts` the one synchronous reconciler in the family. Losing the ACTIVE theme from the payload deactivates it locally without saving — the server already treats an orphaned selection as the system default on every request.
-- **Palettes** (`registerPalette`) are the remaining JS-registered-only gap. No server-side opt-in yet; a new plugin's palette won't appear until F5. Same fix shape as commands if/when needed: `openstation_register_palette_script( $handle )` + payload key + clone the sync module.
-- **A setting that gates a server-side registration must spend a menu refresh when it saves** — the `$os->refresh_menu()` effect on an app action (the Extended Options action in `apps/os-settings/os-settings.os.php`), or `spendMenuRefresh()` (`src/settings/spend-menu-refresh.ts`, and the app's `parts/store.ts`) after a settings save has persisted (the developer-mode toggle). The refresh has to be its own request and that is the whole point: the `games` option is read on `plugins_loaded`, so the request that *writes* it already decided, near its own start, that games were off, and cannot report the window, icon and game list it would now register. Skipping this is why enabling Games saved correctly and showed nothing until an F5. When adding a toggle, ask whether the server registers anything differently because of it; if so, wire the refresh and pin it with a test.
+**Don't invent a different mechanism.** A new registry needs four pieces:
 
-**When fixing this kind of "why doesn't X update live?" gap**, match the existing pattern: add server-side registration API (`openstation_register_*`), extend the payload with a `server*` array including `scriptUrl`, add a `src/*/server-sync.ts` module modeled on the wallpaper one, wire it into `createApplyPayload()` in `src/menu-refresh-apply.ts`. Don't invent a different mechanism.
+1. A server-side registration API, `openstation_register_*`.
+2. A `server*` list in the payload, with a `scriptUrl` on each entry.
+3. A `src/*/server-sync.ts` module, modeled on the wallpaper one.
+4. A call to that module from `createApplyPayload()`. A module that only `src/desktop.ts` calls runs at boot and never again.
+
+## Never read `scriptDeps` straight off the wire
+
+**Run a new sync module after `hydrateScriptDeps()`** (`src/script-dep-payloads.ts`). On the wire, an entry's `scriptDeps` is a list of handles. Each handle's payload (URL, l10n, before/after) travels once, in `scriptDepPayloads`, for native windows too. Hydration puts the payloads back, and the applier merges the map into `config.scriptDepPayloads`.
+
+`openstation_compact_script_deps()` does the server's half for every `server*` list, at entry depth only. A list nested inside an entry is not compacted.
+
+## What each registry does with its list
+
+**Declare in PHP what the shell shows, and load the script as late as the registry allows.**
+
+| Registry | PHP API | Sync module | Its script loads | The script provides |
+|---|---|---|---|---|
+| Widgets | `openstation_register_widget()` | `src/widgets/server-sync.ts` | when the widget first mounts | the mount callback, on `window.openStationWidgets[ id ]` |
+| Wallpapers | `openstation_register_wallpaper()` | `src/wallpapers/server-sync.ts` | when it is applied, or the picker opens | the full def, on `window.openStationWallpapers[ id ]` |
+| Games | `openstation_register_game()` | `src/games/server-sync.ts` | on first play, from `launchGame()` | the full def, on `window.openStationGames[ id ]` |
+| Commands | `openstation_register_command_script()` | `src/commands/server-sync.ts` | on sync | a `registerCommand()` call |
+| Preferences tabs | `openstation_register_settings_tab_script()` | `src/settings/server-sync.ts` | on sync | a `registerSettingsTab()` call |
+| Dock rails, title-bar buttons, window actions, unfocus effects, window links | `openstation_register_*_script()` | the `server-sync.ts` of each | on sync | a `register*()` call |
+| Desktop themes | `openstation_register_desktop_theme()` | `src/desktop-themes/server-sync.ts` | never: a theme has no script | nothing |
+
+`openstation_register_command()` and `openstation_register_settings_tab()` add metadata on the server. They are optional.
+
+**Never load a game before somebody plays it.** It brings PixiJS and a dictionary, and the launcher and the scoreboards need only the metadata.
+
+## Let a deactivated plugin take its commands and tabs with it
+
+**Name the script that owns each command or Preferences tab**, in one of two ways:
+
+- pass `script` to `openstation_register_command()` or `openstation_register_settings_tab()`;
+- set `owner` in the JavaScript registration.
+
+With neither, they stay until a reload, which is a graceful fallback for older plugins and not something to rely on.
+
+## Never save when the active theme disappears
+
+**When the active desktop theme is missing from the payload, turn it off locally and leave the setting alone.** The server already treats an orphaned selection as the system default, and saving would lose the user's choice if the theme is only away for a while.
+
+## Keep the settings store in the shell bundle
+
+**Edit settings from the Preferences app through `wp.os.getOsSettings()` and `updateOsSettings()`.** The store itself (`src/settings/index.ts`, `state.ts`) applies before the first paint, so it can't move into the app's bundle.
+
+`pageRows()` in `apps/os-settings/parts/pages.ts` puts the built-in pages and the registered tabs in one list by `order`, with About pinned last. The window repaints it on `subscribeSettingsTabs`.
+
+## Offer the Copilot read-only abilities, and nothing else
+
+**Never hand the model an ability that could change the site.** Text that someone else wrote (a comment, a post) can end up in a tool result and drive a search turn. Read-only is a security boundary, not an oversight.
+
+To add a tool, register an ability with `wp_register_ability()` on `wp_abilities_api_init`, in the `openstation` category, and set `meta.annotations.readonly`. There is no other opt-in: the loop offers every read-only ability on the site, except the ones `openstation_ai_search_ability_names()` withholds. It runs the chosen one through `wp_get_ability()->execute()`, which checks `permission_callback` and the input schema.
+
+**Keep a tool's name stable.** The system prompt, the answer schema and the progress labels use the name the model sees: the ability's name without its namespace, with underscores (`desktop-mode/search-posts` is `search_posts`).
+
+For a tool that runs in the browser, register a command with `aiCallable: true`. The server only answers with a slug and arguments, and the client calls the command's `run()`.
+
+None of this is in the refresh payload: `/ai/search` (`includes/ai-copilot/search.php`) wires it per request. See its [tools](../../../docs/hooks-reference.md#extending-the-copilots-tools), its [filters and actions](../../../docs/hooks-reference.md#ai-copilot-extensibility--aisearch-experimental) and [`wp.os.ai.ask()`](../../../docs/javascript-reference.md#wposaiask-query-opts---experimental) (`src/ai/ask.ts`).
+
+## What still needs a reload
+
+**Don't promise a live update for these.** Close the gap with the pattern above when one is needed:
+
+- **Palettes** (`registerPalette`) and **window reveals** register in JavaScript only, so the server can't announce them. Palettes would need a PHP function like `openstation_register_command_script()`, a payload key, and a copy of the commands' sync module.
+- **Window themes, controls, slots and chromes** are in the payload, but `createApplyPayload()` never reads them. They sync at boot.
+- **Workspace templates** reach the shell at boot only, in `config.workspacePresets`.
+
+## A setting that gates a server-side registration must spend a menu refresh when it saves
+
+**Ask of every new toggle: does the server register anything differently because of it?** If it does, refresh the menu payload after the save, and pin that with a test:
+
+- from an app action, with `$os->refresh_menu()`, as the Extended Options action in `apps/os-settings/os-settings.os.php` does;
+- from the client, with `spendMenuRefresh()` (`src/settings/spend-menu-refresh.ts`, or the app's `parts/store.ts`) once the save has persisted, as the developer-mode toggle does.
+
+**Make the refresh its own request.** The request that writes the setting can't report the change. The `games` option, for example, is read on `plugins_loaded`, so that request had already decided that games were off. Without the refresh, the setting saves and nothing shows until a reload.

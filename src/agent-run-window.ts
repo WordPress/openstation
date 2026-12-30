@@ -63,40 +63,7 @@ interface RunWindowConfig {
 	currentUser?: { id: number; name: string; avatarUrl: string };
 }
 
-type RenderCallback = (
-	body: HTMLElement,
-	ctx?: { signal?: AbortSignal },
-) => void | ( () => void );
-
-/**
- * Global bags shared with the shell. Typed via cast rather than
- * `declare global` — every window bundle declares its own
- * RenderCallback alias and TS rejects same-name global redeclarations
- * across bundles.
- */
-interface MinimalDropTarget {
-	id: string;
-	element: HTMLElement;
-	accept( payload: { type: string; data: Record< string, unknown > } ): boolean;
-	acceptLabel?: string;
-	onDrop( session: {
-		payload: { type: string; data: Record< string, unknown > };
-	} ): void;
-}
-
-interface RunWindowGlobals {
-	openStationWindowConfig?: Record< string, unknown >;
-	openStationNativeWindows?: Record< string, RenderCallback | undefined >;
-	wp?: {
-		os?: {
-			dragManager?: {
-				registerDropTarget( target: MinimalDropTarget ): () => void;
-			};
-		};
-	};
-}
-
-const globals = window as unknown as RunWindowGlobals;
+const globals = window;
 
 /** Per-render sequence so multi-instance windows get unique target ids. */
 let chatDropSeq = 0;

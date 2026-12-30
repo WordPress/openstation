@@ -37,6 +37,10 @@ const SIZE_PX: Record< string, string > = {
 
 export class OsDisplay extends Component {
 	static props = [ 'value', 'size', 'align' ] as const;
+	declare value: string | null;
+	declare size: string | null;
+	declare align: string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -98,10 +102,9 @@ export class OsDisplay extends Component {
 	}
 
 	protected render() {
-		const value = ( this as unknown as { value: string | null } ).value;
-		const size = ( this as unknown as { size: string | null } ).size || 'lg';
-		const align =
-			( this as unknown as { align: string | null } ).align || 'end';
+		const value = this.value;
+		const size = this.size || 'lg';
+		const align = this.align || 'end';
 
 		this.style.setProperty( '--os-ui-display-size', SIZE_PX[ size ] || SIZE_PX.lg );
 		this.style.setProperty( '--os-ui-display-align', align );

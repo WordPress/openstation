@@ -41,11 +41,7 @@ const FALLBACK_BASE = 'http://localhost/';
  * comments or posts on a subdirectory install or a subdirectory network.
  */
 export function shellRestUrl(): string {
-	const localized = (
-		window as unknown as {
-			openStationConfig?: { restUrl?: string };
-		}
-	).openStationConfig;
+	const localized = window.openStationConfig;
 	const configured = window.wp?.os?.config?.restUrl || localized?.restUrl;
 	if ( configured ) {
 		return configured;

@@ -63,7 +63,7 @@ export function createRegistrySync< T, P = unknown >(
 			return;
 		}
 		const snapshot = registry.all();
-		const body = transform ? transform( snapshot ) : ( { entries: snapshot } as unknown as P );
+		const body = transform ? transform( snapshot ) : { entries: snapshot };
 		const headers: Record< string, string > = {
 			'Content-Type': 'application/json',
 		};

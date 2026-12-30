@@ -36,6 +36,7 @@ import { subscribe } from '../broadcast';
 import { trashChanges, watchTrashChanges } from './trash-optimistic';
 import { createSharedStore } from '../shared-store';
 import { trackedFetch } from '../tracked-fetch';
+import type { PageWindow } from '../page-window';
 
 const LOG_PREFIX = '[os-bin badge]';
 /**
@@ -74,16 +75,15 @@ const HEARTBEAT_FIELD = 'openstation_recycle_bin_seen_ts';
  * keeps us honest about which methods we actually call.
  */
 interface ArtRail {
-	setArt?: ( id: string, svg: string ) => void;
+	setArt: ( id: string, svg: string ) => void;
 }
 interface OpenStationArtRails {
-	dock?: ArtRail | null;
+	dock: ArtRail | null;
 	taskbar?: ArtRail | null;
-	icons?: ArtRail;
+	icons: ArtRail;
 }
 function getDesktopApi(): OpenStationArtRails | undefined {
-	return ( window as unknown as { wp?: { os?: OpenStationArtRails } } )
-		.wp?.os;
+	return window.wp?.os;
 }
 
 /**
@@ -234,16 +234,14 @@ export function startRecycleBinIconState(
 	// scalar, and we'd rather a future caller pass either shape
 	// than re-introduce the "badge stuck at 0" bug we just fixed.
 	const initial = Number( initialRaw ) || 0;
-	const cfg = ( window as unknown as {
-		openStationConfig?: Record< string, unknown >;
-	} ).openStationConfig;
+	const cfg = window.openStationConfig;
 	const cfgCount = cfg?.recycleBinCount;
 	const cfgUrl = cfg?.recycleBinCountUrl;
 	// Both drawings arrive on the first paint, so crossing zero is a
 	// local swap rather than a round trip.
 	store.state.emptyArt = String( cfg?.recycleBinIconEmpty ?? '' );
 	store.state.fullArt = String( cfg?.recycleBinIconFull ?? '' );
-	const cfgDebug = cfg?.openStationBinDebug;
+	const cfgDebug = ( cfg as { openStationBinDebug?: unknown } | undefined )?.openStationBinDebug;
 	log( 'startRecycleBinIconState entry', {
 		initial,
 		countUrl,
@@ -367,9 +365,7 @@ function wireBroadcastDeltas(): void {
 	// Dynamic post-type slugs from the PHP shell config + fixed non-post-type
 	// extras the Recycle Bin always captures. The extras never vary so there
 	// is no PHP filter for them; they live here where their meaning is clear.
-	const cfg = ( window as unknown as {
-		openStationConfig?: { recycleBinPostTypes?: string[] };
-	} ).openStationConfig;
+	const cfg = window.openStationConfig;
 	const postTypes = cfg?.recycleBinPostTypes ?? [ 'post', 'page', 'attachment' ];
 	const fixedExtras = [ 'comment', 'placement', 'shortcut', 'folder' ];
 	for ( const slug of [ ...postTypes, ...fixedExtras ] ) {
@@ -423,13 +419,7 @@ function wirePostMessageFastPath(): void {
  * Always-on: doesn't matter whether the bin window is open.
  */
 function wireHeartbeatProbe(): void {
-	const $ = (
-		window as unknown as {
-			jQuery?: ( selector: Document ) => {
-				on: ( event: string, handler: ( ...args: unknown[] ) => void ) => void;
-			};
-		}
-	).jQuery;
+	const $ = ( window as PageWindow ).jQuery;
 	if ( ! $ ) {
 		warn( 'wireHeartbeatProbe: window.jQuery not available — heartbeat path disabled' );
 		return;

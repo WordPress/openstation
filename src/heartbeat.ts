@@ -43,6 +43,7 @@
  * lookups) are fine; avoid synchronous network or heavy
  * computation.
  */
+import type { PageWindow } from './page-window';
 import { createSharedStore } from './shared-store';
 
 type HeartbeatSupplier< T = unknown > = () => T;
@@ -54,14 +55,6 @@ type HeartbeatSupplier< T = unknown > = () => T;
  * don't need to defend against undefined.
  */
 type HeartbeatSubscriber< T = unknown > = ( value: T ) => void;
-
-interface JQueryLike {
-	(
-		selector: Document,
-	): {
-		on: ( event: string, handler: ( ...args: unknown[] ) => void ) => void;
-	};
-}
 
 /**
  * The bus registries, shared across bundles.
@@ -152,7 +145,7 @@ export function bootHeartbeatBus(): void {
 		return;
 	}
 	store.state.booted = true;
-	const $ = ( window as unknown as { jQuery?: JQueryLike } ).jQuery;
+	const $ = ( window as PageWindow ).jQuery;
 	if ( ! $ ) {
 		// Heartbeat ships with WordPress core admin — its absence
 		// is unusual but not fatal. Log a hint for plugin authors

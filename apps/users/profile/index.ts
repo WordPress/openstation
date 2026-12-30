@@ -41,7 +41,7 @@ export type { ProfileConfig, ProfileHost } from './types';
 
 /** The shell's REST root + nonce, for an element no app is feeding. */
 function shellFetch( path: string, init: RequestInit = {} ): Promise< Response > {
-	const cfg = ( window as unknown as { openStationConfig?: { restNonce?: string } } ).openStationConfig ?? {};
+	const cfg: { restNonce?: string } = window.openStationConfig ?? {};
 	const headers = new Headers( init.headers );
 	if ( ! headers.has( 'Accept' ) ) {
 		headers.set( 'Accept', 'application/json' );

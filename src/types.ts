@@ -254,13 +254,7 @@ export interface WindowConfig {
 	 * dispatches on `document` and the `WINDOW_CONTENT_LOADED` hook
 	 * fires on the loading → ready transition.
 	 */
-	render?: (
-		body: HTMLElement,
-		ctx?: NativeRenderContext,
-	) =>
-		| void
-		| ( () => void )
-		| Promise< void | ( () => void ) >;
+	render?: RenderCallback;
 	/**
 	 * Auto-focus control for native windows. Pass `true` to focus
 	 * the body element itself (tabbable after render), a CSS
@@ -589,7 +583,19 @@ export type WindowSlotConfig =
  *
  * @public
  */
-export interface NativeWindowDef extends Omit< WindowConfig, 'native' | 'url' | 'submenu' | 'x' | 'y' > {
+export interface NativeWindowDef
+	extends Omit<
+		WindowConfig,
+		| 'native'
+		| 'url'
+		| 'submenu'
+		| 'x'
+		| 'y'
+		| 'width'
+		| 'height'
+		| 'minWidth'
+		| 'minHeight'
+	> {
 	/** Optional `#hash`-style URL for history. Auto-generated from `id` when absent. */
 	url?: string;
 	/** Always `true` for native windows. Accepted for clarity; the shell enforces it. */
@@ -598,6 +604,11 @@ export interface NativeWindowDef extends Omit< WindowConfig, 'native' | 'url' | 
 	x?: number;
 	/** Initial y position in pixels. Defaults to 0; the shell's cascade positioner usually takes over. */
 	y?: number;
+	/** Initial and minimum size in pixels. The shell has a default for each. */
+	width?: number;
+	height?: number;
+	minWidth?: number;
+	minHeight?: number;
 	/**
 	 * Convenience: declare this native window's body as a single
 	 * iframe with shell-managed lifecycle. The shell creates the
@@ -671,6 +682,29 @@ export interface NativeWindowIframeContent {
 	 */
 	onAdminLink?: ( linkUrl: string, tab: string ) => boolean;
 }
+
+/**
+ * Render callback contract for native desktop windows.
+ *
+ * When the window opens, the shell clones the registered `<template>`
+ * into `body`, then invokes the callback. Implementations enhance:
+ * query for mount points the template declared (data attributes, ids,
+ * classes) and light them up. To start from a blank canvas, call
+ * `body.replaceChildren()` first.
+ *
+ * The optional second argument is a {@link NativeRenderContext} carrying
+ * window-scoped helpers: `signal` (fires on close), `onResize`,
+ * `onHide`, `onShow`, `markLoading`, `markReady`, plus the nested
+ * `window.send/on` channel API. Existing unary callbacks
+ * (`( body ) => …`) keep working: `ctx` is detected by arity, never
+ * required.
+ *
+ * @public
+ */
+export type RenderCallback = (
+	body: HTMLElement,
+	ctx?: NativeRenderContext,
+) => void | ( () => void ) | Promise< void | ( () => void ) >;
 
 /**
  * Window-scoped channel API surfaced to native render callbacks
@@ -2381,6 +2415,27 @@ export interface DesktopConfig {
 	 * `/{id}/shares` / `/{id}/shares/{shareId}` etc.
 	 */
 	folderSharesUrl?: string;
+	/** Share invites the viewer has not answered yet, for the first paint. */
+	serverPendingShares?: import( './desktop-files/shares-store' ).PendingInvite[];
+	/** The desktop's own placements. The first read deletes them, see `src/desktop-files/layer.ts`. */
+	filesBootPlacements?: import( './desktop-files/rest' ).RestPlacementShape[];
+	/** The viewer's visible folders. The first read deletes them, see `src/desktop-files/boot-folders.ts`. */
+	filesBootFolders?: import( './desktop-files/rest' ).RestFolderShape[];
+	/** Agents the "Send to" menu of a tile offers. */
+	agentsSendTo?: import( './desktop-files/agent-menu-items' ).SendToTarget[];
+	/**
+	 * How many items the viewer has in the recycle bin. PHP sends a
+	 * number, and `wp_localize_script()` prints it as a string.
+	 */
+	recycleBinCount?: number | string;
+	/** REST endpoint that answers the count alone. */
+	recycleBinCountUrl?: string;
+	/** Post types whose deletions the bin tracks. */
+	recycleBinPostTypes?: string[];
+	/** The drawing of the empty bin, as a data URI. */
+	recycleBinIconEmpty?: string;
+	/** The drawing of the bin with something in it, as a data URI. */
+	recycleBinIconFull?: string;
 	/**
 	 * PHP-shipped wallpaper context-menu items. Each entry has
 	 * `id`, `label`, optional `icon`/`sort`/`disabled`, and an
@@ -2432,6 +2487,12 @@ export interface DesktopConfig {
 		quotaBytes: number;
 		/** Server has ZipArchive — folder zip downloads work. */
 		zipAvailable: boolean;
+		/** The viewer may add an uploaded file to the Media Library. */
+		canAddToMedia?: boolean;
+		/** …and start a post with it. */
+		canStartPost?: boolean;
+		/** …or a page. */
+		canStartPage?: boolean;
 	};
 	/** REST endpoint for saving the default-window preference. */
 	defaultWindowUrl: string;
@@ -2456,6 +2517,8 @@ export interface DesktopConfig {
 	 * relative to the openstation install.
 	 */
 	pluginUrl: string;
+	/** The plugin's version. */
+	pluginVersion?: string;
 	/**
 	 * Absolute URL of the standalone iframe-bridge script. Used by
 	 * the `iframeContent: { bridge: true }` auto-inject path on
@@ -2802,6 +2865,12 @@ export interface DesktopConfig {
 	 * when the mode resolves to `mobile`.
 	 */
 	mobileBundleUrl?: string;
+	/** URL of the lazy bundle with the "hide from dock / desktop" menu. */
+	itemVisibilityMenuBundleUrl?: string;
+	/** URL of the lazy bundle with the workspace wizard. */
+	workspaceWizardBundleUrl?: string;
+	/** URL of the lazy bundle with the card that announces a core update. */
+	releaseCardBundleUrl?: string;
 	/**
 	 * Responsive-mode inputs from PHP (`openstation_mode_config()`):
 	 * the user's `mobileLayout` preference after the
@@ -2879,6 +2948,8 @@ export interface PwaConfig {
 	 * where root scope is the historical behavior.
 	 */
 	swScope?: string;
+	/** What the shell tells the worker at boot, already past the site's own filters. */
+	swConfig?: { adminAssetCache?: boolean; windowPrewarm?: boolean };
 	/** REST URL for `GET` / `POST` of {@link PwaUserState}. */
 	stateUrl: string;
 	/** Initial per-user state. */

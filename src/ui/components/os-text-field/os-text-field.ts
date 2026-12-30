@@ -70,6 +70,23 @@ export class OsTextField extends Component {
 		'reveal',
 		'clearable',
 	] as const;
+	declare label: string | null;
+	declare hideLabel: string | null;
+	declare value: string | null;
+	declare placeholder: string | null;
+	declare disabled: string | null;
+	declare readonly: string | null;
+	declare autocomplete: string | null;
+	declare type: string | null;
+	declare maxlength: string | null;
+	declare minlength: string | null;
+	declare pattern: string | null;
+	declare name: string | null;
+	declare suffix: string | null;
+	declare invalid: string | null;
+	declare reveal: string | null;
+	declare clearable: string | null;
+
 	static styles = [ textFieldStyles ];
 
 	static help = {
@@ -172,27 +189,19 @@ export class OsTextField extends Component {
 	}
 
 	protected render() {
-		const label = ( this as unknown as { label: string | null } ).label || '';
+		const label = this.label || '';
 		// `hide-label` hides the label, never the NAME: the <label> below is
 		// still rendered and still paired by `for=`, and `aria-label` on the
 		// input is unchanged. A compact field that drops the label entirely
 		// has no accessible name at all — `placeholder` is not one, and it
 		// disappears on the first keystroke.
-		const hideLabel =
-			( this as unknown as { hideLabel: string | null } ).hideLabel !== null;
-		const value = ( this as unknown as { value: string | null } ).value ?? '';
-		const placeholder =
-			( this as unknown as { placeholder: string | null } ).placeholder ||
-			'';
-		const disabled =
-			( this as unknown as { disabled: string | null } ).disabled !== null;
-		const readonly =
-			( this as unknown as { readonly: string | null } ).readonly !== null;
-		const declaredAutocomplete = ( this as unknown as {
-			autocomplete: string | null;
-		} ).autocomplete;
-		const declaredType =
-			( this as unknown as { type: string | null } ).type || 'text';
+		const hideLabel = this.hideLabel !== null;
+		const value = this.value ?? '';
+		const placeholder = this.placeholder || '';
+		const disabled = this.disabled !== null;
+		const readonly = this.readonly !== null;
+		const declaredAutocomplete = this.autocomplete;
+		const declaredType = this.type || 'text';
 		// Chrome (and Edge / Brave / other Chromium) ignore
 		// `autocomplete="off"` on `<input type="password">` — their
 		// password-manager heuristic always offers to save anything
@@ -212,22 +221,14 @@ export class OsTextField extends Component {
 		if ( isPassword && ( ! declaredAutocomplete || autocomplete === 'off' ) ) {
 			autocomplete = 'new-password';
 		}
-		const maxLength = ( this as unknown as { maxlength: string | null } )
-			.maxlength;
-		const minLength = ( this as unknown as { minlength: string | null } )
-			.minlength;
-		const pattern =
-			( this as unknown as { pattern: string | null } ).pattern || '';
-		const name =
-			( this as unknown as { name: string | null } ).name || '';
-		const suffix =
-			( this as unknown as { suffix: string | null } ).suffix || '';
-		const invalid =
-			( this as unknown as { invalid: string | null } ).invalid !== null;
-		const reveal =
-			( this as unknown as { reveal: string | null } ).reveal !== null;
-		const clearable =
-			( this as unknown as { clearable: string | null } ).clearable !== null;
+		const maxLength = this.maxlength;
+		const minLength = this.minlength;
+		const pattern = this.pattern || '';
+		const name = this.name || '';
+		const suffix = this.suffix || '';
+		const invalid = this.invalid !== null;
+		const reveal = this.reveal !== null;
+		const clearable = this.clearable !== null;
 
 		// "Password" is a UI MODE (visually mask the value), not a
 		// credential field. We always render the underlying control as
@@ -330,7 +331,7 @@ export class OsTextField extends Component {
 	}
 
 	private _onClear(): void {
-		( this as unknown as { value: string } ).value = '';
+		this.value = '';
 		// Both events, deliberately: clearing is a keystroke-shaped
 		// edit AND a commit point — the old search toolbars emitted
 		// the empty query immediately rather than making an explicit
@@ -364,7 +365,7 @@ export class OsTextField extends Component {
 
 	private _onInput( e: Event ): void {
 		const input = e.target as HTMLInputElement;
-		( this as unknown as { value: string } ).value = input.value;
+		this.value = input.value;
 		this.emit( 'os-input-change', { value: input.value } );
 	}
 

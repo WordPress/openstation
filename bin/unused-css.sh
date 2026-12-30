@@ -16,7 +16,7 @@
 #
 # Exit code is the number of sheets with a miss, so it can gate.
 set -u
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit
 
 if [ "$#" -gt 0 ]; then
 	sheets=("$@")

@@ -240,9 +240,7 @@ async function pinRefs( ctx: Ctx, refs: RecycleBinItemRef[] ): Promise< void > {
 	if ( refs.length === 0 ) {
 		return;
 	}
-	const filesApi = ( window.wp as {
-		os?: { files?: { rest?: { createPlacement: ( body: unknown ) => Promise< unknown > } } };
-	} | undefined )?.os?.files?.rest;
+	const filesApi = window.wp?.os?.files?.rest;
 	clearSelection( ctx );
 	const optimistic = refs.flatMap( ( ref ) => {
 		const row = ctx.data.items.find( ( item ) => trashKey( item ) === trashKey( ref ) );

@@ -436,7 +436,7 @@ export function addExternalTab(
 		}
 		iframe.removeEventListener( 'load', onLoad );
 		fallbackToBrowserTab( win, tabId );
-	}, EXTERNAL_IFRAME_READY_TIMEOUT_MS ) as unknown as number;
+	}, EXTERNAL_IFRAME_READY_TIMEOUT_MS );
 
 	const cancelProbe = (): void => {
 		iframe.removeEventListener( 'load', onLoad );

@@ -12,7 +12,7 @@
  * dance so callers never have to branch on "is the config hydrated?"
  */
 
-import type { AccentColor, DesktopConfig } from '../types';
+import type { AccentColor } from '../types';
 import type { OsSettingsState } from './types';
 import { LIST_WINDOW_VIEWS } from './list-window-views';
 
@@ -96,9 +96,7 @@ export const DEFAULT_ACCENTS: readonly AccentColor[] = [
  * missing or yields zero valid entries.
  */
 export function getAccents(): readonly AccentColor[] {
-	const config = ( window as unknown as {
-		wp?: { os?: { config?: DesktopConfig } };
-	} ).wp?.os?.config;
+	const config = window.wp?.os?.config;
 	const raw = config?.accentColors;
 	if ( ! Array.isArray( raw ) || raw.length === 0 ) {
 		return DEFAULT_ACCENTS;
@@ -127,9 +125,7 @@ export function getAccents(): readonly AccentColor[] {
  * {@link DEFAULT_WALLPAPER_ID} when absent/invalid.
  */
 export function getDefaultWallpaperId(): string {
-	const config = ( window as unknown as {
-		wp?: { os?: { config?: DesktopConfig } };
-	} ).wp?.os?.config;
+	const config = window.wp?.os?.config;
 	const raw = config?.defaultWallpaper;
 	if ( typeof raw === 'string' && raw !== '' ) {
 		return raw;

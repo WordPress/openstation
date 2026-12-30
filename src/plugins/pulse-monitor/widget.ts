@@ -67,8 +67,7 @@ function ensureStyle(): void {
 
 /** Load PixiJS through the shell's module registry (widgets have no `needs`). */
 async function loadPixi(): Promise< void > {
-	const load = ( window.wp as unknown as { os?: { loadModules?: ( ids: string[] ) => Promise< void > } } | undefined )?.os
-		?.loadModules;
+	const load = window.wp?.os?.loadModules;
 	if ( typeof load !== 'function' ) {
 		throw new Error( 'wp.os.loadModules is not available.' );
 	}

@@ -90,9 +90,8 @@ function safeRoundRect(
 	rh: number,
 	rr: number,
 ): void {
-	if ( typeof ( ctx as unknown as { roundRect?: unknown } ).roundRect === 'function' ) {
-		( ctx as unknown as { roundRect: ( x: number, y: number, w: number, h: number, r: number ) => void } )
-			.roundRect( rx, ry, rw, rh, rr );
+	if ( typeof ctx.roundRect === 'function' ) {
+		ctx.roundRect( rx, ry, rw, rh, rr );
 	} else {
 		ctx.rect( rx, ry, rw, rh );
 	}
@@ -288,8 +287,6 @@ const mount = async ( container: HTMLElement, _ctx: WidgetContext ): Promise< Wi
 	};
 };
 
-const w = window as unknown as {
-	openStationWidgets?: Record< string, typeof mount >;
-};
+const w = window;
 w.openStationWidgets = w.openStationWidgets ?? {};
 w.openStationWidgets[ WIDGET_ID ] = mount;

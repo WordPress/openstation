@@ -478,7 +478,7 @@ export function enterOverview( mgr: WindowManager ): void {
 		if ( mgr._overviewActive ) {
 			doAction( HOOKS.OVERVIEW_ENTERED, {} );
 		}
-	}, 300 ) as unknown as number;
+	}, 300 );
 }
 
 /**
@@ -1188,7 +1188,7 @@ export function exitOverview(
 	mgr._overviewExitTimeoutId = window.setTimeout(
 		() => flushPendingOverviewExit( mgr ),
 		ANIMATION_MS,
-	) as unknown as number;
+	);
 
 	if ( mgr._overviewPointerDownHandler ) {
 		mgr._desktop.removeEventListener(

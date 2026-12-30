@@ -72,9 +72,7 @@ const GROUPS: ReadonlyArray< {
  * offer rows whose defaults disagree with the rails.
  */
 function readNavItems(): NavItem[] {
-	const api = ( window as unknown as {
-		wp?: { os?: { getNavItems?: () => NavItem[] } };
-	} ).wp?.os;
+	const api = window.wp?.os;
 	return typeof api?.getNavItems === 'function' ? api.getNavItems() : [];
 }
 

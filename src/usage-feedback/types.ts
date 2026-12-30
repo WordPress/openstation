@@ -41,3 +41,9 @@ export interface UsageFeedbackFormOptions {
 export interface UsageFeedbackApi {
 	showUsageFeedbackPrompt: ( opts: UsageFeedbackPromptOptions ) => void;
 }
+
+declare global {
+	interface Window {
+		openStationUsageFeedback?: UsageFeedbackApi;
+	}
+}

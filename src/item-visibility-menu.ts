@@ -28,7 +28,6 @@ import {
 	setPlacement,
 	setRegion,
 	type NavItem,
-	type NavLayout,
 	type NavRail,
 } from './nav';
 import { osConfirm } from './ui/components/os-confirm-dialog/os-confirm-dialog';
@@ -38,14 +37,8 @@ import { showToast } from './toast';
 import { joinRestUrl, shellRestUrl } from './rest-url';
 import { OS_SETTINGS_LAYOUT_SECTION_ID } from './settings/constants';
 
-interface OpenStationShim {
-	getOsSettings?: () => { desktopLayout?: NavLayout; mioShowOnWallpaper?: boolean };
-	updateOsSettings?: ( patch: { mioShowOnWallpaper: boolean } ) => void;
-	openOsSettings?: ( opts?: { tabId?: string; sectionId?: string } ) => void;
-}
-
-function getApi(): OpenStationShim | null {
-	const w = window as unknown as { wp?: { os?: OpenStationShim } };
+function getApi() {
+	const w = window;
 	return w.wp?.os ?? null;
 }
 
@@ -511,9 +504,7 @@ async function confirmAndDeactivatePlugin(
 	}
 
 	type ConfigShape = { restNonce?: string };
-	const cfg =
-		( window as unknown as { openStationConfig?: ConfigShape } )
-			.openStationConfig ?? {};
+	const cfg: ConfigShape = window.openStationConfig ?? {};
 	const restRoot = shellRestUrl();
 	const restNonce =
 		typeof cfg.restNonce === 'string' && cfg.restNonce ? cfg.restNonce : '';
@@ -593,9 +584,7 @@ async function confirmAndDeactivatePlugin(
 	// Ask the shell to repaint the dock from a fresh menu probe. The
 	// dock's own `os-plugins-changed` listener will pick up
 	// the new $menu shape and remove the now-inactive plugin's tile.
-	const w = window as unknown as {
-		wp?: { os?: { refreshMenu?: () => void } };
-	};
+	const w = window;
 	w.wp?.os?.refreshMenu?.();
 }
 
@@ -616,27 +605,13 @@ async function confirmAndDeactivatePlugin(
  *      registered dock url (deep links, custom navigations).
  */
 function closeWindowsForPlugin( pluginFile: string ): string[] {
-	interface DockItemLike {
-		id: string;
-		title: string;
-		url: string;
-		pluginFile?: string | null;
-	}
 	interface WindowLike {
 		id: string;
 		iframe?: HTMLIFrameElement | null;
 		config?: { title?: string; baseId?: string; url?: string };
 		close: () => void;
 	}
-	interface ShellShim {
-		getMenuItems?: () => DockItemLike[];
-		deriveWindowId?: ( url: string ) => string;
-		windowManager?: {
-			getAll?: () => WindowLike[];
-		};
-	}
-	const api = ( window as unknown as { wp?: { os?: ShellShim } } )
-		.wp?.os;
+	const api = window.wp?.os;
 	if ( ! api?.windowManager?.getAll ) {
 		return [];
 	}

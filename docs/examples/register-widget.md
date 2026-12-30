@@ -100,11 +100,8 @@ const mount = (
     return () => undefined;
 };
 
-const w = window as unknown as {
-    openStationWidgets?: Record< string, typeof mount >;
-};
-w.openStationWidgets = w.openStationWidgets ?? {};
-w.openStationWidgets[ WIDGET_ID ] = mount;
+window.openStationWidgets = window.openStationWidgets ?? {};
+window.openStationWidgets[ WIDGET_ID ] = mount;
 ```
 
 Add a Vite target in `vite.config.js` inside the `TARGETS` object:
@@ -241,11 +238,8 @@ const mount = async (
     };
 };
 
-const w = window as unknown as {
-    openStationWidgets?: Record< string, typeof mount >;
-};
-w.openStationWidgets = w.openStationWidgets ?? {};
-w.openStationWidgets[ WIDGET_ID ] = mount;
+window.openStationWidgets = window.openStationWidgets ?? {};
+window.openStationWidgets[ WIDGET_ID ] = mount;
 ```
 
 ---

@@ -48,14 +48,14 @@ Each rule has its reasoning in the named `AGENTS.md` section. Cite that section 
 - **Build output** ("Never hand-edit JS in `assets/js/`"). A diff to `assets/js/**` other than `admin-bar.js` and `media-library-enhanced.js` with no matching change under `src/` or `apps/` is Important: the next build erases it.
 - **The Legacy snapshot.** Any edit to `assets/desktop-themes/legacy/theme.json` is Important unless the PR says why Legacy should change forever.
 - **Cross-bundle state** ("Cross-bundle state"). New module-level mutable state that more than one bundle reads, not routed through `createSharedStore`, is Important.
-- **Settings that gate a server registration** (the last bullet of "Live-refresh"). A toggle the server reads on `plugins_loaded` that saves without spending a menu refresh is Important.
+- **Settings that gate a server registration** ("Live-refresh"; the reasoning is in the `live-refresh` skill). A toggle the server reads on `plugins_loaded` that saves without spending a menu refresh is Important.
 - **Public surface without docs.** A changed hook, JS API, event, payload key, stored name or REST gate whose page in `docs/` (or the table in `includes/rest/README.md`, or the inventory in `docs/data-model.md`) now says something false is Important. A new surface with no row yet, or a new component behaviour missing from its `static help`, is Nit. A backwards-incompatible change to a Stable surface with no `docs/migration-*.md` note is Important. A changed default needs a stated reason.
-- **The palette and the accent.** A colour token declared on `:root` instead of `body.os-active` is Important (it repaints wp-admin inside every window). In feature stylesheets under `assets/css/`, which no test sweeps: a colour literal outside `variables.css`, a removed `var()` fallback literal, or `--os-ui-accent` used for decoration rather than state is Nit.
+- **The palette and the accent.** A colour token declared on `:root` instead of `body.os-active` is Important (it repaints wp-admin inside every window). What no test sweeps is Nit: a colour written in an inline style in TypeScript or PHP, and `--os-ui-accent` used for decoration in a rule whose selector names a state.
 - **The work area.** Default placement or framing sized from `#os-area` / `clientHeight` instead of `workAreaRectOf()` / `workAreaInsetsOf()` is Important when the dock can cover a control, Nit otherwise.
 - **Host-agnostic framework.** A WordPress function called from `includes/framework/` outside `wordpress.php` and `app/wordpress/` is Important.
 - **PHPStan's baseline** (`docs/DEVELOPMENT.md`, "PHP types"). An entry added to `phpstan-baseline.neon`, or a count that went up, hides an error the check found. Read that error and judge it as part of the diff.
 - **Text from WordPress.** A title, name or label inserted as HTML without escaping is Important. One shown through `textContent` without decoding entities (`&amp;` on screen) is Nit; that slip recurs here often enough to check.
-- **Version stamps.** `@since`, "added in 1.x" or a versioned status label outside `docs/migration-*.md` is Nit.
+- **Counted exceptions** (`docs/DEVELOPMENT.md`, "Counted exceptions"). A count that went up in `eslint-suppressions.json`, or an entry added to a guard test's list, hides something the check found. Read that finding and judge it as part of the diff.
 
 ## When you run the change
 

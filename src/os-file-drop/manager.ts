@@ -46,15 +46,17 @@ import type {
 	DropDialogFields,
 } from './types';
 
-/**
- * Sentinel that survives across Vite bundles. Routing through
- * `window` (rather than module-local state) means a stray
- * import from a feature bundle can't double-mount the manager.
- *
- * @see AGENTS.md → "Cross-bundle state" rule.
- */
-interface SentinelHost {
-	__openStationOsFileDropMounted?: MountedManager;
+declare global {
+	interface Window {
+		/**
+		 * Sentinel that survives across Vite bundles. Routing through
+		 * `window` (rather than module-local state) means a stray
+		 * import from a feature bundle can't double-mount the manager.
+		 *
+		 * @see AGENTS.md → "Cross-bundle state" rule.
+		 */
+		__openStationOsFileDropMounted?: MountedManager;
+	}
 }
 
 /**
@@ -89,12 +91,12 @@ export function dragHasFiles( ev: DragEvent ): boolean {
 	if ( ! types ) {
 		return false;
 	}
-	const list = types as unknown as {
+	const list: {
 		includes?: ( s: string ) => boolean;
 		contains?: ( s: string ) => boolean;
 		length: number;
 		[ i: number ]: string;
-	};
+	} = types;
 	if ( typeof list.includes === 'function' ) {
 		return list.includes( 'Files' );
 	}
@@ -181,7 +183,7 @@ interface MountedManager {
  * sentinel so cross-bundle double-imports stay safe.
  */
 export function mountOsFileDropManager( opts: MountOptions ): MountedManager {
-	const host = window as unknown as SentinelHost;
+	const host = window;
 	if ( host.__openStationOsFileDropMounted ) {
 		return host.__openStationOsFileDropMounted;
 	}
@@ -374,8 +376,7 @@ export function mountOsFileDropManager( opts: MountOptions ): MountedManager {
 			window.removeEventListener( 'blur', onDragEnd );
 			window.removeEventListener( 'message', onIframeMessage );
 			overlayEl.remove();
-			delete ( window as unknown as SentinelHost )
-				.__openStationOsFileDropMounted;
+			delete window.__openStationOsFileDropMounted;
 		},
 	};
 	host.__openStationOsFileDropMounted = manager;
@@ -453,7 +454,7 @@ function mountNoOp(): MountedManager {
 	};
 	window.addEventListener( 'dragover', cancel );
 	window.addEventListener( 'drop', cancel );
-	const host = window as unknown as SentinelHost;
+	const host = window;
 	const manager: MountedManager = {
 		dispose: (): void => {
 			window.removeEventListener( 'dragover', cancel );

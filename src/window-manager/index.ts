@@ -613,7 +613,7 @@ export class WindowManager {
 			for ( const w of this._stack ) {
 				w.element.classList.remove( 'os-window--reflowing' );
 			}
-		}, 140 ) as unknown as number;
+		}, 140 );
 	}
 
 	/**
@@ -924,11 +924,8 @@ export class WindowManager {
 	private teardownSpeculativeWindow( win: Window ): void {
 		try {
 			(
-				globalThis as unknown as {
-					__openStationConnectionBridge?: {
-						onWindowClosed?: ( id: string ) => void;
-					};
-				}
+				globalThis as typeof globalThis &
+					Pick< typeof window, '__openStationConnectionBridge' >
 			).__openStationConnectionBridge?.onWindowClosed?.( win.id );
 		} catch {
 			// The bridge is optional; never let cleanup block teardown.
@@ -1380,16 +1377,7 @@ export class WindowManager {
 			// generic chromeless iframe, losing their custom UI.
 			const baseId = w.config.baseId || w.id;
 			if ( w.config.native ) {
-				const api = ( window as unknown as {
-					wp?: {
-						os?: {
-							openNewWindow?: (
-								id: string,
-								opts?: { source?: string },
-							) => boolean;
-						};
-					};
-				} ).wp?.os;
+				const api = window.wp?.os;
 				if ( api?.openNewWindow?.( baseId, { source: 'open-another' } ) ) {
 					return;
 				}
@@ -1415,16 +1403,7 @@ export class WindowManager {
 			// registry, same as `onOpenAnother`.
 			const baseId = w.config.baseId || w.id;
 			if ( w.config.native ) {
-				const api = ( window as unknown as {
-					wp?: {
-						os?: {
-							openNewWindow?: (
-								id: string,
-								opts?: { source?: string },
-							) => boolean;
-						};
-					};
-				} ).wp?.os;
+				const api = window.wp?.os;
 				if ( api?.openNewWindow?.( baseId, { source: 'open-in-new-window' } ) ) {
 					return;
 				}

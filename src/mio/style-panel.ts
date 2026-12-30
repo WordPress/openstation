@@ -63,8 +63,7 @@ interface MioStyleApi {
 }
 
 function api(): MioStyleApi | null {
-	const mio = ( window as unknown as { wp?: { os?: { mio?: MioStyleApi } } } )
-		.wp?.os?.mio;
+	const mio = window.wp?.os?.mio;
 	return mio &&
 		typeof mio.setStyle === 'function' &&
 		typeof mio.commitStyle === 'function'

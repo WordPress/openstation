@@ -19,9 +19,7 @@ import type {
 const SOURCE = 'desktop-mode/games';
 
 function restEnv(): { restUrl: string; restNonce: string } {
-	const wpGlobal = window.wp as
-		| { os?: { config?: { restNonce?: string } } }
-		| undefined;
+	const wpGlobal = window.wp;
 	const config = wpGlobal?.os?.config;
 	return {
 		restUrl: shellRestUrl(),

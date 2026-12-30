@@ -246,10 +246,7 @@ function isPayloadRequest( m: unknown ): m is PayloadRequestMsg {
 function normalizeLegacyPayload(
 	payload: DragBridgePayload,
 ): DragBridgePayload {
-	const obj = payload as unknown as { kind?: unknown } & Record<
-		string,
-		unknown
-	>;
+	const obj: { [ K in keyof AttachmentDragPayload ]?: unknown } = payload;
 	if ( obj.kind !== undefined && obj.kind !== null ) {
 		return payload;
 	}

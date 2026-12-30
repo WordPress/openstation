@@ -20,7 +20,8 @@
 // computing flex constraints.
 import './styles.css';
 
-import type { Application, Container, Graphics, Sprite, Texture } from 'pixi.js';
+import type { Container, Graphics, Sprite, Texture } from 'pixi.js';
+import type { PixiApp, PixiNamespace } from '../../page-globals';
 import { __ } from '../../i18n';
 import { createSharedStore } from '../../shared-store';
 import { clampToViewport } from '../../ui/util/menu-position';
@@ -35,9 +36,7 @@ import type { WidgetContext, WidgetTeardown } from '../../widgets/types';
  * `wp.os.loadModules()` API that lives on the main bundle.
  */
 async function loadPixi(): Promise< void > {
-	const wp = ( window as unknown as {
-		wp?: { os?: { loadModules?: ( ids: string[] ) => Promise< void > } };
-	} ).wp;
+	const wp = window.wp;
 	const fn = wp?.os?.loadModules;
 	if ( typeof fn !== 'function' ) {
 		throw new Error(
@@ -46,25 +45,6 @@ async function loadPixi(): Promise< void > {
 	}
 	await fn( [ 'pixijs' ] );
 }
-
-declare global {
-	interface Window {
-		PIXI?: typeof import( 'pixi.js' );
-	}
-}
-
-interface WpHeartbeat {
-	interval?: () => number;
-	connectNow?: () => void;
-	hasFocus?: () => boolean;
-}
-interface WpGlobal {
-	heartbeat?: WpHeartbeat;
-}
-type JQueryLike = ( target: unknown ) => {
-	on: ( event: string, handler: ( ...args: unknown[] ) => void ) => unknown;
-	off: ( event: string, handler: ( ...args: unknown[] ) => void ) => unknown;
-};
 
 /**
  * Singleton WP-heartbeat tracker. Survives widget mount/unmount —
@@ -117,7 +97,7 @@ function bootWpBeatTracker(): void {
 	// only way to observe the real ticks is to subscribe through
 	// jQuery. The existing `src/heartbeat.ts` framework module
 	// works the same way; we mirror its pattern here.
-	const jq = ( window as unknown as { jQuery?: JQueryLike } ).jQuery;
+	const jq = window.jQuery;
 	if ( ! jq ) {
 		return;
 	}
@@ -263,7 +243,7 @@ async function mountWithPixi(
 	bar.appendChild( fill );
 	container.appendChild( bar );
 
-	const app: Application = new pixi.Application();
+	const app: PixiApp = new pixi.Application();
 	await app.init( {
 		resizeTo: stage,
 		backgroundAlpha: 0,
@@ -315,7 +295,7 @@ async function mountWithPixi(
 
 	// On the jQuery-less fallback path (rare — stripped-down
 	// pages), simulate ticks at the heartbeat interval.
-	const jq = ( window as unknown as { jQuery?: JQueryLike } ).jQuery;
+	const jq = window.jQuery;
 	let simHandle: ReturnType< typeof setInterval > | null = null;
 	if ( ! jq ) {
 		simHandle = setInterval( () => {
@@ -433,7 +413,7 @@ async function mountWithPixi(
 		cancelAnimationFrame( resyncFrame );
 		resyncFrame = requestAnimationFrame( () => {
 			try {
-				( app as unknown as { resize?: () => void } ).resize?.();
+				app.resize?.();
 			} catch ( _e ) {
 				// Defensive — older PIXI versions exposed
 				// `renderer.resize(w, h)` instead. Fall back to
@@ -442,7 +422,7 @@ async function mountWithPixi(
 					const sw = stage.clientWidth;
 					const sh = stage.clientHeight;
 					if ( sw > 0 && sh > 0 ) {
-						( app.renderer as unknown as { resize: ( w: number, h: number ) => void } ).resize( sw, sh );
+						app.renderer.resize( sw, sh );
 					}
 				} catch ( _err ) {
 					// Last-resort: nothing to do, the resting tick
@@ -571,7 +551,7 @@ function openHeartbeatMenu(
 	document.addEventListener( 'keydown', onKey, true );
 }
 
-function buildHalo( pixi: typeof import( 'pixi.js' ) ): Graphics {
+function buildHalo( pixi: PixiNamespace ): Graphics {
 	const g = new pixi.Graphics();
 	// Soft radial gradient by stacking translucent circles. PIXI v8
 	// has filters/shaders for real gradients but a stack of fills
@@ -629,7 +609,7 @@ function heartPath( scaleMul = 1 ): number[] {
  * into the body color.
  */
 function buildHeart(
-	pixi: typeof import( 'pixi.js' ),
+	pixi: PixiNamespace,
 ): { view: Container; body: Sprite } {
 	const wrap = new pixi.Container();
 	const bounds = heartBoundingY();
@@ -758,7 +738,7 @@ function makeGradientCanvas(): HTMLCanvasElement {
 }
 
 function buildLogoSprite(
-	pixi: typeof import( 'pixi.js' ),
+	pixi: PixiNamespace,
 	url: string,
 ): Container {
 	const wrap = new pixi.Container();
@@ -861,7 +841,7 @@ function rasterizeLogo(
 }
 
 function wpHeartbeatInterval(): number {
-	const wp = ( window as unknown as { wp?: WpGlobal } ).wp;
+	const wp = window.wp;
 	try {
 		const fn = wp?.heartbeat?.interval;
 		if ( typeof fn === 'function' ) {
@@ -904,11 +884,6 @@ function clamp( v: number, lo: number, hi: number ): number {
 
 // Side-effect: publish on the framework's well-known global so
 // `widgets/server-sync.ts` pairs us with the PHP-side def.
-const w = window as unknown as {
-	openStationWidgets?: Record<
-		string,
-		( container: HTMLElement, ctx: WidgetContext ) => WidgetTeardown | Promise< WidgetTeardown >
-	>;
-};
+const w = window;
 w.openStationWidgets = w.openStationWidgets || {};
 w.openStationWidgets[ 'desktop-mode/heartbeat' ] = mount;

@@ -33,6 +33,8 @@ const ICONS: Record<string, string> = {
 
 export class OsTabChip extends Component {
 	static props = [ 'variant' ] as const;
+	declare variant: string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -59,8 +61,7 @@ export class OsTabChip extends Component {
 	} as const;
 
 	protected render() {
-		const variant =
-			( this as unknown as { variant: string | null } ).variant || '';
+		const variant = this.variant || '';
 		const svgInner = ICONS[ variant ] || '';
 		return html`
 			<button type="button">

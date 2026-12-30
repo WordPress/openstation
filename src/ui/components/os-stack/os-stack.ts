@@ -31,6 +31,10 @@ import { styles } from './os-stack.styles';
 
 export class OsStack extends Component {
 	static props = [ 'gap', 'align', 'padding' ] as const;
+	declare gap: string | null;
+	declare align: string | null;
+	declare padding: string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -75,9 +79,9 @@ export class OsStack extends Component {
 	} as const;
 
 	protected render() {
-		const gap = ( this as unknown as { gap: string | null } ).gap;
-		const align = ( this as unknown as { align: string | null } ).align;
-		const padding = ( this as unknown as { padding: string | null } ).padding;
+		const gap = this.gap;
+		const align = this.align;
+		const padding = this.padding;
 
 		// Write gap / align / padding into custom-properties on the host
 		// rather than inlining them on every child — lets the CSS rule

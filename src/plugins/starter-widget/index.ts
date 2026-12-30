@@ -299,9 +299,7 @@ const mount = async (
 // This must happen at module evaluation time (top level, not inside mount).
 // The key must exactly match WIDGET_ID and your PHP registration id.
 //
-const w = window as unknown as {
-	openStationWidgets?: Record< string, typeof mount >;
-};
+const w = window;
 w.openStationWidgets = w.openStationWidgets ?? {};
 w.openStationWidgets[ WIDGET_ID ] = mount;
 

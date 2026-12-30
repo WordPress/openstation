@@ -198,6 +198,8 @@ export class OsLog< T = unknown > extends Component {
 	 */
 	private _offsets: number[] = [];
 	private _offsetsValid = false;
+	/** Height of all the entries. `_ensureOffsets()` sets it with `_offsets`. */
+	private _totalHeight?: number;
 
 	private _onScroll = (): void => {
 		// User scrolled — recompute stickiness based on whether they
@@ -384,14 +386,14 @@ export class OsLog< T = unknown > extends Component {
 			acc += Number.isFinite( h ) && h > 0 ? h : fallback;
 		}
 		this._offsets = offsets;
-		( this as unknown as { _totalHeight: number } )._totalHeight = acc;
+		this._totalHeight = acc;
 		this._offsetsValid = true;
 	}
 
 	private _totalContentHeight(): number {
 		if ( this._isAutoHeight() ) {
 			this._ensureOffsets();
-			return ( this as unknown as { _totalHeight?: number } )._totalHeight ?? 0;
+			return this._totalHeight ?? 0;
 		}
 		return this._entries.length * this._readRowHeight();
 	}

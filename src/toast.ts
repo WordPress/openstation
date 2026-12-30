@@ -27,7 +27,7 @@
  */
 
 import { activity } from './activity';
-import type { DesktopConfig, ToastTypeDef } from './types';
+import type { ToastTypeDef } from './types';
 import { openWithShellOverlays } from './shell-overlays/loader';
 
 /** Default how-long-it-stays duration in ms. */
@@ -184,9 +184,7 @@ function toastTone( type: string | undefined ): ToastTone | null {
 	if ( ! type ) {
 		return null;
 	}
-	const registry = (
-		window as unknown as { openStationConfig?: DesktopConfig }
-	).openStationConfig?.toastTypes;
+	const registry = window.openStationConfig?.toastTypes;
 	const entry = registry?.find( ( t ) => t.id === type );
 	return entry?.tone ?? BUILT_IN_TONES[ type ] ?? null;
 }
@@ -276,7 +274,7 @@ function renderToast( intent: ToastIntent ): () => void {
 		dismissTimer = window.setTimeout(
 			dismiss,
 			remaining,
-		) as unknown as number;
+		);
 	};
 
 	const pauseTimer = (): void => {

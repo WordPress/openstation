@@ -17,6 +17,9 @@ import { styles } from './os-section.styles';
 
 export class OsSection extends Component {
 	static props = [ 'heading', 'description', 'stack' ] as const;
+	declare heading: string | null;
+	declare description: string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -81,9 +84,8 @@ export class OsSection extends Component {
 	 * with a blank line where the title would be.
 	 */
 	protected render() {
-		const heading = ( this as unknown as { heading: string | null } ).heading || '';
-		const description =
-			( this as unknown as { description: string | null } ).description || '';
+		const heading = this.heading || '';
+		const description = this.description || '';
 		return html`
 			${ heading
 				? html`<h3 class="os-section__heading">${ heading }</h3>`
