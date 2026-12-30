@@ -35,6 +35,8 @@ npm run lint:css:unused    # class selectors in the app + runtime sheets nothing
 
 One PHPUnit test reads build output rather than source: an app's client view is only reported when `assets/js/apps/<name>[.min].js` exists on disk, and that directory is gitignored. On a fresh clone run `npm run build` (or just `npm run build:apps`) once before `npm run test:php` — the assertion names the command if you forget.
 
+PixiJS is not in git either: `npm run build` copies it from `node_modules` to `assets/vendor/pixi.min.js`, and the release zip gets that copy. A new `pixi.js` version in `package.json` therefore ships with the next release, and no CI check draws anything with it. Before you merge one, open an animated wallpaper, the Corkboard and Mio in a browser.
+
 `npm run env:start` spins up a self-contained WordPress + MariaDB stack with this checkout bind-mounted as the plugin: the manual QA environment on `http://localhost:8890/wp-admin/` (`admin` / `password`). PHPUnit runs in a second, independent instance defined by `.wp-env.tests.json` (port `8891`), started with `npm run env:start:tests`; `npm run test:php:multisite` reuses that instance with `WP_MULTISITE=1`, so the same suite also runs against a network install (the test library reinstalls the database either way — the two runs never taint each other); the `test:php*` scripts target it via wp-env's `--config` flag, so QA state and test runs never share a database. See [Manual QA and per-worktree instances](#manual-qa-and-per-worktree-instances-wp-env) for how the mount works and how to run one instance per git worktree.
 
 ## Cloud containers (no wp-env)
