@@ -212,7 +212,7 @@ function tinyReact() {
 	let app: Node | null = null;
 	let cells: Cell[] = [];
 	let cursor = 0;
-	let effects: Array< () => void > = [];
+	const effects: Array< () => void > = [];
 
 	/** Calls back when the deps of the next hook are not the ones of the last render. */
 	const whenChanged = ( deps: unknown[], run: ( cell: Cell ) => void ): Cell => {
