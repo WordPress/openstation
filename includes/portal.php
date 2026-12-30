@@ -299,7 +299,7 @@ function openstation_is_portal_request() {
  *      only what they resolve to moved.
  *
  * Narrowly scoped to bail on every automated or sub-request entry point
- * — AJAX, REST, cron, admin-post.php, non-GET methods, and sub-resource
+ * — AJAX, REST, cron, WP-CLI, admin-post.php, non-GET methods, and sub-resource
  * fetches (an `<img>`, a script or an XHR whose URL is an admin page,
  * see {@see openstation_is_subresource_request()}) — so the hook can't
  * corrupt a form submission, break an API call or hand an image tag an
@@ -340,6 +340,11 @@ function openstation_redirect_plain_admin_to_portal() {
 		return;
 	}
 	if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
+		return;
+	}
+	// WP-CLI fires `admin_init` for its plugin and theme commands. The
+	// `exit` below would end the command silently, with a success code.
+	if ( defined( 'WP_CLI' ) && WP_CLI ) {
 		return;
 	}
 	if ( ! empty( $_SERVER['REQUEST_METHOD'] ) && 'GET' !== strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) ) {
