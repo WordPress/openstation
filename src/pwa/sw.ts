@@ -788,7 +788,7 @@ async function networkFirstForAsset( req: Request ): Promise< Response > {
 		// eslint-disable-next-line no-restricted-syntax -- service-worker context, no `wp.os` global available; raw fetch is the API.
 		const fresh = await fetch( req.url, { cache: 'reload' } );
 		if ( fresh && fresh.status === 200 ) {
-			cache.put( req, fresh.clone() ).catch( () => undefined );
+			cache.put( req, fresh.clone() ).catch( () => { /* Not stored: only a load without a connection would miss it. */ } );
 		}
 		return fresh;
 	} catch {
@@ -840,14 +840,14 @@ async function staleWhileRevalidate(
 					res.headers.get( 'cache-control' ),
 				)
 			) {
-				cache.put( req, res.clone() ).catch( () => undefined );
+				cache.put( req, res.clone() ).catch( () => { /* Not stored: the next load asks the network again. */ } );
 				if ( cacheName === ADMIN_CACHE ) {
 					void pruneAdminCacheThrottled();
 				}
 			}
 			return res;
 		} )
-		.catch( () => undefined );
+		.catch( () => { /* No connection: the code below answers from the precache. */ } );
 	if ( cached ) {
 		// Exact `?ver=` hit — genuinely the bytes for this URL.
 		// Refresh in the background; return the cached copy now.
@@ -912,7 +912,7 @@ async function cacheFirstAdminAsset( req: Request ): Promise< Response > {
 			fresh.headers.get( 'cache-control' ),
 		)
 	) {
-		cache.put( req, fresh.clone() ).catch( () => undefined );
+		cache.put( req, fresh.clone() ).catch( () => { /* Not stored: the next load asks the network again. */ } );
 		void pruneAdminCacheThrottled();
 	}
 	return fresh;

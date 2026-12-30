@@ -46,7 +46,10 @@ function animate(
 	return el
 		.animate( keyframes, options )
 		.finished.then( () => undefined )
-		.catch( () => undefined );
+		.catch( () => {
+			// A cancelled animation rejects. The sequence goes on as if
+			// this step had ended.
+		} );
 }
 
 export interface PinInsertionParts {

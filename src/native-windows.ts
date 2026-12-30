@@ -1308,9 +1308,10 @@ function declareServerTabs(
 	// The wrap PHP puts around the panes is the shell's markup, made
 	// of two tags only the component kit registers. Nothing else is
 	// guaranteed to have loaded the kit, a session restore after a
-	// reload least of all, so ask for it here. A failed fetch is left
-	// to the missing-import warner, which names both tags.
-	loadComponents( [ 'os-stack', 'os-tabpanel' ] ).catch( () => {} );
+	// reload least of all, so ask for it here.
+	loadComponents( [ 'os-stack', 'os-tabpanel' ] ).catch( () => {
+		// Left to the missing-import warner, which names both tags.
+	} );
 	const winEl = body.closest< HTMLElement >( '.os-window' );
 	if ( ! winEl ) {
 		return;

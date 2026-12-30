@@ -104,7 +104,10 @@ export function buildCategoriesCell( row: PostListItem, env: CellEnv ): HTMLElem
 		if ( env.categories.tree ) {
 			void env.categories.tree.then( ( tree ) => {
 				picker.items = tree;
-			} ).catch( () => undefined );
+			} ).catch( () => {
+				// Whoever started this fetch deals with its failure. The
+				// picker keeps the terms it has.
+			} );
 		}
 	} );
 

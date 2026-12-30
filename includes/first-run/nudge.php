@@ -183,17 +183,17 @@ function openstation_render_activation_nudge() {
 	}
 	dismiss.addEventListener( 'click', function () {
 		notice.remove();
-		try {
-			fetch( <?php echo wp_json_encode( $rest_url ); ?>, {
-				method: 'POST',
-				credentials: 'same-origin',
-				headers: {
-					'Content-Type': 'application/json',
-					'X-WP-Nonce': <?php echo wp_json_encode( $rest_nonce ); ?>
-				},
-				body: JSON.stringify( { slug: <?php echo wp_json_encode( OPENSTATION_ACTIVATION_NUDGE_INTRO_SLUG ); ?> } )
-			} ).catch( function () {} );
-		} catch ( e ) {}
+		fetch( <?php echo wp_json_encode( $rest_url ); ?>, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-WP-Nonce': <?php echo wp_json_encode( $rest_nonce ); ?>
+			},
+			body: JSON.stringify( { slug: <?php echo wp_json_encode( OPENSTATION_ACTIVATION_NUDGE_INTRO_SLUG ); ?> } )
+		} ).catch( function () {
+			// Not saved: the notice shows again on the next page.
+		} );
 	} );
 } )();
 </script>

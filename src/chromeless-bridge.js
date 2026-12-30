@@ -3308,9 +3308,7 @@
 			 */
 			live.replaceChildren.apply( live, Array.prototype.slice.call( fresh.childNodes ) );
 			_openstationReinitListTables();
-			try {
-				document.dispatchEvent( new CustomEvent( 'os-soft-reloaded' ) );
-			} catch ( _err ) {}
+			document.dispatchEvent( new CustomEvent( 'os-soft-reloaded' ) );
 			/* Some WP scripts re-init on DOMContentLoaded only — let
 			 * pages opt-in to a re-init by listening to the event
 			 * above. We intentionally do NOT re-fire DOMContentLoaded;
