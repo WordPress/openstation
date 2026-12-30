@@ -1,13 +1,11 @@
 <?php
 /**
- * Tests for the `/ai/search` extensibility surface — verifies the
- * filter/action trio actually fires and the prompt-composition helper
- * honours its three layers.
+ * Tests for the three layers of the system prompt, which meet in
+ * `openstation_ai_compose_instructions()` for the primary run and for
+ * the follow-up leg alike.
  *
- * We can't hit OpenAI in unit tests, but `openstation_ai_compose_instructions`
- * is the one place all three system-prompt layers meet, and it's
- * pure — no network. Covering it here verifies the contract stays
- * in lockstep for the primary run and the follow-up leg.
+ * What a plugin can change in the run itself (its tools, its commands,
+ * its answer) is in aiSearchLoop.php.
  *
  * @package WordPress
  * @subpackage UnitTests
@@ -22,9 +20,6 @@ class Tests_OpenStation_AiSearchExtensibility extends WP_UnitTestCase {
 		remove_all_filters( 'openstation_ai_system_prompt_appendix' );
 		remove_all_filters( 'openstation_ai_system_prompt_replace_capability' );
 		remove_all_filters( 'openstation_ai_system_prompt' );
-		remove_all_filters( 'openstation_ai_command_allowed' );
-		remove_all_filters( 'openstation_ai_tool_result' );
-		remove_all_filters( 'openstation_ai_answer' );
 		parent::tear_down();
 	}
 
@@ -166,40 +161,5 @@ class Tests_OpenStation_AiSearchExtensibility extends WP_UnitTestCase {
 		openstation_ai_compose_instructions( 'CORE', array( 'user_id' => 1 ) );
 
 		$this->assertNull( $captured['client_override'] );
-	}
-
-	// -----------------------------------------------------------------
-	// openstation_ai_command_allowed — tested via the builder path.
-	// We can't call openstation_ai_run_search without an API key, but we can
-	// assert the filter is callable and shaped correctly through the
-	// do_action docblock invariants.
-	// -----------------------------------------------------------------
-
-	/**
-	 * Smoke test — verifies the filter name is wired and callable
-	 * with the documented signature. Belt-and-suspenders for the
-	 * docs reference: if someone renames the filter without updating
-	 * every call site, this catches the missing `apply_filters` call
-	 * even if the run-search path can't be exercised in CI.
-	 *
-	 * @covers ::openstation_ai_run_search
-	 */
-	public function test_command_allowed_filter_exists_in_core_flow() {
-		$fired = 0;
-		add_filter( 'openstation_ai_command_allowed', static function ( $entry, $slug, $ctx ) use ( &$fired ) {
-			$fired++;
-			return $entry;
-		}, 10, 3 );
-
-		// Hit the filter via apply_filters directly — the assertion
-		// is that the three-argument contract holds.
-		$r = apply_filters(
-			'openstation_ai_command_allowed',
-			array( 'slug' => 'x', 'label' => 'X' ),
-			'x',
-			array( 'user_id' => 1, 'request_id' => 'r' )
-		);
-		$this->assertSame( 1, $fired );
-		$this->assertSame( array( 'slug' => 'x', 'label' => 'X' ), $r );
 	}
 }

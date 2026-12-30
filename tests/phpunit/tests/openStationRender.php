@@ -12,6 +12,13 @@ class Tests_OpenStation_Render extends WP_UnitTestCase {
 
 	protected static $admin_id;
 
+	/**
+	 * `$pagenow` as the test bootstrap left it.
+	 *
+	 * @var string|null
+	 */
+	protected $pagenow;
+
 	public static function wpSetUpBeforeClass( WP_UnitTest_Factory $factory ) {
 		self::$admin_id = $factory->user->create( array( 'role' => 'administrator' ) );
 	}
@@ -20,6 +27,7 @@ class Tests_OpenStation_Render extends WP_UnitTestCase {
 		parent::set_up();
 		set_current_screen( OPENSTATION_SHELL_SCREEN_ID );
 		wp_set_current_user( self::$admin_id );
+		$this->pagenow = $GLOBALS['pagenow'] ?? null;
 	}
 
 	public function tear_down() {
@@ -27,7 +35,8 @@ class Tests_OpenStation_Render extends WP_UnitTestCase {
 		delete_user_meta( self::$admin_id, OPENSTATION_OS_SETTINGS_META_KEY );
 		remove_all_filters( 'openstation_admin_bar_mode' );
 		remove_all_filters( 'openstation_dock_behavior' );
-		unset( $_GET['openstation_chromeless'], $_GET[ OPENSTATION_CLASSIC_FLAG ] );
+		unset( $_GET['openstation_chromeless'], $_GET['openstation_menu_refresh'], $_GET[ OPENSTATION_CLASSIC_FLAG ], $GLOBALS['menu'] );
+		$GLOBALS['pagenow'] = $this->pagenow;
 		parent::tear_down();
 	}
 
@@ -974,5 +983,98 @@ class Tests_OpenStation_Render extends WP_UnitTestCase {
 
 		$this->assertTrue( $fired );
 		remove_all_actions( 'openstation_chromeless_after' );
+	}
+
+	/**
+	 * A window has no admin bar, so a plugin's own bar that leaves room
+	 * for it moves to the top. What the script does with these heights is
+	 * in tests/vitest/chromeless-bridge-links.test.ts.
+	 *
+	 * @covers ::openstation_chromeless_offset_neutralizer_script
+	 */
+	public function test_offset_neutralizer_gets_the_heights_of_the_admin_bar() {
+		update_user_meta( self::$admin_id, 'desktop_mode_mode', '1' );
+		$printed = static function () {
+			ob_start();
+			openstation_chromeless_offset_neutralizer_script();
+			return ob_get_clean();
+		};
+		$this->assertSame( '', $printed(), 'Outside a window the room is needed.' );
+
+		$_GET['openstation_chromeless'] = '1';
+		$this->assertStringContainsString( '({"tops":["32px","46px"]});', $printed() );
+
+		add_filter(
+			'openstation_chromeless_admin_bar_top_values',
+			static function ( $heights ) {
+				return array_merge( $heights, array( '50px' ) );
+			}
+		);
+		$this->assertStringContainsString( '({"tops":["32px","46px","50px"]});', $printed() );
+	}
+
+	/**
+	 * A list on an address of its own is refreshed when its content
+	 * changes in another window, once a plugin says where the list is.
+	 * WooCommerce's orders are one. With `action` the same address is the
+	 * editor of an order, where a refresh would lose what was typed.
+	 *
+	 * @covers ::openstation_chromeless_bridge_script
+	 */
+	public function test_a_plugin_can_name_a_list_to_refresh() {
+		update_user_meta( self::$admin_id, 'desktop_mode_mode', '1' );
+		$_GET['openstation_chromeless'] = '1';
+		$tickets = array(
+			'topic' => 'os.acme_ticket.changed',
+			'path'  => 'admin.php',
+			'query' => array( 'page' => 'acme-tickets' ),
+		);
+		add_filter(
+			'openstation_soft_reload_rules',
+			static function ( $rules ) use ( $tickets ) {
+				return array_merge( $rules, array( $tickets ) );
+			}
+		);
+
+		openstation_chromeless_bridge_script();
+
+		$lines = wp_scripts()->get_data( 'os-chromeless-bridge', 'before' );
+		preg_match( '/_softReload: (.+), _menuOwner:/', end( $lines ), $rules );
+		$this->assertSame(
+			array(
+				array(
+					'topic'       => 'os.shop_order.changed',
+					'path'        => 'admin.php',
+					'query'       => array( 'page' => 'wc-orders' ),
+					'queryAbsent' => array( 'action' ),
+				),
+				$tickets,
+			),
+			json_decode( $rules[1], true )
+		);
+	}
+
+	/**
+	 * The probe answers in place of the page. It may only do so for the
+	 * bare `admin.php`, which has no page to show.
+	 *
+	 * @covers ::openstation_emit_menu_refresh_probe
+	 */
+	public function test_menu_refresh_probe_leaves_a_real_page_alone() {
+		update_user_meta( self::$admin_id, 'desktop_mode_mode', '1' );
+		$_GET['openstation_chromeless']   = '1';
+		$_GET['openstation_menu_refresh'] = '1';
+		$GLOBALS['pagenow']               = 'plugins.php';
+		$GLOBALS['menu']                  = array( array( 'Posts', 'read', 'edit.php', '', 'menu-top', 'menu-posts', '' ) );
+		// The answer ends the request, and PHPUnit with it.
+		add_filter(
+			'openstation_dock_items',
+			function () {
+				$this->fail( 'The probe took the place of the plugins screen.' );
+			}
+		);
+
+		$this->expectOutputString( '' );
+		openstation_emit_menu_refresh_probe();
 	}
 }

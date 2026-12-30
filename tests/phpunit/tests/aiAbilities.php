@@ -141,18 +141,31 @@ class Tests_OpenStation_AiAbilities extends WP_UnitTestCase {
 
 	/**
 	 * A reader can execute the read-only search abilities; execute() passes
-	 * output validation and returns the handler payload.
+	 * output validation and returns the handler payload. "Our About page
+	 * mentions…" looks in the pages, and not in the posts.
 	 *
 	 * @covers ::openstation_ai_register_abilities
+	 * @covers ::openstation_ai_search_dispatch_tool
 	 */
 	public function test_search_posts_executes_for_reader() {
+		$found = array(
+			'desktop-mode/search-posts' => self::factory()->post->create( array( 'post_content' => 'hello' ) ),
+			'desktop-mode/search-pages' => self::factory()->post->create(
+				array(
+					'post_content' => 'hello',
+					'post_type'    => 'page',
+				)
+			),
+		);
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
 
-		$result = wp_get_ability( 'desktop-mode/search-posts' )->execute( array( 'query' => 'hello', 'offset' => 0 ) );
+		foreach ( $found as $ability => $id ) {
+			$result = wp_get_ability( $ability )->execute( array( 'query' => 'hello', 'offset' => 0 ) );
 
-		$this->assertNotWPError( $result );
-		$this->assertArrayHasKey( 'items', $result );
-		$this->assertArrayHasKey( 'has_more', $result );
+			$this->assertNotWPError( $result );
+			$this->assertSame( array( $id ), wp_list_pluck( $result['items'], 'id' ), $ability );
+			$this->assertFalse( $result['has_more'], $ability );
+		}
 	}
 
 	/**
@@ -187,10 +200,96 @@ class Tests_OpenStation_AiAbilities extends WP_UnitTestCase {
 		wp_set_current_user( $user_id );
 		$request = new WP_REST_Request( 'POST', '/desktop-mode/v1/ai/search' );
 		$request->set_param( 'query', 'Which posts are drafts?' );
-		$this->assertSame( 'openstation_ai_disabled', rest_do_request( $request )->get_data()['code'] );
+		$refusal = rest_do_request( $request )->get_data();
+		$this->assertSame( 'openstation_ai_disabled', $refusal['code'] );
+		$this->assertSame( 'features', $refusal['data']['settings_tab'], 'The overlay links to it.' );
 
 		openstation_save_os_settings( $user_id, array( 'ai' => array( 'enabled' => true ) ) );
 		$this->assertTrue( openstation_rest_ai_search_permission() );
+
+		// A host can turn AI off for everybody: no preference helps then.
+		add_filter( 'wp_supports_ai', '__return_false' );
+		$refusal = rest_do_request( $request );
+		$this->assertSame( 'openstation_ai_unavailable', $refusal->get_data()['code'] );
+		$this->assertSame( 503, $refusal->get_status() );
+	}
+
+	/**
+	 * "Where are the categories?" is answered with a link from this list.
+	 * Nobody looks at it, so a page that WordPress does not have would only
+	 * be found by the user who follows the link.
+	 *
+	 * @covers ::openstation_ai_get_admin_page_catalog
+	 */
+	public function test_every_admin_page_the_assistant_knows_is_there() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
+		$stock = array(
+			'title' => 'Stock',
+			'url'   => admin_url( 'admin.php?page=acme-stock' ),
+			'icon'  => 'dashicons-products',
+		);
+		add_filter(
+			'openstation_ai_admin_page_catalog',
+			static function ( $pages ) use ( $stock ) {
+				return array_merge( $pages, array( $stock ) );
+			}
+		);
+
+		$pages = wp_get_ability( 'desktop-mode/list-admin-pages' )->execute( array() )['pages'];
+
+		preg_match_all( '/\.(dashicons-[a-z0-9-]+):/', file_get_contents( ABSPATH . WPINC . '/css/dashicons.css' ), $icons );
+		foreach ( $pages as $page ) {
+			$this->assertFileExists( ABSPATH . 'wp-admin/' . strtok( wp_basename( $page['url'] ), '?' ), $page['title'] );
+			$this->assertContains( $page['icon'], $icons[1], $page['title'] );
+		}
+		$this->assertSame( $stock, end( $pages ), 'A plugin adds its own.' );
+	}
+
+	/**
+	 * The assistant shows a plugin the way wordpress.org does, with stars
+	 * out of five, and links to its details in this wp-admin.
+	 *
+	 * @covers ::openstation_ai_fetch_wporg_plugins
+	 */
+	public function test_a_plugin_search_gives_what_the_assistant_shows() {
+		$answers = array(
+			new WP_Error( 'plugins_api_failed', 'No answer from WordPress.org.' ),
+			(object) array(
+				'plugins' => array(
+					array( 'name' => 'One without a page' ),
+					(object) array(
+						'name'            => 'Acme <b>SEO</b>',
+						'slug'            => 'acme-seo',
+						'rating'          => 92,
+						'active_installs' => 5000000,
+						'icons'           => array( 'default' => 'https://ps.w.org/acme-seo/icon.png' ),
+					),
+				),
+			),
+		);
+		add_filter(
+			'plugins_api',
+			static function () use ( &$answers ) {
+				return array_shift( $answers );
+			}
+		);
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
+		$search = static function ( $words ) {
+			return wp_get_ability( 'desktop-mode/search-wporg-plugins' )->execute( array( 'query' => $words ) );
+		};
+
+		$this->assertSame( 'No answer from WordPress.org.', $search( 'SEO' )['error'] );
+
+		$found = $search( 'SEO' );
+		$this->assertSame( 1, $found['count'], 'A failed search is not remembered.' );
+		$plugin = $found['results'][0];
+		$this->assertSame( 'Acme SEO', $plugin['name'] );
+		$this->assertSame( 4.6, $plugin['stars'] );
+		$this->assertSame( 5000000, $plugin['active_installs'] );
+		$this->assertSame( 'https://ps.w.org/acme-seo/icon.png', $plugin['icon'] );
+		$this->assertStringStartsWith( admin_url( 'plugin-install.php?tab=plugin-information&plugin=acme-seo&' ), $plugin['install_admin_url'] );
+
+		$this->assertSame( $found, $search( 'seo' ), 'The directory is asked once.' );
 	}
 
 	/**
@@ -219,6 +318,62 @@ class Tests_OpenStation_AiAbilities extends WP_UnitTestCase {
 		$allowed = wp_get_ability( 'desktop-mode/get-php-error-log' )->execute( array( 'lines' => 10 ) );
 		$this->assertNotWPError( $allowed );
 		$this->assertArrayHasKey( 'log_available', $allowed );
+	}
+
+	/**
+	 * The model gets the last lines of the log in parts, and no more than
+	 * it can read. Without a log it gets what to tell the user.
+	 *
+	 * @covers ::openstation_ai_fetch_error_log
+	 * @covers ::openstation_ai_parse_log_line
+	 * @covers ::openstation_ai_tail_file
+	 */
+	public function test_error_log_ability_reads_the_end_of_the_log() {
+		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		if ( is_multisite() ) {
+			grant_super_admin( $admin );
+		}
+		wp_set_current_user( $admin );
+		$log = wp_tempnam();
+		add_filter(
+			'openstation_ai_error_log_candidates',
+			static function () use ( $log ) {
+				return array( '/not/there.log', $log );
+			}
+		);
+		$read = static function ( $lines ) {
+			return wp_get_ability( 'desktop-mode/get-php-error-log' )->execute( array( 'lines' => $lines ) );
+		};
+
+		file_put_contents(
+			$log,
+			str_repeat( "[30-Dec-2026 09:00:00 UTC] PHP Notice:  Old news in /acme.php on line 1\n", 600 )
+				. "[30-Dec-2026 10:00:00 UTC] PHP Fatal error:  Uncaught Error: No such function in /acme.php:2\n"
+				. str_repeat( 'x', 5000 ) . "\n"
+		);
+		$last = $read( 2 );
+		$many = $read( 100000 );
+		unlink( $log );
+		$none = $read( 2 );
+
+		$this->assertSame(
+			array(
+				array(
+					'timestamp' => '30-Dec-2026 10:00:00 UTC',
+					'level'     => 'PHP Fatal error',
+					'message'   => 'Uncaught Error: No such function in /acme.php:2',
+				),
+				array(
+					'timestamp' => '',
+					'level'     => 'Log',
+					'message'   => str_repeat( 'x', 600 ),
+				),
+			),
+			$last['entries']
+		);
+		$this->assertSame( 500, $many['count'] );
+		$this->assertFalse( $none['log_available'] );
+		$this->assertStringContainsString( 'WP_DEBUG_LOG', $none['message'] );
 	}
 
 	/**
