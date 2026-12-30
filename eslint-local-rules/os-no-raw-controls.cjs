@@ -25,11 +25,11 @@ const KIT = {
 	textarea: '`<os-textarea>`',
 };
 
-const TAG = new RegExp( `<(${ Object.keys( KIT ).join( '|' ) })(?=[\\s/>]|$)`, 'g' );
+const TAG = new RegExp( `<(${ Object.keys( KIT ).join( '|' ) })(?=[\\s/>]|$)`, 'gi' );
 
 /** The kit has no file picker, and a hidden input is not a control. */
 const NOT_A_CONTROL = [ 'file', 'hidden' ];
-const NOT_A_CONTROL_TAG = new RegExp( `^<input[^>]*\\stype=["']?(?:${ NOT_A_CONTROL.join( '|' ) })\\b` );
+const NOT_A_CONTROL_TAG = new RegExp( `^<input[^>]*\\stype=["']?(?:${ NOT_A_CONTROL.join( '|' ) })\\b`, 'i' );
 
 module.exports = {
 	meta: {
@@ -51,7 +51,7 @@ module.exports = {
 			context.report( {
 				loc,
 				messageId: 'useTheKit',
-				data: { element, component: KIT[ element ], disable },
+				data: { element, component: KIT[ element.toLowerCase() ], disable },
 			} );
 		}
 
@@ -94,7 +94,7 @@ module.exports = {
 				}
 				// `createElement( isLink ? 'a' : 'button' )`
 				for ( const { value } of [ tag, tag?.consequent, tag?.alternate ].filter( Boolean ) ) {
-					if ( Object.hasOwn( KIT, value ) && ! becomesNoControl( node ) ) {
+					if ( Object.hasOwn( KIT, String( value ).toLowerCase() ) && ! becomesNoControl( node ) ) {
 						report(
 							value,
 							node.loc,
