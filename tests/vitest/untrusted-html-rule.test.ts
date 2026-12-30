@@ -1,0 +1,46 @@
+/**
+ * What the lint rule `os-untrusted-html` takes as ours. When it reports
+ * too much, the lint shows it. When it trusts one thing too many, only
+ * this does.
+ */
+import { createRequire } from 'node:module';
+import { RuleTester } from 'eslint';
+import { describe, it } from 'vitest';
+
+const rule = createRequire( import.meta.url )( '../../eslint-local-rules/os-untrusted-html.cjs' );
+
+RuleTester.describe = describe;
+RuleTester.it = it;
+
+/** An example, as a file of `src/notes/`. */
+const inNotes = ( code: string ) => ( { code, filename: 'src/notes/example.ts' } );
+
+const escaped = ( quote: string ) => `s.replace( /&/g, '&amp;' ).replace( /</g, '&lt;' ).replace( />/g, '&gt;' )${ quote }`;
+const QUOTE = `.replace( /"/g, '&quot;' )`;
+
+new RuleTester().run( 'os-untrusted-html', rule, {
+	valid: [
+		`import { renderMarkdown as md } from '../markdown'; box.innerHTML = md( note.text );`,
+		`import { osIconSvg } from '../ui/icons'; box.innerHTML = osIconSvg( note.icon );`,
+		`import { __, sprintf } from '../i18n'; box.innerHTML = sprintf( __( '%d notes' ), notes.length );`,
+		`const esc = ( s ) => ${ escaped( QUOTE ) }; box.innerHTML = '<b>' + esc( note.text ) + '</b>';`,
+		`const attr = ( s ) => s.replace( /[^a-z0-9 _-]/gi, '' ); box.innerHTML = '<i class="' + attr( note.icon ) + '">';`,
+		`box.innerHTML = size.toFixed( 1 ) + Number( note.text );`,
+	].map( inNotes ),
+	invalid: [
+		`box.innerHTML = note.text;`,
+		// The right name on the wrong function.
+		`export function renderMarkdown( s ) { return s; } box.innerHTML = renderMarkdown( note.text );`,
+		`import { renderMarkdown } from './mine'; box.innerHTML = renderMarkdown( note.text );`,
+		`import { strip as renderMarkdown } from '../markdown'; box.innerHTML = renderMarkdown( note.text );`,
+		`box.innerHTML = helpers.sanitizeHtml( note.text );`,
+		`function show( renderMarkdown ) { box.innerHTML = renderMarkdown( note.text ); }`,
+		`import { __, sprintf } from '../i18n'; box.innerHTML = sprintf( __( 'By %s' ), note.author );`,
+		// An escaper that leaves a way through.
+		`const esc = ( s ) => /* &lt; */ s; box.innerHTML = esc( note.text );`,
+		`const esc = ( s ) => ${ escaped( '' ) }; box.innerHTML = esc( note.text );`,
+		`const esc = ( s ) => ${ escaped( QUOTE.replace( '/g', '/' ) ) }; box.innerHTML = esc( note.text );`,
+		`const esc = ( s ) => ${ escaped( QUOTE ) }.replace( /&lt;/g, '<' ); box.innerHTML = esc( note.text );`,
+		`const attr = ( s ) => s.replace( /[^ -~]/g, '' ); box.innerHTML = attr( note.icon );`,
+	].map( ( code ) => ( { ...inNotes( code ), errors: 1 } ) ),
+} );

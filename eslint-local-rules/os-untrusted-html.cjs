@@ -9,9 +9,11 @@
  *
  * It has no types and reads one file at a time. What it takes as ours:
  *
- *   - a literal, a number, and a translated string;
- *   - the result of a function that renders, sanitizes or escapes, by its
- *     name; one of this file that says it escapes also has to do it;
+ *   - a literal and a number;
+ *   - the result of a shared function that renders, sanitizes or
+ *     translates, when it comes from the file that `SHARED` names;
+ *   - a text in which `replace()` escapes every character of `ENTITIES`,
+ *     or drops all but a few harmless ones;
  *   - a variable of this file, by every value it is given, and an
  *     imported constant, by its name in capitals (`ICON_CLOSE`);
  *   - what is put together from those: a template, a `+`, a ternary, a
@@ -22,6 +24,8 @@
  */
 
 'use strict';
+
+const { dirname, relative, resolve } = require( 'node:path' );
 
 /** Properties that parse what they are given as HTML. */
 const HTML_PROPERTIES = new Set( [ 'innerHTML', 'outerHTML', 'srcdoc' ] );
@@ -37,23 +41,30 @@ const HTML_METHODS = new Map( [
 const HTML_BINDING = /\.(innerHTML|outerHTML|srcdoc)=["']?$/;
 
 /**
- * Functions whose result is safe to parse: the renderer, the icon
- * builder, the sanitizers for HTML and SVG that arrive as such,
- * translations, and what can only give a number. A file that keeps a
- * function of its own under one of these names, without exporting it,
- * has that one looked into.
+ * The functions whose result is safe to parse, and the file that holds
+ * each: the renderer, the icon builder, the sanitizers for SVG and HTML
+ * that arrive as such, an escaper, and translations, which
+ * `@wordpress/i18n-no-variables` keeps to literals. Another function
+ * under one of these names is not one of them.
  */
-const SAFE_FUNCTION =
-	/^(?:renderMarkdown|osIconSvg|sanitizeHtml|sanitizeIconSvg|__|_x|_n|_nx|Number|parseInt|parseFloat|toFixed)$/;
+const SHARED = {
+	renderMarkdown: 'src/markdown',
+	osIconSvg: 'src/ui/icons',
+	sanitizeIconSvg: 'src/utils',
+	sanitizeHtml: 'apps/plugins/parts/html',
+	escapeHtml: 'apps/plugins/parts/html',
+	__: 'src/i18n',
+	_x: 'src/i18n',
+	_n: 'src/i18n',
+	_nx: 'src/i18n',
+	sprintf: 'src/i18n',
+};
 
-/** An `escapeHtml()` by any of its names. `CSS.escape()` is not one. */
-const ESCAPER = /^_?(?:esc|esc(?:ape)?(?:Html|HTML|Attr))$/;
+/** What a text has to lose before it is HTML, or an attribute in double quotes. */
+const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 
-/**
- * How one of this file shows that it is for HTML: it writes an entity, or
- * drops every character it doesn't list. One for a CSS selector does neither.
- */
-const ESCAPES_HTML = /&lt;|\[\^/;
+/** A pattern that is one list of what to keep: `[^a-z0-9-]`. */
+const ALL_BUT = /^\[\^[^\]]+\]$/;
 
 const CONSTANT = /^[A-Z][A-Z0-9_]*$/;
 
@@ -74,7 +85,7 @@ module.exports = {
 		schema: [],
 		messages: {
 			untrusted:
-				'This becomes HTML through `{{sink}}`. If somebody else wrote it (a note, a chat message, a model answer), it can carry a script. Use `textContent` for text, or `renderMarkdown()` from `src/markdown.ts` when it has formatting, and never write a second renderer. For markup of your own, use the kit\'s `html` template, which escapes what you insert, or wrap this value in `escapeHtml()`. The rule: AGENTS.md, "Untrusted text becomes HTML through one renderer".',
+				'This becomes HTML through `{{sink}}`. If somebody else wrote it (a note, a chat message, a model answer), it can carry a script. Use `textContent` for text, or `renderMarkdown()` from `src/markdown.ts` when it has formatting, and never write a second renderer. For markup of your own, use the kit\'s `html` template, which escapes what you insert, or escape `&`, `<`, `>` and `"` in this value. The rule: AGENTS.md, "Untrusted text becomes HTML through one renderer".',
 		},
 	},
 
@@ -86,12 +97,67 @@ module.exports = {
 			return scope && ( scope.set.get( name ) ?? variableOf( { name }, scope.upper ) );
 		}
 
+		/** Where this file imports or declares a function; nothing for a global. */
+		function definitionOf( callee ) {
+			return callee.type === 'Identifier' ? variableOf( callee, sourceCode.getScope( callee ) )?.defs[ 0 ] : undefined;
+		}
+
+		/** `src/markdown`, for `../markdown` in a file of `src/notes/` and for that file itself. */
+		function moduleOf( path ) {
+			return relative( dirname( __dirname ), resolve( dirname( context.filename ), path ) )
+				.replaceAll( '\\', '/' )
+				.replace( /(\/index)?(\.ts)?$/, '' );
+		}
+
+		/** The function of `SHARED` that a call runs, whatever this file calls it. */
+		function sharedOf( callee ) {
+			const { type, name, node, parent } = definitionOf( callee ) ?? {};
+			if ( type === 'ImportBinding' ) {
+				const imported = node.imported?.name;
+				return SHARED[ imported ] === moduleOf( parent.source.value ) ? imported : undefined;
+			}
+			return type === 'FunctionName' && SHARED[ name.name ] === moduleOf( context.filename ) ? name.name : undefined;
+		}
+
+		/** Whether a call can only give a number, or its digits. */
+		function givesNumber( callee ) {
+			return callee.type === 'MemberExpression'
+				? nameOf( callee ) === 'toFixed'
+				: /^(?:Number|parseInt|parseFloat)$/.test( callee.name ) && ! definitionOf( callee );
+		}
+
+		/**
+		 * Whether a chain of `replace()` escapes a text for HTML. One that
+		 * escapes it for a CSS selector is not enough.
+		 */
+		function escapesHtml( node ) {
+			const left = new Set( Object.keys( ENTITIES ) );
+			let call = node;
+			while ( call?.callee?.type === 'MemberExpression' && nameOf( call.callee ) === 'replace' ) {
+				const [ pattern, by ] = call.arguments;
+				// Not every match, or something that could be markup again.
+				if ( ! pattern?.regex?.flags.includes( 'g' ) || typeof by?.value !== 'string' || /[<>"]/.test( by.value ) ) {
+					return false;
+				}
+				for ( const character of left ) {
+					const { regex, value } = pattern;
+					const escaped = regex.pattern === character && by.value === ENTITIES[ character ];
+					if ( escaped || ( by.value === '' && ALL_BUT.test( regex.pattern ) && character.search( value ) === 0 ) ) {
+						left.delete( character );
+					}
+				}
+				call = call.callee.object;
+			}
+			return ! left.size;
+		}
+
 		/** The function a call runs, when this file or this class holds it. */
 		function functionOf( callee ) {
 			let fn;
 			if ( callee.type === 'Identifier' ) {
-				const definition = variableOf( callee, sourceCode.getScope( callee ) )?.defs[ 0 ]?.node;
-				fn = definition?.init ?? definition;
+				const variable = variableOf( callee, sourceCode.getScope( callee ) );
+				const [ value, ...others ] = valuesOf( variable );
+				fn = variable?.defs[ 0 ]?.type === 'FunctionName' ? variable.defs[ 0 ].node : ! others.length && value;
 			} else if ( callee.object?.type === 'ThisExpression' ) {
 				fn = sourceCode
 					.getAncestors( callee )
@@ -180,21 +246,20 @@ module.exports = {
 				}
 				case 'CallExpression': {
 					const { callee, arguments: args } = node;
-					const name = nameOf( callee );
+					const shared = sharedOf( callee );
 					const fn = functionOf( callee );
-					const escapes = ESCAPER.test( name ) && ( ! fn || ESCAPES_HTML.test( sourceCode.getText( fn ) ) );
-					const shared = ! fn || fn.parent.type === 'ExportNamedDeclaration';
-					if ( escapes || ( shared && SAFE_FUNCTION.test( name ) ) || seen.includes( fn ) ) {
+					if ( shared === 'sprintf' ) {
+						// As safe as what it puts in.
+						return among( args );
+					}
+					if ( shared || givesNumber( callee ) || escapesHtml( node ) || seen.includes( fn ) ) {
 						return [];
 					}
 					if ( fn ) {
 						return among( returnsOf( fn ), [ ...seen, fn ] );
 					}
-					if ( name === 'sprintf' ) {
-						return among( args );
-					}
 					// `[ a, b ].join( '' )` and `list.map( … ).join( '' )`.
-					const list = name === 'join' ? callee.object : undefined;
+					const list = nameOf( callee ) === 'join' ? callee.object : undefined;
 					const [ mapper ] = nameOf( list?.callee ) === 'map' ? list.arguments : [];
 					if ( list?.type === 'ArrayExpression' ) {
 						return among( [ ...list.elements, ...args ] );
