@@ -211,6 +211,15 @@ over.
 
 ## Checklist for new work
 
+**What went wrong once.** Six read paths showed content to any
+logged-in Subscriber, and each had taken a status column for a
+permission: `post_status = 'publish'` for "anyone may read this body",
+`comment_approved = '1'` for "anyone may see this discussion".
+`desktop-mode/get-post` returned the body of a password-protected post,
+and the comment tools returned WooCommerce order notes. Three of the six
+were read-only abilities, and a fourth was the Copilot's own search
+endpoint. The rule is in `AGENTS.md`, "A status is not a permission".
+
 Registering an ability agents can call:
 
 - [ ] Does its `permission_callback` check a capability for the
@@ -242,6 +251,14 @@ Registering an ability agents can call:
       counts rows the batch withholds. Gate in the query only where the
       rule is the same for every caller, as `search_posts` does with
       `has_password => false`.
+- [ ] If it returns a **thread**, does every member stay inside the
+      post you authorized? `comment_post_ID` and `comment_parent` are
+      independent columns, so a readable comment can name a parent, or
+      be named by a reply, that is stored against a post the caller
+      cannot read. Scope the thread to that post, and test each
+      member's own status too: a member reached by id never passed a
+      status-filtered query. The thread code in
+      `includes/my-wordpress/comment-stats.php` is the worked example.
 - [ ] Does it ask the **post type** whether it has a readable front
       end? `map_meta_cap()` resolves `read_post` on a *published* post
       to the type's `read` cap — plain `read` on any type registered
@@ -291,6 +308,12 @@ Registering an ability agents can call:
       `openstation_agent_tool_result`?
 - [ ] Is `meta.annotations.readonly` set honestly? The Copilot's
       server-dispatched tool loop uses it as a security boundary.
+      It limits what a call can change, and it is not an access gate:
+      Core serves a `readonly` + `show_in_rest` ability over plain
+      `GET`, with only the ability's `permission_callback` in front.
+      Gate there. Every dispatch path (the REST `run` route, the agent
+      runner, the Copilot tool loop) goes through
+      `WP_Ability::execute()`, so that one callback covers them all.
 - [ ] Does the `description` state every fact the model needs to use
       the result safely? It is the ONLY place such a fact reaches every
       caller: abilities are offered as native function declarations, so

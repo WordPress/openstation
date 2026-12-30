@@ -2,7 +2,38 @@
 
 The rule itself is in the root [`AGENTS.md`](../../AGENTS.md), "The work area".
 
-- **`workAreaRectOf( parent )` is the drop-in for `parent.clientWidth` / `clientHeight` wherever something is placed by DEFAULT.** It reads the element's live size and only adds the insets, so a consumer running synchronously after a layout change is still right, and a test document with no layout gets exactly the numbers it used to. Window open (a registered size is fitted to it), session restore, cascade, tile, child placement, widgets, sticky notes, embed-window restore and the icon grid all go through it; the Corkboard, the categories mind map and the tags cloud, which frame content inside their OWN box, use `workAreaInsetsOf( host )` instead. **Maximize and snap also use the work area** and reflow on `subscribeWorkArea` changes, so a Static dock never covers their bottom actions. Fullscreen and the manual drag clamp still use the whole desktop area.
-- **A dynamic rail claims nothing.** Preferences → Appearance → Desktop layout → Dock behavior (and, in Split, Sidebar behavior) is stamped per rail as `data-os-dock-behavior` — an attribute per rail, not a body class, because Split's two rails answer independently (PHP stamps `#os-dock` for the first paint; the apply pass and `src/dock-behavior.ts` re-stamp live, the latter because the Split sidebar is a fresh element on every rebuild). A parked rail is the same element folded into a thin indicator line at its edge (`dock.css`, the `os-dock-indicator-*` tokens); `src/dock-behavior.ts` alone decides parked vs. `os-dock--revealed` (edge zone, the rail's own box, its flyouts, keyboard focus — no `:hover` in CSS, because the flip runs through the View Transitions API and a CSS-flipped state would jump instead of morphing), and `measureWorkArea` skips every rail carrying `dynamic`. The apply pass calls `refreshWorkArea()` right after re-stamping. The rail is never transformed: its tooltip is `position: fixed`, and a transformed ancestor would pin it to the rail.
-- **The admin bar and the side docks need no special case**, and adding one is the mistake. `.os-shell` already starts below the admin bar when the user keeps it — below its *measured* bottom edge: `src/admin-bar-height.ts` publishes `--os-admin-bar-height` on `<html>`, and every consumer reads it with Core's `--wp-admin--admin-bar--height` as the fallback, because Core's token is a promise about Core's bar and a host (WordPress.com's staff debug chrome) can make the bar taller or push it down. Anything new that hangs below the bar reads that same chain, never the Core token alone. A left or right dock is a flex sibling of the area. Measuring the area's viewport rect is what makes the snapshot aware of both. Only chrome that floats over the area claims an inset.
-- **A new floating affordance does not claim without a conversation**: a work area is only useful while few things carve it.
+## Place by default with `workAreaRectOf( parent )`
+
+**Use it wherever you would read `parent.clientWidth` / `clientHeight` to place something.** It reads the element's live size and only adds the insets. So it is right even when it runs straight after a layout change, and a test document with no layout gets the element's own size.
+
+Window open (a registered size is fitted to it), session restore, cascade, tile, child placement, widgets, sticky notes, embed-window restore and the icon grid all go through it.
+
+**Use `workAreaInsetsOf( host )` for content framed inside its own box**, as the Corkboard, the categories mind map and the tags cloud do.
+
+**Maximize and snap use the work area too**, and reflow on `subscribeWorkArea` changes, so a Static dock never covers their bottom actions. Fullscreen uses the whole desktop area. A window dragged by hand may go under a dock, but not under a band that was reserved with `reserveWorkArea()`.
+
+## A dynamic rail claims nothing
+
+**Call `refreshWorkArea()` right after you re-stamp `data-os-dock-behavior`.** `measureWorkArea` skips every rail that says `dynamic`, so a new value changes the rectangle.
+
+**Keep that attribute on each rail, not on the body.** Split's two rails answer independently: Preferences → Appearance → Desktop layout has a Dock behavior and a Sidebar behavior. PHP stamps `#os-dock` for the first paint. The apply pass and `src/dock-behavior.ts` stamp it live, the second because the Split sidebar is a fresh element on every rebuild.
+
+**Let only `src/dock-behavior.ts` decide between parked and `os-dock--revealed`** (edge zone, the rail's own box, its flyouts, keyboard focus). Never add a `:hover` rule for it: the flip runs through the View Transitions API, and a state that CSS flips would jump instead of morphing. A parked rail is the same element, folded into a thin indicator line at its edge (`dock.css`, the `os-dock-indicator-*` tokens).
+
+**Never transform the rail.** Its tooltip is `position: fixed`, and a transformed ancestor would pin it to the rail.
+
+## Don't special-case the admin bar or the side docks
+
+**Measure the area's viewport rect: both are already in it.** `.os-shell` starts below the admin bar when the user keeps it, and a left or right dock is a flex sibling of the area. Only what covers the area claims an inset: a dock that floats over it, or a reserved band.
+
+**Hang anything new below the bar with the whole chain**, never with Core's token alone:
+
+```css
+top: var( --os-admin-bar-height, var( --wp-admin--admin-bar--height, 32px ) );
+```
+
+`src/admin-bar-height.ts` publishes the bar's measured bottom edge on `<html>`. Core's token is a promise about Core's bar, and a host can make the bar taller or push it down, as WordPress.com's staff debug chrome does.
+
+## Agree on a new inset before you claim one
+
+**Don't let a new floating affordance claim a band without a conversation.** A work area is only useful while few things carve it.
