@@ -20,7 +20,6 @@ updates:
     directories:
       - /
       - /extensions/desktop-mode-popup-siege
-      - /extensions/openstation-electron-adapter
     schedule:
       interval: monthly
     cooldown:
@@ -30,6 +29,41 @@ updates:
         update-types: [minor, patch]
     ignore:
       - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+  # The same for the desktop app, except for Electron: each of its major
+  # versions gets security fixes for about six months, so Dependabot offers the
+  # next one. CI never starts the app, so try it before you merge that PR (see
+  # the README in the folder). `ignore` can't say "all but one": a package that
+  # is added there needs its line here.
+  - package-ecosystem: npm
+    directory: /extensions/openstation-electron-adapter
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@wordpress/eslint-plugin'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'electron-builder'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'eslint'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'globals'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'jsdom'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'typescript-eslint'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'vite'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'vitest'
         update-types: ['version-update:semver-major']
   - package-ecosystem: composer
     directory: /

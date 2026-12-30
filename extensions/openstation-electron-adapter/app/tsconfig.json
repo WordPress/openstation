@@ -1,9 +1,8 @@
 {
-	"//": "The Electron app's main process and preloads. CommonJS because that is what Electron loads them as. The renderer is deliberately NOT here — a CommonJS prologue throws `exports is not defined` in a page with nodeIntegration off — so `src/renderer/**` is bundled to an IIFE by vite.config.mjs and typechecked by the root tsconfig instead.",
+	"//": "The Electron app's main process and preloads. They have to come out as CommonJS, because that is what Electron loads them as. `Node20` does that while package.json has no `type`, and it stops the build with errors if somebody makes the package an ES module. The renderer is deliberately NOT here — a CommonJS prologue throws `exports is not defined` in a page with nodeIntegration off — so `src/renderer/**` is bundled to an IIFE by vite.config.mjs and typechecked by the root tsconfig instead.",
 	"compilerOptions": {
 		"target": "ES2022",
-		"module": "CommonJS",
-		"moduleResolution": "Node",
+		"module": "Node20",
 		"lib": [ "ES2022", "DOM" ],
 		"outDir": "dist",
 		"rootDir": "src",

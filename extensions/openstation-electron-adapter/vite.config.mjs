@@ -70,9 +70,19 @@ export default defineConfig( ( { mode } ) => {
 			},
 			outDir: target.outDir,
 			emptyOutDir: false,
-			minify: production ? 'esbuild' : false,
+			minify: production,
 			sourcemap: false,
 			target: 'es2020',
+			rolldownOptions: {
+				output: {
+					// Rolldown writes no `"use strict"` into an IIFE, and without
+					// it a classic script runs these modules in sloppy mode. Its
+					// own `strict` option puts the line at the top of the file,
+					// where joining scripts together would spread it to the
+					// others. Here it covers only our function.
+					intro: '"use strict";',
+				},
+			},
 		},
 	};
 } );

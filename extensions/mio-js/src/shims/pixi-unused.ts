@@ -7,7 +7,7 @@
  * text, events, meshes, compressed textures, and so on. Those init
  * files are named in Pixi's own `sideEffects` allowlist, which is
  * exactly right and is also why a bundler cannot tree-shake any of
- * them: a side effect is by definition something rollup must keep.
+ * them: a side effect is by definition something it must keep.
  *
  * The pipes are what pull the weight. `scene/text/init.mjs` is four
  * lines; the text renderer, the canvas text measurer and the font

@@ -235,7 +235,7 @@ npm install
 
 #### 2. Build the TypeScript bundle
 
-The plugin uses **[Vite](https://vitejs.dev/)** in library mode. esbuild handles transpile and minify, so builds finish in ~70 ms per bundle.
+The plugin uses **[Vite](https://vite.dev/)** in library mode. Rolldown bundles, and Oxc transpiles and minifies, so each bundle builds in tens of milliseconds.
 
 **Full build** — runs the PixiJS vendor-copy step plus every `build:*` target defined in `package.json` (one Vite bundle each; the `scripts` block in `package.json` and the entry map in `vite.config.js` are the authoritative target list):
 

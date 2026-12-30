@@ -59,8 +59,7 @@ type ViteMeta = ImportMeta & { env: { MODE?: string } };
 // production builds. Logs only when Vite/ESM `import.meta.env.MODE` is
 // not `production`. Remove when the bridge is stable and well-tested.
 function devLog( ...args: unknown[] ) {
-	const mode = ( typeof import.meta !== 'undefined' && ( import.meta as ViteMeta ).env ) ? ( import.meta as ViteMeta ).env.MODE : undefined;
-	if ( mode !== 'production' ) {
+	if ( ( import.meta as ViteMeta ).env.MODE !== 'production' ) {
 		// eslint-disable-next-line no-console -- Development builds only.
 		console.log( ...args );
 	}

@@ -143,7 +143,7 @@ export default defineConfig( [
 			// Catches the regression class that broke posts / pages /
 			// users / plugins / comments / recycle-bin: a secondary
 			// bundle does `import { OsFoo } from '…'` purely for the
-			// TS type, esbuild elides the import, the
+			// TS type, the build elides the import, the
 			// `defineComponent( 'os-foo', OsFoo )` side-effect never
 			// runs, and `<os-foo>` renders as an inert un-upgraded
 			// custom element. See the rule source for details.
