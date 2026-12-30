@@ -21,7 +21,7 @@ import { applyFilters } from '../hooks';
 import { restErrorFromResponse } from '../core/api-client';
 import { __, sprintf } from '../i18n';
 import { openExplorerDetail } from '../open-targets/explorer-open';
-import { joinRestUrl } from '../rest-url';
+import { joinRestUrl, shellRestUrl } from '../rest-url';
 import { trackedFetch } from '../tracked-fetch';
 import { formatBytes } from '../os-file-drop/format-bytes';
 import { navigateToDownload } from './download-nav';
@@ -57,25 +57,8 @@ function readRestNonce(): string {
 	return cfg?.restNonce ?? '';
 }
 
-function readRestRoot(): string {
-	const cfg = (
-		window.wp as
-			| { os?: { config?: { restUrl?: string; adminUrl?: string } } }
-			| undefined
-	)?.os?.config;
-	if ( cfg?.restUrl ) {
-		return cfg.restUrl.endsWith( '/' ) ? cfg.restUrl : cfg.restUrl + '/';
-	}
-	// Last-ditch fallback used only when the shell config never lands
-	// (e.g., the file-tile renders before `wp.os` boots). Assumes
-	// pretty permalinks; plain-permalink sites that hit this path would
-	// 404, but in practice the shell config is always present by the
-	// time a preview is requested.
-	return `${ window.location.origin }/wp-json/`;
-}
-
 function restUrl( path: string ): string {
-	return joinRestUrl( readRestRoot(), path );
+	return joinRestUrl( shellRestUrl(), path );
 }
 
 /* ------------------------------------------------------------------ *

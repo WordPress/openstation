@@ -24,6 +24,35 @@
 
 const FALLBACK_BASE = 'http://localhost/';
 
+/**
+ * The REST root of the site that is open.
+ *
+ * Reads `openStationConfig.restUrl` — localized by `render/assets.php`
+ * from `rest_url()`, so it is the site's own address whatever the
+ * permalink structure and wherever the install sits — off `wp.os.config`
+ * first and the raw localized global second, because a lazy bundle can
+ * run before the shell publishes `wp.os`. Falls back to
+ * `<origin>/wp-json/` only when neither carries the value, which is the
+ * right address on a root site with pretty permalinks and no other site
+ * shape guessable without the config.
+ *
+ * Never build the root from `location.origin` directly: that addresses
+ * the domain, not the site, and silently points at the wrong plugin,
+ * comments or posts on a subdirectory install or a subdirectory network.
+ */
+export function shellRestUrl(): string {
+	const localized = (
+		window as unknown as {
+			openStationConfig?: { restUrl?: string };
+		}
+	).openStationConfig;
+	const configured = window.wp?.os?.config?.restUrl || localized?.restUrl;
+	if ( configured ) {
+		return configured;
+	}
+	return `${ window.location.origin }/wp-json/`;
+}
+
 export function joinRestUrl( restRoot: string, path: string ): string {
 	const base =
 		typeof window !== 'undefined' && window.location
