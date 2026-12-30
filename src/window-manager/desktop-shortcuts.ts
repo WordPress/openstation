@@ -31,12 +31,13 @@
  * desk they are no longer standing on.
  *
  * So does a focused control that uses the arrows itself — a tab strip,
- * a menu, a list box, a radio group, a select, a slider — or anything
- * inside one. The listener runs in the capture phase on `document`, so
- * it sees the key before the control does; without this rule Down on a
- * Preferences sidebar row moved the row AND minimized every window, and
- * Right on a tab strip moved the tab AND switched the desk out from
- * under it. See {@link isArrowKeyControlFocus}.
+ * a menu, a list box, a radio group, a select, a slider, the dock — or
+ * anything inside one. The listener runs in the capture phase on
+ * `document`, so it sees the key before the control does; without this
+ * rule Down on a Preferences sidebar row moved the row AND minimized
+ * every window, Right on a tab strip moved the tab AND switched the
+ * desk out from under it, and Up on a dock tile opened that tile's peek
+ * AND Overview behind it. See {@link isArrowKeyControlFocus}.
  */
 
 import { isMobileStamped } from '../mode/stamp';
@@ -228,6 +229,8 @@ const ARROW_KEY_ROLES = new Set( [
 	'tree',
 	'treeitem',
 	'grid',
+	// The dock is one: ArrowUp on a focused tile opens its peek.
+	'toolbar',
 ] );
 
 function usesArrowKeys( el: Element ): boolean {
