@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import './os-notice';
 import { _resetNoticeDismissalsForTests } from './storage';
 
@@ -98,6 +98,31 @@ describe( '<os-notice>', () => {
 		await tick();
 		const el2 = host.querySelector( 'os-notice' )! as HTMLElement;
 		expect( el2.hidden ).toBe( true );
+	} );
+
+	test( 'a dismissal belongs to the user who made it', async () => {
+		// The id arrives as a string: `wp_localize_script()` casts it.
+		const signInAs = ( currentUserId: string ): void => {
+			vi.stubGlobal( 'wp', { os: { config: { currentUserId } } } );
+		};
+		const mount = async (): Promise< HTMLElement > => {
+			host.innerHTML = `<os-notice notice-id="t/per-user">Hi</os-notice>`;
+			await tick();
+			return host.querySelector( 'os-notice' )! as HTMLElement;
+		};
+
+		try {
+			signInAs( '1' );
+			const first = await mount();
+			( first as unknown as { dismiss(): void } ).dismiss();
+			expect( ( await mount() ).hidden ).toBe( true );
+
+			signInAs( '2' );
+			expect( ( await mount() ).hidden ).toBe( false );
+		} finally {
+			vi.unstubAllGlobals();
+			window.localStorage.clear();
+		}
 	} );
 
 	test( 'undismiss clears persistence — new mount shows again', async () => {
