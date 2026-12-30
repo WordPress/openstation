@@ -13,10 +13,10 @@
  *   - every app, with every id and name in its state.
  *
  * The fixture has one of each thing WordPress hides from a Subscriber,
- * with a marker in every text of it. Every parameter gets every id, name
- * and key in the fixture, and no answer may carry a marker. The owner of
- * it all asks the same questions and has to find every marker: otherwise
- * the test could pass by asking the wrong ones.
+ * with a marker in every text of it. Every parameter gets the id 0 and
+ * every id, name and key in the fixture, and no answer may carry a
+ * marker. The owner of it all asks the same questions and has to find
+ * every marker: otherwise the test could pass by asking the wrong ones.
  *
  * A new kind of private thing needs a line in hide_everything(). Two
  * reads are tested elsewhere: `POST /ai/search` in aiNativeSearch.php,
@@ -91,6 +91,9 @@ class Tests_OpenStation_SecurityReadGates extends WP_UnitTestCase {
 	/** @var array<string,int> What anyone may read: a post, a comment, an image, a category and a tag. */
 	private $shown = array();
 
+	/** @var array{post?:WP_Post,comment?:WP_Comment} What `get_post( 0 )` and `get_comment( 0 )` answer to the id 0. */
+	private $globals = array();
+
 	public function set_up() {
 		parent::set_up();
 		openstation_files_install_schema();
@@ -143,6 +146,7 @@ class Tests_OpenStation_SecurityReadGates extends WP_UnitTestCase {
 
 	public function tear_down() {
 		$GLOBALS['wp_rest_server'] = null;
+		unset( $GLOBALS['comment'] );
 		foreach ( self::POST_TYPES as $type ) {
 			unregister_post_meta( $type, 'os_rg_meta' );
 		}
@@ -277,7 +281,10 @@ class Tests_OpenStation_SecurityReadGates extends WP_UnitTestCase {
 			foreach ( array( 'category' => $this->shown['category'], 'post_tag' => $this->shown['post_tag'], 'os_rg_label' => $label ) as $taxonomy => $term ) {
 				wp_set_object_terms( $id, $term, $taxonomy );
 			}
-			$this->hide_comment( "comment on the $what", array( 'comment_post_ID' => $id ) );
+			$comment = $this->hide_comment( "comment on the $what", array( 'comment_post_ID' => $id ) );
+			if ( 'private post' === $what ) {
+				$this->globals = array( 'post' => get_post( $id ), 'comment' => get_comment( $comment ) );
+			}
 			// `comment_post_ID` and `comment_parent` are independent, so a thread can cross posts.
 			$this->hide_comment( "reply on the $what", array( 'comment_post_ID' => $id, 'comment_parent' => $this->shown['comment'] ) );
 			// An attachment has the status of its parent, or the one that had before the trash.
@@ -285,6 +292,8 @@ class Tests_OpenStation_SecurityReadGates extends WP_UnitTestCase {
 				$this->hide_attachment( $what, $id );
 			}
 		}
+		$this->hide_comment( 'comment on no post', array( 'comment_post_ID' => 0 ) );
+		$this->know( 0 );
 		foreach ( array( '0' => 'held', 'spam' => 'spam', 'trash' => 'trashed' ) as $status => $what ) {
 			$this->hide_comment( "$what comment", array( 'comment_post_ID' => $this->shown['post'], 'comment_approved' => (string) $status ) );
 		}
@@ -555,7 +564,8 @@ class Tests_OpenStation_SecurityReadGates extends WP_UnitTestCase {
 			foreach ( $schema['required'] ?? array() as $required ) {
 				$args[ $required ]['required'] = true;
 			}
-			$ask = static function ( $input ) use ( $name, $ability ) {
+			$ask = function ( $input ) use ( $name, $ability ) {
+				$this->leave_in_the_globals( '', (array) $input );
 				$answer = true === $ability->check_permissions( $input ) ? $ability->execute( $input ) : new WP_Error( 'refused' );
 				return array(
 					'of'   => "ability $name",
@@ -658,6 +668,7 @@ class Tests_OpenStation_SecurityReadGates extends WP_UnitTestCase {
 	 * @return array{of:string,ok:bool,text:string}
 	 */
 	private function ask( $of, $path, array $params, $method = 'GET' ) {
+		$this->leave_in_the_globals( $path, $params );
 		$request = new WP_REST_Request( $method, $path );
 		if ( 'GET' === $method ) {
 			$request->set_query_params( $params );
@@ -679,6 +690,21 @@ class Tests_OpenStation_SecurityReadGates extends WP_UnitTestCase {
 			'ok'   => ! $response->is_error(),
 			'text' => $text,
 		);
+	}
+
+	/**
+	 * WordPress answers the id 0 with what the last loop left in its
+	 * globals. A question with that id finds something hidden there. Any
+	 * other finds a public post, which must not vouch for a comment that
+	 * has no post.
+	 *
+	 * @param string $path   Path, or nothing for an ability.
+	 * @param array  $params Parameters.
+	 */
+	private function leave_in_the_globals( $path, array $params ) {
+		$asks_for_zero      = preg_match( '/\b0\b/', $path . ' ' . wp_json_encode( $params ) );
+		$GLOBALS['post']    = $asks_for_zero ? $this->globals['post'] ?? null : get_post( $this->shown['post'] );
+		$GLOBALS['comment'] = $asks_for_zero ? $this->globals['comment'] ?? null : get_comment( $this->shown['comment'] );
 	}
 
 	/**
