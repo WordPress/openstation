@@ -12,6 +12,7 @@
 /.gitattributes     export-ignore
 /.gitignore         export-ignore
 /eslint.config.mjs  export-ignore
+/eslint-suppressions.json export-ignore
 /.nvmrc             export-ignore
 /.wp-env.json       export-ignore
 /.wordpress-org/    export-ignore
