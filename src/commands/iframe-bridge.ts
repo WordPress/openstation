@@ -57,8 +57,7 @@ import { deriveWindowId, sanitizeIconSvg } from './../utils';
 // not `production`. Remove when the bridge is stable and well-tested.
 function devLog( ...args: unknown[] ) {
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- `env` comes from Vite, and nothing declares it here.
-	const mode = ( typeof import.meta !== 'undefined' && ( import.meta as any ).env ) ? ( import.meta as any ).env.MODE : undefined;
-	if ( mode !== 'production' ) {
+	if ( ( import.meta as any ).env.MODE !== 'production' ) {
 		// eslint-disable-next-line no-console -- Development builds only.
 		console.log( ...args );
 	}

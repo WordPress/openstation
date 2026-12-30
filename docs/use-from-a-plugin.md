@@ -80,7 +80,8 @@ If instead you want to **externalize** — keep the `import` syntax but resolve 
 // vite.config.js
 export default {
     build: {
-        rollupOptions: {
+        // Named `rollupOptions` in Vite 7 and older.
+        rolldownOptions: {
             external: [ 'openstation' ],
         },
     },
