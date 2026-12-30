@@ -14,9 +14,10 @@
 # Round-tripping through `tar` + `zip` lands the entries at the tools'
 # defaults (0644 / 0755), which is what WordPress expects.
 #
-# Vite build output is gitignored, so `git archive` skips it. We splice
-# those files in from the working tree after extraction. Run `npm run
-# build` first — this script packages, it does not build.
+# Build output (the Vite bundles, and PixiJS copied from its npm package)
+# is gitignored, so `git archive` skips it. We splice those files in from
+# the working tree after extraction. Run `npm run build` first — this
+# script packages, it does not build.
 #
 # OPENSTATION_BUILD_STAMP=1 (`npm run package:dev`) stamps the commit
 # into the version, `1.1.7+4832bd85`, so the plugins list on a test site
@@ -114,6 +115,14 @@ while IFS= read -r sheet; do
 	done
 done < <(git ls-files -- 'src/plugins/*/styles.css')
 
+# PixiJS: `npm run build` copies it from its npm package (`vendor:pixi`).
+pixi="assets/vendor/pixi.min.js"
+if [[ ! -f "$pixi" ]]; then
+	echo "error: '$pixi' not found. Run 'npm run build' first." >&2
+	exit 1
+fi
+built+=("$pixi")
+
 # Reject gitignored files under assets/js/ that no vite target produces:
 # stale output from another branch would otherwise be unaccounted for.
 # Tracked hand-written files (admin-bar.js, media-library-enhanced.js)
@@ -138,8 +147,8 @@ done < <(git ls-files --others --ignored --exclude-standard -- 'assets/js/*.js' 
 git archive --worktree-attributes --prefix="$prefix/" HEAD -- "${include[@]}" | tar -x -C "$tmp"
 
 for file in "${built[@]}"; do
-	# `assets/js/apps/` holds nothing tracked, so git archive never
-	# creates it.
+	# `assets/js/apps/` and `assets/vendor/` hold nothing tracked, so git
+	# archive never creates them.
 	mkdir -p "$tmp/$prefix/$(dirname "$file")"
 	cp "$file" "$tmp/$prefix/$file"
 done

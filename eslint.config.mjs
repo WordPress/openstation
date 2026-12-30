@@ -73,8 +73,6 @@ export default defineConfig( [
 		{ gitignoreResolution: true }
 	),
 	globalIgnores( [
-		// PixiJS, copied from its package.
-		'assets/vendor/',
 		// Build output that these extensions commit.
 		'extensions/mio-js/dist/',
 		`${ POPUP_SIEGE }/games/*/assets/popup-siege-runtime-*.js`,
