@@ -32,7 +32,7 @@ parameters:
 	bootstrapFiles:
 		- tools/phpstan/bootstrap.php
 	scanFiles:
-		- tools/phpstan/stubs.php
+		- tools/phpstan/outside.stub
 		- vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
 
 	# A docblock is a promise that a filter can break, so checking a documented

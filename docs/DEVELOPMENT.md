@@ -193,7 +193,7 @@ There are two runs behind the command:
 When it reports an error:
 
 1. **Fix the code or the docblock**, whichever is wrong. A docblock can be as exact as you need: `string|false`, `array<string, int>`, `array{id: int, name?: string}`. A function that returns nothing says `@return void`.
-2. **When it does not know something from outside the plugin**, such as a class of another plugin or a constant that is set at runtime, declare what we use of it in `tools/phpstan/stubs.php` or `tools/phpstan/bootstrap.php`.
+2. **When it does not know something from outside the plugin**, such as a class of another plugin or a constant that is set at runtime, declare what we use of it in `tools/phpstan/outside.stub` or `tools/phpstan/bootstrap.php`.
 3. **When PHPStan is wrong**, say so on that line or the one above it, with the reason: `// @phpstan-ignore argument.type (why this is fine)`. Without a reason the check fails.
 
 `phpstan-baseline.neon` lists the known errors, so that everything else can be held to the full check. A new error never goes in there: use the steps above. An entry that no longer matches fails the check, so an error you fix has to leave the file. `npm run typecheck:php -- --generate-baseline` writes the file again. Read its diff before you commit it: entries may only disappear and counts may only go down.
