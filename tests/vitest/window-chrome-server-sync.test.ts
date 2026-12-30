@@ -145,24 +145,51 @@ describe.each( [
 		expect( list().find( ( def ) => def.id === 'acme/declared' ) ).toEqual( theScripts );
 	} );
 
-	test( 'do not appear when it is deactivated while its script loads', async () => {
-		let finish = (): void => {};
+	test( 'do not appear when it is deactivated while its scripts load', async () => {
+		// Two payloads ask for the scripts, and `acme-script` is the last
+		// one in, because it waits for `acme-first`.
+		const first = { handle: 'acme-first', scriptUrl: 'https://example.test/first.js' };
+		const arrivals = [
+			{ url: first.scriptUrl, run: () => add( 'acme/first', first.handle ) },
+			{
+				url: SCRIPT.scriptUrl,
+				run: () => {
+					add( 'acme/owned', HANDLE );
+					add( 'acme/declared' );
+				},
+			},
+		].map( ( { url, run: runScript } ) => {
+			let finish = (): void => {};
+			const loaded = new Promise< void >( ( resolve ) => {
+				finish = () => {
+					const tag = document.createElement( 'script' );
+					tag.type = 'text/plain';
+					tag.src = url;
+					document.head.append( tag );
+					runScript();
+					resolve();
+				};
+			} );
+			return { url, loaded, finish };
+		} );
 		vi.spyOn( loader, 'loadVendorScript' ).mockImplementation(
-			() =>
-				new Promise( ( resolve ) => {
-					finish = () => {
-						add( 'acme/owned', HANDLE );
-						add( 'acme/declared' );
-						resolve();
-					};
-				} ),
+			( url ) => arrivals.find( ( script ) => script.url === url )!.loaded,
 		);
 		const run = sync();
-		const loading = run( [ SCRIPT ], [ entry ] );
-		await run( [], [] );
-		finish();
-		await loading;
+		const payloads = [
+			run( [ SCRIPT, first ], [ entry ] ),
+			run( [ first, SCRIPT ], [ entry ] ),
+			run( [], [] ),
+		];
+		for ( const { finish } of arrivals ) {
+			finish();
+			await new Promise( ( resolve ) => setTimeout( resolve ) );
+		}
+		await Promise.all( payloads );
 		expect( list() ).toEqual( [] );
+
+		await run( [ SCRIPT, first ], [ entry ] );
+		expect( ids( list() ) ).toEqual( [ 'acme/declared', 'acme/first', 'acme/owned' ] );
 	} );
 
 	test( 'stay when another active plugin took over the id that it declared', async () => {

@@ -68,9 +68,10 @@ export function createWindowRegistrySync<
 >(
 	registry: SyncedRegistry< Def, Declared >,
 ): ( scripts: ScriptEntry[], declared?: Declared[] ) => Promise< void > {
-	/** The scripts of the newest payload. Loading one takes a while. */
+	/** The scripts of the newest payload. */
 	let wanted = new Set< string >();
 	const active = new Set< string >();
+	/** Script handle => what it had registered when it last left. */
 	const setAside = new Map< string, Def[] >();
 	/** Entry id => the script handle it was declared with. */
 	let declaredWith = new Map< string, string >();
@@ -87,12 +88,14 @@ export function createWindowRegistrySync<
 		for ( const def of entries ) {
 			registry.unregister( def.id );
 		}
-		setAside.set( handle, entries );
+		// Nothing left to take out is no reason to forget what was.
+		if ( entries.length > 0 ) {
+			setAside.set( handle, entries );
+		}
 		active.delete( handle );
 	};
 
 	const arrive = async ( entry: ScriptEntry ): Promise< void > => {
-		const declared = declaredWith;
 		if ( entry.scriptUrl ) {
 			const ranBefore = isScriptInDocument( {
 				url: entry.scriptUrl,
@@ -121,12 +124,7 @@ export function createWindowRegistrySync<
 				setAside.get( entry.handle )?.forEach( registry.register );
 			}
 		}
-		setAside.delete( entry.handle );
 		active.add( entry.handle );
-		if ( ! wanted.has( entry.handle ) ) {
-			// The plugin was deactivated while its script was loading.
-			leave( entry.handle, declared );
-		}
 	};
 
 	return async ( scripts, declared ) => {
@@ -146,9 +144,19 @@ export function createWindowRegistrySync<
 			registry.applyDeclared?.( declared );
 		}
 
+		const declaredHere = declaredWith;
 		for ( const entry of scripts ) {
-			if ( wanted.has( entry.handle ) && ! active.has( entry.handle ) ) {
+			const { handle } = entry;
+			if ( ! handle || active.has( handle ) ) {
+				continue;
+			}
+			if ( wanted.has( handle ) ) {
 				await arrive( entry );
+			}
+			if ( ! wanted.has( handle ) ) {
+				// The plugin was deactivated during this loop. Its script may
+				// have run even so, on its own or as a dependency of another.
+				leave( handle, declaredHere );
 			}
 		}
 	};
