@@ -189,8 +189,6 @@ What to write instead:
 
 If none of them fits, give the reason on the line: `// eslint-disable-next-line local-rules/no-unchecked-cast -- <reason>`.
 
-`eslint-suppressions.json` lists the casts that wait for a fix. Don't add to it. When one of them is gone, ESLint fails until the list says so too: `npm run lint -- --prune-suppressions`.
-
 ## Module layout
 
 ```

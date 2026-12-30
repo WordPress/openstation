@@ -3611,6 +3611,7 @@ export class Window {
 					// for the named event for clarity.
 					host.addEventListener( 'os-button-activate', ( ev ) => {
 						try {
+							// eslint-disable-next-line local-rules/no-unchecked-cast -- the public type says `MouseEvent`, and the button sends a `CustomEvent`.
 							def.onClick!( this, ev as unknown as MouseEvent );
 						} catch ( err ) {
 							if ( typeof console !== 'undefined' ) {

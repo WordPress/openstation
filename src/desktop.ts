@@ -2472,10 +2472,7 @@ function init(): void {
 			fallbackContext: () => ( {
 				close: () => aiAssistant.close(),
 				openInWindow: ( url, title, icon ) => {
-					// WindowManager.open accepts `id?` at runtime (derived from
-					// the URL when missing); the TS signature requires it, so
-					// we route through the existing assistant helper which
-					// already handles the fallback + type widening.
+					// eslint-disable-next-line local-rules/no-unchecked-cast -- hides a mistake: `open()` throws without an `id`, and this call has none.
 					( manager as unknown as {
 						open( cfg: {
 							id?: string;
