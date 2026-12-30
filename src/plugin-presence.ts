@@ -15,6 +15,7 @@ import { trackedFetch } from './tracked-fetch';
 import { joinRestUrl } from './rest-url';
 import { createSharedStore } from './shared-store';
 import { leaveForClassicAdmin, LEAVE_DELAY_MS } from './exit-openstation';
+import type { PageWindow } from './page-window';
 import type { DesktopConfig } from './types';
 
 /** Matches `OPENSTATION_NONCE_REFRESH_FIELD` in `includes/nonce-refresh.php`. */
@@ -214,7 +215,7 @@ export function bootPluginPresenceWatch(): void {
 		return;
 	}
 	store.state.booted = true;
-	const $ = window.jQuery;
+	const $ = ( window as PageWindow ).jQuery;
 	if ( ! $ ) {
 		return;
 	}

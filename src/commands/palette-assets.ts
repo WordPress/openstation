@@ -40,6 +40,7 @@
 
 import { isScriptInDocument } from '../script-presence';
 import type { DesktopConfig } from '../types';
+import type { PageWindow } from '../page-window';
 import {
 	injectInlineScript,
 	loadVendorScript,
@@ -47,24 +48,6 @@ import {
 
 /** Fired once, after the full chain has executed. */
 export const PALETTE_ASSETS_READY_EVENT = 'os-command-palette-ready';
-
-declare global {
-	interface WpGlobal {
-		/**
-		 * `@wordpress/data`. It types no store: a caller casts what
-		 * `select()` and `dispatch()` return to the few members it uses.
-		 */
-		data?: {
-			select( store: string ): unknown;
-			dispatch( store: string ): unknown;
-			subscribe( listener: () => void ): () => void;
-			useSelect< T >(
-				mapSelect: ( select: ( store: string ) => unknown ) => T,
-				deps: unknown[],
-			): T;
-		};
-	}
-}
 
 let inflight: Promise< boolean > | null = null;
 
@@ -79,7 +62,7 @@ function getManifest(): NonNullable< DesktopConfig[ 'commandPalette' ] > | null 
 
 /** Whether the `core/commands` store is reachable already. */
 function storeReady(): boolean {
-	const wp = window.wp;
+	const wp = ( window as PageWindow ).wp;
 	try {
 		return !! wp?.data?.select?.( 'core/commands' );
 	} catch {

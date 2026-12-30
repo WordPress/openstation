@@ -51,6 +51,7 @@
 
 import { heartbeat } from '../heartbeat';
 import { doAction, HOOKS } from '../hooks';
+import type { PageWindow } from '../page-window';
 
 /** Matches `OPENSTATION_AUTH_FIELD` in `includes/nonce-refresh.php`. */
 const AUTH_FIELD = 'desktop_mode_auth';
@@ -99,7 +100,7 @@ let reloadShell: () => void = () => {
 
 function connectNow(): void {
 	try {
-		const hb = window.wp?.heartbeat;
+		const hb = ( window as PageWindow ).wp?.heartbeat;
 		if ( hb && typeof hb.connectNow === 'function' ) {
 			hb.connectNow();
 		}

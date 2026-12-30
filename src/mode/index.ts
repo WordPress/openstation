@@ -248,7 +248,9 @@ export function installMode( opts: InstallModeOptions = {} ): ModeController {
 	// (Chromium fires the display-mode query on install).
 	const nav =
 		opts.nav ??
-		( typeof navigator !== 'undefined' ? navigator : undefined );
+		( typeof navigator !== 'undefined'
+			? ( navigator as Navigator & { standalone?: boolean } )
+			: undefined );
 	const displayQuery: MediaQueryList | null =
 		typeof win.matchMedia === 'function' ? win.matchMedia( STANDALONE_QUERY ) : null;
 	let display: OsDisplay = displayFor( !! displayQuery?.matches, nav );

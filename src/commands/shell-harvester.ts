@@ -36,30 +36,13 @@ import {
 } from './../commands';
 import { __, sprintf } from './../i18n';
 import { tryNativeUrlRemap } from './../native-url-remap';
+import type { PageWindow, ReactRoot } from './../page-window';
 import type { WindowManager } from './../window-manager';
 import { deriveWindowId, sanitizeIconSvg } from './../utils';
 
 const OWNER = 'global';
 
-/** The part of `@wordpress/element` (React) that the harvester uses. */
-interface WpElement {
-	createElement( type: unknown, props?: object | null, children?: unknown[] ): unknown;
-	createRoot( container: Element ): ReactRoot;
-	renderToString( element: unknown ): string;
-	useEffect( effect: () => void | ( () => void ), deps: unknown[] ): void;
-	useMemo< T >( factory: () => T, deps: unknown[] ): T;
-	useRef( initial: unknown ): unknown;
-	Fragment?: unknown;
-}
-
-interface ReactRoot {
-	render( element: unknown ): void;
-}
-
 declare global {
-	interface WpGlobal {
-		element?: WpElement;
-	}
 	interface Window {
 		/** The admin menu's commands, printed by `includes/render/assets.php`. */
 		__openStationMenuCommands?: Array< { label: string; url: string; name: string } >;
@@ -224,7 +207,7 @@ export class ShellCommandHarvester {
 		if ( this.mounted ) {
 			return;
 		}
-		const wp = window.wp;
+		const wp = ( window as PageWindow ).wp;
 		if ( ! wp || ! wp.data || ! wp.element || typeof wp.data.subscribe !== 'function' ) {
 			if ( attempt < 40 ) {
 				window.setTimeout( () => this.tryMount( attempt + 1 ), 150 );
@@ -236,7 +219,7 @@ export class ShellCommandHarvester {
 
 	private mount(): void {
 		// `tryMount()` has checked that both are there.
-		const wp = window.wp!;
+		const wp = ( window as PageWindow ).wp!;
 		const el = wp.element!;
 		const data = wp.data!;
 		const createEl = el.createElement;
@@ -650,7 +633,7 @@ export class ShellCommandHarvester {
 	}
 
 	private renderIcon( icon: unknown ): string {
-		const wp = window.wp;
+		const wp = ( window as PageWindow ).wp;
 		if ( ! wp || ! wp.element || typeof wp.element.renderToString !== 'function' ) {
 			return '';
 		}

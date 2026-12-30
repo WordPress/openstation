@@ -36,6 +36,7 @@ import { subscribe } from '../broadcast';
 import { trashChanges, watchTrashChanges } from './trash-optimistic';
 import { createSharedStore } from '../shared-store';
 import { trackedFetch } from '../tracked-fetch';
+import type { PageWindow } from '../page-window';
 
 const LOG_PREFIX = '[os-bin badge]';
 /**
@@ -418,7 +419,7 @@ function wirePostMessageFastPath(): void {
  * Always-on: doesn't matter whether the bin window is open.
  */
 function wireHeartbeatProbe(): void {
-	const $ = window.jQuery;
+	const $ = ( window as PageWindow ).jQuery;
 	if ( ! $ ) {
 		warn( 'wireHeartbeatProbe: window.jQuery not available — heartbeat path disabled' );
 		return;
