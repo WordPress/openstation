@@ -269,4 +269,48 @@ class Tests_OpenStationChromelessPreserveRedirect extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'target="_top"', $markup );
 		$this->assertStringNotContainsString( '</script><b>', $markup );
 	}
+
+	/**
+	 * The window goes back to the address it came from, unless that is
+	 * the address that activates the plugin.
+	 *
+	 * @covers ::openstation_chromeless_hand_off_plugins_redirect
+	 */
+	public function test_a_redirect_from_an_activation_does_not_activate_again() {
+		$this->enter_chromeless();
+		$GLOBALS['pagenow']     = 'plugins.php';
+		$_SERVER['REQUEST_URI'] = '/wp-admin/plugins.php?action=activate&plugin=acme.php&_wpnonce=1234';
+		$_REQUEST['action']     = 'activate';
+
+		$location = openstation_chromeless_hand_off_plugins_redirect( admin_url( 'admin.php?page=acme-welcome' ) );
+		unset( $_REQUEST['action'] );
+
+		$this->assertSame( self_admin_url( 'plugins.php' ), $location );
+	}
+
+	/**
+	 * In a browser tab, on another screen, or to another site, a plugin's
+	 * redirect goes where the plugin says.
+	 *
+	 * @covers ::openstation_chromeless_hand_off_plugins_redirect
+	 * @covers ::openstation_chromeless_open_handed_off_redirect
+	 */
+	public function test_only_a_plugins_window_holds_a_redirect_back() {
+		$welcome = admin_url( 'admin.php?page=acme-welcome' );
+
+		$GLOBALS['pagenow'] = 'plugins.php';
+		$this->assertSame( $welcome, openstation_chromeless_hand_off_plugins_redirect( $welcome ), 'A browser tab.' );
+
+		$this->enter_chromeless();
+		$offsite = 'https://acme.example.com/connect';
+		$this->assertSame( $offsite, openstation_chromeless_hand_off_plugins_redirect( $offsite ) );
+
+		$GLOBALS['pagenow'] = 'edit.php';
+		$this->assertSame( $welcome, openstation_chromeless_hand_off_plugins_redirect( $welcome ), 'Another screen.' );
+
+		set_transient( openstation_plugins_handoff_key( self::$admin_id ), $welcome );
+		ob_start();
+		openstation_chromeless_open_handed_off_redirect();
+		$this->assertSame( '', ob_get_clean(), 'The plugins screen is the one to open it.' );
+	}
 }

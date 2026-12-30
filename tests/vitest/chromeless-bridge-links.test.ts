@@ -23,12 +23,13 @@
  *      the parent can no longer add on our behalf.
  *
  * The page is a list screen (Media), so the same harness also checks
- * that a content-change broadcast refreshes it, and that Cmd+K
- * yields to a block editor that has already claimed it.
+ * that a content-change broadcast refreshes it, that Cmd+K
+ * yields to a block editor that has already claimed it, and that a
+ * plugin's own bar moves up to the top of the window.
  *
  * @vitest-environment-options { "url": "http://localhost/wp-admin/upload.php?openstation_chromeless=1" }
  */
-import { describe, expect, test, beforeAll, beforeEach, vi } from 'vitest';
+import { afterEach, describe, expect, test, beforeAll, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -938,5 +939,64 @@ describe( 'chromeless bridge: the Cmd+K forwarder', () => {
 	test( 'yields to the editor that already claimed it for Add Link', () => {
 		pressCmdK( true );
 		expect( paletteMessages() ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'the head script for a bar that leaves room for the admin bar', () => {
+	/** The script PHP prints, out of the strings PHP puts together. */
+	const php = readFileSync( resolve( ROOT, 'includes/render/chromeless-bridge.php' ), 'utf8' );
+	const script = [ ...php.matchAll( /^\t\$js +\.?= (['"])(.*)\1;$/gm ) ]
+		.map( ( line ) => line[ 2 ] )
+		.join( '' )
+		.replace( "' . $config . '", JSON.stringify( { tops: [ '32px', '46px' ] } ) );
+	const topOf = ( id: string ): string => document.getElementById( id )!.style.top;
+
+	beforeEach( () => {
+		vi.useFakeTimers();
+		document.body.className = 'os-chromeless';
+	} );
+
+	afterEach( () => {
+		vi.useRealTimers();
+		document.body.className = '';
+	} );
+
+	test( 'moves it to the top, and nothing else', () => {
+		document.body.innerHTML =
+			'<div id="bar" style="position:fixed;top:32px"></div>' +
+			'<div id="on-a-phone" style="position:sticky;top:46px"></div>' +
+			'<div id="in-the-page" style="position:absolute;top:33px"></div>' +
+			'<div id="static" style="top:32px"></div>';
+
+		( 0, eval )( script );
+
+		expect( [ 'bar', 'on-a-phone', 'in-the-page', 'static' ].map( topOf ) ).toEqual( [ '0px', '0px', '33px', '32px' ] );
+	} );
+
+	// A plugin's app paints its bar long after the page. Reading a style
+	// while the user types makes the browser lay the page out again for
+	// every letter, so that waits for a quiet moment.
+	test( 'moves one that comes later, when the page is quiet', async () => {
+		( 0, eval )( script );
+		const read = vi.spyOn( window, 'getComputedStyle' );
+
+		document.body.innerHTML = '<p>One letter</p>';
+		document.querySelector( 'p' )!.append( ' more' );
+		document.body.insertAdjacentHTML( 'beforeend', '<main><div id="late" style="position:fixed;top:32px"></div></main>' );
+		await Promise.resolve();
+		expect( read ).not.toHaveBeenCalled();
+
+		vi.runAllTimers();
+		expect( topOf( 'late' ) ).toBe( '0px' );
+		read.mockRestore();
+	} );
+
+	test( 'does nothing outside a window', () => {
+		document.body.className = '';
+		document.body.innerHTML = '<div id="bar" style="position:fixed;top:32px"></div>';
+
+		( 0, eval )( script );
+
+		expect( topOf( 'bar' ) ).toBe( '32px' );
 	} );
 } );
