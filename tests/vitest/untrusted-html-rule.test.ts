@@ -29,6 +29,7 @@ new RuleTester().run( 'os-untrusted-html', rule, {
 		`const attr = ( s ) => s.replace( /[^a-z0-9 _-]/gi, '' ); box.innerHTML = '<i class="' + attr( note.icon ) + '">';`,
 		`box.innerHTML = size.toFixed( 1 ) + Number( note.text );`,
 		`${ ESC } box.innerHTML = \`<a class='\${ open ? 'on' : '' }' width=\${ Number( note.size ) } title="\${ esc( note.text ) }">\`;`,
+		`${ ESC } box.innerHTML = \`<a \${ note.text ? \`title="\${ esc( note.text ) }"\` : '' }>\`;`,
 		`${ ESC } box.innerHTML = '<p>name=' + esc( note.text ) + '</p>';`,
 	].map( inNotes ),
 	invalid: [
@@ -47,7 +48,10 @@ new RuleTester().run( 'os-untrusted-html', rule, {
 		`const esc = ( s ) => ${ escaped( QUOTE.replace( '/g', '/' ) ) }; box.innerHTML = esc( note.text );`,
 		`const esc = ( s ) => ${ escaped( QUOTE ) }.replace( /&lt;/g, '<' ); box.innerHTML = esc( note.text );`,
 		`const attr = ( s ) => s.replace( /[^ -~]/g, '' ); box.innerHTML = attr( note.icon );`,
-		// Escaped, in an attribute that an apostrophe or a space ends.
+		// Safe between two tags, but not where it stands.
+		`import { renderMarkdown } from '../markdown'; box.innerHTML = \`<a title="\${ renderMarkdown( note.text ) }">\`;`,
+		`${ ESC } box.innerHTML = [ '<a title=', esc( note.text ), '>' ].join( "'" );`,
+		`${ ESC } const row = ( s ) => \`<b class="\${ esc( s ) }">\`; box.innerHTML = \`<a title="\${ row( note.text ) }">\`;`,
 		`${ ESC } box.innerHTML = \`<a class="\${ esc( note.kind ) }" title='\${ esc( note.text ) }'>\`;`,
 		`${ ESC } const title = esc( note.text ); box.innerHTML = '<a title=' + title + '>';`,
 		`import { __ } from '../i18n'; box.innerHTML = \`<a title='\${ __( 'Close' ) }'>\`;`,

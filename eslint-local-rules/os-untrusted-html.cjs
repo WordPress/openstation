@@ -17,11 +17,13 @@
  *   - a variable of this file, by every value it is given, and an
  *     imported constant, by its name in capitals (`ICON_CLOSE`);
  *   - what is put together from those: a template, a `+`, a ternary, a
- *     mapped list, or a function of this file that returns one.
+ *     list, or a function of this file that returns one.
  *
- * An escaped text is only safe between tags and inside double quotes. In
- * `<a title='${ … }'>` and `<a title=${ … }>` it can still end the
- * attribute, so there only a literal and a number are taken as ours.
+ * What is safe between two tags can still end an attribute. So inside
+ * `title="…"` it does not take a function that gives markup, and
+ * elsewhere in a tag, as in `title='…'` and `title=…`, only a literal
+ * and a number. It does not see a tag that starts in one statement and
+ * goes on in the next.
  *
  * Everything else is reported, a plain `html: string` parameter
  * included: whoever calls that function decides what is in it.
@@ -45,17 +47,24 @@ const HTML_METHODS = new Map( [
 const HTML_BINDING = /\.(innerHTML|outerHTML|srcdoc)=["']?$/;
 
 /**
- * The functions whose result is safe to parse, and the file that holds
- * each: the renderer, the icon builder, the sanitizers for SVG and HTML
- * that arrive as such, an escaper, and translations, which are as safe
- * as the text that goes in. Another function under one of these names is
- * not one of them.
+ * The functions that give safe markup, and the file that holds each: the
+ * renderer, the icon builder, and the sanitizers for SVG and HTML that
+ * arrive as such.
  */
-const SHARED = {
+const MARKUP = {
 	renderMarkdown: 'src/markdown',
 	osIconSvg: 'src/ui/icons',
 	sanitizeIconSvg: 'src/utils',
 	sanitizeHtml: 'apps/plugins/parts/html',
+};
+
+/**
+ * These, and the ones that give a text without markup: an escaper, and
+ * translations, which are as safe as the text that goes in. Another
+ * function under one of these names is not one of them.
+ */
+const SHARED = {
+	...MARKUP,
 	escapeHtml: 'apps/plugins/parts/html',
 	__: 'src/i18n',
 	_x: 'src/i18n',
@@ -67,8 +76,19 @@ const SHARED = {
 /** What a text has to lose before it is HTML, or an attribute in double quotes. */
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 
-/** Text that stops in a tag, in the value of an attribute without double quotes. */
-const BARE_ATTRIBUTE = /<[^<>]*=\s*(?:'[^']*|[^\s"'<>]*)$/;
+/** Where a sign leads to in markup, from where it stands. */
+const NEXT_PLACE = {
+	text: { '<': 'tag' },
+	tag: { '>': 'text', '"': 'double quotes', "'": 'single quotes' },
+	'double quotes': { '"': 'tag' },
+	'single quotes': { "'": 'tag' },
+};
+
+/** Where the next character of this markup lands: one of the places above. */
+function placeAfter( markup ) {
+	const signs = markup.match( /<(?=[a-z/])|[>"']/gi ) ?? [];
+	return signs.reduce( ( place, sign ) => NEXT_PLACE[ place ][ sign ] ?? place, 'text' );
+}
 
 /** A pattern that is one list of what to keep: `[^a-z0-9-]`. */
 const ALL_BUT = /^\[\^[^\]]+\]$/;
@@ -93,15 +113,15 @@ module.exports = {
 		messages: {
 			untrusted:
 				'This becomes HTML through `{{sink}}`. If somebody else wrote it (a note, a chat message, a model answer), it can carry a script. Use `textContent` for text, or `renderMarkdown()` from `src/markdown.ts` when it has formatting, and never write a second renderer. For markup of your own, use the kit\'s `html` template, which escapes what you insert, or escape `&`, `<`, `>` and `"` in this value. The rule: AGENTS.md, "Untrusted text becomes HTML through one renderer".',
-			bareAttribute:
-				'This becomes HTML through `{{sink}}`, in an attribute without double quotes. An apostrophe or a space in it can end that attribute and start another, even when it is escaped. Put double quotes around the value.',
+			inTag:
+				'This becomes HTML through `{{sink}}`, inside a tag. There a quote, an apostrophe or a space in it can end the attribute and start another. Put the attribute in double quotes, and in it only a text with `&`, `<`, `>` and `"` escaped.',
 		},
 	},
 
 	create( context ) {
 		const { sourceCode } = context;
 		const reported = new Set();
-		const inBareAttribute = new Set();
+		const inTag = new Set();
 
 		function variableOf( { name }, scope ) {
 			return scope && ( scope.set.get( name ) ?? variableOf( { name }, scope.upper ) );
@@ -211,53 +231,66 @@ module.exports = {
 				: type === 'Parameter' && node.params[ 1 ] === name && nameOf( node.parent.callee ) === 'map';
 		}
 
-		/** What a template or a `+` puts together, in order: text, and a node for the rest. */
+		/** The list in `[ a, b ].join( '' )` and in `list.map( … ).join( '' )`. */
+		function joinedBy( { callee } ) {
+			return nameOf( callee ) === 'join' ? callee.object : undefined;
+		}
+
+		/** What a template, a `+` or a list puts together, in order: text, and a node for the rest. */
 		function piecesOf( node ) {
 			switch ( node?.type ) {
-				case undefined:
-					return [];
 				case 'Literal':
 					return [ String( node.value ) ];
 				case 'TemplateLiteral':
-					return node.quasis.flatMap( ( { value }, i ) => [ value.raw, ...piecesOf( node.expressions[ i ] ) ] );
+					return node.quasis.flatMap( ( { value }, i ) => [ value.cooked, ...piecesOf( node.expressions[ i ] ) ] );
 				case 'BinaryExpression':
 					return node.operator === '+' ? [ node.left, node.right ].flatMap( piecesOf ) : [ node ];
+				case 'CallExpression': {
+					const list = joinedBy( node );
+					return list?.type === 'ArrayExpression'
+						? list.elements.flatMap( ( one, i ) => [ ...( i ? piecesOf( node.arguments[ 0 ] ) : [] ), ...piecesOf( one ) ] )
+						: [ node ];
+				}
 				default:
-					return [ node ];
+					return node ? [ node ] : [];
 			}
 		}
 
-		/** The parts of a template or a `+` that may be somebody else's text. */
-		function foreignPieces( node, seen, bare ) {
-			let before = '';
+		/** The pieces that may be somebody else's text, and the ones that are not safe where they land. */
+		function foreignPieces( node, seen, before ) {
+			let markup = before;
 			return piecesOf( node ).flatMap( ( piece ) => {
-				const text = typeof piece === 'string';
-				const startsBare = ! bare && BARE_ATTRIBUTE.test( before );
-				const parts = text ? [] : foreignParts( piece, seen, bare || startsBare );
-				before += text ? piece : '-';
-				if ( startsBare && parts.length ) {
-					inBareAttribute.add( piece );
-					return [ piece ];
+				const here = markup;
+				if ( typeof piece === 'string' ) {
+					markup += piece;
+					return [];
 				}
-				return parts;
+				markup += '-';
+				const parts = foreignParts( piece, seen );
+				if ( parts.length || placeAfter( here ) === 'text' || ! foreignParts( piece, seen, here ).length ) {
+					return parts;
+				}
+				inTag.add( piece );
+				return [ piece ];
 			} );
 		}
 
 		/**
 		 * The parts of a value that may be somebody else's text. `seen`
-		 * stops a loop. In a `bare` attribute an escaped text is foreign too.
+		 * stops a loop, `before` is the markup it is added to.
 		 */
-		function foreignParts( node, seen = [], bare = false ) {
-			const among = ( nodes, inside = seen ) => nodes.filter( Boolean ).flatMap( ( one ) => foreignParts( one, inside, bare ) );
+		function foreignParts( node, seen = [], before = '' ) {
+			const among = ( nodes, inside = seen ) =>
+				nodes.filter( Boolean ).flatMap( ( one ) => foreignParts( one, inside, before ) );
 
 			switch ( node.type ) {
 				case 'Literal':
 				case 'UnaryExpression':
 					return [];
 				case 'TemplateLiteral':
-					return foreignPieces( node, seen, bare );
+					return foreignPieces( node, seen, before );
 				case 'BinaryExpression':
-					return node.operator === '+' ? foreignPieces( node, seen, bare ) : [];
+					return node.operator === '+' ? foreignPieces( node, seen, before ) : [];
 				case 'LogicalExpression':
 					// `note.text && row`: the left side only comes through empty.
 					return among( node.operator === '&&' ? [ node.right ] : [ node.left, node.right ] );
@@ -296,7 +329,8 @@ module.exports = {
 					if ( givesNumber( callee ) || seen.includes( fn ) ) {
 						return [];
 					}
-					if ( bare && ( shared || escapesHtml( node ) ) ) {
+					const place = placeAfter( before );
+					if ( place === 'double quotes' ? shared in MARKUP : place !== 'text' && ( shared || escapesHtml( node ) ) ) {
 						return [ node ];
 					}
 					if ( SHARED[ shared ] === 'src/i18n' ) {
@@ -309,11 +343,10 @@ module.exports = {
 					if ( fn ) {
 						return among( returnsOf( fn ), [ ...seen, fn ] );
 					}
-					// `[ a, b ].join( '' )` and `list.map( … ).join( '' )`.
-					const list = nameOf( callee ) === 'join' ? callee.object : undefined;
+					const list = joinedBy( node );
 					const [ mapper ] = nameOf( list?.callee ) === 'map' ? list.arguments : [];
 					if ( list?.type === 'ArrayExpression' ) {
-						return among( [ ...list.elements, ...args ] );
+						return foreignPieces( node, seen, before );
 					}
 					return /Function/.test( mapper?.type ) ? among( [ ...returnsOf( mapper ), ...args ] ) : [ node ];
 				}
@@ -327,7 +360,7 @@ module.exports = {
 				// Two sinks can share a helper.
 				if ( ! reported.has( node ) ) {
 					reported.add( node );
-					context.report( { node, messageId: inBareAttribute.has( node ) ? 'bareAttribute' : 'untrusted', data: { sink } } );
+					context.report( { node, messageId: inTag.has( node ) ? 'inTag' : 'untrusted', data: { sink } } );
 				}
 			}
 		}
