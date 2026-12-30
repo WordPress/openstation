@@ -38,7 +38,7 @@ describe( 'native windows — in-iframe admin link navigation', () => {
 		_resetNativeUrlRemap();
 		bindNativeUrlRemap( {
 			adminUrl: `${ window.location.origin }/wp-admin/`,
-			getSnapshot: () => ( {} ) as any,
+			getSnapshot: () => ( {} ) as never,
 			openById: vi.fn( () => true ),
 		} );
 
@@ -184,7 +184,7 @@ describe( 'native windows — in-iframe admin link navigation', () => {
 		const openById = vi.fn( () => true );
 		bindNativeUrlRemap( {
 			adminUrl: `${ window.location.origin }/wp-admin/`,
-			getSnapshot: () => ( {} ) as any,
+			getSnapshot: () => ( {} ) as never,
 			openById,
 		} );
 		registerNativeUrlRemap( {

@@ -87,8 +87,8 @@ beforeAll( () => {
 		window as unknown as { __openStationScreenMetaInstalled: boolean }
 	).__openStationScreenMetaInstalled = true;
 
-	// eslint-disable-next-line no-eval -- the point is to exercise the
-	// emitted source rather than a re-implementation of it.
+	// The point is to exercise the emitted source rather than a
+	// re-implementation of it.
 	( 0, eval )( emittedBridgeScript() );
 
 	// Stands in for whatever in-page script owns a yielded click, and

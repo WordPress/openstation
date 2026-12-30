@@ -1775,7 +1775,7 @@ function openstation_my_wordpress_woo_summary_permission( $request ) {
  * @return WP_REST_Response
  */
 function openstation_my_wordpress_woo_store() {
-	$month_start = gmdate( 'Y-m-01 00:00:00', current_time( 'timestamp' ) );
+	$month_start = current_time( 'Y-m-01 00:00:00' );
 
 	$paid = wc_get_orders(
 		array(

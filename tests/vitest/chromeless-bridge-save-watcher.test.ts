@@ -105,7 +105,7 @@ beforeAll( () => {
 		apiFetch,
 	};
 
-	// eslint-disable-next-line no-eval -- exercise the emitted source.
+	// Exercise the emitted source.
 	( 0, eval )(
 		readFileSync( resolve( ROOT, 'src/chromeless-bridge.js' ), 'utf8' )
 	);

@@ -42,6 +42,8 @@
     "factory/bin/*",
     ".claude/agents/*",
     ".claude/skills/factory/*",
+    "bin/lint-scripts.sh",
+    "phpcs-every-file.xml",
     "phpcs.xml.dist",
     "tests/phpunit/phpunit.xml.dist",
     ".wp-env.tests.json",

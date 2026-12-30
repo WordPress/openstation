@@ -67,8 +67,8 @@ beforeAll( () => {
 	( globalThis as unknown as { DataTransfer: unknown } ).DataTransfer =
 		FakeDataTransfer;
 
-	// eslint-disable-next-line no-eval -- the point is to exercise the
-	// emitted source rather than a re-implementation of it.
+	// The point is to exercise the emitted source rather than a
+	// re-implementation of it.
 	( 0, eval )(
 		readFileSync( resolve( ROOT, 'src/chromeless-bridge.js' ), 'utf8' )
 	);

@@ -2,9 +2,10 @@
 <ruleset name="OpenStation — Popup Siege">
 	<description>Coding standards for the Popup Siege companion plugin.</description>
 
-	<file>desktop-mode-popup-siege.php</file>
-	<file>includes</file>
-	<file>games/popup-breaker/game.php</file>
+	<file>.</file>
+	<!-- The root's phpcs-every-file.xml reads the tests. -->
+	<exclude-pattern>/tests/</exclude-pattern>
+	<arg name="extensions" value="php"/>
 
 	<rule ref="WordPress"/>
 

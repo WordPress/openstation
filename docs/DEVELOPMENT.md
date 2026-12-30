@@ -8,7 +8,9 @@ This file is for people working **on** `openstation` — the plugin itself, not 
 nvm install                # or `fnm install`: the newest Node 24, from .nvmrc
 npm install                # one-time; needs Node 24.15+ and npm 11.10+ (devEngines refuses older)
 npm run dev                # watch: rebuilds assets/js/desktop.js on save
-npm run lint               # ESLint — our CI runs this
+npm run lint               # ESLint on every JavaScript, TypeScript and CSS file, our CI runs this
+npm run lint:scripts       # ShellCheck and Ruff on every shell and Python file (requires Docker), our CI runs this
+npm run typecheck          # the types in every TypeScript file, our CI runs this
 npm run test:js            # Vitest — the full JS suite (jsdom)
 npm run test:js:watch      # Vitest in watch mode
 npm run build              # produces both assets/js/desktop{,.min}.js
@@ -18,7 +20,7 @@ npm run env:start:tests    # first run pulls WP + MariaDB images
 npm run test:php:install   # composer install inside the tests instance (once)
 npm run test:php           # the PHPUnit run itself
 npm run test:php:multisite # same suite against a network install
-npm run lint:php           # PHPCS, errors only — this is what CI gates on
+npm run lint:php           # PHPCS as CI runs it: the plugin's code (errors only), then every PHP file
 npm run lint:php:all       # PHPCS including advisory warnings
 npm run lint:php:fix       # PHPCBF — applies every auto-fixable rule
 npm run env:stop:tests     # when you're done
@@ -54,7 +56,7 @@ bin/cloud-test-env.sh                          # prepare only
 bin/cloud-test-env.sh phpunit                  # prepare, then run the suite
 bin/cloud-test-env.sh phpunit --filter Tests_OpenStation_NotesRest
 WP_MULTISITE=1 bin/cloud-test-env.sh phpunit   # the multisite run
-bin/cloud-test-env.sh lint                     # phpcs -n, the PHP lint gate CI runs (npm run lint:php)
+bin/cloud-test-env.sh lint                     # both PHPCS runs of the gate in CI (npm run lint:php)
 bin/cloud-test-env.sh serve                    # also serves this checkout as a site on :8890 (admin / password), 4 PHP workers
 ```
 
@@ -121,12 +123,12 @@ Defaults are the QA instance (`http://localhost:8890`, `admin` / `password`) and
 
 ### Comparing two branches
 
-Use **one** instance and switch the code under it. The mount serves the start directory live, so a branch switch is enough for PHP, and `assets/js/` is committed, so the bundles switch with it:
+Use **one** instance and switch the code under it. The mount serves the start directory live, so a branch switch is enough for PHP. The bundles are build output, so build them again after each switch:
 
 ```bash
-git switch trunk
+git switch trunk && npm run build
 npm run perf:boot-cost -- --label trunk --out /tmp/trunk.json
-git switch my-branch
+git switch my-branch && npm run build
 npm run perf:boot-cost -- --label my-branch --out /tmp/branch.json
 npm run perf:boot-cost -- --diff /tmp/trunk.json /tmp/branch.json
 ```
@@ -140,7 +142,26 @@ Four things that will bite you:
 - **Deferral moves cost, it does not delete it.** Do not open windows during a run. A deferral is supposed to make the boot document cheaper and the first open more expensive, so measure the two separately or the second effect hides the first.
 - **Only compare like with like.** Absolute totals from a Gutenberg-active instance and a Gutenberg-inactive one are not comparable to each other. Only the trunk-versus-branch delta *within* one configuration means anything.
 
+## What the linters read
+
+A linter or a type checker reads every code file that somebody writes by hand. Each command starts from the whole repository and leaves things out by name, with the reason beside it, so a new file is covered without being listed anywhere.
+
+| Command | Reads | Set up in |
+|---|---|---|
+| `npm run lint` | JavaScript, TypeScript and CSS, and the scripts and styles inside HTML files | `eslint.config.mjs` |
+| `npm run typecheck` | The types in every TypeScript file | `tsconfig.json`, `tests/vitest/tsconfig.json` |
+| `npm run lint:php` | PHP | `phpcs.xml.dist`, `phpcs-every-file.xml` |
+| `npm run lint:scripts` | Shell and Python | `bin/lint-scripts.sh` |
+
+- **JavaScript and TypeScript.** `src/` and `apps/` follow the house rules, formatting included. Tests, scripts and extensions get the recommended rules, which find mistakes and leave style alone. SOL (`extensions/desktop-mode-feed-buddy/`) and the Electron adapter keep their own ESLint rules and TypeScript projects, which CI runs too. A `.d.ts` file is only linted: TypeScript skips the types in it, because of `skipLibCheck`.
+- **CSS.** The rules report properties and values that don't exist, a property set twice in one block, empty blocks and unknown at-rules. `var( --token, <literal> )` is checked with the literal in its place.
+- **Shell and Python.** [ShellCheck](https://www.shellcheck.net/) and [Ruff](https://docs.astral.sh/ruff/) run from Docker images named by their digest, so you get the same result as CI. A script without an extension is found by its first line.
+
+When a rule is wrong about a line, turn it off for that line and give the reason: `eslint-disable-next-line <rule> -- <reason>` in a JavaScript or CSS comment, `# shellcheck disable=<code> # <reason>` in shell, and `# noqa: <code> - <reason>` in Python. PHP is below.
+
 ## Coding standards (PHPCS)
+
+`npm run lint:php` runs PHPCS twice. `phpcs.xml.dist` holds the plugin's own code to the coding standard, and the rest of this section is about it. `phpcs-every-file.xml` reads every PHP file, tests and extensions included, with only the rules that find mistakes. Nothing in there is about formatting or docblocks, and its warnings fail CI as well.
 
 `phpcs.xml.dist` inherits the full `WordPress` standard. It scans **PHP only** — the `extensions` arg is load-bearing, because without it PHPCS applies its CSS and JS sniffs to `assets/`, walks ~70 minified bundles and exhausts a 1GB memory limit on any checkout where `npm run build` has run.
 
@@ -156,7 +177,7 @@ Before reaching for a `phpcs:ignore`, check that the finding is genuinely not a 
 
 `npm run lint:php:fix` runs PHPCBF. It is safe on formatting but it has one known rough edge: its `Squiz.PHP.EmbeddedPhp` fix splits multi-line inline comments inside templates and leaves the continuation lines misaligned. Skim the diff for comments before committing.
 
-Extensions under `extensions/` are excluded here and scanned against their own rulesets — they ship as separate plugins with their own prefixes and text domains.
+Extensions under `extensions/` are left out of `phpcs.xml.dist`, because they ship as separate plugins with their own prefixes and text domains. The ones with a `phpcs.xml.dist` of their own are held to that one in CI.
 
 ### Dead code — two detectors, both advisory
 

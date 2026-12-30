@@ -416,7 +416,7 @@ function openstation_network_link( $user_id, array $offer ) {
  * @return string[]
  */
 function openstation_network_links( $user_id ) {
-	$rows = get_user_meta( $user_id, OPENSTATION_NETWORK_LINK_META );
+	$rows = get_user_meta( $user_id, OPENSTATION_NETWORK_LINK_META, false );
 	return array_values( array_filter( array_map( 'strval', is_array( $rows ) ? $rows : array() ) ) );
 }
 

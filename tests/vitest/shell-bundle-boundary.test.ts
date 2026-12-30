@@ -122,7 +122,7 @@ function runtimeDeps( file: string ): string[] {
 	if ( cached ) {
 		return cached;
 	}
-	let source = '';
+	let source: string;
 	try {
 		source = readFileSync( file, 'utf8' );
 	} catch {

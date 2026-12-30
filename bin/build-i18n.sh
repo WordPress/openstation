@@ -71,7 +71,7 @@ tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
 
 shopt -s nullglob
-po_files=("$LANG_DIR"/${DOMAIN}-*.po)
+po_files=("$LANG_DIR/$DOMAIN"-*.po)
 shopt -u nullglob
 
 if [ "${#po_files[@]}" -eq 0 ]; then
@@ -81,7 +81,7 @@ fi
 
 for po in "${po_files[@]}"; do
 	locale="$(basename "$po" .po)"
-	locale="${locale#${DOMAIN}-}"
+	locale="${locale#"$DOMAIN"-}"
 
 	out_dir="$tmp_dir/$locale"
 	mkdir -p "$out_dir"

@@ -203,8 +203,10 @@ The checks themselves are two bash scripts. `checks.sh` is the sequence the gate
 1. `npm ci` and `composer install` when the lockfile is newer than the installed tree (a fresh worktree is bare).
 2. `npm run lint`, `npm run typecheck`, `npm run build`, `npm run test:js`, and `phpcs -n`.
 3. With `FACTORY_CHECKS=fast` (the builder's hook) it stops here.
-4. Otherwise it starts the job's PHPUnit wp-env stack on `FACTORY_PORT + 1` and runs `test:php`, `test:php:multisite` and `lint:php`.
+4. Otherwise it starts the job's PHPUnit wp-env stack on `FACTORY_PORT + 1` and runs `test:php`, `test:php:multisite` and `lint:php`. `npm run lint:scripts` comes after it, because it needs Docker too.
 5. Finally `smoke.sh`, again the main checkout's copy.
+
+PHPCS runs twice each time, like `npm run lint:php`: once on the plugin's own code, and once on every PHP file with `phpcs-every-file.xml`.
 
 `smoke.sh` is the real-site check. It starts the job's QA wp-env on `FACTORY_PORT`, turns the shell on for `admin`, clears `debug.log`, and drives a headless browser through `factory/bin/browser`: log in, open wp-admin, wait for the shell to boot. It fails on a shell that never boots, a plugin PHP error in `debug.log`, or a JavaScript error on the page. It leaves the site running for the job's reviewers and for the maintainer who reviews the PR.
 

@@ -41,6 +41,9 @@ jobs:
       - name: TypeScript (no emit)
         run: npm run typecheck
 
+      - name: ShellCheck and Ruff
+        run: npm run lint:scripts
+
       - name: Vitest
         run: npm run test:js
 
@@ -168,8 +171,7 @@ jobs:
           npx wp-env run --config=.wp-env.tests.json cli \
             --env-cwd=wp-content/plugins/desktop-mode \
             vendor/bin/phpcs \
-            --standard=extensions/openstation-beta/phpcs.xml.dist \
-            extensions/openstation-beta/openstation-beta.php extensions/openstation-beta/includes
+            --standard=extensions/openstation-beta/phpcs.xml.dist
 
   # Same suite against a network install. Multisite denies plain
   # administrators a raft of capabilities (activate_plugins,
