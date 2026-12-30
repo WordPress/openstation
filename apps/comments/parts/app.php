@@ -31,8 +31,8 @@ const THREAD_FIELDS = 'id,post,parent,author,author_name,author_avatar_urls,date
 
 /**
  * The most thread pages fetched for one conversation (100 rows each).
- * A post with more replies than that is a forum, not a comment thread;
- * the pane says "showing the first N" rather than paging forever.
+ * A conversation with more replies than that is a forum, not a comment
+ * thread; the pane says that it is cut off rather than paging forever.
  */
 const THREAD_MAX_PAGES = 10;
 
@@ -66,18 +66,18 @@ function status_for_tab( $tab ) {
 /**
  * The rail's query: the filtered default args (`per_page` included —
  * `openstation_comments_window_query_args` is where the page size is
- * set), then the tab, page, search, viewer (Mine), post scope, and
- * `parent=0` — the rail lists conversations, so it asks the server for
- * roots rather than client-filtering a mixed page (a page of nothing
- * but replies used to render an empty rail while the badge still
- * counted them).
+ * set), then the tab, page, search, viewer (Mine) and post scope.
+ *
+ * All asks for the conversations themselves, `parent=0`, in the order
+ * they started. Every other tab asks for comments, replies included,
+ * and {@see conversations_page()} lists the conversations they are in.
  *
  * @param State $state State.
  * @return array<string,mixed>
  */
 function rail_query( State $state ) {
 	$query = \openstation_comments_window_default_query_args();
-	unset( $query['status'] );
+	unset( $query['status'], $query['parent'] );
 	$tab             = (string) $state->get( 'tab' );
 	$query['status'] = status_for_tab( $tab );
 	$query['page']   = max( 1, (int) $state->get( 'page' ) );
@@ -95,7 +95,9 @@ function rail_query( State $state ) {
 	if ( $post > 0 ) {
 		$query['post'] = array( $post );
 	}
-	$query['parent'] = array( 0 );
+	if ( 'all' === $tab ) {
+		$query['parent'] = array( 0 );
+	}
 	return $query;
 }
 
@@ -171,7 +173,7 @@ function rail( ?State $state ) {
 	$query = rail_query( $state );
 	$key   = (string) wp_json_encode( $query );
 	if ( ! isset( $memo[ $key ] ) ) {
-		$page   = \openstation_app_rest_page( 'wp/v2/comments', $query );
+		$page   = isset( $query['parent'] ) ? \openstation_app_rest_page( 'wp/v2/comments', $query ) : conversations_page( $query );
 		$counts = reply_counts( array_map( 'intval', wp_list_pluck( $page['items'], 'id' ) ) );
 		foreach ( $page['items'] as $i => $row ) {
 			$page['items'][ $i ]['openstation_replies_count'] = $counts[ (int) ( $row['id'] ?? 0 ) ] ?? 0;
@@ -182,13 +184,17 @@ function rail( ?State $state ) {
 }
 
 /**
- * Every comment on the selected conversation's post (all depths, all
- * statuses), paged in 100s — the conversation pane builds the nested
- * tree from it. `status=any` is the vocabulary for "no status clause
- * at all", so a spam or trashed reply still renders in context; it is
- * a protected collection param requiring `edit_posts`, the cap the app
- * is gated on. Null when nothing is selected or the read failed (the
- * client then paints the root alone).
+ * The selected conversation, all depths, all statuses: its first comment
+ * and, level by level, the replies under it. The conversation pane builds
+ * the nested tree from it. Reading the conversation and not its post keeps
+ * the newest replies in reach on a post with thousands of comments, which
+ * is where a held one is.
+ *
+ * `status=any` is the vocabulary for "no status clause at all", so a
+ * spam or trashed reply still renders in context; it is a protected
+ * collection param requiring `edit_posts`, the cap the app is gated on.
+ * Null when nothing is selected or the read failed (the client then
+ * paints the root alone).
  *
  * @param int $selected Selected root comment id.
  * @return array{rows:array<int,mixed>,truncated:bool}|null
@@ -211,21 +217,30 @@ function thread( $selected ) {
 	$query['status']   = 'any';
 	$query['_fields']  = THREAD_FIELDS;
 
-	$rows  = array();
-	$pages = 1;
-	for ( $page = 1; $page <= $pages && $page <= THREAD_MAX_PAGES; $page++ ) {
-		$query['page'] = $page;
-		$result        = \openstation_app_rest( 'GET', 'wp/v2/comments', $query );
-		if ( ! $result['ok'] || ! is_array( $result['data'] ) ) {
-			return 1 === $page
-				? null
-				: array(
-					'rows'      => $rows,
-					'truncated' => true,
-				);
+	$rows      = array();
+	$truncated = false;
+	$level     = array( 'include' => array( $selected ) );
+	while ( array() !== $level && ! $truncated ) {
+		$ids   = array();
+		$pages = 1;
+		for ( $page = 1; $page <= $pages; $page++ ) {
+			if ( $page > THREAD_MAX_PAGES || count( $rows ) >= 100 * THREAD_MAX_PAGES ) {
+				$truncated = true;
+				break;
+			}
+			$result = \openstation_app_rest( 'GET', 'wp/v2/comments', array_merge( $query, $level, array( 'page' => $page ) ) );
+			if ( ! $result['ok'] || ! is_array( $result['data'] ) ) {
+				if ( array() === $rows ) {
+					return null;
+				}
+				$truncated = true;
+				break;
+			}
+			$rows  = array_merge( $rows, array_values( $result['data'] ) );
+			$ids   = array_merge( $ids, array_column( $result['data'], 'id' ) );
+			$pages = max( 1, (int) $result['pages'] );
 		}
-		$rows  = array_merge( $rows, array_values( $result['data'] ) );
-		$pages = max( 1, (int) $result['pages'] );
+		$level = array() === $ids ? array() : array( 'parent' => $ids );
 	}
 	// The tree build relies on sibling order being chronological —
 	// make that a property of this function rather than of the query.
@@ -237,7 +252,7 @@ function thread( $selected ) {
 	);
 	return array(
 		'rows'      => $rows,
-		'truncated' => $pages > THREAD_MAX_PAGES,
+		'truncated' => $truncated,
 	);
 }
 

@@ -3769,6 +3769,8 @@ apply_filters( 'openstation_plugins_featured_response', array $payload, array $c
 
 Replaces the chromeless `edit-comments.php` iframe with a conversation view: a Pending / All / Spam / Trash / Mine tab strip over a rail of conversations, the selected thread with its nested replies and per-message approve / spam / trash / edit actions, and a docked reply composer. An [App Framework](./app-framework.md) app — `apps/comments/` — whose rail is a `data()` over `openstation_app_rest_page( 'wp/v2/comments', … )` and whose moderation, reply and edit are server actions; the REST routes below stay for other consumers and share one PHP function per operation with the actions. `edit-comments.php?p=<id>` reaches it as the window's `post` open-time param (`0` clears the scope; a live window re-scopes through the `reopen` lifecycle). See [`migration-list-apps.md`](./migration-list-apps.md).
 
+All lists the conversations by the date they started. Pending, Spam, Trash and Mine list the conversations that hold a comment of the tab, in its first comment or in any reply: each conversation once, placed by its newest comment of the tab (with a search, its newest match), and gone from the tab when none is left. A comment that the viewer may not read lists nothing. A reply whose parent is gone, or can't be read by the viewer, stands as a conversation of its own.
+
 Per-user opt-in Beta (default `false`) via OpenStation Preferences → Features → Beta features → `nativeCommentsEnabled`. URL remap claims `edit-comments.php`; `comment.php?action=editcomment&c=…` still falls through to the chromeless iframe path. The registration itself (title, size, config extra) is filterable through [`openstation_app_manifest`](#openstation_app_manifest--experimental-filter) for `$id === 'desktop-mode-comments'`.
 
 ### `openstation_comments_window_user_can_register` — Stable *(filter)*
@@ -3793,7 +3795,7 @@ Combined cap-and-opt-in check. Hooks here override the default ("can register AN
 apply_filters( 'openstation_comments_window_query_args', array $args ): array
 ```
 
-Filters the `wp/v2/comments` query args the app's `data()` runs for the rail. Use to whitelist additional `_fields`, override `per_page` (the page size is this filter's alone), or scope the default tab. The default `_fields` no longer request `openstation_replies_count` and `openstation_can_moderate`: the app computes the reply counts for the page in one grouped query and ships the moderation cap in its config extra. Both fields stay registered for REST consumers — add them back here if you read them off the rows.
+Filters the `wp/v2/comments` query args the app's `data()` runs for the rail. Use to whitelist additional `_fields`, override `per_page` (the page size is this filter's alone, and counts conversations), or scope the default tab. The default `_fields` no longer request `openstation_replies_count` and `openstation_can_moderate`: the app computes the reply counts for the page in one grouped query and ships the moderation cap in its config extra. Both fields stay registered for REST consumers — add them back here if you read them off the rows.
 
 `openstation_post_title` and `openstation_post_link` describe the comment's parent post, so they are filled only when the requester may read that post (the comment dossier's gate, `openstation_my_wordpress_can_read_comment_post()`) and are empty strings otherwise: Core's comments collection still lists a comment to its own author after the post went private or back to draft.
 

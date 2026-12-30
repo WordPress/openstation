@@ -347,6 +347,99 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A tab lists what it counts: a held, spam or trashed reply is there
+	 * as the conversation it belongs to, once, whatever the status of the
+	 * comment at its top.
+	 *
+	 * @covers \OpenStation\Apps\Comments\conversations_page
+	 */
+	public function test_a_reply_is_listed_as_its_conversation_until_it_leaves_the_tab() {
+		$live = $this->comment( self::$post_id, '1' );
+		$deep = $this->comment( self::$post_id, '1', $live );
+		$this->comment( self::$post_id, '0', $deep, array( 'comment_content' => 'Needle' ) );
+		$this->comment( self::$post_id, '0', $live );
+		$spam    = $this->comment( self::$post_id, 'spam', $deep );
+		$trashed = $this->comment( self::$post_id, 'trash' );
+		$this->comment( self::$post_id, '0', $trashed );
+		// Nothing to climb to: its parent is gone, or on another post.
+		$orphan  = $this->comment( self::$post_id, '0', 999999 );
+		$strayed = $this->comment( self::$other_post_id, '0', $live );
+
+		$pending = $this->rail_ids( $this->dispatch( 'mount' ) );
+		$this->assertEqualSets( array( $live, $trashed, $orphan, $strayed ), $pending );
+		$this->assertCount( 4, $pending );
+		$found = $this->dispatch( 'filter', array( 'tab' => 'pending', 'search' => 'Needle' ) );
+		$this->assertSame( array( $live ), $this->rail_ids( $found ) );
+
+		// The spam reply is in the thread of the row the tab lists, and
+		// both leave it when the reply is restored.
+		$response = $this->dispatch( 'filter', array( 'tab' => 'spam' ) );
+		$this->assertSame( array( $live ), $this->rail_ids( $response ) );
+		$this->assertSame( 1, $response['data']['counts']['spam'] );
+		$this->assertContains( $spam, wp_list_pluck( $response['data']['thread']['rows'], 'id' ) );
+		$response = $this->dispatch( 'moderate', $response['state'], array( 'ids' => array( $spam ), 'action' => 'unspam' ) );
+		$this->assertSame( array(), $this->rail_ids( $response ) );
+		$this->assertSame( 0, $response['data']['counts']['spam'] );
+		$this->assertSame( 0, $response['state']['selected'] );
+	}
+
+	/**
+	 * Matches that share a conversation neither repeat it on a later page
+	 * nor leave a page short.
+	 *
+	 * @covers \OpenStation\Apps\Comments\conversations_page
+	 */
+	public function test_rail_pages_are_filled_with_conversations_not_with_matches() {
+		$roots = array();
+		for ( $i = 1; $i <= 5; $i++ ) {
+			$roots[ $i ] = $this->comment( self::$post_id, '1' );
+			for ( $j = 1; $j <= 3; $j++ ) {
+				$this->comment( self::$post_id, '0', $roots[ $i ], array( 'comment_date_gmt' => "2026-01-0$i 10:00:0$j" ) );
+			}
+		}
+		$narrow = static function ( array $args ) {
+			$args['per_page'] = 2;
+			return $args;
+		};
+		add_filter( 'openstation_comments_window_query_args', $narrow );
+		$pages = array();
+		foreach ( array( 1, 2, 3, 4 ) as $page ) {
+			$rail           = $this->dispatch( 'page', array(), array( 'page' => $page ) )['data']['rail'];
+			$pages[ $page ] = array( wp_list_pluck( $rail['items'], 'id' ), $rail['pages'] );
+		}
+		remove_filter( 'openstation_comments_window_query_args', $narrow );
+
+		$this->assertSame( array( array( $roots[5], $roots[4] ), 2 ), $pages[1] );
+		$this->assertSame( array( array( $roots[3], $roots[2] ), 3 ), $pages[2] );
+		$this->assertSame( array( array( $roots[1] ), 3 ), $pages[3], 'the last page offers no other' );
+		$this->assertSame( array(), $pages[4][0], 'past the end' );
+	}
+
+	/**
+	 * A conversation on the rail says that something in it matches, so a
+	 * reply the viewer may not read lists nothing, and a comment above
+	 * one's own reply is not shown when it can't be read.
+	 *
+	 * @covers \OpenStation\Apps\Comments\conversation_ids
+	 */
+	public function test_an_unreadable_comment_puts_no_conversation_on_the_rail() {
+		$public = $this->comment( self::$post_id, '1' );
+		$this->comment( self::$post_id, '0', $public, array( 'comment_content' => 'Needle' ) );
+		$hidden = $this->comment( self::$post_id, 'spam' );
+		$mine   = $this->comment( self::$post_id, '1', $hidden, array( 'user_id' => self::$contributor_id ) );
+
+		wp_set_current_user( self::$contributor_id );
+		$this->assertSame( array(), $this->rail_ids( $this->dispatch( 'mount' ) ) );
+		$found = $this->dispatch( 'filter', array( 'tab' => 'pending', 'search' => 'Needle' ) );
+		$this->assertSame( array(), $this->rail_ids( $found ) );
+		$this->assertSame( 0, $found['data']['rail']['total'] );
+
+		$response = $this->dispatch( 'filter', array( 'tab' => 'mine' ) );
+		$this->assertSame( array( $mine ), $this->rail_ids( $response ) );
+		$this->assertSame( array( $mine ), wp_list_pluck( $response['data']['thread']['rows'], 'id' ) );
+	}
+
+	/**
 	 * The documented `per_page` override reaches the rail.
 	 *
 	 * @covers \OpenStation\Apps\Comments\rail_query
@@ -375,6 +468,8 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 		$root  = $this->comment( self::$post_id, '1' );
 		$reply = $this->comment( self::$post_id, '0', $root );
 		$deep  = $this->comment( self::$post_id, 'spam', $reply );
+		// Another conversation on the same post is not read with it.
+		$this->comment( self::$post_id, '1' );
 
 		$response = $this->dispatch( 'select', array( 'tab' => 'all' ), array( 'id' => $root ) );
 		$this->assertTrue( $response['ok'] );
