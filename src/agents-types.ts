@@ -73,20 +73,6 @@ export interface Ability {
 	readonly: boolean;
 }
 
-/**
- * What `POST /agents/draft` hands back: a definition to review, not
- * an agent. Already filtered against the site's catalogues; `role` is
- * '' when the model's pick was not one the site allows.
- */
-export interface AgentDraft {
-	name: string;
-	description: string;
-	vibes: string;
-	instructions: string;
-	role: string;
-	abilities: string[];
-}
-
 /** One row of the trigger-kinds catalogue (`GET /agents/trigger-kinds`). */
 export interface TriggerKindDescriptor {
 	slug: string;
@@ -137,36 +123,6 @@ export interface AgentInvokeResult {
 	callToActions?: AgentCallToAction[];
 	toolCalls: AgentToolCall[];
 	turns: number;
-}
-
-/**
- * Agents block injected into the WP Explorer window config by
- * `openstation_agents_my_wordpress_window_args()`.
- */
-export interface AgentsSectionConfig {
-	/**
-	 * The `agents` extended option. False means the framework is off:
-	 * the section still renders (and the tile is still listed) but every
-	 * control is disabled and no REST call is attempted, because the
-	 * `/desktop-mode/v1/agents` routes are not registered while off.
-	 */
-	enabled: boolean;
-	/** Whether this user may flip that option (`manage_options`). */
-	canEnable: boolean;
-	canManage: boolean;
-	canInvoke: boolean;
-	aiAvailable: boolean;
-	aiStatusUrl: string;
-	connectorsUrl: string;
-	runWindowId: string;
-	/**
-	 * The cast this site would be seeded with, sent only while the
-	 * framework is off. The five shipped agents do not exist as users
-	 * until the flag is flipped, so there is nothing to fetch and
-	 * nothing to select: this is the off-state's argument for flipping
-	 * it, drawn greyed and inert above the button that does.
-	 */
-	preview?: PreviewAgent[];
 }
 
 /**

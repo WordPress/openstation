@@ -34,6 +34,8 @@ if [ ! -f vendor/autoload.php ] || [ composer.lock -nt vendor/autoload.php ]; th
 fi
 
 npm run lint
+npm run lint:unused
+npm run lint:css:unused
 npm run typecheck
 npm run build
 npm run test:js
