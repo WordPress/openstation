@@ -332,6 +332,8 @@ Visibility filter (advisory in Phase 2, load-bearing in Phase 6): `openstation_f
 
 Boot hydration of the **root folder** (`folderId 0`) does not hit REST: the shell config inlines `filesBootPlacements` (built server-side by the same code path as `GET /files/placements?folder=0`) and the file layer seeds the store from it one-shot. Any later hydration — subfolders, restore-sync re-fetches, heartbeat resyncs — goes through `listPlacements()` as before.
 
+Root hydration backfills owned folders and registered shortcuts only when the viewer has no placement for them. A soft-trashed placement still counts. A share recipient's placement does not count for the folder owner.
+
 The **folders map** is seeded the same way, from `filesBootFolders` (same shape and visibility resolution as `GET /files/folders`), consumed one-shot by `seedBootFolders()`. Placements and folder rows are separate state: a placement says *where a tile sits*, a folder row says *who owns it and how it is shared*. Anything gating on ownership reads the folder row, so the map has to be populated on a plain reload and not only after a create, a rename or an untrash — see [folder-sharing.md](folder-sharing.md#what-the-desktop-can-see-about-a-share).
 
 ```ts

@@ -701,7 +701,7 @@ function openstation_files_get_for_user_folder( $user_id, $parent_id = 0 ) {
  * Self-healing backfill. Surfaces two kinds of orphans on the
  * desktop root:
  *
- *   1. Folders the viewer owns that have no placement anywhere.
+ *   1. Folders the viewer owns that have no placement owned by the viewer.
  *      (Pre-fix folder-create flow could leak these; new flow
  *      writes the placement atomically.)
  *
@@ -711,8 +711,8 @@ function openstation_files_get_for_user_folder( $user_id, $parent_id = 0 ) {
  *      on first hydrate so plugin shortcuts behave like any
  *      other tile (drag, sort, right-click, clean up).
  *
- * Idempotent on both axes: a folder/shortcut that already has
- * any placement is left alone. Coordinates come from
+ * Idempotent: an existing placement owned by the viewer, even a
+ * soft-trashed one, blocks backfill. Coordinates come from
  * `includes/desktop-files/grid.php`, which mirrors
  * `src/desktop-files/grid.ts` — pitch, reading order, and the
  * assumed canvas the scan wraps at.
@@ -730,17 +730,16 @@ function openstation_files_auto_place_orphans( $user_id ) {
 		return 0;
 	}
 
-	// 1) Owned folders without any placement. Skip trashed folders
-	// and trashed placement rows so a recycled folder doesn't get
-	// auto-placed back on the desktop on next hydrate.
+	// 1) Active folders without a placement belonging to the folder owner.
+	// A recipient's copy doesn't count, but the owner's trashed copy does.
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Plugin-owned tables, no WP API; feeds the writes below, must be read fresh.
 	$folder_rows = $wpdb->get_results(
 		$wpdb->prepare(
 			"SELECT f.id FROM {$wpdb->desktop_mode_folders} f
 				LEFT JOIN {$wpdb->desktop_mode_file_placements} p
-					ON p.file_type = 'folder'
+					ON p.owner_id = f.owner_id
+					AND p.file_type = 'folder'
 					AND p.file_ref = CAST( f.id AS CHAR )
-					AND p.trashed_at_ms IS NULL
 				WHERE f.owner_id = %d
 					AND f.trashed_at_ms IS NULL
 					AND p.id IS NULL",
@@ -752,7 +751,9 @@ function openstation_files_auto_place_orphans( $user_id ) {
 	// 2) Registered plugin shortcuts the viewer hasn't placed yet.
 	// Pull the registered ids first, then ask the placements
 	// table which the viewer already has — set difference
-	// yields the orphans without a heavy join.
+	// yields the orphans without a heavy join. Count soft-trashed
+	// rows too: a shortcut in the recycle bin is still placed and
+	// must not be revived by the backfill.
 	$shortcut_ids = array();
 	$registry     = function_exists( 'openstation_desktop_icon_registry' )
 		? openstation_desktop_icon_registry()
@@ -772,7 +773,6 @@ function openstation_files_auto_place_orphans( $user_id ) {
 				"SELECT file_ref FROM {$wpdb->desktop_mode_file_placements}
 				WHERE owner_id = %d
 					AND file_type = 'shortcut'
-					AND trashed_at_ms IS NULL
 					AND file_ref IN (" . implode( ',', array_fill( 0, count( $registered_ids ), '%s' ) ) . ')',
 				$args
 			)
