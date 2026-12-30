@@ -314,7 +314,7 @@ function wc_get_orders( $args ) {
 		WC_Abstract_Order::$all,
 		static function ( $order ) use ( $args ) {
 			return in_array( 'wc-' . $order->get_status(), $args['status'], true )
-				&& in_array( $order->get_type(), $args['type'], true )
+				&& ( ! $args['type'] || in_array( $order->get_type(), $args['type'], true ) )
 				&& ( ! $args['post__in'] || in_array( $order->get_id(), $args['post__in'], true ) )
 				&& $order->get_date_created()->getTimestamp() >= strtotime( substr( $args['date_created'], 2 ) )
 				&& ( '' === $args['s'] || ( OpenStation_Test_Order_Storage::$own_tables && OpenStation_Test_Order_Storage::matches( $order, $args['s'] ) ) );

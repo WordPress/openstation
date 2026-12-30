@@ -503,6 +503,11 @@ class Tests_OpenStation_MyWordpressWoocommerce extends WP_UnitTestCase {
 		};
 		add_filter( 'openstation_my_wordpress_woo_order_args', $all_types );
 		$this->assertSame( array( '1', array( $order ) ), $this->orders() );
+		$only_refunds = static function ( $args ) {
+			return array( 'type' => 'shop_order_refund' ) + $args;
+		};
+		add_filter( 'openstation_my_wordpress_woo_order_args', $only_refunds, 11 );
+		$this->assertSame( array( '0', array() ), $this->orders() );
 
 		$this->assertSame( 404, openstation_my_wordpress_woo_order( $this->request( array( 'id' => $id ) ) )->get_error_data()['status'] );
 		$this->assertSame( 404, openstation_my_wordpress_woo_order_summary( $id )->get_error_data()['status'] );
@@ -575,8 +580,9 @@ class Tests_OpenStation_MyWordpressWoocommerce extends WP_UnitTestCase {
 		);
 		$packed    = $this->order( array( 'status' => 'packed' ) );
 		$completed = $this->order( array( 'status' => 'completed' ) );
+		$pending   = $this->order( array( 'status' => 'pending' ), '-1 hour' );
 
-		$this->assertSame( array( '2', array( $completed, $packed ) ), $this->orders() );
+		$this->assertSame( array( '3', array( $pending, $completed, $packed ) ), $this->orders() );
 
 		add_filter(
 			'openstation_my_wordpress_woo_order_bands',
@@ -585,7 +591,7 @@ class Tests_OpenStation_MyWordpressWoocommerce extends WP_UnitTestCase {
 				return $bands;
 			}
 		);
-		$this->assertSame( array( '2', array( $completed, $packed ) ), $this->orders() );
+		$this->assertSame( array( '3', array( $completed, $pending, $packed ) ), $this->orders() );
 	}
 
 	/**

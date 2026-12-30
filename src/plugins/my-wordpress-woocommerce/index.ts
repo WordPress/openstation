@@ -1198,12 +1198,15 @@ addFilter(
 
 		if ( entity.id === SECTION_ORDERS && cfg.orderBands?.length ) {
 			const bands = cfg.orderBands;
-			// Slug → band id, resolved once rather than per row.
+			// Slug → band id, resolved once rather than per row. The first
+			// band to declare a status has it, as in the server's order.
 			const byStatus = new Map< string, string >();
 			bands.forEach( ( band ) => {
-				( band.statuses ?? [] ).forEach( ( status ) =>
-					byStatus.set( status, band.id ),
-				);
+				( band.statuses ?? [] ).forEach( ( status ) => {
+					if ( ! byStatus.has( status ) ) {
+						byStatus.set( status, band.id );
+					}
+				} );
 			} );
 			return {
 				bands,

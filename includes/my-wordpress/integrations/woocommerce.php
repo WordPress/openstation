@@ -1143,17 +1143,17 @@ function openstation_my_wordpress_woo_order_row( $order, $full = false ) {
  * @return array
  */
 function openstation_my_wordpress_woo_order_query_args( $args ) {
-	$types        = (array) ( $args['type'] ?? wc_get_order_types( 'view-orders' ) );
-	$args['type'] = array_values( array_diff( $types, array( 'shop_order_refund' ) ) );
+	// In both lists below, nothing left would be no condition at all.
+	$types        = array_diff( (array) ( $args['type'] ?? wc_get_order_types( 'view-orders' ) ), array( 'shop_order_refund' ) );
+	$args['type'] = $types ? array_values( $types ) : array( '' );
 
 	$search = (string) ( $args['s'] ?? '' );
 	if ( '' !== $search && ! openstation_my_wordpress_woo_hpos_enabled() ) {
-		// Next to a `post__in`, WordPress does not look at `exclude`.
-		$found = array_diff( wc_order_search( $search ), (array) ( $args['exclude'] ?? array() ) );
+		// Next to a `post__in`, WordPress does not look at what is excluded.
+		$found = array_diff( wc_order_search( $search ), (array) ( $args['exclude'] ?? $args['post__not_in'] ?? array() ) );
 		if ( ! empty( $args['post__in'] ) ) {
 			$found = array_intersect( (array) $args['post__in'], $found );
 		}
-		// An empty list would be no condition at all.
 		$args['post__in'] = $found ? array_values( $found ) : array( 0 );
 		unset( $args['s'] );
 	}

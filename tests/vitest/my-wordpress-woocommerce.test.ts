@@ -36,6 +36,16 @@ interface WooGlobal {
 	openStationWooConfig?: Record< string, unknown >;
 }
 
+/** A day as the bundle writes it, in the language of whoever runs this. */
+const day = ( date: string, time: Intl.DateTimeFormatOptions = {} ): string =>
+	new Date( date ).toLocaleString( undefined, {
+		year: 'numeric',
+		month: 'short',
+		day: 'numeric',
+		...time,
+		timeZone: 'UTC',
+	} );
+
 function setConfig( extra: Record< string, unknown > = {} ): void {
 	( window as unknown as WooGlobal ).openStationWooConfig = {
 		restRoot: 'http://example.test/wp-json/desktop-mode/v1/woocommerce/',
@@ -161,6 +171,22 @@ describe( 'my-wordpress — WooCommerce integration', () => {
 			expect( banding.assign( { id: 1 } ) ).toBeNull();
 		} );
 
+		test( 'a status that two order bands declare belongs to the first, as on the server', () => {
+			setConfig( {
+				orderBands: [
+					{ id: 'needs-action', statuses: [ 'pending', 'completed' ] },
+					{ id: 'completed', statuses: [ 'completed' ] },
+				],
+			} );
+			const banding = applyFilters< unknown >(
+				'os.my-wordpress.list-bands',
+				null,
+				{ id: 'wc-orders' },
+			) as { assign: ( i: unknown ) => string | null };
+
+			expect( banding.assign( { wcStatus: 'completed' } ) ).toBe( 'needs-action' );
+		} );
+
 		test( 'sections this integration does not own are left alone', () => {
 			expect(
 				applyFilters( 'os.my-wordpress.list-bands', null, {
@@ -195,8 +221,10 @@ describe( 'my-wordpress — WooCommerce integration', () => {
 			] );
 			expect( cell( 'status' ) ).toBe( 'Processing' );
 			expect( cell( 'customer' ) ).toBe( 'Ada' );
-			expect( ( cell( 'date' ) as HTMLElement ).textContent ).toMatch( /\b18\b/ );
-			expect( ( cell( 'date' ) as HTMLElement ).title ).toMatch( /\b18\b.*\b(10|22):30\b/ );
+			expect( ( cell( 'date' ) as HTMLElement ).textContent ).toBe( day( '2026-12-18' ) );
+			expect( ( cell( 'date' ) as HTMLElement ).title ).toBe(
+				day( '2026-12-18T22:30Z', { hour: '2-digit', minute: '2-digit' } ),
+			);
 			expect(
 				applyFilters( 'os.my-wordpress.list-columns', postColumns, { id: 'posts' } ),
 			).toBe( postColumns );
@@ -371,8 +399,8 @@ describe( 'my-wordpress — WooCommerce integration', () => {
 
 			const text = ( await paint( 'cpt-shop_coupon' ) ).textContent;
 
-			expect( text ).toMatch( /Created\D*18\b/ );
-			expect( text ).toMatch( /Expires\D*6\b/ );
+			expect( text ).toContain( day( '2026-12-18' ) );
+			expect( text ).toContain( day( '2027-01-06' ) );
 		} );
 
 		test( 'a failed request shows the error row, not a stuck skeleton', async () => {
