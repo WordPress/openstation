@@ -75,13 +75,13 @@ To add a tool, register an ability with `wp_register_ability()` on `wp_abilities
 
 For a tool that runs in the browser, register a command with `aiCallable: true`. The server only answers with a slug and arguments, and the client calls the command's `run()`.
 
-None of this is in the refresh payload: `/ai/search` (`includes/ai-copilot/search.php`) wires it per request. See its [tools](../../../docs/hooks-reference.md#extending-the-copilots-tools), its [filters and actions](../../../docs/hooks-reference.md#ai-copilot-extensibility--aisearch-experimental) and [`wp.os.ai.ask()`](../../../docs/javascript-reference.md#wposaiask-query-opts---experimental).
+None of this is in the refresh payload: `/ai/search` (`includes/ai-copilot/search.php`) wires it per request. See its [tools](../../../docs/hooks-reference.md#extending-the-copilots-tools), its [filters and actions](../../../docs/hooks-reference.md#ai-copilot-extensibility--aisearch-experimental) and [`wp.os.ai.ask()`](../../../docs/javascript-reference.md#wposaiask-query-opts---experimental) (`src/ai/ask.ts`).
 
 ## What still needs a reload
 
 **Don't promise a live update for these.** Close the gap with the pattern above when one is needed:
 
-- **Palettes** (`registerPalette`) and **window reveals** register in JavaScript only, so the server can't announce them. For palettes: `openstation_register_palette_script( $handle )`, a payload key, and a copy of the commands' sync module.
+- **Palettes** (`registerPalette`) and **window reveals** register in JavaScript only, so the server can't announce them. Palettes would need a PHP function like `openstation_register_command_script()`, a payload key, and a copy of the commands' sync module.
 - **Window themes, controls, slots and chromes** are in the payload, but `createApplyPayload()` never reads them. They sync at boot.
 - **Workspace templates** reach the shell at boot only, in `config.workspacePresets`.
 
