@@ -346,6 +346,8 @@ add_filter(
 
 The three shipped entries deliberately carry **no** `apps` or `windows`: the client already has their token lists, and a second copy in PHP would be a second place to keep in step. A server entry naming a client built-in says only "this one still exists"; an entry with an id of its own is registered whole.
 
+That makes the ids the contract. The three in `openstation_workspace_presets()` must equal the three in `builtInPresets()` (`src/workspaces/presets.ts`). Neither list generates the other; `tests/phpunit/tests/typescriptCopies.php` compares them. If one drifts, a site's "drop the Commerce desk" filter silently removes nothing.
+
 #### Templates that need a plugin
 
 `requires` is a list of **plugin basenames** — the same strings `is_plugin_active()` takes — and every one of them has to be active or the template is left out of this list entirely. The client's switcher shows what this list names, so an entry dropped here is a card that never appears; a template naming none is always offered.

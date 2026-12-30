@@ -198,11 +198,7 @@ function sendToMenuFilter(
 			),
 			icon: 'dashicons-share-alt',
 			onSelect: () => {
-				const config = (
-					window.wp as
-						| { os?: { config?: { restUrl?: string; restNonce?: string } } }
-						| undefined
-				)?.os?.config;
+				const config = window.wp?.os?.config;
 				void dispatchAgentSendTo(
 					{
 						id: agent.id,

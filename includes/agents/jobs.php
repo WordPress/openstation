@@ -18,6 +18,7 @@ const OPENSTATION_AGENT_JOB_LIFETIME = 2 * HOUR_IN_SECONDS;
  * Register the lightweight status route.
  *
  * @access private
+ * @return void
  */
 function openstation_agents_register_job_routes() {
 	if ( ! openstation_agents_enabled() ) {
@@ -168,6 +169,7 @@ function openstation_agents_rest_job( WP_REST_Request $request ) {
  *
  * @access private
  * @param array $job Stored job.
+ * @return void
  */
 function openstation_agent_job_release( array $job ) {
 	global $wpdb;
@@ -263,6 +265,7 @@ function openstation_agents_rest_enqueue_job( WP_REST_Request $request ) {
  *
  * @access private
  * @param string $id Job UUID.
+ * @return void
  */
 function openstation_agent_job_wake( $id ) {
 	// ALTERNATE_WP_CRON can include wp-cron.php in the current GET request.
@@ -289,6 +292,7 @@ function openstation_agent_job_wake( $id ) {
  * @access private
  * @param array          $job    Stored job.
  * @param array|WP_Error $result Runner outcome.
+ * @return void
  */
 function openstation_agent_job_finish( array $job, $result ) {
 	$job['status'] = is_wp_error( $result ) ? 'failed' : 'completed';
@@ -315,6 +319,7 @@ function openstation_agent_job_finish( array $job, $result ) {
  *
  * @access private
  * @param string $id Job UUID.
+ * @return void
  */
 function openstation_agent_job_run( $id ) {
 	$job = openstation_agent_job_get( $id );
@@ -328,6 +333,7 @@ function openstation_agent_job_run( $id ) {
 	$job['status']    = 'running';
 	$job['heartbeat'] = time();
 	update_option( 'openstation_agent_job_' . $id, $job, false );
+	/** @var bool $finished */
 	$finished = false;
 	// By reference: an interrupted finish must keep the last recorded progress.
 	register_shutdown_function(
@@ -431,6 +437,7 @@ add_action( 'openstation_agent_job_run', 'openstation_agent_job_run' );
  *
  * @access private
  * @param string $id Job UUID.
+ * @return void
  */
 function openstation_agent_job_cleanup( $id ) {
 	$job = openstation_agent_job_get( $id );

@@ -30,6 +30,7 @@ done
 config_port() {
 	[ -f "$1" ] && grep -o '"port":[[:space:]]*[0-9]*' "$1" | grep -o '[0-9]*$' || true
 }
+# shellcheck disable=SC2337 # Nothing reads the exit code: an empty path is handled below.
 INSTALL_PATH="$("${WP_ENV_BIN}" install-path "$@" 2>/dev/null | grep -m1 '\.wp-env/' | tr -d '[:space:]' || true)"
 if [ -z "${INSTALL_PATH}" ]; then
 	PORT="${WP_ENV_PORT:-$(config_port "${CONFIG_FILE%.json}.override.json")}"

@@ -346,14 +346,18 @@ function clampDuration( ms: number ): number {
 	return Math.min( MAX_DURATION, Math.max( MIN_DURATION, Math.round( ms ) ) );
 }
 
+declare global {
+	interface Window {
+		__openStationFocusTimer?: FocusTimer;
+	}
+}
+
 /**
  * The single, page-wide timer instance. Held on `window` so it outlives
  * any single widget mount (re-dock / re-render) — see the module note.
  */
 export function focusTimer(): FocusTimer {
-	const holder = window as unknown as {
-		__openStationFocusTimer?: FocusTimer;
-	};
+	const holder = window;
 	if ( ! holder.__openStationFocusTimer ) {
 		holder.__openStationFocusTimer = new FocusTimer();
 	}

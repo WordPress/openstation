@@ -631,9 +631,9 @@ export class OsSettings {
 		// union by a runtime key narrows the assignable type to
 		// `never`, and there is no key-by-key form of this loop that
 		// does not restate the whole settings schema.
-		const out = { ...this.state } as unknown as Record< string, unknown >;
+		const out: OsSettingsState & Record< string, unknown > = { ...this.state };
 		const source = patch as Record< string, unknown >;
-		const original = base as unknown as Record< string, unknown >;
+		const original = base as OsSettingsState & Record< string, unknown >;
 		for ( const key of Object.keys( source ) ) {
 			// Still holding exactly what the workspace asked for → the
 			// user never touched it, so their own value stands.
@@ -646,7 +646,7 @@ export class OsSettings {
 				out[ key ] = original[ key ];
 			}
 		}
-		return out as unknown as OsSettingsState;
+		return out;
 	}
 
 	/**

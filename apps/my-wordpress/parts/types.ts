@@ -28,7 +28,7 @@ import {
 	type TemplateResult,
 	type ViewContext,
 } from '@openstation/app';
-import type { DragManagerApi } from '../../../src/drag';
+import type { OpenStationPublicApi } from '../../../src/desktop';
 
 // ------------------------------------------------------------- types
 
@@ -434,47 +434,8 @@ export type Ctx = ViewContext< AppState, AppData >;
 
 // ------------------------------------------------------------- shell
 
-export interface OsShell {
-	dragManager?: {
-		start: ( opts: {
-			payload: { type: string; source: HTMLElement; data: Record< string, unknown > };
-			origin: PointerEvent;
-		} ) => unknown;
-	} & Partial< DragManagerApi >;
-	hooks?: {
-		applyFilters: ( hook: string, value: unknown, ...args: unknown[] ) => unknown;
-		doAction?: ( hook: string, ...args: unknown[] ) => void;
-		addAction?: ( hook: string, ns: string, cb: ( ...args: unknown[] ) => void ) => void;
-		removeAction?: ( hook: string, ns: string ) => void;
-	};
-	showToast?: ( o: { message: string } ) => void;
-	openWindow?: ( id: string, opts?: {
-		source?: string;
-		params?: Record< string, string | number | boolean >;
-	} ) => boolean;
-	deriveWindowId?: ( url: string ) => string;
-	windowManager?: {
-		open: ( opts: { id: string; url: string; title: string; icon: string } ) => unknown;
-	};
-	openOsSettings?: ( opts?: { tabId?: string } ) => void;
-	files?: {
-		rest?: {
-			createPlacement?: ( body: {
-				type: string;
-				ref: string;
-				x: number;
-				y: number;
-			} ) => Promise< Record< string, unknown > >;
-		};
-		store?: {
-			getState?: () => { placementsByFolder?: Map< number, unknown[] > };
-			upsertPlacement?: ( placement: Record< string, unknown > ) => void;
-		};
-	};
-}
-
-export function shell(): OsShell {
-	return ( ( window as { wp?: { os?: OsShell } } ).wp?.os ?? {} ) as OsShell;
+export function shell(): Partial< OpenStationPublicApi > {
+	return window.wp?.os ?? {};
 }
 
 // ------------------------------------------------- per-window UI state

@@ -16,6 +16,7 @@ import {
 	registerNativeUrlRemap,
 } from '../../src/native-url-remap';
 import type { OsSettingsSnapshot } from '../../src/settings/registry';
+import type { WindowManager } from '../../src/window-manager';
 
 const ADMIN_URL = 'http://example.test/wp-admin/';
 const CLAIMED = ADMIN_URL + 'admin.php?page=my-entries&tab=trust';
@@ -28,13 +29,16 @@ function snapshot(): OsSettingsSnapshot {
 		dockSize: 'default',
 		desktopLayout: 'classic',
 		dockRailRenderer: 'default',
-		ai: { enabled: false, provider: 'openai', apiKey: '', transport: 'off' },
+		ai: { enabled: false },
 		nativePostsEnabled: false,
-	};
+	} as OsSettingsSnapshot;
 }
 
-const windowOpen = vi.fn( async () => undefined );
-const openById = vi.fn( () => true );
+type OpenArgs = Parameters< WindowManager[ 'open' ] >;
+type OpenById = Parameters< typeof bindNativeUrlRemap >[ 0 ][ 'openById' ];
+
+const windowOpen = vi.fn< ( ...args: OpenArgs ) => Promise< undefined > >( async () => undefined );
+const openById = vi.fn< OpenById >( () => true );
 
 beforeEach( () => {
 	windowOpen.mockClear();

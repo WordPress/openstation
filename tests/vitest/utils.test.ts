@@ -6,9 +6,11 @@
 import { describe, expect, test } from 'vitest';
 import {
 	deriveWindowId,
+	pageIdentityKey,
 	sanitizeClassName,
 	sanitizeIconSvg,
 	urlMatchKey,
+	urlReuseKey,
 } from '../../src/utils';
 
 const ADMIN = 'http://localhost/wp-admin/';
@@ -232,6 +234,19 @@ describe( 'utils/deriveWindowId', () => {
 	test( 'returns a default slug for empty paths', () => {
 		expect( deriveWindowId( ADMIN, ADMIN ) ).toBe( 'index' );
 	} );
+
+	test( 'a stray % in the file name still gives an id', () => {
+		// `decodeURIComponent()` throws on it; the window must open.
+		expect( deriveWindowId( `${ ADMIN }50%.php`, ADMIN ) ).toBe( '50-php' );
+	} );
+
+	test( 'a relative admin URL gives the same id as the absolute one', () => {
+		// `new URL()` refuses a relative base, so this is the path
+		// without a parsed URL.
+		expect( deriveWindowId( '/wp-admin/edit.php', '/wp-admin/' ) ).toBe(
+			deriveWindowId( `${ ADMIN }edit.php`, ADMIN ),
+		);
+	} );
 } );
 
 describe( 'utils/sanitizeClassName', () => {
@@ -277,12 +292,14 @@ describe( 'utils/urlMatchKey', () => {
 		);
 	} );
 
-	test( 'unparseable input falls back to the raw string', () => {
-		// `new URL()` throws on a malformed string with no base-relative
-		// interpretation available; the function promises to return the
-		// input as-is rather than bubbling up a TypeError.
-		const weird = 'not a\0 url';
-		expect( urlMatchKey( weird ) ).toBeTypeOf( 'string' );
+	// `new URL()` throws on this one. Opening a window compares keys on
+	// every call, so a bad link must cost a stricter match, not the click.
+	test.each( [
+		[ 'urlMatchKey', urlMatchKey ],
+		[ 'urlReuseKey', urlReuseKey ],
+		[ 'pageIdentityKey', pageIdentityKey ],
+	] )( '%s returns an unparseable URL as it came', ( _name, key ) => {
+		expect( key( 'http://[bad' ) ).toBe( 'http://[bad' );
 	} );
 } );
 
@@ -336,6 +353,15 @@ describe( 'utils/sanitizeIconSvg', () => {
 		// Parse error path — the function bails rather than returning
 		// partially-recovered output.
 		const out = sanitizeIconSvg( '<svg><path' );
+		expect( out ).toBe( '' );
+	} );
+
+	test( 'returns empty string for the error page Chrome puts inside the <svg>', () => {
+		// jsdom's parser fails with another root; Chrome keeps the `<svg>`
+		// root and nests the error in it, which would paint as an icon.
+		const out = sanitizeIconSvg(
+			'<svg xmlns="http://www.w3.org/2000/svg"><parsererror>error on line 1</parsererror><path d="M0 0"/></svg>',
+		);
 		expect( out ).toBe( '' );
 	} );
 } );

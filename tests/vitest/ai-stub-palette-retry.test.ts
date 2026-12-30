@@ -20,13 +20,6 @@ import * as paletteAssets from '../../src/commands/palette-assets';
 import * as deferredStyles from '../../src/deferred-styles';
 import { AiAssistantStub } from '../../src/ai-assistant/stub';
 
-declare global {
-	// eslint-disable-next-line @typescript-eslint/no-shadow
-	interface Window {
-		openStationCreateAiAssistant?: unknown;
-	}
-}
-
 function makeStub(): AiAssistantStub {
 	return new AiAssistantStub(
 		{} as never,

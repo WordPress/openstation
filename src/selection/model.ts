@@ -77,7 +77,6 @@ export function createSelectionModel< K >(
 			} catch ( err ) {
 				// A misbehaving consumer must not strand the gesture —
 				// the tiles are already painted by the time we get here.
-				// eslint-disable-next-line no-console
 				console.error( '[openstation] selection listener threw:', err );
 			}
 		}

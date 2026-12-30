@@ -63,40 +63,7 @@ interface RunWindowConfig {
 	currentUser?: { id: number; name: string; avatarUrl: string };
 }
 
-type RenderCallback = (
-	body: HTMLElement,
-	ctx?: { signal?: AbortSignal },
-) => void | ( () => void );
-
-/**
- * Global bags shared with the shell. Typed via cast rather than
- * `declare global` — every window bundle declares its own
- * RenderCallback alias and TS rejects same-name global redeclarations
- * across bundles.
- */
-interface MinimalDropTarget {
-	id: string;
-	element: HTMLElement;
-	accept( payload: { type: string; data: Record< string, unknown > } ): boolean;
-	acceptLabel?: string;
-	onDrop( session: {
-		payload: { type: string; data: Record< string, unknown > };
-	} ): void;
-}
-
-interface RunWindowGlobals {
-	openStationWindowConfig?: Record< string, unknown >;
-	openStationNativeWindows?: Record< string, RenderCallback | undefined >;
-	wp?: {
-		os?: {
-			dragManager?: {
-				registerDropTarget( target: MinimalDropTarget ): () => void;
-			};
-		};
-	};
-}
-
-const globals = window as unknown as RunWindowGlobals;
+const globals = window;
 
 /** Per-render sequence so multi-instance windows get unique target ids. */
 let chatDropSeq = 0;
@@ -290,7 +257,6 @@ function renderChat( body: HTMLElement ): ( () => void ) | void {
 			.catch( ( err: unknown ) => {
 				conversations = [];
 				conversationsFailed = true;
-				// eslint-disable-next-line no-console
 				console.error( '[openstation] agents: conversations failed to load:', err );
 			} )
 			.finally( () => {
@@ -333,7 +299,6 @@ function renderChat( body: HTMLElement ): ( () => void ) | void {
 				row.id,
 			);
 		} catch ( err ) {
-			// eslint-disable-next-line no-console
 			console.error( '[openstation] agents: conversation delete failed:', err );
 			toastRestFailure( shellToast, err, {
 				fallback: __( 'Could not delete the conversation.', 'desktop-mode' ),
@@ -448,7 +413,6 @@ function renderChat( body: HTMLElement ): ( () => void ) | void {
 						void resumeAgentJobIntoTranscript( opened, rest );
 					}
 				} ).catch( ( err ) => {
-					// eslint-disable-next-line no-console
 					console.warn(
 						'[desktop-mode/agents] conversation load failed:',
 						err,

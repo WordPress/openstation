@@ -32,7 +32,7 @@ import { stackOnPhone } from '../ui/components/os-table/stack-on-phone';
 /** The slice of `<os-table>` the sync drives — typed loosely so tests can hand in a stub. */
 export interface ListTableLike< Row > extends Element {
 	columns: unknown;
-	data: Row[];
+	data: readonly Row[];
 	selection?: Iterable< string | number > | null;
 	visibleRows?: Row[];
 	clearSelection: () => void;

@@ -10,7 +10,6 @@
  */
 import { beforeEach, describe, expect, test } from 'vitest';
 import './os-crumb-chain';
-// eslint-disable-next-line no-duplicate-imports
 import type { OsCrumbChain } from './os-crumb-chain';
 
 const tick = (): Promise< void > =>

@@ -379,6 +379,8 @@ function openstation_site_table_names() {
  * by hand. Listed in `$wpdb->tables`, so `switch_to_blog()` re-prefixes
  * them with Core's; the names are the frozen ones above, so nothing is
  * renamed. Runs as the plugin loads, before any module queries.
+ *
+ * @return void
  */
 function openstation_register_wpdb_tables() {
 	global $wpdb;

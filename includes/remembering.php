@@ -19,6 +19,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Send the `X-Remembering` header.
+ *
+ * @return void
  */
 function openstation_send_remembering_header() {
 	if ( headers_sent() ) {

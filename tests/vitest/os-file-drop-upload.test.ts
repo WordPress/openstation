@@ -19,6 +19,11 @@ import {
 import { FILE_DROP_HOOKS } from '../../src/os-file-drop/hooks';
 import type { DropContext } from '../../src/os-file-drop/types';
 
+interface Progress {
+	loaded: number;
+	total: number;
+}
+
 function makeFile( name: string, type: string ): File {
 	return new File( [ new Uint8Array( 16 ) ], name, { type } );
 }
@@ -215,7 +220,7 @@ describe( 'os-file-drop/upload', () => {
 		window.wp!.hooks!.addAction(
 			FILE_DROP_HOOKS.AFTER_UPLOAD,
 			'test/after',
-			( p: { file: File; result: { id: number } } ) => seen.push( p ),
+			( p ) => seen.push( p as { file: File; result: { id: number } } ),
 		);
 		const result = await uploadFile( defaultArgs( file, 'image/png' ) );
 		expect( result.id ).toBe( 42 );
@@ -235,7 +240,7 @@ describe( 'os-file-drop/upload', () => {
 		window.wp!.hooks!.addAction(
 			FILE_DROP_HOOKS.UPLOAD_STARTED,
 			'test/started',
-			( p: { abort: () => void } ) => startedPayloads.push( p ),
+			( p ) => startedPayloads.push( p as { abort: () => void } ),
 		);
 		await uploadFile( defaultArgs( file, 'image/png' ) );
 		expect( startedPayloads ).toHaveLength( 1 );
@@ -244,11 +249,11 @@ describe( 'os-file-drop/upload', () => {
 
 	test( 'emits upload-progress as bytes flow + synthetic 100% on stream load', async () => {
 		const file = makeFile( 'test.png', 'image/png' );
-		const ticks: Array< { loaded: number; total: number } > = [];
+		const ticks: Progress[] = [];
 		window.wp!.hooks!.addAction(
 			FILE_DROP_HOOKS.UPLOAD_PROGRESS,
 			'test/progress',
-			( p: { loaded: number; total: number } ) => ticks.push( p ),
+			( p ) => ticks.push( p as Progress ),
 		);
 		await uploadFile( defaultArgs( file, 'image/png' ) );
 		// One real progress tick (8/16) + the synthetic full event
@@ -308,8 +313,8 @@ describe( 'os-file-drop/upload', () => {
 		window.wp!.hooks!.addFilter(
 			FILE_DROP_HOOKS.BEFORE_UPLOAD,
 			'test/swap-file',
-			( payload: { file: File; mime: string; fields: unknown } ) => ( {
-				...payload,
+			( payload ) => ( {
+				...( payload as { file: File; mime: string; fields: unknown } ),
 				file: swapped,
 			} ),
 		);
@@ -321,7 +326,7 @@ describe( 'os-file-drop/upload', () => {
 		window.wp!.hooks!.addAction(
 			FILE_DROP_HOOKS.UPLOAD_FAILED,
 			'test/failed-identity',
-			( p: { file: File } ) => failures.push( p ),
+			( p ) => failures.push( p as { file: File } ),
 		);
 		await expect(
 			uploadFile( defaultArgs( original, 'image/png' ) ),
@@ -336,7 +341,7 @@ describe( 'os-file-drop/upload', () => {
 		window.wp!.hooks!.addAction(
 			FILE_DROP_HOOKS.UPLOAD_STARTED,
 			'test/abort',
-			( p: { abort: () => void } ) => p.abort(),
+			( p ) => ( p as { abort: () => void } ).abort(),
 		);
 		await expect(
 			uploadFile( defaultArgs( file, 'image/png' ) ),
@@ -359,15 +364,15 @@ describe( 'os-file-drop/upload', () => {
 		window.wp!.hooks!.addAction(
 			FILE_DROP_HOOKS.UPLOAD_STARTED,
 			'test/late-abort/capture',
-			( p: { abort: () => void } ) => {
-				abortHandle = p.abort;
+			( p ) => {
+				abortHandle = ( p as { abort: () => void } ).abort;
 			},
 		);
 		window.wp!.hooks!.addAction(
 			FILE_DROP_HOOKS.UPLOAD_PROGRESS,
 			'test/late-abort/trigger',
-			( p: { loaded: number; total: number } ) => {
-				if ( p.loaded === p.total && abortHandle ) {
+			( p ) => {
+				if ( ( p as Progress ).loaded === ( p as Progress ).total && abortHandle ) {
 					abortHandle();
 					abortHandle = null;
 				}
@@ -377,7 +382,7 @@ describe( 'os-file-drop/upload', () => {
 		window.wp!.hooks!.addAction(
 			FILE_DROP_HOOKS.UPLOAD_FAILED,
 			'test/late-abort/fail',
-			( p: { error: Error } ) => failures.push( p ),
+			( p ) => failures.push( p as { error: Error } ),
 		);
 
 		await expect(

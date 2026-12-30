@@ -47,10 +47,7 @@ const php = readFileSync( join( __dirname, '../../includes/mio.php' ), 'utf8' )
 function phpDefaults( block: 'appearance' | 'physics' ): Map< string, string > {
 	const start = php.indexOf( `'${ block }'` );
 	expect( start, `${ block } block found` ).toBeGreaterThan( -1 );
-	// Up to the next top-level key of the same shape, or the end.
-	const rest = php.slice( start );
-	const end = 'appearance' === block ? rest.indexOf( "'physics'" ) : -1;
-	const body = rest.slice( 0, end > 0 ? end : rest.length );
+	const body = php.slice( start, php.indexOf( '\n\t\t),', start ) );
 
 	const out = new Map< string, string >();
 	for ( const m of body.matchAll( /'(\w+)'\s*=>\s*([^,\n]+),/g ) ) {
@@ -75,18 +72,16 @@ describe( 'Mio defaults parity (PHP ↔ TypeScript)', () => {
 	for ( const block of [ 'appearance', 'physics' ] as const ) {
 		test( `every scalar in the PHP \`${ block }\` matches MIO_DEFAULTS`, () => {
 			const declared = phpDefaults( block );
-			const ts = MIO_DEFAULTS[ block ] as Record< string, unknown >;
+			const ts = MIO_DEFAULTS[ block ] as unknown as Record< string, unknown >;
 
 			// The parse working at all is part of the guard: a rewrite
 			// that changes the array's shape must not leave this test
 			// silently comparing nothing.
 			expect( declared.size ).toBeGreaterThan( 8 );
+			expect( [ ...declared.keys() ].sort() ).toEqual( Object.keys( ts ).sort() );
 
 			let compared = 0;
 			for ( const [ key, literal ] of declared ) {
-				if ( ! ( key in ts ) ) {
-					continue;
-				}
 				const value = asScalar( literal );
 				if ( null === value ) {
 					continue;

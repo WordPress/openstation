@@ -25,50 +25,39 @@
  * last — and per-instance overrides in the document tree keep working
  * exactly as before.
  *
- * This test pins that shape. It reads the BARE `:host {` block only:
- * state modifiers (`:host( [ compact ] )`, `:host( [ tone='danger' ] )`,
+ * This test pins that shape, for every public name: a token a component
+ * has just invented is as unreachable as one the palette already
+ * declares. It reads the BARE `:host` blocks only: state modifiers
+ * (`:host( [ compact ] )`, `:host( [ tone='danger' ] )`,
  * `:host( [ preset='inline' ] )`) are a consumer asking for something
  * explicitly, and those deliberately keep declaring the public token so
  * a document-tree rule still outranks them.
  */
 import { describe, expect, test } from 'vitest';
-import { readFileSync, readdirSync } from 'node:fs';
-import { resolve } from 'node:path';
-
-const ROOT = resolve( __dirname, '../..' );
-const COMPONENTS = resolve( ROOT, 'src/ui/components' );
-
-/** Every token name a desktop theme is allowed to set. */
-const THEMED: ReadonlySet< string > = new Set(
-	Object.keys(
-		(
-			JSON.parse(
-				readFileSync(
-					resolve( ROOT, 'assets/desktop-themes/legacy/theme.json' ),
-					'utf8'
-				)
-			) as { tokens: Record< string, string > }
-		).tokens
-	)
-);
+import { readDeclarations, styleFiles } from './helpers/declarations';
 
 /**
- * `<os-modal>` is the one deliberate opt-out, and it is an opt-out
- * from the VALUE, not from reachability. Its dialog surface is dark
- * whatever the admin colour scheme says, so following `--os-ui-fg` would
- * put the light scheme's near-black text on a near-black dialog. It
- * re-points these five — but through `--os-ui-modal-*` names the palette
- * declares, so the station still owns the dialog. Anything added here
- * needs the same: a palette-owned token on the right-hand side.
+ * `<os-modal>` is the one deliberate opt-out of the palette, and it is
+ * an opt-out from the VALUE, not from reachability. Its dialog surface
+ * is dark whatever the admin colour scheme says, so following
+ * `--os-ui-fg` would put the light scheme's near-black text on a
+ * near-black dialog. It re-points these names, but through
+ * `--os-ui-modal-*` names the palette declares, so the station still
+ * owns the dialog. Anything added here needs the same: a palette-owned
+ * token on the right-hand side.
  *
- * `--os-ui-button-bg-hover` was doing this all along and went
- * unchecked, because `THEMED` is read off the Legacy manifest and
- * Legacy did not name that token. It does now, so the entry is
- * explicit. Worth knowing about this guard: its reach is exactly the
- * manifest's key set, so a token the snapshot omits is not policed
- * here at all.
+ * `<os-avatar>` is not about the palette at all. Its five are where the
+ * pointer is: the component writes them on the host as inline styles,
+ * and the block only says where they rest.
  */
 const OPT_OUT: Readonly< Record< string, readonly string[] > > = {
+	'os-avatar': [
+		'--os-ui-avatar-tilt-x',
+		'--os-ui-avatar-tilt-y',
+		'--os-ui-avatar-hover',
+		'--os-ui-avatar-glare-x',
+		'--os-ui-avatar-glare-y',
+	],
 	'os-modal': [
 		'--os-ui-fg',
 		'--os-ui-fg-muted',
@@ -94,36 +83,17 @@ const OPT_OUT: Readonly< Record< string, readonly string[] > > = {
 	],
 };
 
-/** The bare `:host { … }` block — no attribute selector, no `::part`. */
-function bareHostBlock( css: string ): string {
-	const start = css.search( /:host\s*\{/ );
-	if ( start === -1 ) {
-		return '';
-	}
-	const open = css.indexOf( '{', start );
-	const close = css.indexOf( '\n\t}', open );
-	return close === -1 ? css.slice( open ) : css.slice( open, close );
-}
-
-/** `--token: value;` pairs, comments stripped, whitespace flattened. */
-function declarations( block: string ): Array< [ string, string ] > {
-	const clean = block.replace( /\/\*[\s\S]*?\*\//g, '' );
-	const out: Array< [ string, string ] > = [];
-	const re = /(--[a-z0-9-]+)\s*:\s*([^;]+);/g;
-	let m: RegExpExecArray | null;
-	while ( ( m = re.exec( clean ) ) !== null ) {
-		out.push( [ m[ 1 ], m[ 2 ].replace( /\s+/g, ' ' ).trim() ] );
-	}
-	return out;
-}
-
-const files = readdirSync( COMPONENTS, { withFileTypes: true } )
-	.filter( ( e ) => e.isDirectory() )
-	.flatMap( ( dir ) =>
-		readdirSync( resolve( COMPONENTS, dir.name ) )
-			.filter( ( f ) => f.endsWith( '.styles.ts' ) )
-			.map( ( f ) => [ dir.name, resolve( COMPONENTS, dir.name, f ) ] as const )
-	);
+/** `[ component, file, public names ]`: what each bare `:host` block declares. */
+const files = styleFiles( 'src/ui/components' ).map( ( file ) => {
+	const names = readDeclarations( file )
+		.filter( ( { selector } ) =>
+			// No attribute, no `::part`: one of the selectors is just `:host`.
+			selector.split( ',' ).some( ( one ) => one.trim() === ':host' )
+		)
+		.map( ( { property } ) => property )
+		.filter( ( property ) => property.startsWith( '--' ) && ! property.startsWith( '--_' ) );
+	return [ file.split( '/' )[ 3 ], file, names ] as const;
+} );
 
 describe( 'components do not block themed tokens on :host', () => {
 	test( 'the component sweep found styles to check', () => {
@@ -131,7 +101,16 @@ describe( 'components do not block themed tokens on :host', () => {
 		// the glob match nothing would turn every assertion below into a
 		// silent pass.
 		expect( files.length ).toBeGreaterThan( 30 );
-		expect( THEMED.size ).toBeGreaterThan( 300 );
+	} );
+
+	test( 'every opt-out is still declared', () => {
+		const declared = files.flatMap( ( [ component, , names ] ) =>
+			names.map( ( name ) => `${ component } ${ name }` )
+		);
+		const listed = Object.entries( OPT_OUT ).flatMap( ( [ component, names ] ) =>
+			names.map( ( name ) => `${ component } ${ name }` )
+		);
+		expect( listed.filter( ( entry ) => ! declared.includes( entry ) ) ).toEqual( [] );
 	} );
 
 	/*
@@ -180,24 +159,23 @@ describe( 'components do not block themed tokens on :host', () => {
 		).toBe( true );
 	} );
 
-	test.each( files )( '%s', ( component, path ) => {
+	test.each( files )( '%s', ( component, file, names ) => {
 		const allowed = OPT_OUT[ component ] ?? [];
-		const blocked = declarations( bareHostBlock( readFileSync( path, 'utf8' ) ) )
-			.filter( ( [ token ] ) => THEMED.has( token ) )
-			.filter( ( [ token ] ) => ! allowed.includes( token ) )
-			// Reading the token back into itself is the whole point of
-			// the alias pattern and is what makes it reachable.
-			.filter( ( [ token, value ] ) => ! value.includes( `var( ${ token },` ) )
-			.map( ( [ token ] ) => token );
+		const blocked = names.filter( ( name ) => ! allowed.includes( name ) );
+		const [ first = '' ] = blocked;
+		const alias = first.replace( /^--(?:os-(?:ui-)?)?/, '--_' );
 
 		expect(
 			blocked,
-			`${ component } declares ${ blocked.join(
+			`${ file } declares ${ blocked.join(
 				', '
 			) } on :host, which makes ${
 				blocked.length === 1 ? 'it' : 'them'
 			} unreachable from the palette and from every desktop theme. ` +
-				'Read the public token into a private --_alias instead.'
+				'Read the public token into a private alias instead, with the default as its fallback, ' +
+				`and use the alias: \`:host { ${ alias }: var( ${ first }, <default> ); }\`. ` +
+				`A value that only the component itself sets is private from the start: \`${ alias }\`. ` +
+				'The rule: src/ui/AGENTS.md, "Never declare a themeable token on a component\'s `:host`".'
 		).toEqual( [] );
 	} );
 } );

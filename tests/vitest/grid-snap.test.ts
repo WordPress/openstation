@@ -287,7 +287,7 @@ describe( 'grid snap — session', () => {
 
 	test( 'arming clears a pending edge snap', async () => {
 		const win = await open();
-		updateSnapZoneForDrag( manager, win, 5 );
+		updateSnapZoneForDrag( manager, win, 5, 300 );
 		expect( manager._snapPendingZone ).toBe( 'left' );
 		beginGridSnap( manager, win, 400, 200 );
 		expect( manager._snapPendingZone ).toBeNull();

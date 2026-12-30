@@ -1,8 +1,8 @@
 .distignore
-.eslintrc.cjs
 .gitignore
 app
 build
+eslint.config.mjs
 package-lock.json
 package.json
 scripts

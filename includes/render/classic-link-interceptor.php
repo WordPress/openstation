@@ -32,6 +32,8 @@ defined( 'ABSPATH' ) || exit;
  * the classic flag. Skips modifier-clicks (cmd/ctrl/shift/alt), targets
  * other than `_self`, downloads, anchors, and non-http schemes so we
  * don't break "open in new tab" or mailto links.
+ *
+ * @return void
  */
 function openstation_classic_link_interceptor() {
 	if ( ! openstation_is_classic_request() ) {

@@ -38,6 +38,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Register the download routes.
+ *
+ * @return void
  */
 function openstation_files_register_download_rest_routes() {
 	$ns = 'desktop-mode/v1';
@@ -188,7 +190,7 @@ function openstation_files_rest_download_folder_zip( WP_REST_Request $req ) {
 	}
 	if ( $is_empty ) {
 		// An empty zip is its end-of-central-directory record alone.
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file from `wp_tempnam()`.
 		file_put_contents( $tmp, "PK\x05\x06" . str_repeat( "\0", 18 ) );
 	}
 
@@ -346,7 +348,7 @@ function openstation_files_zip_unique_name( $name, &$used_names ) {
  * Stream descriptors resolved during this request, keyed by the
  * opaque token their marker response carries.
  *
- * @var array<string, array{path:string,name:string,mime:string,delete_after:bool}>
+ * @global array<string, array{path:string,name:string,mime:string,delete_after:bool}> $openstation_files_download_streams
  */
 $GLOBALS['openstation_files_download_streams'] = array();
 
@@ -459,6 +461,7 @@ add_filter( 'rest_pre_serve_request', 'openstation_files_serve_download', 10, 3 
  * @param string $path Absolute file path.
  * @param string $name Download filename.
  * @param string $mime MIME type.
+ * @return void
  */
 function openstation_files_emit_download( $path, $name, $mime ) {
 	$size = (int) filesize( $path );
@@ -466,12 +469,11 @@ function openstation_files_emit_download( $path, $name, $mime ) {
 	// Kill every output buffer + compression layer so
 	// Content-Length stays exact and readfile streams instead of
 	// ballooning through a buffer.
-	// phpcs:ignore Generic.CodeAnalysis.EmptyStatement
 	while ( ob_get_level() > 0 ) {
 		ob_end_clean();
 	}
 	if ( function_exists( 'apache_setenv' ) ) {
-		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Only a hint for Apache; nothing depends on it.
 		@apache_setenv( 'no-gzip', '1' );
 	}
 	// phpcs:ignore WordPress.PHP.IniSet.Risky, Squiz.PHP.DiscouragedFunctions.Discouraged, WordPress.PHP.NoSilencedErrors.Discouraged -- Keeps PHP's own gzip layer off so the Content-Length below stays exact; silenced because a host that disables ini_set() only loses that.
@@ -493,13 +495,15 @@ function openstation_files_emit_download( $path, $name, $mime ) {
 		. "; filename*=UTF-8''" . rawurlencode( $name )
 	);
 
-	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile
+	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- Streams the file instead of loading it in memory.
 	readfile( $path );
 }
 
 /**
  * Daily sweep of stale zip temp files (aborted downloads whose
  * shutdown cleanup never ran).
+ *
+ * @return void
  */
 function openstation_stored_files_sweep_zip_temps() {
 	$entries = glob( trailingslashit( get_temp_dir() ) . 'os-folder-zip*' );

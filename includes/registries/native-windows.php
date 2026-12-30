@@ -981,6 +981,8 @@ function openstation_filter_native_window_config( $entry ) {
  * script tag it injects. Hence priority 5: `openstation_enqueue_assets()`
  * builds that payload at 10, and data attached after it would ship a
  * bundle with no config.
+ *
+ * @return void
  */
 function openstation_enqueue_native_window_scripts() {
 	if ( ! openstation_is_shell_request() ) {
@@ -1081,6 +1083,8 @@ add_action( 'admin_enqueue_scripts', 'openstation_enqueue_native_window_scripts'
  * `admin_footer` when the shell is active. The JS side resolves
  * these via `document.getElementById( `os-native-window-${id}` )`
  * and clones them into each opened window's body.
+ *
+ * @return void
  */
 function openstation_render_native_window_templates() {
 	if ( ! openstation_is_shell_request() ) {

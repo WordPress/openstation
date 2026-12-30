@@ -38,7 +38,7 @@ export function storedListWindowView< K extends ListWindowViewKey >( key: K ): L
 	try {
 		const api = window.wp?.os;
 		if ( api && typeof api.getOsSettings === 'function' ) {
-			raw = ( api.getOsSettings() as unknown as Record< string, unknown > )[ key ];
+			raw = api.getOsSettings()[ key ];
 		}
 	} catch {
 		// No readable settings: the window opens on its default.

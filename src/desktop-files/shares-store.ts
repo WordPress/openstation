@@ -60,10 +60,6 @@ export function setSharesForFolder( folderId: number, shares: RestShareShape[] )
 	s.notify();
 }
 
-export function getSharesForFolder( folderId: number ): RestShareShape[] | undefined {
-	return sharesStore().state.byFolder.get( folderId );
-}
-
 export function upsertShare( share: RestShareShape | null | undefined ): void {
 	if ( ! share || typeof share.folderId !== 'number' ) {
 		return;

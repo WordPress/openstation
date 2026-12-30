@@ -483,9 +483,7 @@ export async function mountScene(
 	// at the window and hit-tested geometrically against the trunk column.
 	/** Set / clear the debug time-of-day override the sky reads. */
 	const setHourOverride = ( hour: number | null ): void => {
-		const w = window as unknown as {
-			openStationLivingTreeHourOverride?: number;
-		};
+		const w = window;
 		if ( hour === null ) {
 			delete w.openStationLivingTreeHourOverride;
 		} else {

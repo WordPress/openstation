@@ -27,17 +27,11 @@
  */
 
 import { activity } from './activity';
-import type { DesktopConfig, ToastTypeDef } from './types';
+import type { ToastTypeDef } from './types';
 import { openWithShellOverlays } from './shell-overlays/loader';
 
 /** Default how-long-it-stays duration in ms. */
 const DEFAULT_DURATION_MS = 4000;
-
-/**
- * Fade-out transition duration in ms — keeps JS + CSS in sync.
- * Must match the `:host` transition on `<os-toast>`.
- */
-const FADE_OUT_MS = 200;
 
 /**
  * Floor on the countdown handed back when a hold releases.
@@ -190,11 +184,21 @@ function toastTone( type: string | undefined ): ToastTone | null {
 	if ( ! type ) {
 		return null;
 	}
-	const registry = (
-		window as unknown as { openStationConfig?: DesktopConfig }
-	).openStationConfig?.toastTypes;
+	const registry = window.openStationConfig?.toastTypes;
 	const entry = registry?.find( ( t ) => t.id === type );
 	return entry?.tone ?? BUILT_IN_TONES[ type ] ?? null;
+}
+
+/**
+ * How long the toast's transitions take, in ms. Its styles and the
+ * desktop theme decide that, so the element is the one to ask.
+ */
+function transitionTime( toast: HTMLElement ): number {
+	const seconds = getComputedStyle( toast )
+		.getPropertyValue( 'transition-duration' )
+		.split( ',' )
+		.map( parseFloat );
+	return Math.max( ...seconds ) * 1000 || 0;
 }
 
 /**
@@ -259,7 +263,7 @@ function renderToast( intent: ToastIntent ): () => void {
 		window.setTimeout( () => {
 			toast.remove();
 			releaseFocusTracking();
-		}, FADE_OUT_MS );
+		}, transitionTime( toast ) );
 	};
 
 	const startTimer = (): void => {
@@ -270,7 +274,7 @@ function renderToast( intent: ToastIntent ): () => void {
 		dismissTimer = window.setTimeout(
 			dismiss,
 			remaining,
-		) as unknown as number;
+		);
 	};
 
 	const pauseTimer = (): void => {

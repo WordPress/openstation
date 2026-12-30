@@ -351,7 +351,7 @@ function woo_orders_page( State $state ) {
 		try {
 			$items[] = woo_order_item( $order );
 		} catch ( \Throwable $e ) {
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The list skips this order; the log says why.
 			error_log(
 				sprintf(
 					'[openstation] Skipped order %d in the My WordPress app: %s',

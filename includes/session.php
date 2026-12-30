@@ -129,7 +129,11 @@ function openstation_session_now_ms() {
 	return (int) round( microtime( true ) * 1000 );
 }
 
-/** Default desktop entry seeded into empty / corrupt sessions. */
+/**
+ * Default desktop entry seeded into empty / corrupt sessions.
+ *
+ * @return array{id: string, label: string}
+ */
 function openstation_default_desktop() {
 	return array(
 		'id'    => 'desktop-1',
@@ -716,11 +720,14 @@ function openstation_sanitize_session_grid_span( $raw ) {
  * they are untrusted, unbounded, and arbitrarily nested unless this
  * says otherwise.
  *
- * The rules mirror the client's own sanitizer so both ends agree on
- * what survives: scalar values only (string, finite number, bool),
- * and hard caps on both the number of keys and the length of a string
- * value. Anything else is dropped rather than rejected — one careless
- * value from a plugin must not cost the user every window's geometry.
+ * Only scalar values survive (string, finite number, bool), as in the
+ * client's own sanitizer. Anything else is dropped rather than
+ * rejected: one careless value from a plugin must not cost the user
+ * every window's geometry.
+ *
+ * The hard caps, on the number of keys and on the length of a key and
+ * of a string value, exist only here. The client sends everything; what
+ * is over a cap is cut, and the window restores without it.
  *
  * Keys are filtered to `[A-Za-z0-9_-]` rather than passed through
  * `sanitize_key()`, which **lowercases**. Every param name in the
@@ -770,6 +777,8 @@ function openstation_sanitize_session_params( $params ) {
 /**
  * Registers the REST routes used by the desktop shell to load and save
  * the current user's session.
+ *
+ * @return void
  */
 function openstation_register_session_rest_routes() {
 	// `network` addresses the network admin's own session. The route

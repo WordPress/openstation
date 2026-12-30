@@ -22,6 +22,7 @@ defined( 'ABSPATH' ) || exit;
  * Declare the tab server-side.
  *
  * @since 0.1.0
+ * @return void
  */
 function openstation_beta_register_settings_tab() {
 	if ( ! function_exists( 'openstation_register_settings_tab' ) ) {
@@ -50,6 +51,7 @@ add_action( 'init', 'openstation_beta_register_settings_tab' );
  * can manage builds.
  *
  * @since 0.1.0
+ * @return void
  */
 function openstation_beta_shell_assets() {
 	if ( ! function_exists( 'openstation_is_enabled' ) || ! openstation_is_enabled() ) {

@@ -61,6 +61,7 @@ import type {
 	PixiApp,
 	PixiNamespace,
 	PixiParticle,
+	PixiParticleProperties,
 	PixiTicker,
 } from './pixi-types';
 import { backdropCss, SNOW_LIMITS, type SnowSettings } from './settings';
@@ -322,7 +323,7 @@ export async function mountSnowScene(
 			vertex: true,
 			rotation: true,
 			color: true,
-		},
+		} satisfies PixiParticleProperties,
 	} );
 	app.stage.addChild( stage );
 

@@ -28,6 +28,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Returns either `{ items: [...], parsed: true }` or
  * `{ items: [], parsed: false, reason: '<code>' }`. Success is cached
  * 1h, failure 15m so wp.org can recover quickly.
+ *
+ * @return void
  */
 function openstation_plugins_window_ajax_reviews() {
 	$guard = openstation_plugins_window_ajax_guard( 'install_plugins' );

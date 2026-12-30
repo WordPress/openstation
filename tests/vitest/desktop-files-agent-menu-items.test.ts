@@ -78,7 +78,7 @@ describe( 'agentMenuItems', () => {
 		_setSendToTargets( [ editor ] );
 		const [ item ] = agentMenuItems( [], placement( { type: 'post', ref: '5', title: 'Hello', postType: 'post' } ) );
 
-		item.onClick?.();
+		item.onClick?.( new MouseEvent( 'click' ) );
 
 		expect( dispatchAgentSendTo ).toHaveBeenCalledWith(
 			expect.objectContaining( { id: 11, name: 'Editor Bot' } ),

@@ -10,11 +10,12 @@
  * fits when the user comes back on a laptop.
  */
 
-import { addAction, removeAction, HOOKS } from '../hooks';
+import { addAction, HOOKS } from '../hooks';
 import { workAreaRectOf } from '../work-area';
 import * as filesRest from './rest';
 import type { DesktopFile } from './file';
 import type { OpenerContext } from './openers';
+import type { WindowManager } from '../window-manager';
 
 interface SavedGeometry {
 	x: number;
@@ -26,13 +27,6 @@ interface SavedGeometry {
 interface EmbedMeta {
 	name?: string;
 	window?: SavedGeometry;
-}
-
-interface WindowManagerLike {
-	open: ( cfg: Record< string, unknown > ) => unknown;
-	getById?: (
-		id: string,
-	) => { element?: HTMLElement } | undefined;
 }
 
 const ID_PREFIX = 'desktop-mode-embed-';
@@ -61,9 +55,7 @@ export function openEmbedWindow(
 	// External URLs only — same-origin URLs would be served as
 	// chromeless admin pages anyway, but we don't second-guess the
 	// user; whatever they pasted lands in the iframe src as-is.
-	const wm = ( window.wp as
-		| { os?: { windowManager?: WindowManagerLike } }
-		| undefined )?.os?.windowManager;
+	const wm = window.wp?.os?.windowManager;
 	if ( ! wm ) {
 		return;
 	}
@@ -79,7 +71,7 @@ export function openEmbedWindow(
 	const customName = typeof meta?.name === 'string' ? meta.name.trim() : '';
 	const title = customName !== '' ? customName : file.title();
 
-	const cfg: Record< string, unknown > = {
+	const cfg: Parameters< WindowManager[ 'open' ] >[ 0 ] = {
 		id: windowId,
 		baseId: windowId,
 		url,
@@ -145,9 +137,7 @@ export function installEmbedPersistence(): void {
 		if ( ! placementId ) {
 			return; // anon embed — nowhere to persist
 		}
-		const wm = ( window.wp as
-			| { os?: { windowManager?: WindowManagerLike } }
-			| undefined )?.os?.windowManager;
+		const wm = window.wp?.os?.windowManager;
 		const win = wm?.getById?.( id );
 		const el = win?.element;
 		if ( ! el ) {
@@ -177,17 +167,6 @@ export function installEmbedPersistence(): void {
 	addAction( HOOKS.WINDOW_RESIZE_END, 'os-embed-persist', onChange );
 }
 
-/** For tests only — tear down the persistence wiring. */
-export function __uninstallEmbedPersistenceForTests(): void {
-	if ( ! installed ) {
-		return;
-	}
-	removeAction( HOOKS.WINDOW_DRAG_END, 'os-embed-persist' );
-	removeAction( HOOKS.WINDOW_RESIZE_END, 'os-embed-persist' );
-	lastPersisted.clear();
-	installed = false;
-}
-
 async function persist( placementId: number, geo: SavedGeometry ): Promise< void > {
 	try {
 		// Read current placement to preserve other meta keys
@@ -208,7 +187,6 @@ async function persist( placementId: number, geo: SavedGeometry ): Promise< void
 	} catch ( err ) {
 		// Persistence is best-effort; user can still drag/resize
 		// the window in the active session even if the write fails.
-		// eslint-disable-next-line no-console
 		console.warn( '[openstation] embed window persist failed:', err );
 	}
 }

@@ -9,7 +9,7 @@
  * it whatever the boot gate said.
  */
 
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi, type Mock } from 'vitest';
 import {
 	endShellTour,
 	isShellTourRunning,
@@ -38,8 +38,8 @@ function fakeWindow(
 	id: string,
 	snapped = false,
 ): ShellTourWindowLike & {
-	snapTo: ReturnType< typeof vi.fn >;
-	unsnap: ReturnType< typeof vi.fn >;
+	snapTo: Mock< ShellTourWindowLike[ 'snapTo' ] >;
+	unsnap: Mock< () => void >;
 } {
 	const element = document.createElement( 'div' );
 	element.className = 'os-window';
@@ -56,12 +56,12 @@ describe( 'shell tour', () => {
 	let fetchSpy: ReturnType< typeof vi.fn >;
 	let windows: Map< string, ShellTourWindowLike >;
 	let deps: ShellTourDeps & {
-		openPalette: ReturnType< typeof vi.fn >;
-		openFallbackWindow: ReturnType< typeof vi.fn >;
-		openLayoutSettings: ReturnType< typeof vi.fn >;
-		closeWindow: ReturnType< typeof vi.fn >;
-		closePalette: ReturnType< typeof vi.fn >;
-		refreshDesktopIcons: ReturnType< typeof vi.fn >;
+		openPalette: Mock< ShellTourDeps[ 'openPalette' ] >;
+		openFallbackWindow: Mock< ShellTourDeps[ 'openFallbackWindow' ] >;
+		openLayoutSettings: Mock< ShellTourDeps[ 'openLayoutSettings' ] >;
+		closeWindow: Mock< ShellTourDeps[ 'closeWindow' ] >;
+		closePalette: Mock< ShellTourDeps[ 'closePalette' ] >;
+		refreshDesktopIcons: Mock< () => void >;
 	};
 	/** Stands in for the Desktop layout section once Preferences paints it. */
 	let layoutTarget: Element | null;

@@ -457,6 +457,8 @@ describe( 'shared hub', () => {
 
 		release();
 		navigated.iframe.remove();
+		// jsdom waits for its own frame timer, so one left on the fake clock would stop every later frame.
+		vi.runOnlyPendingTimers();
 		vi.useRealTimers();
 	} );
 

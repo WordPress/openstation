@@ -23,7 +23,7 @@
  *
  * **Still to do: convert this to TypeScript.** It is the only
  * first-class bundle in the repo whose source is plain JS, so ESLint
- * covers it (see the override in `.eslintrc.cjs`) but `tsc` does not —
+ * covers it (see the override in `eslint.config.mjs`) but `tsc` does not —
  * the "silent class of bug" AGENTS.md warns about. The nowdoc it
  * replaced had the same blind spot and worse (PHPCS cannot see inside
  * a JS-in-PHP string), so this is not a regression, but it is a gap.
@@ -3391,9 +3391,7 @@
 			 */
 			live.replaceChildren.apply( live, Array.prototype.slice.call( fresh.childNodes ) );
 			_openstationReinitListTables();
-			try {
-				document.dispatchEvent( new CustomEvent( 'os-soft-reloaded' ) );
-			} catch ( _err ) {}
+			document.dispatchEvent( new CustomEvent( 'os-soft-reloaded' ) );
 			/* Some WP scripts re-init on DOMContentLoaded only — let
 			 * pages opt-in to a re-init by listening to the event
 			 * above. We intentionally do NOT re-fire DOMContentLoaded;
@@ -3799,6 +3797,15 @@
 				return;
 			}
 			var ids = Object.keys( _wpdConnections );
+			if ( ids.length === 0 ) {
+				/* Say so: a page that publishes before anybody
+				 * connected would otherwise see nothing at all. */
+				console.warn(
+					'[openstation] wp.os.iframe.publish dropped: no open connection for topic "%s". The parent shell must call `wp.os.connect(windowId)` first.',
+					topic
+				);
+				return;
+			}
 			for ( var i = 0; i < ids.length; i++ ) {
 				_wpdEmitToParent( ids[ i ], topic, payload );
 			}
@@ -4007,8 +4014,9 @@
 	window.wp.os.iframe = iframeApi;
 
 	/* Unified window-channel API. Mirror of the equivalent block
-	 * in `assets/js/iframe-bridge.js` — keep both in sync. The
-	 * parent shell posts `os-window-send` on
+	 * in `src/iframe-bridge-standalone.ts`, and
+	 * `tests/vitest/iframe-bridge-copies.test.ts` compares the
+	 * two. The parent shell posts `os-window-send` on
 	 * `Window.send( channel, payload )`; iframe-side handlers
 	 * register via `wp.os.on( channel, cb )`. Sending the
 	 * other way (`wp.os.send`) posts up to the parent where

@@ -194,6 +194,8 @@ add_action( OPENSTATION_NETWORK_REFRESH_HOOK, 'openstation_network_refresh_list'
  * every few minutes: it joined before the hub added it, or the hub was
  * unreachable, and the switcher should appear once the hub answers,
  * without anyone pressing Sync.
+ *
+ * @return void
  */
 function openstation_network_schedule_refresh() {
 	$hub = openstation_network_hub();

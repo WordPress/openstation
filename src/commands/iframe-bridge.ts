@@ -51,15 +51,16 @@ import type { HarvestedCommand } from './../types';
 import type { WindowManager } from './../window-manager';
 import { deriveWindowId, sanitizeIconSvg } from './../utils';
 
+/** `import.meta` with the `env` that Vite adds. */
+type ViteMeta = ImportMeta & { env: { MODE?: string } };
+
 // Small development logging helper to avoid raw `console.log` scattered
 // throughout the file and to satisfy the `no-console` ESLint rule in
 // production builds. Logs only when Vite/ESM `import.meta.env.MODE` is
 // not `production`. Remove when the bridge is stable and well-tested.
 function devLog( ...args: unknown[] ) {
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	const mode = ( typeof import.meta !== 'undefined' && ( import.meta as any ).env ) ? ( import.meta as any ).env.MODE : undefined;
-	if ( mode !== 'production' ) {
-		// eslint-disable-next-line no-console
+	if ( ( import.meta as ViteMeta ).env.MODE !== 'production' ) {
+		// eslint-disable-next-line no-console -- Development builds only.
 		console.log( ...args );
 	}
 }
@@ -369,7 +370,6 @@ export class IframeCommandBridge {
 			try {
 				registerCommand( def );
 			} catch ( err ) {
-				// eslint-disable-next-line no-console
 				console.error(
 					'[openstation] iframe-bridge: dropping bad command',
 					def,

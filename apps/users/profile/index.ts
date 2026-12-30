@@ -41,7 +41,7 @@ export type { ProfileConfig, ProfileHost } from './types';
 
 /** The shell's REST root + nonce, for an element no app is feeding. */
 function shellFetch( path: string, init: RequestInit = {} ): Promise< Response > {
-	const cfg = ( window as unknown as { openStationConfig?: { restRoot?: string; restNonce?: string } } ).openStationConfig ?? {};
+	const cfg: { restRoot?: string; restNonce?: string } = window.openStationConfig ?? {};
 	const headers = new Headers( init.headers );
 	if ( ! headers.has( 'Accept' ) ) {
 		headers.set( 'Accept', 'application/json' );
@@ -180,7 +180,9 @@ export class OsUserProfile extends HTMLElement {
 					this._pluginSections?.afterHostSave();
 				}
 			},
-		} ).catch( () => undefined );
+		} ).catch( ( err ) => {
+			console.warn( '[user-edit] could not show the profile form', err );
+		} );
 		this._mountPluginSections();
 		void this._loadInsights( generation, false );
 	}

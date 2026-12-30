@@ -252,7 +252,6 @@ function notify(): void {
 		try {
 			cb();
 		} catch ( err ) {
-			// eslint-disable-next-line no-console
 			console.error( '[openstation] openers subscriber threw:', err );
 		}
 	}

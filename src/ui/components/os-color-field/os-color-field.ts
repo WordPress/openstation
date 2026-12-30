@@ -14,6 +14,9 @@ import { styles } from './os-color-field.styles';
 
 export class OsColorField extends Component {
 	static props = [ 'name', 'label', 'value', 'variant' ] as const;
+	declare label: string | null;
+	declare value: string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -87,9 +90,8 @@ export class OsColorField extends Component {
 	}
 
 	protected render() {
-		const label = ( this as unknown as { label: string | null } ).label || '';
-		const value =
-			( this as unknown as { value: string | null } ).value || '#000000';
+		const label = this.label || '';
+		const value = this.value || '#000000';
 		return html`
 			<label>
 				<span class="os-color-field__label">${ label }</span>
@@ -104,7 +106,7 @@ export class OsColorField extends Component {
 
 	private _onInput( e: Event ): void {
 		const input = e.target as HTMLInputElement;
-		( this as unknown as { value: string } ).value = input.value;
+		this.value = input.value;
 		this.emit( 'os-color-change', { value: input.value } );
 	}
 }

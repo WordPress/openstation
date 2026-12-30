@@ -59,6 +59,27 @@ Browser tab
     — real WordPress request, stripped of wp-admin chrome
 ```
 
+### Folders with no page of their own
+
+Every other folder under `src/`, `includes/` and `apps/` is named where its feature is described. These are not:
+
+| Folder | What it holds |
+|---|---|
+| `src/bug-report/` | The Bug Report window. It fills in a GitHub issue form and opens it, so the user reviews and submits it there. |
+| `src/content-changes/` | Tells open windows that a post, comment or term changed somewhere else: another tab, another user, WP-CLI. It listens to the Heartbeat. |
+| `src/dock-peek/` | The cards that fan out when you hover a dock tile that has open windows. |
+| `src/dock-rail/` | The registry behind `wp.os.registerDockRailRenderer()`. |
+| `src/effects/` | The registry behind `wp.os.registerUnfocusEffect()`, with the built-in `darken`. |
+| `src/icon-canvas/` | The right-click menu that every window with a grid of icons shares. |
+| `src/modules/` | Shared libraries, such as PixiJS, that a script asks for by name and that load once. |
+| `src/related-entities/` | The Related button in a window's title bar. |
+| `src/revisions/` | The View revisions entry in a window's menu. |
+| `src/selection/` | Selecting several items in a grid, and which actions a mixed selection offers. Public as `wp.os.selection`. |
+| `src/shell-overlays/` | The bundle with the toasts, the confirm dialog and the other components that load only when something triggers them. |
+| `src/shell-tour/` | The tour that a user sees on their first boot. |
+| `src/title-bar-buttons/` | The registry behind `wp.os.registerTitleBarButton()`. |
+| `includes/station-home/` | The cards that plugins register for Station Home. |
+
 ## PHP flow (per request)
 
 1. `admin_init` — the portal redirect sends a plain admin GET into the desktop: straight to the shell screen (`admin.php?page=openstation`, `includes/shell-screen.php`) with the URL as its `target` when the portal would only hand that URL back, through `/openstation/?target=…` otherwise. A URL carrying the frozen `desktop_mode_portal` flag is an alias and goes to the screen too. The screen itself, windows, solo boots and classic-flagged requests pass through. So does a sub-resource fetch: an `<img>`, a script or an XHR whose URL is an admin page (Jetpack's admin-bar sparkline is `admin.php?page=stats&noheader&proxy&chart=…`) carries a `Sec-Fetch-Mode` other than `navigate`, and gets the bytes it asked for rather than the shell.
@@ -264,7 +285,7 @@ Three related knobs:
 - **`'scripts' => [ $handle, … ]`** — companion bundles, loaded in order immediately *before* the window's own script. For code that extends the window from outside it and must be subscribed before its render callback paints. `my-wordpress-woocommerce` is the in-tree example: it hooks WP Explorer's `preview-extras` / `group-extras` actions, and riding the window is what keeps 47 KB off every admin page of a store.
 - **`'styles' => [ $handle, … ]`** — companion stylesheets, injected on the window's *first open*, after the window's own `style`, in declared order (payload key `companionStyles[]`, carrying `styleUrl` / `styleHandle` / `styleInline` per entry). Deliberately later than `style`, which lands when the window registers: a sheet that only paints surfaces inside the window is dead weight on every document that never shows it — chromeless iframes included. Because it is appended after everything already in `<head>`, its equal-specificity overrides win by source order, the same ordering a `wp_register_style()` dependency buys on the print path. **Every built-in window ships its CSS this way** — WP Explorer (plus the Woo integration's sheet, appended after it by the `window_args` filter), Posts/Pages/Users/Profile, Comments, Plugins, Corkboard, Station Home, Agent chat, Code Blue, Games (whose per-game sheets ride the Games window through `openstation_games_window_args`, since every launch funnels through that bundle) and the Woo Customer window. The one deliberate exception is the Recycle Bin: its sheet styles the dock tile's drag-over drop target, a boot-time shell surface, so it stays eager. With `preload_script`, companion styles are enqueued at boot alongside the scripts.
 
-**The shell-bundle diet.** `desktop[.min].js` itself carries only what a boot actually paints. Five features whose right moment is a user gesture (or a presence signal) ride their own bundles, each leaving a small sentinel in the shell: the OS-file-drop machinery (`file-drop[.min].js`, loaded on the first dragenter carrying files — with synchronous capture-and-replay for a drop that beats the fetch), the click-opened desktop-files surfaces (`files-overlays[.min].js`: share modals + URL dialog, loaded on first open through `src/desktop-files/overlays-loader.ts`), pinned notes (`notes[.min].js`, presence-gated on `config.hasNotes` and the gestures that would create the first one), the dock hover flyout (`dock-constellation[.min].js`, first pointer entering a rail), and the window-link visuals (`window-link-visuals[.min].js`, first `os.window-links.groups-changed` — the relations *engine* stays resident). A caution that motivated all of this: **rollup inlines dynamic imports in IIFE output**, so a `void import( './heavy' )` inside the shell lands the whole module in the boot bundle anyway — lazy has to mean a separate build target, and `tests/vitest/shell-bundle-boundary.test.ts` walks the import graph (dynamic imports included) to keep each split's modules unreachable from the shell.
+**The shell-bundle diet.** `desktop[.min].js` itself carries only what a boot actually paints. Five features whose right moment is a user gesture (or a presence signal) ride their own bundles, each leaving a small sentinel in the shell: the OS-file-drop machinery (`file-drop[.min].js`, loaded on the first dragenter carrying files — with synchronous capture-and-replay for a drop that beats the fetch), the click-opened desktop-files surfaces (`files-overlays[.min].js`: share modals + URL dialog, loaded on first open through `src/desktop-files/overlays-loader.ts`), pinned notes (`notes[.min].js`, presence-gated on `config.hasNotes` and the gestures that would create the first one), the dock hover flyout (`dock-constellation[.min].js`, first pointer entering a rail), and the window-link visuals (`window-link-visuals[.min].js`, first `os.window-links.groups-changed` — the relations *engine* stays resident). A caution that motivated all of this: **Vite inlines dynamic imports in IIFE output**, so a `void import( './heavy' )` inside the shell lands the whole module in the boot bundle anyway — lazy has to mean a separate build target, and `tests/vitest/shell-bundle-boundary.test.ts` walks the import graph (dynamic imports included) to keep each split's modules unreachable from the shell.
 
 Shell surfaces that render on demand but are **not** native windows — the AI assistant, the bug-report window — get the same deferral through a different pipe: `openstation_build_deferred_styles()` resolves their handles into `openStationConfig.deferredStyles` (handle → `{ url, inline }`), and the surface's open path calls `ensureDeferredStyle( handle )` (`src/deferred-styles.ts`) to inject the sheet once, in parallel with whatever bundle the open is already fetching. Internal plumbing rather than public API — a plugin's own on-demand surface should be a native window and use `styles`.
 - **`wp.os.loadWindowScript( id )`** — load a window's bundle without opening the window, for the case where another bundle needs an API that one publishes. See [`javascript-reference.md`](./javascript-reference.md).
@@ -533,7 +554,7 @@ This is a deliberate hack — there is no public API on `@wordpress/commands` fo
   4. On `os-window-changed` with `state: 'minimized'` for the streaming window, stop the stream — minimized windows shouldn't contribute to a palette that's supposed to reflect what's actionable right now. The next focus event rehydrates.
   5. On `os-bridge-ready` (handshake posted by the iframe once its listener is attached), re-send subscribe if the iframe matches the currently streaming window. Fixes the race where the parent sends subscribe before the iframe script has run.
 
-Each harvested command is tagged `eager: true` so it surfaces in the palette without requiring the user to type `/`. The palette renders eager commands on empty input; typing `/` switches to the slash-only surface (disjoint from eager — see [JavaScript Reference](./javascript-reference.md#commands)).
+Each harvested command is tagged `eager: true` so it surfaces in the palette without requiring the user to type `/`. The palette renders eager commands on empty input; typing `/` switches to the slash-only surface (disjoint from eager — see [JavaScript Reference](./javascript-reference.md#registercommand-def---stable)).
 
 **Caveats.** Gutenberg block-level loader hooks are tightly coupled to current editor state; invoking a stale closure after the editor re-renders can no-op. The harvester re-runs on every React re-render, so in practice the cache is fresh, but don't expect the bridge to work if the iframe page hasn't booted its editor yet. Non-Gutenberg admin screens generally expose no contextual commands, so the palette falls back to its AI suggestions view when the focused window's registry is empty.
 
@@ -609,26 +630,26 @@ declared in the trigger-kind catalogue and land in later phases.
 
 ## WP Explorer — custom post types
 
-The site window's root grid is built from the entity list
-(`openstation_my_wordpress_entities`). Beyond the four built-ins it
-now carries one section per **eligible custom post type**: non-builtin,
+The site window's root grid is built by `sections()` in
+`apps/my-wordpress/parts/sections.php`, which plugins filter through
+`openstation_my_wordpress_app_sections`. Beyond the four built-ins it
+carries one section per **eligible custom post type**: non-builtin,
 `show_ui => true`, and editable by the current user
 (`includes/my-wordpress/post-types.php`). Sections registered by the
 same extension collapse into a single root folder that drills into its
 members — `Site › WooCommerce › Products` — via the bundle's `group`
 route.
 
-**Query scoping.** The band ordering is pushed into `wp/v2/product` and
-the coupon bridge through `rest_product_query` /
-`rest_shop_coupon_query`, which fire for *every* consumer of those
-collections — WooCommerce Blocks' Product Collection renders through
-the same filter. The site window's list requests therefore carry a
-`desktop_mode_bands=1` marker (declared as `listQuery` on the section
-descriptor) and the filters no-op without it, so a storefront's chosen
-sort is never silently replaced. Two filters at the same priority
-fighting over `orderby` is exactly how this went wrong once already:
-WooCommerce Blocks hooks `rest_product_query` at 10 and ends with
-`array_merge( $args, …, $orderby_query )`, which is why ours runs at 99.
+**Query scoping.** WP Explorer orders Products and Coupons by band in
+its own query (`woo_query_args()` in
+`apps/my-wordpress/parts/woocommerce.php`), not through
+`rest_product_query` or `rest_shop_coupon_query`. Those fire for *every*
+consumer of the collections, and WooCommerce Blocks' Product Collection
+renders through the same filter, so ordering there would replace a
+storefront's chosen sort. The filters that
+`includes/my-wordpress/integrations/woocommerce.php` keeps on them only
+act on a request that carries `desktop_mode_bands=1`, which no window
+sends.
 
 **Ownership attribution.** `registered_post_type` / `registered_taxonomy`
 fire during `init`, where `get_plugins()` does not yet exist — Core

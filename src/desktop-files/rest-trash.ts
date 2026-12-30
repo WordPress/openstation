@@ -23,13 +23,7 @@ interface ShellRestConfig {
 }
 
 function shellRest(): ShellRestConfig {
-	return (
-		(
-			window.wp as
-				| { os?: { config?: ShellRestConfig } }
-				| undefined
-		)?.os?.config ?? {}
-	);
+	return window.wp?.os?.config ?? {};
 }
 
 /**

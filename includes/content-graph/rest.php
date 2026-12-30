@@ -35,6 +35,8 @@ function openstation_content_graph_rest_permission() {
 
 /**
  * Register the routes.
+ *
+ * @return void
  */
 function openstation_content_graph_register_routes() {
 	register_rest_route(

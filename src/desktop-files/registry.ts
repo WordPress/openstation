@@ -16,7 +16,6 @@ import { applyFilters, doAction } from '../hooks';
 import { DefaultDesktopFile, DesktopFile } from './file';
 import type { DesktopFileShape } from './types';
 
-// eslint-disable-next-line func-call-spacing, @typescript-eslint/func-call-spacing
 export type DesktopFileClass = new ( shape: DesktopFileShape ) => DesktopFile;
 
 export interface DesktopFileTypeDef {
@@ -112,7 +111,6 @@ function notify(): void {
 			cb();
 		} catch ( err ) {
 			// Don't let a single broken subscriber break the rest.
-			// eslint-disable-next-line no-console
 			console.error( '[openstation] files registry subscriber threw:', err );
 		}
 	}

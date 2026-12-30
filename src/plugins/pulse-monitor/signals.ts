@@ -107,17 +107,6 @@ interface ServerPayload {
 	health?: ServerHealth;
 }
 
-interface JQueryish {
-	( target: Document ): {
-		on( events: string, handler: ( ...args: unknown[] ) => void ): unknown;
-		off( events: string ): unknown;
-	};
-}
-
-interface WpHeartbeat {
-	connectNow?: () => void;
-}
-
 export interface SignalOptions {
 	health: HealthMonitor;
 	/** Where every failure is filed with its URL, status and window, for the Issues window. */
@@ -300,14 +289,14 @@ export function wireSignals( opts: SignalOptions ): () => void {
 	/** Whether a window page runs the chromeless bridge's network reporter. */
 	const bridged = ( win: Window ): boolean => {
 		try {
-			return typeof ( win as unknown as { __wpdInstrument?: unknown } ).__wpdInstrument === 'object';
+			return typeof ( win as Window & { __wpdInstrument?: unknown } ).__wpdInstrument === 'object';
 		} catch {
 			return true;
 		}
 	};
 
 	const observeResources = ( win: Window, isShell: boolean, into: Array< () => void > = disposers ): void => {
-		const PO = ( win as unknown as { PerformanceObserver?: typeof PerformanceObserver } ).PerformanceObserver;
+		const PO = ( win as Window & { PerformanceObserver?: typeof PerformanceObserver } ).PerformanceObserver;
 		if ( typeof PO !== 'function' ) {
 			return;
 		}
@@ -631,12 +620,12 @@ export function wireSignals( opts: SignalOptions ): () => void {
 	 * heartbeat + the server feed
 	 * ------------------------------------------------------------- */
 
-	const $ = ( window as unknown as { jQuery?: JQueryish } ).jQuery;
-	const wpHeartbeat = ( window.wp as unknown as { heartbeat?: WpHeartbeat } | undefined )?.heartbeat;
+	const $ = window.jQuery;
+	const wpHeartbeat = window.wp?.heartbeat;
 	if ( $ ) {
 		const doc = $( document );
 		doc.on( 'heartbeat-send.osPulse', () => {
-			const ajaxurl = ( window as unknown as { ajaxurl?: string } ).ajaxurl;
+			const ajaxurl = window.ajaxurl;
 			if ( ajaxurl ) {
 				remember( ajaxurl );
 			}
@@ -658,7 +647,7 @@ export function wireSignals( opts: SignalOptions ): () => void {
 				detail,
 				status: status || undefined,
 				method: 'POST',
-				url: ( window as unknown as { ajaxurl?: string } ).ajaxurl,
+				url: window.ajaxurl,
 			} );
 		} );
 		doc.on( 'heartbeat-connection-lost.osPulse', () => {

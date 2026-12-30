@@ -201,6 +201,10 @@ function openstation_register_wallpaper( $id, $args = array() ) {
  * pattern as the widget + native-window registries.
  *
  * @internal
+ *
+ * @param string     $id    Wallpaper id to read or write.
+ * @param array|null $entry Entry to store, or `null` to read.
+ * @return array|null When called with no args returns the full store.
  */
 function openstation_desktop_wallpaper_registry( $id = '', $entry = null ) {
 	static $store = array();

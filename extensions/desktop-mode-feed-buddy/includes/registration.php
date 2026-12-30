@@ -9,6 +9,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Attach UI hooks when OpenStation is available.
+ *
+ * @return void
  */
 function feed_buddy_maybe_boot_ui() {
 	if ( ! function_exists( 'openstation_register_window' )
@@ -23,6 +25,8 @@ function feed_buddy_maybe_boot_ui() {
 
 /**
  * Register the authored stylesheet and generated script bundles.
+ *
+ * @return void
  */
 function feed_buddy_register_assets() {
 	wp_register_script(
@@ -71,6 +75,8 @@ function feed_buddy_register_assets() {
  * follow; the shell dedupes the two (an icon whose `window` target
  * is already a docked native window is not synthesized onto the dock
  * a second time).
+ *
+ * @return void
  */
 function feed_buddy_register_surfaces() {
 	if ( ! is_user_logged_in() || ! current_user_can( 'read' ) ) {
@@ -150,6 +156,8 @@ function feed_buddy_register_surfaces() {
 
 /**
  * Ensure widget-only sessions receive the companion stylesheet.
+ *
+ * @return void
  */
 function feed_buddy_enqueue_widget_style() {
 	if ( function_exists( 'openstation_is_enabled' ) && openstation_is_enabled() ) {
@@ -159,6 +167,8 @@ function feed_buddy_enqueue_widget_style() {
 
 /**
  * Reader markup cloned into the native window.
+ *
+ * @return void
  */
 function feed_buddy_render_reader_template() {
 	?>

@@ -83,11 +83,11 @@ describe( 'component kit bundle', () => {
 			'utf8',
 		);
 		expect( php ).toContain( "'componentsBundleUrl'" );
-		expect( php ).toContain( "\$lazy_bundle_url( 'os-components' )" );
+		expect( php ).toContain( "$lazy_bundle_url( 'os-components' )" );
 	} );
 
 	test( 'every tag the kit registers is declared in OS_COMPONENT_TAGS', () => {
-		const declared = new Set( OS_COMPONENT_TAGS );
+		const declared = new Set< string >( OS_COMPONENT_TAGS );
 		const undeclared = [ ...definedTags() ].filter(
 			( tag ) => ! declared.has( tag ),
 		);

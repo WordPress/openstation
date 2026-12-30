@@ -633,7 +633,7 @@ describe( 'native-windows — deferred bundle loading', () => {
 
 	test( 'a replay adds missing configs but keeps the objects already in the tab', async () => {
 		vi.spyOn( vendorLoader, 'injectInlineScript' ).mockImplementation(
-			// eslint-disable-next-line no-new-func -- runs the test's own blob.
+			// Runs the test's own blob.
 			( code: string ) => new Function( code )(),
 		);
 		const blob =

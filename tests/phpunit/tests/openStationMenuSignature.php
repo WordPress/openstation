@@ -20,6 +20,7 @@ class Tests_OpenStation_MenuSignature extends WP_UnitTestCase {
 
 	protected $original_menu;
 	protected $original_submenu;
+	protected $original_pagenow;
 
 	public static function wpSetUpBeforeClass( WP_UnitTest_Factory $factory ) {
 		self::$admin_id = $factory->user->create( array( 'role' => 'administrator' ) );
@@ -30,6 +31,7 @@ class Tests_OpenStation_MenuSignature extends WP_UnitTestCase {
 		global $menu, $submenu;
 		$this->original_menu    = $menu;
 		$this->original_submenu = $submenu;
+		$this->original_pagenow = $GLOBALS['pagenow'] ?? null;
 		$menu                   = array();
 		$submenu                = array();
 		wp_set_current_user( self::$admin_id );
@@ -37,10 +39,12 @@ class Tests_OpenStation_MenuSignature extends WP_UnitTestCase {
 
 	public function tear_down() {
 		global $menu, $submenu;
-		$menu          = $this->original_menu;
-		$submenu       = $this->original_submenu;
-		$boot_menu_sig = &openstation_shell_boot_menu_sig();
-		$boot_menu_sig = null;
+		$menu               = $this->original_menu;
+		$submenu            = $this->original_submenu;
+		$GLOBALS['pagenow'] = $this->original_pagenow;
+		$boot_menu_sig      = &openstation_shell_boot_menu_sig();
+		$boot_menu_sig      = null;
+		unset( $_GET['openstation_chromeless'], $_GET['openstation_menu_refresh'] );
 		wp_scripts()->add_data( 'openstation', 'before', array() );
 		wp_scripts()->add_data( 'openstation', 'data', '' );
 		parent::tear_down();
@@ -322,5 +326,47 @@ class Tests_OpenStation_MenuSignature extends WP_UnitTestCase {
 		$dock = wp_json_encode( $payload['dockItems'] );
 		$this->assertStringContainsString( 'Reading', $dock );
 		$this->assertStringNotContainsString( 'Hidden Plugin Page', $dock );
+	}
+
+	/**
+	 * What the bridge puts in a page for its script.
+	 *
+	 * @param string $pagenow The page.
+	 * @return array
+	 */
+	private function bridge_data( $pagenow ) {
+		$GLOBALS['pagenow'] = $pagenow;
+		openstation_chromeless_bridge_script();
+		$lines = wp_scripts()->get_data( 'os-chromeless-bridge', 'before' );
+		$data  = substr( end( $lines ), strlen( 'window.__osChromelessData = ' ), -1 );
+		return json_decode( preg_replace( '/([{,] )(_\w+):/', '$1"$2":', $data ), true );
+	}
+
+	/**
+	 * The menu a new plugin adds is in the dock without a reload, because
+	 * the pages that install, turn on or switch something send the whole
+	 * menu, as a probe does. Another page sends the signature, and the
+	 * shell asks for the menu when that is new.
+	 *
+	 * @covers ::openstation_chromeless_bridge_script
+	 */
+	public function test_a_page_that_changes_the_menu_sends_all_of_it() {
+		global $menu;
+		$menu = array( $this->make_menu_row( 'Books', 'read', 'acme-books' ) );
+		update_user_meta( self::$admin_id, 'desktop_mode_mode', '1' );
+		$_GET['openstation_chromeless'] = '1';
+
+		foreach ( array( 'plugins.php', 'plugin-install.php', 'update.php', 'themes.php' ) as $pagenow ) {
+			$data = $this->bridge_data( $pagenow );
+			$this->assertSame( array( 'Books' ), wp_list_pluck( $data['_menuPayload']['dockItems'], 'title' ), $pagenow );
+			$this->assertNull( $data['_menuSig'], $pagenow );
+		}
+
+		$data = $this->bridge_data( 'edit.php' );
+		$this->assertNull( $data['_menuPayload'], 'The menu takes long to build.' );
+		$this->assertSame( openstation_menu_signature(), $data['_menuSig'] );
+
+		$_GET['openstation_menu_refresh'] = '1';
+		$this->assertSame( array( 'Books' ), wp_list_pluck( $this->bridge_data( 'edit.php' )['_menuPayload']['dockItems'], 'title' ) );
 	}
 }

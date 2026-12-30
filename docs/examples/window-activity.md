@@ -215,5 +215,5 @@ function trackedXhr( url, body, win ) {
 
 ## See also
 
-- [`docs/javascript-reference.md`](../javascript-reference.md#wpdesktopfetch-input-init-opts---stable) — full API surface.
+- [`docs/javascript-reference.md`](../javascript-reference.md#wposfetch-input-init-opts---stable) — full API surface.
 - [`<os-save-status>`](../components-reference.md#display--feedback) — the standalone component the title-bar indicator uses. Drop one anywhere (panel headers, plugin own settings forms, custom toolbars) — it auto-listens to a configurable CustomEvent and renders the same modem dot.

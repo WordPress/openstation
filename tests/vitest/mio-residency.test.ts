@@ -75,7 +75,7 @@ describe( 'MIO window ownership', () => {
 		const finish: Array<() => void> = [];
 		const animate = vi.fn( () => {
 			transformed = true;
-			return { finished: new Promise<void>( resolve => finish.push( resolve ) ), cancel: () => { transformed = false; } } as Animation;
+			return { finished: new Promise<void>( resolve => finish.push( resolve ) ), cancel: () => { transformed = false; } } as unknown as Animation;
 		} );
 		layer.animate = animate;
 		layer.getBoundingClientRect = () => ( { left: 100, top: 80, right: transformed ? 100 : 700, bottom: transformed ? 80 : 580 } as DOMRect );

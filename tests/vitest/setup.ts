@@ -10,8 +10,8 @@
  *
  * Production main bundle does NOT load these — that's the whole
  * point of the lazy split. The setup file is in
- * `tests/vitest/` and only runs under vitest, so esbuild's
- * tree-shake of the production build never sees it.
+ * `tests/vitest/` and only runs under vitest, so the production
+ * build never sees it.
  *
  * Keep this list in sync with `src/shell-overlays/entry.ts`.
  */
@@ -32,6 +32,7 @@ if ( typeof window !== 'undefined' && ! window.localStorage ) {
 	} );
 }
 
+import { afterAll } from 'vitest';
 import '../../src/ui/components/os-toast/os-toast';
 import '../../src/ui/components/os-confirm-dialog/os-confirm-dialog';
 import '../../src/ui/components/os-context-menu/os-context-menu';
@@ -61,3 +62,22 @@ import { Window as DesktopWindow } from '../../src/window';
 	createWindow: ( cfg: unknown ) =>
 		new DesktopWindow( cfg as ConstructorParameters< typeof DesktopWindow >[ 0 ] ),
 };
+
+/**
+ * Drop the timers a test file leaves behind. A window that closes waits
+ * 300 ms for an animation that jsdom never runs, for example. A timer
+ * that goes off once the page is gone fails the whole run with "window
+ * is not defined", although every test passed.
+ */
+const timers = new Set< NodeJS.Timeout >();
+for ( const name of [ 'setTimeout', 'setInterval' ] as const ) {
+	const start = new Proxy( globalThis[ name ], {
+		apply( target, self, args ) {
+			const timer = Reflect.apply( target, self, args );
+			timers.add( timer );
+			return timer;
+		},
+	} );
+	Object.assign( globalThis, { [ name ]: start } );
+}
+afterAll( () => timers.forEach( ( timer ) => clearTimeout( timer ) ) );

@@ -67,8 +67,8 @@ beforeAll( () => {
 	( globalThis as unknown as { DataTransfer: unknown } ).DataTransfer =
 		FakeDataTransfer;
 
-	// eslint-disable-next-line no-eval -- the point is to exercise the
-	// emitted source rather than a re-implementation of it.
+	// The point is to exercise the emitted source rather than a
+	// re-implementation of it.
 	( 0, eval )(
 		readFileSync( resolve( ROOT, 'src/chromeless-bridge.js' ), 'utf8' )
 	);
@@ -111,10 +111,10 @@ function fileInput( selector: string ): HTMLInputElement {
 }
 
 /** A drag event carrying OS files, the way the bridge reads one. */
-function fileDrag( type: 'dragover' | 'drop', files: File[] ): Event {
+function fileDrag( type: 'dragover' | 'drop', files: File[], types = [ 'Files' ] ): Event {
 	const ev = new Event( type, { bubbles: true, cancelable: true } );
 	Object.defineProperty( ev, 'dataTransfer', {
-		value: { types: [ 'Files' ], files, dropEffect: 'none' },
+		value: { types, files, dropEffect: 'none' },
 	} );
 	return ev;
 }
@@ -240,6 +240,32 @@ describe( 'chromeless bridge: a file dropped on a native upload box', () => {
 
 		expect( input.files ).toBeNull();
 		expect( dropMessages() ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'chromeless bridge: a drag that belongs to the page is left to it', () => {
+	/** Drags over the element and drops there: whether the bridge took any of it. */
+	function takes( target: Element, files: File[], types?: string[] ): boolean {
+		const events = [ fileDrag( 'dragover', files, types ), fileDrag( 'drop', files, types ) ];
+		events.forEach( ( ev ) => target.dispatchEvent( ev ) );
+		return events.some( ( ev ) => ev.defaultPrevented ) || dropMessages().length > 0;
+	}
+
+	test.each( [
+		[ 'a block of the editor', '<div class="components-drop-zone"><p>Drop here</p></div>' ],
+		[ 'an area a plugin marked for it', '<div data-drop-zone><p>Drop here</p></div>' ],
+		[ 'the media library', '<div class="media-frame-content"><p>Drop here</p></div>' ],
+	] )( 'a file over %s', ( _what, markup ) => {
+		document.body.innerHTML = markup;
+		expect( takes( document.querySelector( 'p' )!, [ zip() ] ) ).toBe( false );
+	} );
+
+	test( 'a block or some text moved within the page', () => {
+		document.body.innerHTML = '<p>Text</p>';
+		const text = document.querySelector( 'p' )!;
+		expect( takes( text, [], [ 'text/plain' ] ) ).toBe( false );
+		// The same place takes a file.
+		expect( takes( text, [ zip() ] ) ).toBe( true );
 	} );
 } );
 

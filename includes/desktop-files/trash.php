@@ -97,6 +97,10 @@ function openstation_files_user_can_restore_placement( $user_id, $row ) {
 
 /**
  * Whether the given user can permanently purge a trashed placement.
+ *
+ * @param int   $user_id Acting user.
+ * @param array $row     Placement row.
+ * @return bool
  */
 function openstation_files_user_can_purge_placement( $user_id, $row ) {
 	/**
@@ -114,6 +118,10 @@ function openstation_files_user_can_purge_placement( $user_id, $row ) {
 
 /**
  * Whether the given user can trash a folder. Default: folder owner.
+ *
+ * @param int   $user_id Acting user.
+ * @param array $row     Folder row.
+ * @return bool
  */
 function openstation_files_user_can_trash_folder( $user_id, $row ) {
 	/**
@@ -131,6 +139,10 @@ function openstation_files_user_can_trash_folder( $user_id, $row ) {
 
 /**
  * Whether the given user can restore a trashed folder.
+ *
+ * @param int   $user_id Acting user.
+ * @param array $row     Folder row.
+ * @return bool
  */
 function openstation_files_user_can_restore_folder( $user_id, $row ) {
 	/**
@@ -148,6 +160,10 @@ function openstation_files_user_can_restore_folder( $user_id, $row ) {
 
 /**
  * Whether the given user can permanently purge a trashed folder.
+ *
+ * @param int   $user_id Acting user.
+ * @param array $row     Folder row.
+ * @return bool
  */
 function openstation_files_user_can_purge_folder( $user_id, $row ) {
 	/**

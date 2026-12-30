@@ -129,7 +129,9 @@ export function renderBugReport( body: HTMLElement ): void {
 		if ( 'question' === state.type ) {
 			// Start the copy before opening the tab: both need the
 			// click's user activation, and the copy may be refused.
-			navigator.clipboard?.writeText( composeSupportTopic( state ) ).catch( () => {} );
+			navigator.clipboard?.writeText( composeSupportTopic( state ) ).catch( () => {
+				// Refused: the question is still in the form, to copy by hand.
+			} );
 			window.open( SUPPORT_FORUM_URL, '_blank', 'noopener' );
 			return;
 		}
@@ -370,9 +372,8 @@ interface Metadata {
 }
 
 function collectMetadata(): Metadata {
-	const cfg = ( window as unknown as {
-		wp?: { os?: { config?: { pluginVersion?: string; wordpressVersion?: string } } };
-	} ).wp?.os?.config;
+	const cfg: { pluginVersion?: string; wordpressVersion?: string } | undefined =
+		window.wp?.os?.config;
 	return {
 		pluginVersion: cfg?.pluginVersion ?? 'unknown',
 		wordpressVersion: cfg?.wordpressVersion ?? 'unknown',

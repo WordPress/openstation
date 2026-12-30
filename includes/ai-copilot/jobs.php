@@ -32,6 +32,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @param int $comment_id The comment ID.
  * @param int $user_id    The user to attribute the request to.
+ * @return void
  */
 function openstation_ai_job_analyze_comment( $comment_id, $user_id ) {
 	$comment_id = (int) $comment_id;
@@ -52,7 +53,7 @@ function openstation_ai_job_analyze_comment( $comment_id, $user_id ) {
 	$result = openstation_ai_analyze_comment_now( $comment, $user_id );
 
 	if ( is_wp_error( $result ) ) {
-		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Runs in cron, where nobody sees the error.
 		error_log( '[WP OpenStation AI] Comment ' . $comment_id . ' analysis failed: ' . $result->get_error_message() );
 		return;
 	}

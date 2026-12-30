@@ -302,9 +302,7 @@ function findIframe( windowId: string ): HTMLIFrameElement | null {
 	// iframe through `iframeContent` (the synthetic-iframe registry
 	// the connection bridge maintains). Fall back to a DOM lookup so
 	// the module remains usable in tests that don't boot the manager.
-	const wpd = ( window as unknown as {
-		wp?: { os?: { windowManager?: { getById?: ( id: string ) => unknown } } };
-	} ).wp?.os?.windowManager;
+	const wpd = window.wp?.os?.windowManager;
 	if ( wpd && typeof wpd.getById === 'function' ) {
 		const win = wpd.getById( windowId ) as
 			| { iframe?: HTMLIFrameElement | null; element?: HTMLElement }
@@ -509,9 +507,7 @@ function pollOnce( sessionId: string, restUrl: string, restNonce: string ): void
 }
 
 function getRestEndpoint(): { restUrl: string; restNonce: string } | null {
-	const cfg = ( window as unknown as {
-		openStationConfig?: { restUrl?: string; restNonce?: string };
-	} ).openStationConfig;
+	const cfg = window.openStationConfig;
 	if ( ! cfg || ! cfg.restUrl || ! cfg.restNonce ) {
 		return null;
 	}
@@ -548,8 +544,7 @@ const debugBus: DebugBusApi = {
 		// Crypto-quality randomness when available (modern admins
 		// always have it); fall back to Math.random for the rare
 		// pre-Web-Crypto runtime.
-		const cryptoApi = ( window as unknown as { crypto?: { randomUUID?: () => string } } )
-			.crypto;
+		const cryptoApi = window.crypto;
 		if ( cryptoApi && typeof cryptoApi.randomUUID === 'function' ) {
 			return cryptoApi.randomUUID();
 		}

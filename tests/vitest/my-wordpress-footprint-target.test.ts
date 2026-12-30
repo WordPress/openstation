@@ -23,6 +23,7 @@ import {
 	setFootprintTarget,
 	subscribeFootprintTarget,
 } from '../../src/open-targets/footprint-target';
+import type { Window as DesktopWindow } from '../../src/window';
 import { handleWindowMessage } from '../../src/window/iframe-bridge';
 import { clearHooksStub, installHooksStub } from './helpers/hooks-stub';
 
@@ -126,7 +127,7 @@ function buildFakeWindow() {
 			} as unknown as HTMLIFrameElement,
 			close,
 			setTitle: vi.fn(),
-		},
+		} as unknown as DesktopWindow,
 		fakeContentWindow,
 		close,
 	};
@@ -144,7 +145,7 @@ describe( 'iframe-bridge — os-open-user-footprint', () => {
 	test( 'opens the footprint window and leaves the source window open', () => {
 		const { win, fakeContentWindow, close } = buildFakeWindow();
 		handleWindowMessage(
-			win as Parameters< typeof handleWindowMessage >[ 0 ],
+			win,
 			postFrom( fakeContentWindow, {
 				type: 'os-open-user-footprint',
 				userId: 42,
@@ -164,7 +165,7 @@ describe( 'iframe-bridge — os-open-user-footprint', () => {
 	test( 'ignores a message with a non-positive userId', () => {
 		const { win, fakeContentWindow } = buildFakeWindow();
 		handleWindowMessage(
-			win as Parameters< typeof handleWindowMessage >[ 0 ],
+			win,
 			postFrom( fakeContentWindow, {
 				type: 'os-open-user-footprint',
 				userId: 0,
@@ -178,7 +179,7 @@ describe( 'iframe-bridge — os-open-user-footprint', () => {
 	test( 'ignores a message whose userId is not a number', () => {
 		const { win, fakeContentWindow } = buildFakeWindow();
 		handleWindowMessage(
-			win as Parameters< typeof handleWindowMessage >[ 0 ],
+			win,
 			postFrom( fakeContentWindow, {
 				type: 'os-open-user-footprint',
 				userId: '42',

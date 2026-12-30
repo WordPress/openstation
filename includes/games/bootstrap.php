@@ -60,6 +60,7 @@ function openstation_games_enabled() {
  * Loads the games module when the framework is enabled.
  *
  * @access private
+ * @return void
  */
 function openstation_games_load() {
 	if ( ! openstation_games_enabled() ) {

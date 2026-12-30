@@ -75,15 +75,7 @@ function fingerprint( payload: Session ): string {
  */
 function noteRestoreTargets( payload: Session ): void {
 	try {
-		const os = (
-			window as unknown as {
-				wp?: {
-					os?: {
-						getOsSettings?: () => { windowPrewarmEnabled?: boolean };
-					};
-				};
-			}
-		).wp?.os;
+		const os = window.wp?.os;
 		if ( ! os?.getOsSettings?.().windowPrewarmEnabled ) {
 			return;
 		}
@@ -322,7 +314,7 @@ export function createSessionSaver(
 		debounceTimer = window.setTimeout( () => {
 			debounceTimer = null;
 			void doSave();
-		}, wait ) as unknown as number;
+		}, wait );
 	};
 
 	// pagehide is the reliable unload signal across browsers

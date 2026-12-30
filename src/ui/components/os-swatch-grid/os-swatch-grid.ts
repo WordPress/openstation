@@ -9,6 +9,9 @@ import { styles } from './os-swatch-grid.styles';
 
 export class OsSwatchGrid extends Component {
 	static props = [ 'label', 'columns', 'mode' ] as const;
+	declare label: string | null;
+	declare columns: string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -49,9 +52,8 @@ export class OsSwatchGrid extends Component {
 	} as const;
 
 	protected render() {
-		const label = ( this as unknown as { label: string | null } ).label || '';
-		const cols =
-			( this as unknown as { columns: string | null } ).columns || '';
+		const label = this.label || '';
+		const cols = this.columns || '';
 		if ( cols ) {
 			this.style.setProperty( '--os-ui-swatch-grid-cols', cols );
 		}

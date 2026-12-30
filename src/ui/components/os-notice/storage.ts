@@ -12,12 +12,8 @@
 
 const KEY_PREFIX = 'desktop-mode-notice-dismissed';
 
-interface MaybeWpDesktop {
-	os?: { config?: { currentUserId?: number } };
-}
-
 function currentUserSuffix(): string {
-	const w = ( window as unknown as { wp?: MaybeWpDesktop } ).wp;
+	const w = window.wp;
 	const uid = w?.os?.config?.currentUserId;
 	if ( typeof uid === 'number' && uid > 0 ) {
 		return String( uid );

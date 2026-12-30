@@ -31,16 +31,19 @@ interface ReleaseCardApi {
 	preloadImage: ( url: string ) => Promise< boolean >;
 }
 
+declare global {
+	interface Window {
+		openStationReleaseCard?: ReleaseCardApi;
+	}
+}
+
 /**
  * Inject `release-card[.min].js` and return its published API. `null`
  * when no bundle URL is configured (vitest / jsdom) or the load fails
  * — callers fall back to the plain toast.
  */
 async function loadReleaseCardApi(): Promise< ReleaseCardApi | null > {
-	const w = window as unknown as {
-		openStationReleaseCard?: ReleaseCardApi;
-		openStationConfig?: { releaseCardBundleUrl?: string };
-	};
+	const w = window;
 	if ( w.openStationReleaseCard ) {
 		return w.openStationReleaseCard;
 	}

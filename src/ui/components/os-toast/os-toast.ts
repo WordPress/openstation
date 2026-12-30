@@ -77,6 +77,9 @@ const TONE_ICON: Record< string, 'check' | 'warning' | 'info' > = {
 
 export class OsToast extends Component {
 	static props = [ 'action', 'state', 'dismissible', 'tone' ] as const;
+	declare action: string | null;
+	declare tone: string | null;
+
 	static styles = [ toastStyles ];
 
 	static help = {
@@ -239,14 +242,13 @@ export class OsToast extends Component {
 	}
 
 	protected render() {
-		const action =
-			( this as unknown as { action: string | null } ).action || '';
+		const action = this.action || '';
 		const dismissible = this.hasAttribute( 'dismissible' );
 		// Always render the buttons; `?hidden` keeps them out of the
 		// accessibility tree when unused. Means a single stable
 		// template across render passes (my templater doesn't swap
 		// subtrees mid-run).
-		const tone = ( this as unknown as { tone: string | null } ).tone || '';
+		const tone = this.tone || '';
 		return html`
 			<span class="os-toast__icon" ?hidden=${ ! tone } aria-hidden="true">
 				${ osIcon( TONE_ICON[ tone ] ?? 'info', { size: 16 } ) }

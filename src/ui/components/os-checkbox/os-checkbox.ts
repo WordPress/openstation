@@ -39,6 +39,11 @@ import { styles } from './os-checkbox.styles';
 
 export class OsCheckbox extends Component {
 	static props = [ 'checked', 'value', 'label', 'disabled' ] as const;
+	declare checked: string | null;
+	declare value: string | null;
+	declare label: string | null;
+	declare disabled: string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -94,12 +99,10 @@ export class OsCheckbox extends Component {
 	} as const;
 
 	protected render() {
-		const checked =
-			( this as unknown as { checked: string | null } ).checked !== null;
-		const disabled =
-			( this as unknown as { disabled: string | null } ).disabled !== null;
-		const label = ( this as unknown as { label: string | null } ).label || '';
-		const value = ( this as unknown as { value: string | null } ).value;
+		const checked = this.checked !== null;
+		const disabled = this.disabled !== null;
+		const label = this.label || '';
+		const value = this.value;
 		return html`
 			<label>
 				<input
@@ -128,7 +131,7 @@ export class OsCheckbox extends Component {
 		}
 		this.emit( 'os-checkbox-change', {
 			checked: next,
-			value: ( this as unknown as { value: string | null } ).value,
+			value: this.value,
 		} );
 	}
 }

@@ -43,7 +43,12 @@ export type Prop = string;
  * rendering + prop reactivity.
  */
 export abstract class Component extends HTMLElement {
-	/** Property names this component exposes as attributes. */
+	/**
+	 * Property names this component exposes as attributes. The base class
+	 * installs an accessor for each. A class that reads one gives it a
+	 * type below the list, `declare label: string | null;`, which emits no
+	 * code.
+	 */
 	static props: readonly Prop[] = [];
 
 	/** Stylesheets adopted (shadow) or inlined (light) on first mount. */
@@ -107,7 +112,7 @@ export abstract class Component extends HTMLElement {
 		// fields are not initialized until `super()` returns, and would
 		// overwrite whatever its setter stored.
 		for ( const [ prop, value ] of this._earlyProps.splice( 0 ) ) {
-			( this as unknown as Record< string, unknown > )[ prop ] = value;
+			( this as Component & Record< string, unknown > )[ prop ] = value;
 		}
 		this._adoptStyles();
 		this.requestUpdate();
@@ -212,7 +217,7 @@ export abstract class Component extends HTMLElement {
 	 */
 	private _takeEarlyProps(): void {
 		const ctor = this.constructor as typeof Component;
-		const self = this as unknown as Record< string, unknown >;
+		const self = this as Component & Record< string, unknown >;
 		for ( const prop of Object.keys( this ) ) {
 			if ( ! ( ctor.props as readonly string[] ).includes( prop ) && ! hasSetter( Object.getPrototypeOf( this ), prop ) ) {
 				continue;

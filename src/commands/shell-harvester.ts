@@ -36,10 +36,18 @@ import {
 } from './../commands';
 import { __, sprintf } from './../i18n';
 import { tryNativeUrlRemap } from './../native-url-remap';
+import type { PageWindow, ReactRoot } from './../page-window';
 import type { WindowManager } from './../window-manager';
 import { deriveWindowId, sanitizeIconSvg } from './../utils';
 
 const OWNER = 'global';
+
+declare global {
+	interface Window {
+		/** The admin menu's commands, printed by `includes/render/assets.php`. */
+		__openStationMenuCommands?: Array< { label: string; url: string; name: string } >;
+	}
+}
 
 // `core/commands` callbacks for navigation are written as direct
 // assignments to `document.location` (with `.href` or without). We
@@ -95,8 +103,7 @@ function siteEditorDescription( name: string ): string | undefined {
 function lookupMenuCommand(
 	name: string,
 ): { label: string; url: string } | null {
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	const list = ( window as any ).__openStationMenuCommands;
+	const list = window.__openStationMenuCommands;
 	if ( ! Array.isArray( list ) ) {
 		return null;
 	}
@@ -124,6 +131,18 @@ interface RawCommand {
 	context?: string;
 	disabled?: boolean;
 	callback?: ( ...args: unknown[] ) => void;
+}
+
+/** A hook that returns commands, as a plugin registers it. */
+interface CommandLoader {
+	name: string;
+	hook: ( args: { search: string } ) => { commands?: RawCommand[] };
+}
+
+/** The part of Core's `core/commands` store that the harvester reads. */
+interface CommandsStore {
+	getCommands( contextual: boolean ): RawCommand[] | undefined;
+	getCommandLoaders( contextual: boolean ): CommandLoader[] | undefined;
 }
 
 interface Classified {
@@ -166,8 +185,7 @@ export class ShellCommandHarvester {
 
 	private mounted = false;
 	private host: HTMLDivElement | null = null;
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	private root: any = null;
+	private root: ReactRoot | null = null;
 	private kindCache: Record< string, { kind: 'navigate' | 'action' | 'skip'; url?: string; iconSvg?: string; windowTitle?: string } > =
 		Object.create( null );
 	private callbackCache: Record< string, ( ...args: unknown[] ) => void > =
@@ -189,8 +207,7 @@ export class ShellCommandHarvester {
 		if ( this.mounted ) {
 			return;
 		}
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
-		const wp = ( window as any ).wp;
+		const wp = ( window as PageWindow ).wp;
 		if ( ! wp || ! wp.data || ! wp.element || typeof wp.data.subscribe !== 'function' ) {
 			if ( attempt < 40 ) {
 				window.setTimeout( () => this.tryMount( attempt + 1 ), 150 );
@@ -201,10 +218,10 @@ export class ShellCommandHarvester {
 	}
 
 	private mount(): void {
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
-		const wp = ( window as any ).wp;
-		const el = wp.element;
-		const data = wp.data;
+		// `tryMount()` has checked that both are there.
+		const wp = ( window as PageWindow ).wp!;
+		const el = wp.element!;
+		const data = wp.data!;
 		const createEl = el.createElement;
 		const useEffect = el.useEffect;
 		const useRef = el.useRef;
@@ -279,14 +296,14 @@ export class ShellCommandHarvester {
 			this.publish( merged );
 		};
 
-		/* eslint-disable react-hooks/exhaustive-deps --
-		   Dependency arrays intentionally key off the fingerprint
-		   (or are deliberately empty) rather than tracking the raw
-		   arrays / props that hooks return fresh on every render. A
+		/* eslint-disable react-hooks/exhaustive-deps -- Dependency
+		   arrays intentionally key off the fingerprint (or are
+		   deliberately empty) rather than tracking the raw arrays /
+		   props that hooks return fresh on every render. A
 		   "complete" dependency list would re-fire the effects every
 		   render → re-publish → infinite loop. Same trick as the
 		   chromeless bridge's harvester. */
-		const LoaderSlot = ( props: { loader: { name: string; hook: ( a: { search: string } ) => { commands?: RawCommand[] } } } ) => {
+		const LoaderSlot = ( props: { loader: CommandLoader } ) => {
 			const loader = props.loader;
 			let result: { commands?: RawCommand[] } | null = null;
 			try {
@@ -324,9 +341,8 @@ export class ShellCommandHarvester {
 			// context set, so we want both buckets concatenated:
 			// non-contextual covers the baseline; contextual covers
 			// the rare case where a plugin sets a global context.
-			const loaders = useSelect( ( s: ( store: string ) => unknown ) => {
-				// eslint-disable-next-line @typescript-eslint/no-explicit-any
-				const ss = s( 'core/commands' ) as any;
+			const loaders = useSelect( ( s ) => {
+				const ss = s( 'core/commands' ) as CommandsStore | undefined;
 				if ( ! ss || typeof ss.getCommandLoaders !== 'function' ) {
 					return [];
 				}
@@ -335,9 +351,8 @@ export class ShellCommandHarvester {
 					...( ss.getCommandLoaders( true ) || [] ),
 				];
 			}, [] );
-			const staticCmds = useSelect( ( s: ( store: string ) => unknown ) => {
-				// eslint-disable-next-line @typescript-eslint/no-explicit-any
-				const ss = s( 'core/commands' ) as any;
+			const staticCmds = useSelect( ( s ) => {
+				const ss = s( 'core/commands' ) as CommandsStore | undefined;
 				if ( ! ss || typeof ss.getCommands !== 'function' ) {
 					return [];
 				}
@@ -349,7 +364,7 @@ export class ShellCommandHarvester {
 
 			const loadersNames = useMemo( () => {
 				return Array.isArray( loaders )
-					? loaders.map( ( l: { name?: string } ) => ( l ? l.name || '' : '' ) )
+					? loaders.map( ( l ) => ( l ? l.name || '' : '' ) )
 					: [];
 			}, [ loaders ] );
 			const loadersKey = loadersNames.join( '|' );
@@ -463,7 +478,6 @@ export class ShellCommandHarvester {
 			try {
 				registerCommand( def );
 			} catch ( err ) {
-				// eslint-disable-next-line no-console
 				console.error(
 					'[openstation] shell-harvester: dropping bad command',
 					def,
@@ -619,8 +633,7 @@ export class ShellCommandHarvester {
 	}
 
 	private renderIcon( icon: unknown ): string {
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
-		const wp = ( window as any ).wp;
+		const wp = ( window as PageWindow ).wp;
 		if ( ! wp || ! wp.element || typeof wp.element.renderToString !== 'function' ) {
 			return '';
 		}

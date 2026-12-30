@@ -19,6 +19,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Register the JS bundle and CSS stylesheet handles.
+ *
+ * @return void
  */
 function openstation_register_notes_widget_assets() {
 	$suffix  = openstation_asset_suffix();
@@ -53,6 +55,8 @@ add_action( 'init', 'openstation_register_notes_widget_assets', 5 );
  *
  * The JS loads lazily (widget server-sync); the CSS must be present
  * before first mount to avoid a flash of unstyled pad.
+ *
+ * @return void
  */
 function openstation_enqueue_notes_widget_styles() {
 	if ( function_exists( 'openstation_is_enabled' ) && ! openstation_is_enabled() ) {
@@ -67,6 +71,8 @@ add_action( 'admin_enqueue_scripts', 'openstation_enqueue_notes_widget_styles', 
 
 /**
  * Announce the widget to OpenStation.
+ *
+ * @return void
  */
 function openstation_register_notes_widget() {
 	if ( ! function_exists( 'openstation_register_widget' ) ) {

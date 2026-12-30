@@ -361,13 +361,13 @@ Declared in `assets/css/variables.css`, on `body.os-active` (never `:root` — t
 
 `--os-ui-accent` is Pulse `#f252fc` and stays there — it is what the brand guidelines name, and `brand-palette.test.ts` pins it. Pulse is also not a contrast problem: it carries 6.2:1 against Obsidian.
 
-What makes a panel read as loud is the *ambient* use — a bloom behind a focused control, an 18% wash under a selected row, a fill wider than a chip. Those all resolve through `--os-ui-accent-dim`, so:
+What makes a panel read as loud is the *ambient* use: a halo around a focused field, an 18% wash under a selected row, a fill wider than a chip. Those all resolve through `--os-ui-accent-dim`, so:
 
 ```css
 body.os-active { --os-ui-accent-dim: #b02ab8; }  /* quieter still */
 ```
 
-is the whole edit. The focus **ring** deliberately does not follow it — only the bloom behind the ring does. A focus indicator is the last place to trade legibility for calm.
+is the whole edit. The focus **ring** deliberately does not follow it; only the halo around a form field does. A focus indicator is the last place to trade legibility for calm.
 
 Every fragment honours `prefers-reduced-motion` by stopping the tilt — never by removing the fill. A control that lost its mesh under reduced motion would lose its *state*, not just its animation.
 

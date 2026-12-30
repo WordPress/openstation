@@ -55,7 +55,7 @@ export function rowInteractions(
 				{
 					entityId: section.id,
 					kind: section.kind,
-					item: item as unknown as Record< string, unknown >,
+					item,
 				},
 			);
 			if ( handled === true ) {

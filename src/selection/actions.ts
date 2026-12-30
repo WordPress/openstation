@@ -216,7 +216,6 @@ export function resolveCommonActions< T >(
 					try {
 						await runner( batch );
 					} catch ( err ) {
-						// eslint-disable-next-line no-console
 						console.error(
 							`[openstation] selection action '${ key }' failed for a batch:`,
 							err,
@@ -231,7 +230,6 @@ export function resolveCommonActions< T >(
 					try {
 						await contributor.onClick( e );
 					} catch ( err ) {
-						// eslint-disable-next-line no-console
 						console.error(
 							`[openstation] selection action '${ key }' failed for one item:`,
 							err,

@@ -53,11 +53,7 @@ function agentFileOf( ctx: TilePayloadContext ): AgentFileShape | null {
  * ends in `desktop-mode/v1/files` and would double-prefix the route.
  */
 function agentRestDeps(): { restRoot: string; restNonce: string } | null {
-	const cfg = (
-		window as unknown as {
-			openStationConfig?: { restUrl?: string; restNonce?: string };
-		}
-	).openStationConfig;
+	const cfg = window.openStationConfig;
 	if ( cfg?.restUrl && cfg?.restNonce ) {
 		return { restRoot: cfg.restUrl, restNonce: cfg.restNonce };
 	}

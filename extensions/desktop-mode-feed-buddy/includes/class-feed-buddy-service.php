@@ -738,6 +738,7 @@ class Feed_Buddy_Service {
 	 *
 	 * @param int   $user_id WordPress user ID.
 	 * @param array $subscriptions Records.
+	 * @return void
 	 */
 	private function save_subscriptions( $user_id, array $subscriptions ) {
 		foreach ( $subscriptions as $index => &$subscription ) {
@@ -763,6 +764,7 @@ class Feed_Buddy_Service {
 	 *
 	 * @param int   $user_id WordPress user ID.
 	 * @param array $state   Read state.
+	 * @return void
 	 */
 	private function save_read_state( $user_id, array $state ) {
 		update_user_meta( $user_id, self::META_READ_ITEMS, $state );

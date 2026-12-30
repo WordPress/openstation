@@ -234,9 +234,7 @@ export class Beeper {
 			return;
 		}
 		if ( ! this.ctx ) {
-			const Ctor =
-				window.AudioContext ??
-				( window as unknown as { webkitAudioContext?: typeof AudioContext } ).webkitAudioContext;
+			const Ctor = window.AudioContext ?? window.webkitAudioContext;
 			if ( Ctor ) {
 				this.ctx = new Ctor();
 			}

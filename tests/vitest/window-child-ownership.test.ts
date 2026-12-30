@@ -393,9 +393,9 @@ describe( 'child windows — a cascade is one focus change', () => {
 		await manager.openChild( 'owner', cfg( 'c2' ) );
 
 		const seen = vi.fn();
-		window.wp.hooks.addAction( HOOKS.WINDOW_FOCUSED, 'test/churn', seen );
+		window.wp!.hooks!.addAction( HOOKS.WINDOW_FOCUSED, 'test/churn', seen );
 		owner.minimize();
-		window.wp.hooks.removeAction( HOOKS.WINDOW_FOCUSED, 'test/churn' );
+		window.wp!.hooks!.removeAction( HOOKS.WINDOW_FOCUSED, 'test/churn' );
 
 		expect( seen ).toHaveBeenCalledTimes( 1 );
 	} );

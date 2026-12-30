@@ -31,11 +31,14 @@ import { loadTwoBundleCopies } from './helpers/bundle-seam';
 
 type Channels = typeof import( '../../src/window-channels' );
 
-/** The window-system copy and the shell copy, in that order. */
+/**
+ * The window-system copy and the shell copy, in that order. `as string`,
+ * because TypeScript cannot resolve a path with a query suffix.
+ */
 const loadCopies = (): Promise< [ Channels, Channels ] > =>
 	loadTwoBundleCopies< Channels >(
-		() => import( '../../src/window-channels?bundle-a' ) as Promise< Channels >,
-		() => import( '../../src/window-channels?bundle-b' ) as Promise< Channels >,
+		() => import( '../../src/window-channels?bundle-a' as string ) as Promise< Channels >,
+		() => import( '../../src/window-channels?bundle-b' as string ) as Promise< Channels >,
 	);
 
 describe( 'window-channels across a bundle seam', () => {

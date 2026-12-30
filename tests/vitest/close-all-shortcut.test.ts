@@ -16,17 +16,13 @@ import {
 	test,
 	vi,
 } from 'vitest';
+import type { OsConfirmOptions } from '../../src/os-confirm';
 
-interface ConfirmArgs {
-	rememberLabel?: string;
-	onRemember?: ( remember: boolean ) => void;
-}
-
-const confirmMock = vi.fn< ( options: ConfirmArgs ) => Promise< boolean > >();
+const confirmMock = vi.fn< ( options: OsConfirmOptions ) => Promise< boolean > >();
 const toastMock = vi.fn();
 
 vi.mock( '../../src/os-confirm', () => ( {
-	osConfirm: ( options: ConfirmArgs ) => confirmMock( options ),
+	osConfirm: ( options: OsConfirmOptions ) => confirmMock( options ),
 } ) );
 vi.mock( '../../src/toast', () => ( {
 	showToast: ( options: unknown ) => {

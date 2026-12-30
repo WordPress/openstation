@@ -35,8 +35,6 @@ const NONE: PluginSectionsHandle = { teardown: () => {}, afterHostSave: () => {}
 /** The request flag the server narrows the screen on. */
 const PROFILE_SECTIONS_FLAG = 'openstation_profile_sections';
 
-type Embed = ( host: HTMLElement, url: string ) => () => void;
-
 /** The narrowed screen for `userId`, or null when it has no plugin sections. */
 function pluginSectionsUrl( userId: number, cfg: ProfileHost[ 'config' ] ): string | null {
 	const sections = cfg.pluginSections;
@@ -66,7 +64,7 @@ function isProfileScreen( url: URL ): boolean {
  */
 export function mountPluginSections( section: HTMLElement, userId: number, host: ProfileHost ): PluginSectionsHandle {
 	const url = pluginSectionsUrl( userId, host.config );
-	const embed = ( window as unknown as { wp?: { os?: { embedAdminPage?: Embed } } } ).wp?.os?.embedAdminPage;
+	const embed = window.wp?.os?.embedAdminPage;
 	section.replaceChildren();
 	if ( ! url || ! embed ) {
 		section.hidden = true;

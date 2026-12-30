@@ -53,6 +53,7 @@ function openstation_beta_ajax_guard( $capability ) {
  * @since 0.1.0
  *
  * @param WP_Error $error Error to send.
+ * @return void
  */
 function openstation_beta_ajax_error( $error ) {
 	$data   = $error->get_error_data();
@@ -70,6 +71,7 @@ function openstation_beta_ajax_error( $error ) {
  * Ajax: current channel/build state.
  *
  * @since 0.1.0
+ * @return void
  */
 function openstation_beta_ajax_state() {
 	$guard = openstation_beta_ajax_guard( 'update_plugins' );
@@ -93,6 +95,7 @@ add_action( 'wp_ajax_openstation_beta_state', 'openstation_beta_ajax_state' );
  * Ajax: install a build (switch channel).
  *
  * @since 0.1.0
+ * @return void
  */
 function openstation_beta_ajax_switch() {
 	$guard = openstation_beta_ajax_guard( 'install_plugins' );

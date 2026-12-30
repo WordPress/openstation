@@ -113,7 +113,7 @@ function openstation_desktop_themes_ensure_dir() {
 
 	$index = $base . '/index.php';
 	if ( ! file_exists( $index ) ) {
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Writes in uploads directly, as `wp_upload_bits()` does.
 		file_put_contents( $index, "<?php // Silence is golden.\n" );
 	}
 
@@ -130,7 +130,7 @@ function openstation_desktop_themes_ensure_dir() {
 			. "\t<IfModule mod_authz_core.c>\n\t\tRequire all denied\n\t</IfModule>\n"
 			. "\t<IfModule !mod_authz_core.c>\n\t\tOrder deny,allow\n\t\tDeny from all\n\t</IfModule>\n"
 			. "</FilesMatch>\n";
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Writes in uploads directly, as `wp_upload_bits()` does.
 		file_put_contents( $htaccess, $rules );
 	}
 
@@ -301,7 +301,7 @@ function openstation_desktop_theme_icon_slots() {
  * the framework never knew about — no core change, no compiler
  * change. See docs/desktop-themes.md § "Texturing your own surface".
  *
- * @return array<string,array{type:string,prop:string}>
+ * @return array<string,array{type:string,prop:string,companions?:bool,sizeGroup?:string}>
  */
 function openstation_desktop_theme_texture_slots() {
 	$corner_size = '--os-window-corner-size';

@@ -783,7 +783,7 @@ describe( 'WindowManager — virtual desktops', async () => {
 		// new desktop has a window to focus. Without the desktop
 		// check, `isActive('a')` would stay true even though `a` is
 		// no longer visible.
-		const a = await manager.open( openConfig( 'a' ) );
+		await manager.open( openConfig( 'a' ) );
 		expect( manager.isActive( 'a' ) ).toBe( true );
 
 		const second = manager.createDesktop();

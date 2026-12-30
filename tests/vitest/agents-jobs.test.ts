@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { agentRequestId, JobRequestError, runAgentJob } from '../../src/agents-jobs';
+import type { AgentJobProgress } from '../../src/agents-jobs';
 import { dispatchAgentSendTo, resumeAgentJobIntoTranscript } from '../../src/agents-dispatch';
 import { agentsChatStore } from '../../src/agents-chat-store';
+
+type Fetcher = ( url: string, init: RequestInit ) => Promise< Response >;
+type ToolCall = AgentJobProgress[ 'toolCalls' ][ number ];
 
 const rest = { restRoot: 'https://example.test/wp-json/', restNonce: 'nonce' };
 const input = { message: 'Check SEO', source: 'send-to' as const, history: [] };
@@ -9,7 +13,7 @@ const id = '09a66ae0-077a-4000-8000-123456789abc';
 const result = { text: 'SEO complete', toolCalls: [], callToActions: [], turns: 4 };
 const job = ( status: string ) => ( { jobId: id, status, pollAfter: 3, result: status === 'completed' ? result : null } );
 const response = ( body: unknown, status = 200 ) => new Response( JSON.stringify( body ), { status } );
-const searched = { name: 'desktop-mode/search-posts', args: { search: 'seo' }, error: null };
+const searched: ToolCall = { name: 'desktop-mode/search-posts', args: { search: 'seo' }, error: null };
 const progress = ( ...toolCalls: Array< typeof searched > ) => ( { turn: toolCalls.length, toolCalls, updatedAt: 1700000000 } );
 
 beforeEach( () => {
@@ -195,7 +199,7 @@ describe( 'async agent transport', () => {
 			],
 		};
 		agentsChatStore.state.conversationIds = { 9: 7 };
-		const fetcher = vi.fn( async ( url: string ) => {
+		const fetcher = vi.fn< Fetcher >( async ( url: string ): Promise< Response > => {
 			if ( url.includes( '/conversations' ) ) return response( { id: 7 } );
 			return response( fetcher.mock.calls.length < 2 ? { ...job( 'running' ), progress: progress( searched ) } : job( 'completed' ) );
 		} );
@@ -210,7 +214,7 @@ describe( 'async agent transport', () => {
 		await task;
 		expect( row ).toMatchObject( { role: 'agent', text: result.text, pending: false } );
 		expect( row ).not.toHaveProperty( 'jobId' );
-		const calls = fetcher.mock.calls.map( ( [ url, init ] ) => [ init.method, url ] );
+		const calls = fetcher.mock.calls.map( ( [ url, init ] ) => [ init.method, url ] as const );
 		expect( calls.filter( ( [ , url ] ) => url.includes( '/invoke' ) ) ).toEqual( [] );
 		expect( calls.slice( 0, 2 ) ).toEqual( [
 			[ 'GET', `${ rest.restRoot }desktop-mode/v1/agents/9/jobs/${ id }` ],
@@ -227,7 +231,7 @@ describe( 'async agent transport', () => {
 			],
 		};
 		agentsChatStore.state.conversationIds = { 9: 7 };
-		const fetcher = vi.fn( async ( url: string ) => url.includes( '/conversations' )
+		const fetcher = vi.fn< Fetcher >( async ( url: string ) => url.includes( '/conversations' )
 			? response( { id: 7 } )
 			: response( { code: 'openstation_agent_job_not_found', message: 'Agent job not found.' }, 404 ) );
 		vi.stubGlobal( 'fetch', fetcher );

@@ -45,8 +45,11 @@ import type {
 	WallpaperTeardown,
 } from './types';
 
-interface WallpaperGlobals {
-	openStationWallpapers?: Record< string, WallpaperDef | undefined >;
+declare global {
+	interface Window {
+		/** Wallpapers by id. Each wallpaper's bundle adds its own. */
+		openStationWallpapers?: Record< string, WallpaperDef | undefined >;
+	}
 }
 
 interface LazyStore {
@@ -80,8 +83,7 @@ export function isPending( id: string ): boolean {
 }
 
 function readDef( id: string ): WallpaperDef | null {
-	const globals =
-		( window as unknown as WallpaperGlobals ).openStationWallpapers || {};
+	const globals = window.openStationWallpapers || {};
 	return globals[ id ] ?? null;
 }
 

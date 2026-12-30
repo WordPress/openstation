@@ -2,7 +2,7 @@
 
 Every custom post type your plugin registers shows up in the site
 window automatically, grouped into a folder named after your plugin.
-This page covers what you get for free, and the three hooks for the
+This page covers what you get for free, and the hooks for the
 cases where the defaults are wrong.
 
 ```php
@@ -133,50 +133,44 @@ icon grid:
 
 ```php
 add_filter(
-	'openstation_my_wordpress_post_type_entity',
-	static function ( $entity, $post_type ) {
-		if ( 'acme_import_log' === $post_type->name ) {
-			$entity['thumbnails'] = false;
+	'openstation_my_wordpress_app_sections',
+	static function ( $sections ) {
+		foreach ( $sections as $key => $section ) {
+			if ( 'acme_import_log' === ( $section['post_type'] ?? '' ) ) {
+				$sections[ $key ]['thumbnails'] = false;
+			}
 		}
-		return $entity;
-	},
-	10,
-	2
-);
-```
-
-## Registering a section by hand
-
-If you'd rather define the section yourself — a custom label, a
-different REST collection, your own render kind — add it through
-`openstation_my_wordpress_entities` with a `post_type` that matches.
-The automatic pass skips any type a section already covers, so there's
-no duplicate folder:
-
-```php
-add_filter(
-	'openstation_my_wordpress_entities',
-	static function ( $entities ) {
-		$entities[] = array(
-			'id'         => 'acme-recipes',
-			'label'      => __( 'Recipes', 'acme' ),
-			'icon'       => 'dashicons-food',
-			'restPath'   => 'acme/v1/recipes',
-			'kind'       => 'post',
-			'post_type'  => 'acme_recipe',
-			'thumbnails' => true,
-			'group'      => 'plugin:acme-suite',
-			'groupLabel' => __( 'Acme Suite', 'acme' ),
-			'groupIcon'  => 'dashicons-food',
-			'groupOrder' => 15,
-		);
-		return $entities;
+		return $sections;
 	}
 );
 ```
 
+## Changing a section by hand
+
+The same filter changes anything else about a section: its label, its
+icon, the capability it asks for. The automatic one for a post type has
+the id `cpt-<post type>`:
+
+```php
+add_filter(
+	'openstation_my_wordpress_app_sections',
+	static function ( $sections ) {
+		foreach ( $sections as $key => $section ) {
+			if ( 'cpt-acme_recipe' === $section['id'] ) {
+				$sections[ $key ]['label'] = __( 'Our recipes', 'acme' );
+				$sections[ $key ]['icon']  = 'dashicons-carrot';
+			}
+		}
+		return $sections;
+	}
+);
+```
+
+The filter runs after the automatic pass, so change the section that is
+there: adding a second one for the same post type gives you two folders.
+
 ## See also
 
-- [Hooks reference — WP Explorer](../hooks-reference.md#openstation_my_wordpress_entities--experimental)
+- [Hooks reference — WP Explorer](../hooks-reference.md#openstation_my_wordpress_app_sections--experimental-filter)
 - [JavaScript reference — WP Explorer](../javascript-reference.md#wp-explorer--extensibility-surface-experimental)
 - [WP Explorer — add a preview-pane action button](./my-wordpress-media-action.md)

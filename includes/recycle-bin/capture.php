@@ -80,6 +80,7 @@ function openstation_recycle_bin_capture_post_types() {
  * key so the table can show "deleted by Alice".
  *
  * @param int $post_id Post being trashed.
+ * @return void
  */
 function openstation_recycle_bin_on_trash_post( $post_id ) {
 	$post = get_post( $post_id );
@@ -101,6 +102,7 @@ function openstation_recycle_bin_on_trash_post( $post_id ) {
  * deleted via the standard postmeta cascade.
  *
  * @param int $post_id Post id being captured.
+ * @return void
  */
 function openstation_recycle_bin_record_capture( $post_id ) {
 	$user_id = get_current_user_id();
@@ -133,6 +135,7 @@ add_action( 'wp_trash_post', 'openstation_recycle_bin_on_trash_post', 10, 1 );
  * stamp the moment so the bin can show "by Alice, 5 minutes ago".
  *
  * @param int $comment_id Comment about to be trashed.
+ * @return void
  */
 function openstation_recycle_bin_on_trash_comment( $comment_id ) {
 	$comment_id = (int) $comment_id;

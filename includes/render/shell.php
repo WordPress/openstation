@@ -22,6 +22,8 @@ defined( 'ABSPATH' ) || exit;
  * floats above the classic layout via `position: fixed` in CSS; the
  * classic sidebar, body, and footer are hidden with `body.os-active`
  * selectors.
+ *
+ * @return void
  */
 function openstation_render_shell() {
 	if ( ! openstation_is_shell_request() ) {

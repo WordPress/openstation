@@ -98,6 +98,8 @@ function openstation_my_wordpress_collect_preview_actions() {
  * Enqueue the JS handles declared by visible preview-action
  * descriptors. Called from the bundle's `admin_enqueue_scripts`
  * hook so the handlers are wired before the bundle paints.
+ *
+ * @return void
  */
 function openstation_my_wordpress_enqueue_preview_action_scripts() {
 	if ( ! function_exists( 'openstation_my_wordpress_user_can_use' ) || ! openstation_my_wordpress_user_can_use() ) {

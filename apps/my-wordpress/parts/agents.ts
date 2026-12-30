@@ -149,7 +149,6 @@ export function openChatWindow( payload: AgentsPayload, agent: Agent ): void {
 	} );
 	const opened = shell().openWindow?.( payload.runWindowId, { source: 'agents' } );
 	if ( ! opened && typeof shell().openWindow !== 'function' ) {
-		// eslint-disable-next-line no-console
 		console.warn(
 			'[desktop-mode/agents] wp.os.openWindow is missing — desktop shell may not be ready.',
 		);

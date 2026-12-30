@@ -44,6 +44,13 @@ interface HudRow {
 	lingerTimer: ReturnType< typeof setTimeout > | null;
 }
 
+declare global {
+	interface Window {
+		/** Set once the HUD is mounted. */
+		__wpdUploadHud?: boolean;
+	}
+}
+
 const ROWS = new Map< File, HudRow >();
 let panel: HTMLElement | null = null;
 
@@ -58,10 +65,10 @@ export function mountUploadProgressHud(): void {
 	if ( document.body.hasAttribute( 'data-os-suppress-upload-hud' ) ) {
 		return;
 	}
-	if ( ( window as unknown as { __wpdUploadHud?: boolean } ).__wpdUploadHud ) {
+	if ( window.__wpdUploadHud ) {
 		return;
 	}
-	( window as unknown as { __wpdUploadHud?: boolean } ).__wpdUploadHud = true;
+	window.__wpdUploadHud = true;
 
 	const ns = 'desktop-mode/os-file-drop-hud';
 
@@ -170,7 +177,7 @@ function onStarted(
 			// we know the attachment id to delete). The actual state
 			// flip to `aborted` happens when UPLOAD_FAILED fires.
 			r.statusEl.textContent = 'Cancelling…';
-			( r.cancelBtn as unknown as { disabled: boolean } ).disabled = true;
+			( r.cancelBtn as HTMLElement & { disabled: boolean } ).disabled = true;
 			r.abort();
 		} else {
 			dismissRow( r );
@@ -252,7 +259,7 @@ function onFailed( file: File, error: Error ): void {
 	r.bar.removeAttribute( 'indeterminate' );
 	r.bar.setAttribute( 'tone', 'danger' );
 	r.cancelBtn.textContent = 'Dismiss';
-	( r.cancelBtn as unknown as { disabled: boolean } ).disabled = false;
+	( r.cancelBtn as HTMLElement & { disabled: boolean } ).disabled = false;
 	if ( error.name === 'UploadAbortedError' ) {
 		r.state = 'aborted';
 		r.statusEl.textContent = 'Cancelled';

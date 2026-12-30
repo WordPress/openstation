@@ -54,9 +54,6 @@ export const REQUIRED_COLUMN_KEYS = new Set< string >( [ 'title' ] );
  */
 const MOBILE_COLUMN_KEYS = new Set< string >( [ 'title', 'author', 'parent', 'date' ] );
 
-/** The REST `orderby` values a column click may send; anything else is the default. */
-export const ALLOWED_ORDERBY = [ 'date', 'title', 'author', 'modified', 'comment_count', 'menu_order' ] as const;
-
 /** The valid OS Settings keys for hidden columns in list apps. */
 export type HiddenColumnsSettingKey = 'nativePostsHiddenColumns' | 'nativePagesHiddenColumns';
 
@@ -65,7 +62,7 @@ export function getHiddenColumns( settingKey: HiddenColumnsSettingKey ): Set< st
 	try {
 		const api = window.wp?.os;
 		if ( api && typeof api.getOsSettings === 'function' ) {
-			const snap = api.getOsSettings() as unknown as Record< string, unknown >;
+			const snap = api.getOsSettings();
 			const val = snap[ settingKey ];
 			if ( Array.isArray( val ) ) {
 				return new Set( val.filter( ( v ): v is string => typeof v === 'string' ) );
@@ -342,7 +339,6 @@ export function resolveStatusSegments(): StatusSegment[] {
 		const out = hooks.applyFilters( HOOK_FILTER_STATUS_SEGMENTS, defaults );
 		return Array.isArray( out ) && out.length > 0 ? ( out as StatusSegment[] ) : defaults;
 	} catch ( err ) {
-		// eslint-disable-next-line no-console
 		console.error( `${ LOG } status-segments filter threw; falling back to defaults:`, err );
 		return defaults;
 	}
@@ -438,7 +434,6 @@ export function resolveBulkActions( defaults: BulkAction[], mode: PostsMode ): B
 		const out = hooks.applyFilters( HOOK_FILTER_BULK_ACTIONS, defaults, { mode } );
 		return Array.isArray( out ) ? ( out as BulkAction[] ) : defaults;
 	} catch ( err ) {
-		// eslint-disable-next-line no-console
 		console.error( `${ LOG } bulk-actions filter threw; falling back to defaults:`, err );
 		return defaults;
 	}
@@ -453,7 +448,6 @@ export function resolveToolbarTrailing( ctx: PostsWindowContext ): HTMLElement[]
 		const out = hooks.applyFilters( HOOK_FILTER_TOOLBAR_TRAILING, [], ctx );
 		return Array.isArray( out ) ? out.filter( ( el ): el is HTMLElement => el instanceof HTMLElement ) : [];
 	} catch ( err ) {
-		// eslint-disable-next-line no-console
 		console.error( `${ LOG } toolbar-trailing filter threw; ignoring:`, err );
 		return [];
 	}

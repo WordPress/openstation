@@ -11,7 +11,11 @@
 
 defined( 'ABSPATH' ) || exit;
 
-/** Register the authenticated, uncached single-turn transport. */
+/**
+ * Register the authenticated, uncached single-turn transport.
+ *
+ * @return void
+ */
 function openstation_register_mio_rest_route() {
 	register_rest_route(
 		'desktop-mode/v1',

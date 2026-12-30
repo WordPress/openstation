@@ -34,6 +34,8 @@ function makeWindow( icon: string ): HTMLElement {
 		y: 0,
 		width: 800,
 		height: 600,
+		minWidth: 320,
+		minHeight: 200,
 	} );
 }
 

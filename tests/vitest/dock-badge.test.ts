@@ -2,7 +2,8 @@
  * Tests for `Dock.setBadge` — the rail discriminator on the
  * `os/badge-changed` activity channel and the
  * client-override map that lets `replaceItems()` (live menu
- * refresh) preserve a badge a plugin had already set.
+ * refresh) preserve a badge a plugin had already set. And for the
+ * rail's other way to call the user, `setAttention`.
  *
  * Together with `desktop-icons-badge.test.ts` and the dock
  * resolver suite, this round-trips the "one shape across every
@@ -95,6 +96,21 @@ describe( 'Dock.setBadge — rail discriminator', () => {
 		off();
 	} );
 
+	test( 'a new count changes the pill in place, and what a screen reader says', () => {
+		const { container, dock } = mount( [ makeItem() ], 'left' );
+		const pills = () =>
+			Array.from( container.querySelectorAll( '.os-dock__badge' ), ( el ) => [
+				el.textContent,
+				el.getAttribute( 'aria-label' ),
+			] );
+		dock.setBadge( 'plugin-x', 1 );
+		expect( pills() ).toEqual( [ [ '1', '1 notification' ] ] );
+		dock.setBadge( 'plugin-x', 120 );
+		expect( pills() ).toEqual( [ [ '99+', '120 notifications' ] ] );
+		dock.clearBadge( 'plugin-x' );
+		expect( pills() ).toEqual( [] );
+	} );
+
 	test( 'replaceItems re-applies a client-set badge', () => {
 		const { container, dock } = mount( [ makeItem() ], 'left' );
 		dock.setBadge( 'plugin-x', 6 );
@@ -116,6 +132,55 @@ describe( 'Dock.setBadge — rail discriminator', () => {
 		// Server-declared badge of 3 paints; the cleared override
 		// did not stick around to suppress it.
 		expect( badgeText( container, 'plugin-x' ) ).toBe( '3' );
+	} );
+} );
+
+describe( 'Dock.setAttention', () => {
+	let dock: Dock;
+	let mood: () => string[];
+
+	beforeEach( () => {
+		installHooksStub();
+		vi.useFakeTimers();
+		const mounted = mount( [ makeItem() ] );
+		dock = mounted.dock;
+		mood = () =>
+			Array.from( mounted.container.querySelector( '.os-dock__item' )!.classList )
+				.filter( ( name ) => /--(attention|intensity)-/.test( name ) )
+				.map( ( name ) => name.replace( 'os-dock__item--', '' ) );
+	} );
+	afterEach( () => {
+		dock.destroy();
+		vi.useRealTimers();
+		clearHooksStub();
+		document.body.innerHTML = '';
+	} );
+
+	test( 'lasts four seconds, and a new request takes over the clock of the old one', () => {
+		dock.setAttention( 'plugin-x', 'pulse' );
+		expect( mood() ).toEqual( [ 'attention-pulse', 'intensity-normal' ] );
+
+		vi.advanceTimersByTime( 3000 );
+		dock.setAttention( 'plugin-x', 'shake', { intensity: 'strong', durationMs: 2000 } );
+		expect( mood() ).toEqual( [ 'attention-shake', 'intensity-strong' ] );
+		vi.advanceTimersByTime( 1900 );
+		expect( mood() ).toEqual( [ 'attention-shake', 'intensity-strong' ] );
+		vi.advanceTimersByTime( 100 );
+		expect( mood() ).toEqual( [] );
+
+		dock.setAttention( 'plugin-x', 'pulse' );
+		vi.advanceTimersByTime( 4000 );
+		expect( mood() ).toEqual( [] );
+	} );
+
+	test( 'a duration of 0 lasts until the next call, and a tile that is not here is no error', () => {
+		dock.setAttention( 'plugin-x', 'bounce', { durationMs: 0, intensity: 'subtle' } );
+		vi.advanceTimersByTime( 60_000 );
+		expect( mood() ).toEqual( [ 'attention-bounce', 'intensity-subtle' ] );
+		dock.setAttention( 'not-on-this-rail', null );
+		expect( mood() ).toHaveLength( 2 );
+		dock.setAttention( 'plugin-x', null );
+		expect( mood() ).toEqual( [] );
 	} );
 } );
 

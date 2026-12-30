@@ -16,8 +16,8 @@ describe( '@layout', () => {
 	} );
 
 	it( 'setCurrentLayout writes and reads', () => {
-		setCurrentLayout( 'spatial' );
-		expect( getCurrentLayout() ).toBe( 'spatial' );
+		setCurrentLayout( 'unified' );
+		expect( getCurrentLayout() ).toBe( 'unified' );
 	} );
 
 	it( 'subscribers fire on change', () => {
@@ -39,7 +39,7 @@ describe( '@layout', () => {
 		const cb = vi.fn();
 		const off = subscribeLayout( cb );
 		off();
-		setCurrentLayout( 'spatial' );
+		setCurrentLayout( 'unified' );
 		expect( cb ).not.toHaveBeenCalled();
 	} );
 } );
