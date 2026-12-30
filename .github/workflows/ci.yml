@@ -5,6 +5,21 @@ on:
     branches: [ trunk ]
   pull_request:
     branches: [ trunk ]
+  # Every Monday, on trunk: the same checks with the newest WordPress, Plugin
+  # Check, MariaDB and Node, instead of the versions below.
+  schedule:
+    - cron: '17 5 * * 1'
+
+# Pull requests and trunk run on these versions. They are fixed, so only a
+# change in this repository can turn a pull request red, never a release
+# somewhere else. The weekly run leaves them empty, which means the newest,
+# and takes the newest Node that `package.json` allows. When it passes, raise
+# them to what it used, and Node in `.nvmrc`.
+env:
+  WP_ENV_CORE: ${{ github.event_name != 'schedule' && 'WordPress/WordPress#7.2' || '' }}
+  WP_ENV_MARIADB_VERSION: ${{ github.event_name != 'schedule' && '12.3.4' || '' }}
+  PLUGIN_CHECK_VERSION: ${{ github.event_name != 'schedule' && '2.2.0' || '' }}
+  NODE_VERSION_FILE: ${{ github.event_name == 'schedule' && 'package.json' || '.nvmrc' }}
 
 # Least privilege: this workflow only reads the repo to lint, build, and test.
 # It never writes commits, comments, or releases, so every job gets read access
@@ -28,7 +43,8 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24'
+          node-version-file: ${{ env.NODE_VERSION_FILE }}
+          check-latest: ${{ github.event_name == 'schedule' }}
           cache: 'npm'
           cache-dependency-path: package-lock.json
 
@@ -110,7 +126,8 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24'
+          node-version-file: ${{ env.NODE_VERSION_FILE }}
+          check-latest: ${{ github.event_name == 'schedule' }}
           cache: 'npm'
           cache-dependency-path: package-lock.json
 
@@ -200,7 +217,8 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24'
+          node-version-file: ${{ env.NODE_VERSION_FILE }}
+          check-latest: ${{ github.event_name == 'schedule' }}
           cache: 'npm'
           cache-dependency-path: package-lock.json
 
@@ -237,7 +255,8 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24'
+          node-version-file: ${{ env.NODE_VERSION_FILE }}
+          check-latest: ${{ github.event_name == 'schedule' }}
           cache: 'npm'
           cache-dependency-path: package-lock.json
 
@@ -294,7 +313,7 @@ jobs:
         run: npx wp-env start --config .wp-env.plugin-check.json
 
       - name: Install Plugin Check plugin
-        run: npx wp-env run --config .wp-env.plugin-check.json cli wp plugin install plugin-check --activate
+        run: npx wp-env run --config .wp-env.plugin-check.json cli wp plugin install plugin-check --activate ${PLUGIN_CHECK_VERSION:+--version="$PLUGIN_CHECK_VERSION"}
 
       - name: Run Plugin Check
         run: |

@@ -9,7 +9,8 @@
  *
  * TypeScript's copy is read from its source, which works because these
  * constants are plain data. `tests/vitest/mio-defaults-parity.test.ts`
- * compares Mio's defaults the other way round.
+ * compares Mio's defaults the other way round. A few lists that two other
+ * files share are here too, such as the plugin's version.
  *
  * @package WordPress
  * @subpackage UnitTests
@@ -124,6 +125,31 @@ class Tests_OpenStation_TypescriptCopies extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The filter gets every shipped template. The function itself leaves out
+	 * the ones whose plugin is not active.
+	 *
+	 * @covers ::openstation_workspace_presets
+	 */
+	public function test_both_sides_ship_the_same_workspace_templates() {
+		$php = array();
+		add_filter(
+			'openstation_workspace_presets',
+			static function ( $presets ) use ( &$php ) {
+				$php = $presets;
+				return $presets;
+			}
+		);
+		openstation_workspace_presets();
+
+		$file = 'src/workspaces/presets.ts';
+		$this->assertSame( 1, preg_match( '/^function builtInPresets\(.*?^\}/ms', file_get_contents( OPENSTATION_DIR . $file ), $ts ), "$file has no `builtInPresets`." );
+		foreach ( array( 'id', 'label', 'icon', 'color', 'layout' ) as $field ) {
+			preg_match_all( "/^\t{3}$field: (?:__\( )?'([^'\n]*)'/m", $ts[0], $values );
+			$this->assertSame( array_column( $php, $field ), $values[1], $field );
+		}
+	}
+
+	/**
 	 * @covers ::openstation_sanitize_session
 	 */
 	public function test_the_server_keeps_every_field_of_a_saved_window() {
@@ -199,6 +225,21 @@ class Tests_OpenStation_TypescriptCopies extends WP_UnitTestCase {
 		preg_match_all( '/\[data-note-color="([a-z]+)"\]/', file_get_contents( OPENSTATION_DIR . 'assets/css/notes.css' ), $papers );
 
 		$this->assertEqualsCanonicalizing( openstation_notes_colors(), array_unique( $papers[1] ) );
+	}
+
+	/**
+	 * PHPCS reads the list in `phpcs.xml.dist` instead of the one Composer writes.
+	 */
+	public function test_phpcs_looks_in_every_standard_composer_installs() {
+		$installed = array( 'tools/phpcs' );
+		foreach ( json_decode( file_get_contents( OPENSTATION_DIR . 'composer.lock' ), true )['packages-dev'] as $package ) {
+			if ( 'phpcodesniffer-standard' === $package['type'] ) {
+				$installed[] = 'vendor/' . $package['name'];
+			}
+		}
+		preg_match( '/name="installed_paths" value="([^"]*)"/', file_get_contents( OPENSTATION_DIR . 'phpcs.xml.dist' ), $paths );
+
+		$this->assertEqualsCanonicalizing( $installed, explode( ',', $paths[1] ) );
 	}
 
 	/**

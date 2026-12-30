@@ -114,9 +114,9 @@ const SHOW_DELAY_MS = 130;
  */
 const HIDE_DELAY_MS = 240;
 /**
- * How long the exit plays before the node is removed. Must match the
- * longest transition on `.os-constellation--closing` in
- * `openstation-layout.css`.
+ * How long the exit plays before the node is removed. The panel carries
+ * it as `--os-cn-exit`, which `.os-constellation--closing` in
+ * `openstation-layout.css` reads.
  *
  * Deliberately less than half the entrance. A panel arriving is an
  * event worth a spring; a panel leaving is the user having already
@@ -379,6 +379,7 @@ export function mountDockConstellation(
 		if ( mode === 'cut' || prefersReducedMotion() ) {
 			dying.remove();
 		} else {
+			dying.style.setProperty( '--os-cn-exit', `${ EXIT_MS }ms` );
 			dying.classList.remove( 'os-constellation--open' );
 			// `--closing` marks every retiring panel — it is what
 			// `:not( --closing )` queries key off, ours and plugins'.
