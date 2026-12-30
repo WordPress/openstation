@@ -38,6 +38,7 @@ npm run typecheck
 npm run build
 npm run test:js
 vendor/bin/phpcs -n
+npm run typecheck:php
 
 [ "$mode" = fast ] && exit 0
 

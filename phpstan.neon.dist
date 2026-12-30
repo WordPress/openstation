@@ -1,0 +1,71 @@
+# Checks the types in the PHP code, as `npm run typecheck` does for TypeScript.
+# Run it with `npm run typecheck:php`. What to do with an error is in
+# docs/DEVELOPMENT.md, "PHP types (PHPStan)".
+
+includes:
+	- vendor/szepeviktor/phpstan-wordpress/extension.neon
+	- phpstan-baseline.neon
+
+parameters:
+	# Level 5 checks the arguments of a call. Level 6 adds that a function or a
+	# property has to say its types, natively or in the docblock. From level 7 on,
+	# WordPress's own docblocks get in the way: `WP_Query::$posts` holds
+	# `int|WP_Post`, so a loop over its posts would need a check that never fails.
+	level: 6
+
+	# Everything that ships, the plugins under extensions/ included.
+	paths:
+		- desktop-mode.php
+		- includes
+		- apps
+		- extensions
+	excludePaths:
+		- extensions/*/tests/*
+		- extensions/*/node_modules/*
+
+	# From `Requires PHP` in the plugin header to the newest PHP.
+	phpVersion:
+		min: 70400
+		max: 80600
+
+	# What the code uses and does not declare: constants, WooCommerce, Jetpack.
+	bootstrapFiles:
+		- tools/phpstan/bootstrap.php
+	scanFiles:
+		- tools/phpstan/stubs.php
+		- vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
+
+	# A docblock is a promise that a filter can break, so checking a documented
+	# type again at runtime is not an error.
+	treatPhpDocTypesAsCertain: false
+
+	# Any WordPress function can run a hook or a query, so what `$wpdb->last_error`
+	# or a queue said before the call says nothing about after it.
+	rememberPossiblyImpureFunctionValues: false
+
+	# An ignored error that is no longer there is an error too. It is what makes a
+	# fixed error leave the baseline.
+	reportUnmatchedIgnoredErrors: true
+
+	# An ignore in the code says why: `// @phpstan-ignore argument.type (reason)`.
+	reportIgnoresWithoutComments: true
+
+	ignoreErrors:
+		# `array` is enough. Say what is in it where that helps the reader.
+		-
+			identifier: missingType.iterableValue
+
+		# WordPress describes some functions with a type that follows the argument
+		# (`rest_sanitize_boolean()`). With a `mixed` one there is nothing to follow.
+		-
+			identifier: argument.templateType
+
+		# `array_filter( $list, 'strlen' )` drops the empty strings, on purpose.
+		-
+			identifier: argument.type
+			message: "#^Parameter \\#2 \\$callback of function array_filter expects .+, 'strlen' given\\.$#"
+
+		# An action ignores what a callback returns, so a function that others call
+		# for its result can be hooked as it is.
+		-
+			message: '#^Action callback returns .+ but should not return anything\.$#'

@@ -138,6 +138,12 @@ jobs:
       - name: Check plugin coding standards
         run: npm run lint:php
 
+      # Runs on the runner's own PHP. Which PHP that is changes nothing in the
+      # result (phpstan.neon.dist names the versions), so one row is enough.
+      - name: Check PHP types
+        if: matrix.php == '8.3'
+        run: npm run typecheck:php
+
       - name: Run Popup Siege registration smoke test
         run: php extensions/desktop-mode-popup-siege/tests/registration-smoke.php
 

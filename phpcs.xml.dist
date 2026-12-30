@@ -39,6 +39,11 @@
 	<exclude-pattern type="relative">^factory/worktrees/</exclude-pattern>
 	<!-- House sniff sources — PHPCS-convention code, not plugin code. -->
 	<exclude-pattern>/tools/phpcs/</exclude-pattern>
+	<!--
+		What PHPStan reads about code from elsewhere. The names belong to PHP, to
+		WordPress and to other plugins, so they cannot carry our prefix.
+	-->
+	<exclude-pattern>/tools/phpstan/</exclude-pattern>
 
 	<!--
 		PHP only.
