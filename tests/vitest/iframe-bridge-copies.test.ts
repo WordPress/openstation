@@ -1,6 +1,7 @@
 /**
  * A page in a window gets `wp.os.iframe` from one of two scripts, and both must
- * do the same: each test takes the same steps with each one, in a page of its own.
+ * do the same: the first tests take the same steps with each one, in a page of
+ * its own. The last ones load both in one page, as a window does.
  */
 import { afterEach, describe, expect, test } from 'vitest';
 import { JSDOM } from 'jsdom';
@@ -274,4 +275,64 @@ describe( 'the two copies of the iframe bridge', () => {
 			keepFiring( 'pointermove' );
 		}
 	} ) );
+
+	describe( 'in a window, which loads both and the standalone one first', () => {
+		/** A real frame, because some messages go to `window.top`, which no test can replace. */
+		function windowPage() {
+			const dom = new JSDOM( '<iframe></iframe>', { url: 'http://localhost/wp-admin/', runScripts: 'outside-only' } );
+			documents.push( dom );
+			const sent: unknown[] = [];
+			dom.window.postMessage = ( message: { type: string; topic?: string } ) => {
+				sent.push( message.topic ?? message.type );
+			};
+			const w = dom.window.document.querySelector( 'iframe' )!.contentWindow as unknown as JSDOM[ 'window' ];
+			w.document.body.innerHTML = SCREEN_META;
+			const handlers: Record< string, ( event: object, data?: object ) => void > = {};
+			const jQuery = () => ( {
+				on: ( names: string, handler: () => void ) => {
+					for ( const name of names.split( ' ' ) ) {
+						handlers[ name.split( '.' )[ 0 ] ] = handler;
+					}
+				},
+			} );
+			const updates = { queue: [] as object[] };
+			Object.assign( w, { jQuery, wp: { updates } } );
+			w.eval( script( 'src/iframe-bridge-standalone.ts' ) );
+			w.eval( script( 'src/chromeless-bridge.js' ) );
+			/** What the shell gets when core fires this event in the page. */
+			const after = ( name: string, data?: object ) => {
+				sent.length = 0;
+				handlers[ name ]?.( {}, data );
+				return [ ...sent ];
+			};
+			return { sent, updates, after };
+		}
+
+		test( 'installs what both have only once', () => {
+			const { sent } = windowPage();
+
+			for ( const type of [ 'os-ready', 'os-screen-meta', 'os-screen-meta-state' ] ) {
+				expect( sent.filter( ( message ) => message === type ), type ).toHaveLength( 1 );
+			}
+		} );
+
+		test( 'tells the shell when core has updated or installed a plugin', () => {
+			const { updates, after } = windowPage();
+
+			updates.queue.push( {} );
+			expect( after( 'wp-plugin-update-success' ) ).toEqual( [] );
+			updates.queue.pop();
+			expect( after( 'wp-plugin-update-success' ) ).toEqual( [ 'os-updates-changed' ] );
+			expect( after( 'wp-plugin-install-success' ) ).toEqual( [ 'os.plugin.changed' ] );
+		} );
+
+		test( 'tells the shell about a new login, and not about a session that never ended', () => {
+			const { after } = windowPage();
+			const tick = ( alive: boolean ) => after( 'heartbeat-tick', { 'wp-auth-check': alive } );
+
+			expect( tick( true ) ).toEqual( [] );
+			expect( tick( false ) ).toEqual( [] );
+			expect( tick( true ) ).toEqual( [ 'os-reauth-detected' ] );
+		} );
+	} );
 } );
