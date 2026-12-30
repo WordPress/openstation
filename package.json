@@ -130,13 +130,13 @@
 		"eslint-import-resolver-typescript": "^4.4.4",
 		"eslint-plugin-local-rules": "^3.0.2",
 		"jsdom": "^31.3.0",
-		"playwright": "1.66.0",
+		"playwright": "1.66.1",
 		"rollup-plugin-visualizer": "^7.0.1",
 		"typescript": "6.0.3",
 		"vite": "^7.3.8",
 		"vitest": "^4.1.12"
 	},
 	"dependencies": {
-		"pixi.js": "^8.18.1"
+		"pixi.js": "^8.24.0"
 	}
 }
