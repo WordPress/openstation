@@ -22,7 +22,7 @@
  * the whole shell.
  */
 
-import type { DesktopIconServerEntry, DockItemConfig } from './types';
+import type { DesktopIconServerEntry } from './types';
 import {
 	Dock,
 	type DockEntry,
@@ -899,7 +899,3 @@ export function createLayoutDispatcher(
 
 	return dispatcher;
 }
-
-// `DockItemConfig` is re-exported only because TypeScript needs the
-// import resolution for downstream `.d.ts` callers.
-export type { DockItemConfig };

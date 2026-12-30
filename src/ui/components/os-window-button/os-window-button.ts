@@ -63,9 +63,7 @@ import { styles } from './os-window-button.styles';
 /**
  * Inline SVG paths for the built-in icons. Each entry returns the
  * `<path>` / `<rect>` markup that sits inside a 12×12 viewBox,
- * rendered at 14×14 for crispness. Sourced directly from the old
- * `createControlButton()` helper in `window.ts` so visuals are
- * identical.
+ * rendered at 14×14 for crispness.
  *
  * These glyphs are NOT from `src/ui/icons`, and the reason is worth
  * writing down because it looks like an oversight.

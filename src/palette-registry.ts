@@ -42,7 +42,6 @@ export interface Palette {
 }
 
 const palettes: Palette[] = [];
-const listeners = new Set<() => void >();
 
 /**
  * Add a palette to the registry. Returns an unsubscribe function — call
@@ -65,12 +64,10 @@ export function registerPalette( p: Palette ): () => void {
 	} else {
 		palettes.push( p );
 	}
-	notify();
 	return () => {
 		const i = palettes.findIndex( ( x ) => x.id === p.id );
 		if ( i >= 0 ) {
 			palettes.splice( i, 1 );
-			notify();
 		}
 	};
 }
@@ -80,33 +77,12 @@ export function unregisterPalette( id: string ): void {
 	const idx = palettes.findIndex( ( x ) => x.id === id );
 	if ( idx >= 0 ) {
 		palettes.splice( idx, 1 );
-		notify();
 	}
 }
 
 /** Snapshot of all palettes in registration order. */
 export function listPalettes(): Palette[] {
 	return palettes.slice();
-}
-
-/** Subscribe to registry changes. */
-export function subscribePalettes( cb: () => void ): () => void {
-	listeners.add( cb );
-	return () => {
-		listeners.delete( cb );
-	};
-}
-
-function notify(): void {
-	for ( const cb of Array.from( listeners ) ) {
-		try {
-			cb();
-		} catch ( err ) {
-			if ( typeof console !== 'undefined' ) {
-				console.error( '[openstation] palette-registry listener threw:', err );
-			}
-		}
-	}
 }
 
 /**

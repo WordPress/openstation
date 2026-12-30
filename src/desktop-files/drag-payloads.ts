@@ -149,20 +149,3 @@ export function dragShortcutItems(
 	}
 	return data.ref ? [ data ] : [];
 }
-
-/** Concrete payload shapes consumed by drop targets. */
-export interface DesktopFileDragPayload {
-	type: 'desktop-file';
-	source: HTMLElement;
-	data: DesktopFileDragData;
-}
-
-export interface ShortcutDragPayload {
-	type: 'shortcut';
-	source: HTMLElement;
-	data: ShortcutDragData;
-}
-
-export type DesktopFilesDragPayload =
-	| DesktopFileDragPayload
-	| ShortcutDragPayload;

@@ -20,13 +20,6 @@
  *      postMessage shims; building it on pointer events keeps a single
  *      mental model.
  *
- * The legacy `setShortcutDragPayload` / `hasShortcutPayload` /
- * `readShortcutPayload` helpers in `desktop-files/drag-shortcut.ts`
- * are kept for backwards compat — third-party plugins that emitted
- * HTML5 drags with the legacy MIME continue to work, the manager
- * bridges them into a session at `dragstart` time and `preventDefault`s
- * the browser's native drag.
- *
  * Cross-iframe Media Library drags (`src/drag-bridge.ts`) remain a
  * separate channel. That bridge is a payload carrier, not a gesture
  * driver — its lifecycle is owned by the source/destination iframes,

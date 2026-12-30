@@ -5,7 +5,7 @@
  * `docs/living-tree-algorithm.md`. WordPress emits a {@link TreeSnapshot}
  * (raw metrics + compact DNA); {@link Hormones} is the only crossing into
  * the growth simulator; {@link Envelope} + {@link BranchNode} are the
- * morphology layer; {@link LeafDNA} feeds the decoration layer.
+ * morphology layer.
  */
 
 /** A 2D vector / point. */
@@ -26,21 +26,6 @@ export interface BranchDNA {
 	girth: number;
 	/** Relative length hint, 0..1. */
 	length: number;
-}
-
-/**
- * Compact descriptor for a single leaf's appearance. Derived from post
- * aggregates, never a full post row.
- */
-export interface LeafDNA {
-	/** Hue (0..360) — the site's canopy green with natural variation. */
-	hue: number;
-	/** Vitality, 0..1 — from `health01` / SEO. Drives green→yellow→red→grey. */
-	health01: number;
-	/** Age of the represented content in days — old posts curl / desaturate. */
-	ageDays: number;
-	/** View count for the cluster — drives leaf size via `log( visits )`. */
-	visits: number;
 }
 
 /**

@@ -392,7 +392,7 @@ export function wire( ctx: Ctx ): () => void {
 	teardowns.push( subscribeFootprintTarget( consumeFootprintTarget ) );
 
 	// --- the open target — "open this object in the explorer" ----------
-	// `openExplorerDetail()` / `openExplorerMedia()` (the desktop
+	// `openExplorerDetail()` (the desktop
 	// tiles' "Navigate into", the wallpaper preview's "Explore
 	// details", the Corkboard's "Open in <site>") stash the object and
 	// open this window; the navigation serialises behind whatever is
