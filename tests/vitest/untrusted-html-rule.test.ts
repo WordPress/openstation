@@ -31,10 +31,12 @@ new RuleTester().run( 'os-untrusted-html', rule, {
 		`${ ESC } box.innerHTML = \`<a class='\${ open ? 'on' : '' }' width=\${ Number( note.size ) } title="\${ esc( note.text ) }">\`;`,
 		`${ ESC } box.innerHTML = \`<a \${ note.text ? \`title="\${ esc( note.text ) }"\` : '' }>\`;`,
 		`${ ESC } box.innerHTML = '<p>name=' + esc( note.text ) + '</p>';`,
-		`${ ESC } box.innerHTML = \`<a href="https://example.org/\${ esc( note.slug ) }"><img src="\${ esc( note.icon ) }"></a>\`;`,
+		`${ ESC } box.innerHTML = \`<style>b { width: 1px }</style><img src="\${ esc( note.icon ) }">\${ esc( note.text ) }\`;`,
 	].map( inNotes ),
 	invalid: [
 		`box.innerHTML = note.text;`,
+		`frame.setAttribute( 'srcdoc', note.text );`,
+		"html`<iframe srcdoc=${ note.text }></iframe>`;",
 		// The right name on the wrong function.
 		`export function renderMarkdown( s ) { return s; } box.innerHTML = renderMarkdown( note.text );`,
 		`import { renderMarkdown } from './mine'; box.innerHTML = renderMarkdown( note.text );`,
@@ -57,9 +59,9 @@ new RuleTester().run( 'os-untrusted-html', rule, {
 		`${ ESC } const title = esc( note.text ); box.innerHTML = '<a title=' + title + '>';`,
 		`import { __ } from '../i18n'; box.innerHTML = \`<a title='\${ __( 'Close' ) }'>\`;`,
 		`${ ESC } box.innerHTML = \`<\${ open ? 'a' : 'b' } title='\${ esc( note.text ) }'>\`;`,
-		// Escaped, in an attribute that runs it.
+		// Escaped, where it can run.
 		`${ ESC } box.innerHTML = \`<a href="\${ esc( note.url ) }">\`;`,
-		`${ ESC } box.innerHTML = \`<iframe src="\${ esc( note.url ) }">\`;`,
-		`${ ESC } box.innerHTML = \`<b onclick="go( '\${ esc( note.text ) }' )">\`;`,
+		`${ ESC } box.innerHTML = \`<img><iframe src="\${ esc( note.url ) }">\`;`,
+		`${ ESC } frame.srcdoc = \`<style>b { color: \${ esc( note.color ) } }</style>\`;`,
 	].map( ( code ) => ( { ...inNotes( code ), errors: 1 } ) ),
 } );

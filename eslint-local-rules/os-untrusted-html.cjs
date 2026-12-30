@@ -19,12 +19,13 @@
  *   - what is put together from those: a template, a `+`, a ternary, a
  *     list, or a function of this file that returns one.
  *
- * What is safe between two tags can still end an attribute. So inside
- * `title="…"` it does not take a function that gives markup, and
- * elsewhere in a tag, as in `title='…'` and `title=…`, only a literal
- * and a number. The same goes for an attribute that can run what is in
- * it, such as `href="…"`. It does not see a tag that starts in one
- * statement and goes on in the next.
+ * What is safe between two tags can end an attribute, or run in it. So
+ * inside a tag it takes a literal and a number, and an escaped text only
+ * in double quotes, in an attribute that `WORDS` has.
+ *
+ * It catches a mistake, and is no wall against somebody who wants to get
+ * past it. It does not see a tag that starts in one statement and goes
+ * on in the next.
  *
  * Everything else is reported, a plain `html: string` parameter
  * included: whoever calls that function decides what is in it.
@@ -45,7 +46,7 @@ const HTML_METHODS = new Map( [
 ] );
 
 /** What a template leaves open when it is about to set one of the properties. */
-const HTML_BINDING = /\.(innerHTML|outerHTML|srcdoc)=["']?$/;
+const HTML_BINDING = /[.\s](innerHTML|outerHTML|srcdoc)=["']?$/;
 
 /**
  * The functions that give safe markup, and the file that holds each: the
@@ -85,15 +86,21 @@ const NEXT_PLACE = {
 	'single quotes': { "'": 'tag' },
 };
 
-/** The start of an address that can be `javascript:…`, or any part of a script, a style or a page. */
-const RUNS =
-	/\s(?:(?:xlink:)?href|(?:form)?action)\s*=\s*"\s*$|<(?:iframe|script|embed|object)\b[^<]*\s(?:src|data)\s*=\s*"\s*$|\s(?:on\w+|style|srcdoc)\s*=\s*"[^"]*$/i;
+/** The attributes that only say or name something, so that a text in them runs nothing. */
+const WORDS =
+	/(?:\s(?:alt|aria-[\w-]+|class|data-[\w-]+|placeholder|title|value)|<img\b[^<>]*\ssrc)\s*=\s*"[^"]*$/i;
 
-/** Where the next character of this markup lands: one of the places above, or what runs. */
+/** The inside of an element that holds code. */
+const CODE = /<(script|style)\b[^>]*>(?:(?!<\/\1)[^])*$/i;
+
+/** Where the next character of this markup lands: in a text, in one of `WORDS`, or in a tag or code. */
 function placeAfter( markup ) {
 	const signs = markup.match( /<(?=[a-z/])|[>"']/gi ) ?? [];
 	const place = signs.reduce( ( from, sign ) => NEXT_PLACE[ from ][ sign ] ?? from, 'text' );
-	return place === 'double quotes' && RUNS.test( markup ) ? 'what runs' : place;
+	if ( place === 'text' && ! CODE.test( markup ) ) {
+		return 'text';
+	}
+	return place === 'double quotes' && WORDS.test( markup ) ? 'words' : 'tag';
 }
 
 /** A pattern that is one list of what to keep: `[^a-z0-9-]`. */
@@ -120,16 +127,14 @@ module.exports = {
 			untrusted:
 				'This becomes HTML through `{{sink}}`. If somebody else wrote it (a note, a chat message, a model answer), it can carry a script. Use `textContent` for text, or `renderMarkdown()` from `src/markdown.ts` when it has formatting, and never write a second renderer. For markup of your own, use the kit\'s `html` template, which escapes what you insert, or escape `&`, `<`, `>` and `"` in this value. The rule: AGENTS.md, "Untrusted text becomes HTML through one renderer".',
 			inTag:
-				'This becomes HTML through `{{sink}}`, inside a tag. There a quote, an apostrophe or a space in it can end the attribute and start another. Put the attribute in double quotes, and in it only a text with `&`, `<`, `>` and `"` escaped.',
-			runs:
-				'This becomes HTML through `{{sink}}`, in an attribute that can run what is in it: an address like `javascript:…`, a handler, a style or a whole page. Escaping does not stop that. Check the value and set it on the element, not in the markup.',
+				'This becomes HTML through `{{sink}}`, where escaping is not enough: a quote or a space can end an attribute, and an address like `javascript:…`, a handler, a script or a style can run. In double quotes, `alt`, `aria-*`, `class`, `data-*`, `placeholder`, `title`, `value` and the `src` of an image take a text with `&`, `<`, `>` and `"` escaped. Check anything else, and set it on the element.',
 		},
 	},
 
 	create( context ) {
 		const { sourceCode } = context;
 		const reported = new Set();
-		const inTag = new Map();
+		const inTag = new Set();
 
 		function variableOf( { name }, scope ) {
 			return scope && ( scope.set.get( name ) ?? variableOf( { name }, scope.upper ) );
@@ -276,11 +281,10 @@ module.exports = {
 				// A letter, because it can be the name of a tag.
 				markup += 'x';
 				const parts = foreignParts( piece, seen );
-				const place = placeAfter( here );
-				if ( parts.length || place === 'text' || ! foreignParts( piece, seen, here ).length ) {
+				if ( parts.length || placeAfter( here ) === 'text' || ! foreignParts( piece, seen, here ).length ) {
 					return parts;
 				}
-				inTag.set( piece, place === 'what runs' ? 'runs' : 'inTag' );
+				inTag.add( piece );
 				return [ piece ];
 			} );
 		}
@@ -340,7 +344,7 @@ module.exports = {
 						return [];
 					}
 					const place = placeAfter( before );
-					if ( place === 'double quotes' ? shared in MARKUP : place !== 'text' && ( shared || escapesHtml( node ) ) ) {
+					if ( place === 'words' ? shared in MARKUP : place === 'tag' && ( shared || escapesHtml( node ) ) ) {
 						return [ node ];
 					}
 					if ( SHARED[ shared ] === 'src/i18n' ) {
@@ -370,7 +374,7 @@ module.exports = {
 				// Two sinks can share a helper.
 				if ( ! reported.has( node ) ) {
 					reported.add( node );
-					context.report( { node, messageId: inTag.get( node ) ?? 'untrusted', data: { sink } } );
+					context.report( { node, messageId: inTag.has( node ) ? 'inTag' : 'untrusted', data: { sink } } );
 				}
 			}
 		}
@@ -389,6 +393,9 @@ module.exports = {
 				const method = nameOf( callee );
 				if ( HTML_METHODS.has( method ) ) {
 					check( `${ method }()`, args[ HTML_METHODS.get( method ) ] );
+				}
+				if ( method === 'setAttribute' && args[ 0 ]?.value === 'srcdoc' ) {
+					check( 'srcdoc', args[ 1 ] );
 				}
 				if ( /^write(?:ln)?$/.test( method ) && nameOf( callee.object ) === 'document' ) {
 					args.forEach( ( arg ) => check( `document.${ method }()`, arg ) );
