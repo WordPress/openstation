@@ -20,7 +20,9 @@ For any JS change:
 3. Run `npm run lint` (or `lint:fix`). It must pass on everything you touched.
 4. Run `npm run test:js` and `npm run typecheck`. Both must stay green.
 
-`npm run lint` does not read the tests under `tests/vitest/`. `typecheck` and `test:js` cover those.
+**Lint scope:** `npm run lint` reads every JavaScript, TypeScript and CSS file, and the code inside HTML files. `npm run typecheck` reads every TypeScript file, `npm run lint:php` every PHP file, and `npm run lint:scripts` the shell and Python scripts. A new file is covered without being listed.
+
+CI also fails on an export, a file or a CSS class that nothing uses: `npm run lint:unused` and `npm run lint:css:unused`.
 
 ### Write new code as focused modules, not as one growing file
 
@@ -35,6 +37,8 @@ An app splits into a `parts/` directory: see ["Splitting a large app"](docs/app-
 **Declare the palette on `body.os-active`, never on `:root`.** The file is a dependency of `chromeless.css`, so it also loads inside every iframe window, and that document is a real `wp-admin` page. On `:root` the palette would repaint WordPress's own buttons, links and focus rings there. An admin page in a window looks exactly as it does outside one. That is a promise, and `tests/vitest/brand-palette.test.ts` holds you to it.
 
 **Read every token as `var( --token, <literal> )`, and never tidy the literal away.** The literal is the WordPress-admin value from before the brand. An iframe window renders on it, and so does the shell if the stylesheet fails to load. The Legacy theme was collected from it.
+
+`tests/vitest/stylesheet-token-reachability.test.ts` fails when a stylesheet writes a colour without reading a token, or reads a palette token without its literal.
 
 ### After a palette change, try the hover and pressed states
 
@@ -53,11 +57,11 @@ Look at the fills too: a chain can now end in a wash of 10% alpha.
 
 **Focus rings are the exception on every surface.** Focus does not dim and does not go neutral.
 
-`tests/vitest/accent-reach.test.ts` holds the component kit to this: a style file that reads `--os-ui-accent*` needs a line there with the state it marks. It does not read the stylesheets under `assets/css/`, so check those yourself.
+`tests/vitest/accent-reach.test.ts` holds the component kit to this: a style file that reads `--os-ui-accent*` needs a line there with the state it marks. For `assets/css/`, `stylesheet-token-reachability.test.ts` fails when a rule wears the accent and its selector names no state, icon or link. It goes by the name, so decoration on an `.is-…` class still passes.
 
 ### The holographic layer lives in `src/ui/holo.ts`
 
-**Don't give a new surface the holographic mesh by default.** It is a moment, not a skin. Form controls wear the flat accent when they are on, and `<os-button variant="holo">` is the only button with the mesh. Reduced motion stops the tilt, never the fill.
+**Don't give a new surface the holographic mesh by default.** It is a moment, not a skin. Form controls wear the flat accent when they are on, and `<os-button variant="holo">` is the only button with the mesh. Reduced motion stops the tilt, never the fill. A stylesheet that reads a holographic token has to be on the list in `tests/vitest/stylesheet-token-reachability.test.ts`.
 
 Read [`src/ui/AGENTS.md`](src/ui/AGENTS.md), which has the full rules and the traps, before changing anything under `src/ui/`.
 
@@ -71,7 +75,7 @@ Read [`src/ui/AGENTS.md`](src/ui/AGENTS.md), which has the full rules and the tr
 
 Nothing generates the file (not the build, not CI, not a script), and nothing should. There is deliberately no tool that can rewrite it.
 
-`Tests_OpenStation_DesktopThemesLegacy` is the guard. It pins the token count and a set of canonical values, and fails if a value stops satisfying the manifest's grammar, because a rejected token silently falls back to the built-in look. If you find yourself editing the JSON, that failing test asks: is this really what Legacy should say forever?
+Two tests guard it. `tests/vitest/brand-palette.test.ts` fails when any value changes. `Tests_OpenStation_DesktopThemesLegacy` fails when a value stops satisfying the manifest's grammar, because a rejected token silently falls back to the built-in look. If you find yourself editing the JSON, a failing test asks: is this really what Legacy should say forever?
 
 ### `desktop_mode_*` values are frozen — the name/value mismatch is deliberate
 
@@ -91,7 +95,9 @@ Nothing generates the file (not the build, not CI, not a script), and nothing sh
 
 So `const OPENSTATION_PORTAL_FLAG = 'desktop_mode_portal';` is **correct**. It is not a half-finished rename, so don't finish it.
 
-A rename migrates nothing. The code looks somewhere empty, and the user's icons, files, session or themes disappear while the data sits under the old name. PHPUnit can't catch it: it builds fresh tables and options on every run. A genuine rename needs a migration in `includes/migrations.php`.
+A rename migrates nothing. The code looks somewhere empty, and the user's icons, files, session or themes disappear while the data sits under the old name.
+
+`tests/phpunit/tests/storedNames.php` and `tests/vitest/web-storage-keys.test.ts` compare every stored name in the code with `docs/data-model.md`, in both directions. When one fails, put the old name back or move the data in `includes/migrations.php`. Never only edit the page.
 
 **A filter or action name that matches a stored key is not frozen: decouple it.** `openstation_desktop_themes` is the filter, `desktop_mode_desktop_themes` the option.
 
@@ -163,11 +169,13 @@ They mirror `WP_REST_Comments_Controller::check_read_post_permission()`.
 
 **Record the route's real gate in [`includes/rest/README.md`](includes/rest/README.md).** State the capability and the object-level checks. A row that only reads "logged-in" is a review flag, not a description.
 
-**Add a test that gives a Subscriber a restricted object**, in the shape of `aiNativeSearch.php`, `agentsAbilities.php`, `myWordpressCommentStats.php` and `myWordpressTermStats.php` in `tests/phpunit/tests/`. `readGateVerification.php` there checks the three helpers against Core.
+**Make sure a test gives a Subscriber a restricted object.** `securityReadGates.php` in `tests/phpunit/tests/` asks every GET route, read-only ability and app as a visitor, a Subscriber and a Contributor, and fails when an answer carries a hidden object. It finds a new one by itself. A new kind of private object needs a line in its `hide_everything()`, and a read that it can't ask needs a test of its own, in the shape of `aiNativeSearch.php` or `myWordpressCommentStats.php`. `readGateVerification.php` checks the three helpers against Core.
 
 ### Untrusted text becomes HTML through one renderer
 
 **Text someone else wrote (a note, a chat message, a model answer) reaches `innerHTML` only through `renderMarkdown()` (`src/markdown.ts`), or as `textContent`.** Never write a second renderer. When you change that renderer, keep its guarantees: escape the input first, treat any internal marker as text the user can type, check every value where it is written into the markup, and keep the output allowlist as the last step. The reasoning, the incident it came from, and the checklist are in [`docs/agents-security.md`](docs/agents-security.md#rendering-untrusted-text-as-html).
+
+Lint (`local-rules/os-untrusted-html`) fails when text that may be somebody else's becomes HTML without `renderMarkdown()`, an escape or a sanitizer.
 
 ### Use `wp.os.fetch` (or `trackedFetch`), never raw `fetch()`
 
@@ -200,6 +208,8 @@ Concrete checklist when adding UI:
 2. If it isn't but the shape is generic (a kind of dialog, picker, menu, status indicator that any future feature could reuse), **build it as a new `<os-*>` component**, folder under `src/ui/components/<name>/` with `<name>.ts` (Web Component class), `<name>.styles.ts` (shadow-DOM CSS), and `<name>.test.ts`. Register it in `src/ui/components/index.ts`. Document it via the `static help` block on the class (universal convention across the kit).
 3. Only fall back to bespoke DOM construction when the surface is feature-specific (a tile renderer that knows about placement metadata, a menu-flyout positioning rig).
 
+Lint (`local-rules/os-no-raw-controls`) fails on a raw control outside `src/ui/`. File and hidden inputs pass.
+
 The `<os-context-menu>` / `<os-context-menu-option>` and `<os-confirm-dialog>` pair are good examples, they replaced ~200 LOC of duplicated DOM construction across the wallpaper menu, the tile context menu, the create-folder dialog, and the recycle-bin/posts-window confirm prompts.
 
 ### No version-history annotations in docs or comments
@@ -212,6 +222,8 @@ The two deliberate exceptions:
 - Named refactors that a migration doc defines (e.g. "architecture-0.8.1") may be referenced by that name in file headers.
 
 If a change is big enough that "when did this change?" matters to plugin authors, that's a breaking change: write a `docs/migration-*.md` note instead of an inline version stamp.
+
+`tests/vitest/version-history.test.ts` fails when a comment or a doc dates something by one of our versions.
 
 ---
 
@@ -226,6 +238,8 @@ Uniform workflow across the repo. Once you're done with a batch of edits (don't 
 `phpcs -n` (errors only) is a CI gate and is currently clean. The JS pipeline does not cover PHP, so nothing else catches a regression here. `npm run lint:php:fix` handles the formatting rules; `npm run lint:php:all` adds the ~800 advisory warnings, which are deliberate and are not something to drive to zero.
 
 **Before silencing a finding, read `phpcs.xml.dist`** — the downgraded sniffs already carry their reasoning, and a new `phpcs:ignore` needs the same treatment: the reason on the same line, and a scoped `disable`/`enable` pair rather than a file-wide `disable`, so the next function that gets it wrong still trips. Full rationale in [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#coding-standards-phpcs).
+
+**Run `npm run typecheck:php` too.** It is PHPStan, runs on your own PHP without Docker, and gates CI. A new function says the types of its parameters and of what it returns. Never add to `phpstan-baseline.neon`: "PHP types (PHPStan)" in [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) says what to do with an error.
 
 Two traps: the `<arg name="extensions" value="php"/>` in the ruleset is load-bearing — without it PHPCS walks the built bundles in `assets/js/` and OOMs. And PHPCBF's `Squiz.PHP.EmbeddedPhp` fix mangles multi-line inline comments inside templates, so skim the diff for comments after a fix run.
 
