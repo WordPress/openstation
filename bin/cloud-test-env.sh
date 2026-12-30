@@ -59,8 +59,7 @@
 #   OPENSTATION_TESTS_WP_VERSION   WordPress + wp-phpunit version (both
 #                                  pinned to the same one). Default: the
 #                                  newest stable wp-phpunit release on
-#                                  Packagist, which is what CI's latest
-#                                  core has a test library for.
+#                                  Packagist.
 #   OPENSTATION_TESTS_PHP_VERSION  PHP of the test image. Default 8.3;
 #                                  CI also runs 8.4.
 #   OPENSTATION_TESTS_CACHE        Download/cache root.
@@ -330,9 +329,10 @@ ensure_db() {
 # 5. Pinned WordPress core + the matching test library
 # ---------------------------------------------------------------------
 
-# CI runs against the latest core (`"core": null`), and core and test
-# library have to match, so the default is the newest stable wp-phpunit
-# release: the latest core that has a test library. Offline, the newest
+# Core and test library have to match, so the default is the newest
+# stable wp-phpunit release: the latest core that has a test library.
+# Pull requests run on the core that `.github/workflows/ci.yml` names,
+# which can be older; its weekly run uses the latest. Offline, the newest
 # version already cached here stands in.
 resolve_wp_version() {
 	if [ -n "${OPENSTATION_TESTS_WP_VERSION:-}" ]; then
