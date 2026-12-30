@@ -57,7 +57,7 @@ const shim = ( name ) => resolve( here, 'src/shims', name );
  * gets 200 kB heavier again. So the version is checked, and a bump is
  * a deliberate act with a re-measure attached.
  */
-const PIXI_PINNED = '8.18.1';
+const PIXI_PINNED = '8.24.0';
 
 /**
  * PixiJS features Mio does not use, redirected to an empty module.
