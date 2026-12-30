@@ -97,7 +97,7 @@ So `const OPENSTATION_PORTAL_FLAG = 'desktop_mode_portal';` is **correct**. It i
 
 A rename migrates nothing. The code looks somewhere empty, and the user's icons, files, session or themes disappear while the data sits under the old name.
 
-`tests/phpunit/tests/storedNames.php` and `tests/vitest/web-storage-keys.test.ts` compare every stored name in the code with `docs/data-model.md`, in both directions. When one fails, put the old name back or move the data in `includes/migrations.php`. Never only edit the page.
+`tests/phpunit/tests/storedNames.php` and `tests/vitest/web-storage-keys.test.ts` compare every stored name in the code with `docs/data-model.md`, in both directions, and the ids of wallpapers, widgets and file openers that users have saved. When one fails, put the old name back or move the data in `includes/migrations.php`. Never only edit the page.
 
 **A filter or action name that matches a stored key is not frozen: decouple it.** `openstation_desktop_themes` is the filter, `desktop_mode_desktop_themes` the option.
 
@@ -208,7 +208,7 @@ Concrete checklist when adding UI:
 2. If it isn't but the shape is generic (a kind of dialog, picker, menu, status indicator that any future feature could reuse), **build it as a new `<os-*>` component**, folder under `src/ui/components/<name>/` with `<name>.ts` (Web Component class), `<name>.styles.ts` (shadow-DOM CSS), and `<name>.test.ts`. Register it in `src/ui/components/index.ts`. Document it via the `static help` block on the class (universal convention across the kit).
 3. Only fall back to bespoke DOM construction when the surface is feature-specific (a tile renderer that knows about placement metadata, a menu-flyout positioning rig).
 
-Lint (`local-rules/os-no-raw-controls`) fails on a raw control outside `src/ui/`. File and hidden inputs pass.
+Lint (`local-rules/os-no-raw-controls`) fails on a raw control in TypeScript outside `src/ui/`. File and hidden inputs pass. Nothing checks the PHP views.
 
 The `<os-context-menu>` / `<os-context-menu-option>` and `<os-confirm-dialog>` pair are good examples, they replaced ~200 LOC of duplicated DOM construction across the wallpaper menu, the tile context menu, the create-folder dialog, and the recycle-bin/posts-window confirm prompts.
 
