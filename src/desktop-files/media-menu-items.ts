@@ -34,18 +34,10 @@ import {
 	type RestPlacementShape,
 } from './rest';
 import type { TileMenuItem } from './tile-menu';
+import type { DesktopConfig } from '../types';
 
-interface MediaConfigShape {
-	canAddToMedia?: boolean;
-	canStartPost?: boolean;
-	canStartPage?: boolean;
-}
-
-function mediaConfig(): MediaConfigShape {
-	return (
-		( window.openStationConfig as { desktopStorage?: MediaConfigShape } | undefined )
-			?.desktopStorage ?? {}
-	);
+function mediaConfig(): Partial< NonNullable< DesktopConfig[ 'desktopStorage' ] > > {
+	return window.openStationConfig?.desktopStorage ?? {};
 }
 
 interface UploadFields {

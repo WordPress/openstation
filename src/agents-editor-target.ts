@@ -83,18 +83,7 @@ export function openAgentEditor( agentId: number ): void {
 	// alone never wakes subscribers.
 	agentEditorTarget.notify();
 
-	const openWindow = (
-		window as unknown as {
-			wp?: {
-				os?: {
-					openWindow?: (
-						id: string,
-						opts?: { source?: string },
-					) => boolean;
-				};
-			};
-		}
-	).wp?.os?.openWindow;
+	const openWindow = window.wp?.os?.openWindow;
 	if ( typeof openWindow === 'function' ) {
 		openWindow( MY_WORDPRESS_WINDOW_ID, { source: 'agents/editor' } );
 	}

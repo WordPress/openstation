@@ -372,9 +372,8 @@ interface Metadata {
 }
 
 function collectMetadata(): Metadata {
-	const cfg = ( window as unknown as {
-		wp?: { os?: { config?: { pluginVersion?: string; wordpressVersion?: string } } };
-	} ).wp?.os?.config;
+	const cfg: { pluginVersion?: string; wordpressVersion?: string } | undefined =
+		window.wp?.os?.config;
 	return {
 		pluginVersion: cfg?.pluginVersion ?? 'unknown',
 		wordpressVersion: cfg?.wordpressVersion ?? 'unknown',

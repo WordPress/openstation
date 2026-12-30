@@ -48,6 +48,12 @@ export class OsMultiselect extends Component {
 		'name',
 		'open',
 	] as const;
+	declare value: string | null;
+	declare label: string | null;
+	declare placeholder: string | null;
+	declare disabled: string | null;
+	declare open: string | null;
+
 	static styles = [ multiselectStyles ];
 
 	static help = {
@@ -271,12 +277,9 @@ export class OsMultiselect extends Component {
 	}
 
 	protected render() {
-		const label = ( this as unknown as { label: string | null } ).label || '';
-		const placeholder =
-			( this as unknown as { placeholder: string | null } ).placeholder ||
-			'All';
-		const disabled =
-			( this as unknown as { disabled: string | null } ).disabled !== null;
+		const label = this.label || '';
+		const placeholder = this.placeholder || 'All';
+		const disabled = this.disabled !== null;
 
 		if ( label ) {
 			this.setAttribute( 'aria-label', label );
@@ -341,8 +344,7 @@ export class OsMultiselect extends Component {
 	}
 
 	private _readValues(): string[] {
-		const raw =
-			( this as unknown as { value: string | null } ).value ?? '';
+		const raw = this.value ?? '';
 		return raw
 			.split( ',' )
 			.map( ( s ) => s.trim() )
@@ -351,7 +353,7 @@ export class OsMultiselect extends Component {
 
 	private _writeValueAttribute( vals: readonly string[] ): void {
 		const next = vals.join( ',' );
-		( this as unknown as { value: string } ).value = next;
+		this.value = next;
 	}
 
 	private _summarize( placeholder: string ): string {
@@ -372,14 +374,13 @@ export class OsMultiselect extends Component {
 	}
 
 	private _isOpen(): boolean {
-		return ( this as unknown as { open: string | null } ).open !== null;
+		return this.open !== null;
 	}
 
 	private _onTriggerClick( e: Event ): void {
 		e.stopPropagation();
 		e.preventDefault();
-		const disabled =
-			( this as unknown as { disabled: string | null } ).disabled !== null;
+		const disabled = this.disabled !== null;
 		if ( disabled ) {
 			return;
 		}

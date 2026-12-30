@@ -22,6 +22,7 @@
  * @public
  */
 
+import type { OpenStationPublicApi } from '../desktop';
 import { __, _n, sprintf } from '../i18n';
 import { openExplorerDetail } from '../open-targets/explorer-open';
 import { decodeHTML } from '../utils';
@@ -43,27 +44,6 @@ import type {
 	UserRef,
 	UserStats,
 } from './types';
-
-interface OpenWindowArgs {
-	id?: string;
-	baseId?: string;
-	url: string;
-	title: string;
-	icon?: string;
-}
-
-interface DesktopWindow {
-	isFullscreen?: () => boolean;
-	toggleFullscreen?: () => void;
-}
-
-interface DesktopApi {
-	windowManager?: {
-		open: ( args: OpenWindowArgs ) => unknown;
-		getFocused?: () => DesktopWindow | null;
-	};
-	deriveWindowId?: ( url: string ) => string;
-}
 
 type PanelView =
 	| { kind: 'post' }
@@ -258,8 +238,8 @@ export function renderPanel(
 		}
 	};
 
-	const desktopApi = (): DesktopApi => {
-		const wp = ( window.wp ?? {} ) as { os?: DesktopApi };
+	const desktopApi = (): Partial< OpenStationPublicApi > => {
+		const wp = window.wp ?? {};
 		return wp.os ?? {};
 	};
 

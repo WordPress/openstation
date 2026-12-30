@@ -64,20 +64,18 @@ export const NOTE_CREATED_EVENT = 'os-note-created';
 export const NOTES_HEARTBEAT_RESPONSE_FIELD = 'openstation_notes';
 
 /** `payload.data` for a `'note-draft'` drag (widget → wallpaper). */
-export interface NoteDraftDragData {
+export type NoteDraftDragData = {
 	text: string;
 	color: string;
 	isPublic: boolean;
-	[ key: string ]: unknown;
-}
+};
 
 /** `payload.data` for a `'note'` drag (reposition / trash). */
-export interface NoteDragData {
+export type NoteDragData = {
 	noteId: number;
 	canEdit: boolean;
 	updatedAtMs: number;
-	[ key: string ]: unknown;
-}
+};
 
 /** Heartbeat subscribe payload (`openstation_notes_subscribe`). */
 export interface NotesHeartbeatSubscribe {

@@ -160,7 +160,7 @@ function registerOn(
 				// gesture is the kind of partial success that reads as
 				// total success.
 				const set = dragPlacements(
-					data as unknown as DesktopFileDragData,
+					data as DesktopFileDragData,
 				);
 				if ( set.length > 1 ) {
 					return set.every(
@@ -223,7 +223,7 @@ function registerOn(
 				// the per-item helper, so this covers both.
 				void trashManyWithUndo(
 					dragPlacements(
-						session.payload.data as unknown as DesktopFileDragData,
+						session.payload.data as DesktopFileDragData,
 					),
 				);
 				return;
@@ -278,20 +278,7 @@ function registerOn(
 							( acc[ t.kind ] ??= [] ).push( t.ref );
 							return acc;
 						}, {} );
-					const announce = (
-						window.wp as
-							| {
-									os?: {
-										announceContentChange?: (
-											type: string,
-											action: string,
-											ids: number[],
-											owner?: string,
-										) => void;
-									};
-							}
-							| undefined
-					)?.os?.announceContentChange;
+					const announce = window.wp?.os?.announceContentChange;
 					for ( const [ kind, ids ] of Object.entries( trashed ) ) {
 						announce?.( kind, 'trashed', ids, 'recycle-bin' );
 					}

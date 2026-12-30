@@ -189,10 +189,19 @@ export interface GameChallengeRow {
 	updatedAtMs: number;
 }
 
-/**
- * The global game bundles publish their defs on. Mirrors
- * `window.openStationWallpapers` for wallpapers.
- */
-export interface GamesGlobals {
-	openStationGames?: Record< string, GameDef | undefined >;
+declare global {
+	interface Window {
+		/**
+		 * The global game bundles publish their defs on. Mirrors
+		 * `window.openStationWallpapers` for wallpapers.
+		 */
+		openStationGames?: Record< string, GameDef | undefined >;
+		/** Printed by `includes/games/window.php` for the hub's bundle. */
+		openStationGamesConfig?: {
+			restNonce: string;
+			gamesUrlBase: string;
+			challengesUrl: string;
+			usersSearchUrl: string;
+		};
+	}
 }

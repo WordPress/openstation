@@ -41,8 +41,8 @@ export function showDesktopNameHud( area: HTMLElement, label: string ): void {
 		timer = window.setTimeout( () => {
 			hud?.remove();
 			timer = null;
-		}, FADE_MS ) as unknown as number;
-	}, HOLD_MS ) as unknown as number;
+		}, FADE_MS );
+	}, HOLD_MS );
 }
 
 /** Drop the caption so `destroy()` leaves no timer on detached DOM. */

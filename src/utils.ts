@@ -9,9 +9,7 @@
  * its config.
  */
 export function adminBaseUrl(): string {
-	const desktop = ( window as unknown as {
-		wp?: { os?: { config?: { adminUrl?: string } } };
-	} ).wp?.os;
+	const desktop = window.wp?.os;
 	return desktop?.config?.adminUrl || '/wp-admin/';
 }
 

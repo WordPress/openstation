@@ -27,25 +27,12 @@ import type { WidgetContext, WidgetTeardown } from '../../widgets/types';
 import { startVisibilityAwarePoller } from '../../widgets/poller';
 import { adminBaseUrl as adminUrl, decodeHTML } from '../../utils';
 
-interface DesktopApi {
-	confirm?( opts: {
-		title?: string;
-		message: string;
-		confirmLabel?: string;
-		danger?: boolean;
-	} ): Promise< boolean >;
-}
-
-function desktopApi(): DesktopApi | undefined {
-	return ( window as unknown as { wp?: { os?: DesktopApi } } ).wp
-		?.os;
+function desktopApi() {
+	return window.wp?.os;
 }
 
 function restRoot(): string {
-	return (
-		( window as unknown as { wpApiSettings?: { root?: string } } )
-			.wpApiSettings?.root ?? '/wp-json/'
-	).replace( /\/$/, '' );
+	return ( window.wpApiSettings?.root ?? '/wp-json/' ).replace( /\/$/, '' );
 }
 
 /**
@@ -53,9 +40,7 @@ function restRoot(): string {
  * Used to scope the draft list to the current user.
  */
 function currentUserId(): number {
-	const desktop = ( window as unknown as {
-		wp?: { os?: { config?: { currentUserId?: number } } };
-	} ).wp?.os;
+	const desktop = window.wp?.os;
 	return Number( desktop?.config?.currentUserId ) || 0;
 }
 
@@ -84,11 +69,7 @@ const PANEL_CLASS = 'dm-drafts__suggest';
 
 /** True when an AI provider is configured (Settings → Connectors). */
 function aiAvailable(): boolean {
-	const win = window as unknown as {
-		openStationConfig?: {
-			aiAssistant?: { providerConfigured?: boolean };
-		};
-	};
+	const win = window;
 	return win.openStationConfig?.aiAssistant?.providerConfigured === true;
 }
 
@@ -147,9 +128,7 @@ async function fetchSuggestions( id: number ): Promise< DraftSuggestions > {
 
 /** `admin_url( 'options-connectors.php' )`, or '' when the shell hasn't published it. */
 function connectorsUrl(): string {
-	const win = window as unknown as {
-		openStationConfig?: { aiAssistant?: { connectorsUrl?: string } };
-	};
+	const win = window;
 	return win.openStationConfig?.aiAssistant?.connectorsUrl ?? '';
 }
 
@@ -944,8 +923,6 @@ const mount = async (
 	};
 };
 
-const w = window as unknown as {
-	openStationWidgets?: Record< string, typeof mount >;
-};
+const w = window;
 w.openStationWidgets = w.openStationWidgets ?? {};
 w.openStationWidgets[ WIDGET_ID ] = mount;

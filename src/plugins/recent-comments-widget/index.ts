@@ -59,8 +59,7 @@ function timeAgo( isoUtc: string ): string {
 }
 
 async function fetchComments(): Promise< CommentRow[] > {
-	const root = ( window as unknown as { wpApiSettings?: { root?: string } } )
-		.wpApiSettings?.root ?? '/wp-json/';
+	const root = window.wpApiSettings?.root ?? '/wp-json/';
 	// trackedFetch routes through the framework so requests feed the
 	// loading spinner + activity bus and the nonce is injected automatically.
 	const res = await trackedFetch(
@@ -188,8 +187,6 @@ const mount = async ( container: HTMLElement, _ctx: WidgetContext ): Promise< Wi
 	};
 };
 
-const w = window as unknown as {
-	openStationWidgets?: Record< string, typeof mount >;
-};
+const w = window;
 w.openStationWidgets = w.openStationWidgets ?? {};
 w.openStationWidgets[ WIDGET_ID ] = mount;

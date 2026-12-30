@@ -97,6 +97,11 @@ export class OsConfirmDialog extends Component {
 		'dismissable',
 		'remember-label',
 	] as const;
+	declare message: string | null;
+	declare 'confirm-label': string | null;
+	declare 'cancel-label': string | null;
+	declare 'remember-label': string | null;
+
 	static styles = [ dialogStyles ];
 
 	static help = {
@@ -426,17 +431,15 @@ export class OsConfirmDialog extends Component {
 	};
 
 	protected render() {
-		const title = ( this as unknown as { title: string | null } ).title ?? '';
-		const message = ( this as unknown as { message: string | null } ).message ?? '';
-		const confirmLabel =
-			( this as unknown as { 'confirm-label': string | null } )[ 'confirm-label' ] || 'Confirm';
-		const cancelLabel =
-			( this as unknown as { 'cancel-label': string | null } )[ 'cancel-label' ] || 'Cancel';
+		// Null without the attribute, though the DOM types `title` as a string.
+		const title = this.title ?? '';
+		const message = this.message ?? '';
+		const confirmLabel = this[ 'confirm-label' ] || 'Confirm';
+		const cancelLabel = this[ 'cancel-label' ] || 'Cancel';
 		const isDanger = this.hasAttribute( 'danger' );
 		const hideCancel = this.hasAttribute( 'hide-cancel' );
 		const isDismissable = this.hasAttribute( 'dismissable' );
-		const rememberLabel =
-			( this as unknown as { 'remember-label': string | null } )[ 'remember-label' ] ?? '';
+		const rememberLabel = this[ 'remember-label' ] ?? '';
 		return html`
 			<div class="dialog" tabindex="-1">
 				${ isDismissable

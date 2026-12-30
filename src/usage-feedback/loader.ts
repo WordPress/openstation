@@ -15,20 +15,11 @@ import { loadVendorScript } from '../wallpapers/vendor-loader';
 import type { UsageFeedbackApi, UsageFeedbackPromptOptions } from './types';
 
 function loadedApi(): UsageFeedbackApi | null {
-	return (
-		( window as unknown as { openStationUsageFeedback?: UsageFeedbackApi } )
-			.openStationUsageFeedback ?? null
-	);
+	return window.openStationUsageFeedback ?? null;
 }
 
 function bundleUrl(): string {
-	return (
-		(
-			window as unknown as {
-				openStationConfig?: { usageFeedbackBundleUrl?: string };
-			}
-		).openStationConfig?.usageFeedbackBundleUrl ?? ''
-	);
+	return window.openStationConfig?.usageFeedbackBundleUrl ?? '';
 }
 
 /** Show the prompt, loading its bundle first. */

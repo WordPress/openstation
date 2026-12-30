@@ -61,7 +61,7 @@ export function bindShellLifecycle(): void {
 		resizeTimer = window.setTimeout(
 			fireShellResize,
 			SHELL_RESIZE_DEBOUNCE_MS,
-		) as unknown as number;
+		);
 	} );
 
 	document.addEventListener( 'visibilitychange', () => {

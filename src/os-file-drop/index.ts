@@ -137,17 +137,7 @@ export async function routePickedFiles(
 	files: File[],
 	directory: boolean,
 ): Promise< void > {
-	const config = (
-		window as unknown as {
-			openStationConfig?: {
-				dropConfig?: DropConfig;
-				mediaUrl?: string;
-				restNonce?: string;
-				filesUrl?: string;
-				desktopStorage?: DesktopStorageConfig;
-			};
-		}
-	).openStationConfig;
+	const config = window.openStationConfig;
 	const dropConfig = config?.dropConfig ?? {
 		enabled: false,
 		allowedMimes: [],

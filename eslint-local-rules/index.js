@@ -6,6 +6,7 @@
  * `local-rules/<key>`.
  */
 module.exports = {
+	'no-unchecked-cast': require('./no-unchecked-cast.cjs'),
 	'os-component-registration': require('./os-component-registration.cjs'),
 	'os-css-duplicate-properties': require('./os-css-duplicate-properties.cjs'),
 	'os-css-valid-properties': require('./os-css-valid-properties.cjs'),

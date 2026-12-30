@@ -33,9 +33,7 @@ const GRID = '[data-os-games-grid]';
 const DETAIL = '[data-os-games-detail]';
 
 function currentUserId(): number {
-	const wpGlobal = window.wp as
-		| { os?: { config?: { currentUserId?: number } } }
-		| undefined;
+	const wpGlobal = window.wp;
 	return Number( wpGlobal?.os?.config?.currentUserId ) || 0;
 }
 

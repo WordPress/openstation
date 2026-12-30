@@ -39,6 +39,7 @@ import {
 	type MenuItemDef,
 	type RuntimeHost,
 } from './types';
+import type { PageWindow } from '../page-window';
 
 export interface SessionDeps {
 	root: HTMLElement;
@@ -127,11 +128,7 @@ const NONCE_RETRY_STEP_MS = 100;
 /** Ask Heartbeat for a tick now; the nonce refresh rides the response. */
 function requestHeartbeatTick(): void {
 	try {
-		(
-			window as unknown as {
-				wp?: { heartbeat?: { connectNow?: () => void } };
-			}
-		).wp?.heartbeat?.connectNow?.();
+		( window as PageWindow ).wp?.heartbeat?.connectNow?.();
 	} catch {
 		/* Heartbeat is unavailable; the regular schedule still applies. */
 	}

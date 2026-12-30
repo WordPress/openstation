@@ -22,19 +22,12 @@
  */
 
 import { setFolders } from './store';
-import type { RestFolderShape } from './rest';
-
-interface BootFoldersConfig {
-	filesBootFolders?: RestFolderShape[];
-}
 
 /**
  * @return True when a snapshot was found and applied.
  */
 export function seedBootFolders(): boolean {
-	const config = ( window as unknown as {
-		openStationConfig?: BootFoldersConfig;
-	} ).openStationConfig;
+	const config = window.openStationConfig;
 	const rows = config?.filesBootFolders;
 	if ( ! config || ! Array.isArray( rows ) ) {
 		return false;

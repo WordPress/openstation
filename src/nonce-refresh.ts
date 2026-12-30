@@ -235,18 +235,14 @@ function readShellConfig(): { restNonce?: unknown } | undefined {
 	if ( typeof window === 'undefined' ) {
 		return undefined;
 	}
-	return ( window as unknown as {
-		openStationConfig?: { restNonce?: unknown };
-	} ).openStationConfig;
+	return window.openStationConfig;
 }
 
 function readWindowConfigs(): Record< string, unknown > | undefined {
 	if ( typeof window === 'undefined' ) {
 		return undefined;
 	}
-	return ( window as unknown as {
-		openStationWindowConfig?: Record< string, unknown >;
-	} ).openStationWindowConfig;
+	return window.openStationWindowConfig;
 }
 
 /**

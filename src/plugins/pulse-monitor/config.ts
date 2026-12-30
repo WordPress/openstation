@@ -140,8 +140,7 @@ function segmentedField(
  * config; for anyone else the site-wide sources are not relayed anyway.
  */
 function countsVisitors(): boolean {
-	const config = ( window as unknown as { openStationConfig?: { extendedOptions?: { pulse_visitors?: boolean } | null } } )
-		.openStationConfig;
+	const config = window.openStationConfig;
 	return config?.extendedOptions?.pulse_visitors === true;
 }
 

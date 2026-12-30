@@ -18,15 +18,5 @@
 // challenge dialog) — nothing to register at the entry level.
 import { renderGamesHub } from './hub';
 
-// NOTE: kept in lock-step with the canonical declaration in
-// `src/native-windows.ts` — the two must agree structurally.
-type RenderCallback = ( body: HTMLElement ) => void;
-
-declare global {
-	interface Window {
-		openStationNativeWindows?: Record< string, RenderCallback | undefined >;
-	}
-}
-
 const registry = ( window.openStationNativeWindows ??= {} );
-registry[ 'desktop-mode-games' ] = renderGamesHub as RenderCallback;
+registry[ 'desktop-mode-games' ] = renderGamesHub;

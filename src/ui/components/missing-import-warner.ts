@@ -228,6 +228,9 @@ function observeRoot( root: Document | ShadowRoot ): void {
 	mo.observe( root, { childList: true, subtree: true } );
 }
 
+/** `attachShadow`, with the mark that says it is already the patched one. */
+type PatchedAttachShadow = Element[ 'attachShadow' ] & { __wpdPatched?: boolean };
+
 /**
  * Patch `Element.prototype.attachShadow` so we can observe shadow
  * roots created after startup. Only open roots are observable from
@@ -237,7 +240,7 @@ function observeRoot( root: Document | ShadowRoot ): void {
 function patchAttachShadow(): void {
 	const proto = Element.prototype;
 	const original = proto.attachShadow;
-	if ( ( original as unknown as { __wpdPatched?: boolean } ).__wpdPatched ) {
+	if ( ( original as PatchedAttachShadow ).__wpdPatched ) {
 		return;
 	}
 	const patched = function( this: Element, init: ShadowRootInit ): ShadowRoot {
@@ -247,7 +250,7 @@ function patchAttachShadow(): void {
 		}
 		return root;
 	};
-	( patched as unknown as { __wpdPatched: boolean } ).__wpdPatched = true;
+	( patched as PatchedAttachShadow ).__wpdPatched = true;
 	proto.attachShadow = patched;
 }
 

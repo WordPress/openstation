@@ -195,6 +195,9 @@ export default defineConfig( [
 			// dep tree, so we just turn the rule off rather than carry
 			// disable comments on every component leaf-import block.
 			'no-duplicate-imports': 'off',
+			// `x as unknown as T` hides as much as `any`, which the
+			// recommended set refuses already.
+			'local-rules/no-unchecked-cast': 'error',
 			// Local rule — fails when a module calls
 			// `document.createElement( 'os-foo' )` without also
 			// side-effect-importing `'…/ui/components/os-foo/os-foo'`.

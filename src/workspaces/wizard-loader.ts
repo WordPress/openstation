@@ -34,23 +34,20 @@ interface WizardApi {
 	closeWorkspaceWizard: () => void;
 }
 
+declare global {
+	interface Window {
+		openStationWorkspaceWizard?: WizardApi;
+	}
+}
+
 let generation = 0;
 
 function loadedApi(): WizardApi | null {
-	return (
-		( window as unknown as { openStationWorkspaceWizard?: WizardApi } )
-			.openStationWorkspaceWizard ?? null
-	);
+	return window.openStationWorkspaceWizard ?? null;
 }
 
 function bundleUrl(): string {
-	return (
-		(
-			window as unknown as {
-				openStationConfig?: { workspaceWizardBundleUrl?: string };
-			}
-		).openStationConfig?.workspaceWizardBundleUrl ?? ''
-	);
+	return window.openStationConfig?.workspaceWizardBundleUrl ?? '';
 }
 
 /**

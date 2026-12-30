@@ -21,6 +21,7 @@ import { MIO_DEFAULTS } from '../../../src/mio/config';
 import { mioPortraitDataUri } from '../../../src/mio/portrait';
 import { mulberry32, randomMioLook } from '../../../src/mio/randomize';
 import type { MioLook } from '../../../src/agents-types';
+import type { MioConfig } from '../../../src/mio/types';
 
 /** How many candidates a shuffle puts in front of someone. */
 export const FACE_CANDIDATES = 12;
@@ -66,7 +67,7 @@ export function faceCandidates(
  * is a silent failure rather than a loud one.
  */
 export function faceSrc( look: MioLook | null, size: number ): string {
-	return mioPortraitDataUri( ( look ?? {} ) as never, size );
+	return mioPortraitDataUri( ( look ?? {} ) as Partial< MioConfig >, size );
 }
 
 /**

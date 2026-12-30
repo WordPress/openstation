@@ -29,6 +29,8 @@
  * **Do not hand-edit the built JS — only this TS source.**
  */
 
+import type { TinyMceEditor } from './page-globals';
+
 interface ConnectionRecord {
 	id: string;
 	topics: string[];
@@ -128,12 +130,26 @@ type WindowChannelCb = (
 	meta: { channel: string },
 ) => void;
 
+/** In an iframe, `wp.os` is this object and not the shell's public API. */
 interface IframeWp {
 	os?: {
 		iframe?: IframeApi;
 		send?: ( channel: string, payload?: unknown ) => void;
 		on?: ( channel: string, cb: WindowChannelCb ) => () => void;
 	};
+}
+
+declare global {
+	interface Window {
+		// One flag for each handler this file installs. The inline bridge
+		// (`src/chromeless-bridge.js`) sets some of them too, so no page
+		// installs a handler twice.
+		__openStationEditorAutosaveInstalled?: boolean;
+		__openStationScreenMetaInstalled?: boolean;
+		__openStationOsFileDropForwarderInstalled?: boolean;
+		__openStationDragHoverForwarderInstalled?: boolean;
+		__openStationPointerForwarderInstalled?: boolean;
+	}
 }
 
 /**
@@ -173,9 +189,7 @@ interface IframeWp {
  * `openStationIframeBridge` IIFE global — no runtime consumers).
  */
 export function installEditorAutosaveHandler(): void {
-	const flagged = window as unknown as {
-		__openStationEditorAutosaveInstalled?: boolean;
-	};
+	const flagged = window;
 	if ( flagged.__openStationEditorAutosaveInstalled ) {
 		return;
 	}
@@ -210,8 +224,7 @@ export function installEditorAutosaveHandler(): void {
 		};
 	}
 
-	const getEditorWp = (): EditorWp | undefined =>
-		( window as unknown as { wp?: EditorWp } ).wp;
+	const getEditorWp = (): EditorWp | undefined => window.wp as EditorWp | undefined;
 
 	// Same-origin gate for editor-supplied links — the parent
 	// re-validates, but a clean contract beats relying on it.
@@ -403,12 +416,7 @@ export function installEditorAutosaveHandler(): void {
 		// content the preview has NOT already been shown — ours and
 		// core's own alike — as `os-editor-live-saved`.
 		if ( editorWp?.autosave?.server ) {
-			const jqWindow = window as unknown as {
-				jQuery?: ( el: Document ) => {
-					on: ( evt: string, cb: () => void ) => void;
-					off: ( evt: string ) => void;
-				};
-			};
+			const jqWindow = window;
 			const jq = jqWindow.jQuery;
 			if ( ! jq ) {
 				return null;
@@ -425,26 +433,7 @@ export function installEditorAutosaveHandler(): void {
 			// Declared up here because the content fingerprint reads
 			// the live editors, and it runs before the edit-event
 			// bindings further down.
-			interface TinyEditor {
-				on?: ( events: string, cb: () => void ) => void;
-				off?: ( events: string, cb: () => void ) => void;
-				getContent?: () => string;
-				isHidden?: () => boolean;
-			}
-			interface Tiny {
-				editors?: TinyEditor[];
-				get?: ( id: string ) => TinyEditor | null | undefined;
-				on?: (
-					name: string,
-					cb: ( e: { editor?: TinyEditor } ) => void,
-				) => void;
-				off?: (
-					name: string,
-					cb: ( e: { editor?: TinyEditor } ) => void,
-				) => void;
-			}
-			const tiny = ( window as unknown as { tinymce?: Tiny } )
-				.tinymce;
+			const tiny = window.tinymce;
 
 			/**
 			 * What the preview currently reflects: the title, the body
@@ -652,15 +641,15 @@ export function installEditorAutosaveHandler(): void {
 			// keystroke.
 			const tinyEvents =
 				'keyup input change undo redo SetContent ExecCommand';
-			const bound: TinyEditor[] = [];
-			const bindEditor = ( ed: TinyEditor | undefined ): void => {
+			const bound: TinyMceEditor[] = [];
+			const bindEditor = ( ed: TinyMceEditor | undefined ): void => {
 				if ( ed?.on ) {
 					ed.on( tinyEvents, schedule );
 					bound.push( ed );
 				}
 			};
 			( tiny?.editors ?? [] ).forEach( bindEditor );
-			const onAddEditor = ( e: { editor?: TinyEditor } ): void =>
+			const onAddEditor = ( e: { editor?: TinyMceEditor } ): void =>
 				bindEditor( e?.editor );
 			tiny?.on?.( 'AddEditor', onAddEditor );
 
@@ -832,11 +821,7 @@ export function installEditorAutosaveHandler(): void {
 			// Classic editor.
 			const triggerSave = editorWp?.autosave?.server?.triggerSave;
 			if ( typeof triggerSave === 'function' ) {
-				const jqWindow = window as unknown as {
-					jQuery?: (
-						el: Document,
-					) => { one: ( evt: string, cb: () => void ) => void };
-				};
+				const jqWindow = window;
 				const jq = jqWindow.jQuery;
 				if ( jq ) {
 					jq( document ).one( 'after-autosave.os-editor-preview', () =>
@@ -886,7 +871,7 @@ export function installEditorAutosaveHandler(): void {
 
 	installEditorAutosaveHandler();
 
-	const w = window as unknown as { wp?: IframeWp };
+	const w = window as { wp?: IframeWp };
 	if ( w.wp?.os?.iframe ) {
 		// Already installed (chromeless inline bridge ran first, or
 		// a previous load of this script). Don't double-install.
@@ -1025,7 +1010,7 @@ export function installEditorAutosaveHandler(): void {
 			let msg = '';
 
 			const shimReturnValue = ( e: Event ) => {
-				const self = e as unknown as Record<string, unknown>;
+				const self = e as Event & { _returnValue?: unknown };
 				Object.defineProperty( e, 'returnValue', {
 					get() {
 						return self._returnValue || '';
@@ -1037,7 +1022,7 @@ export function installEditorAutosaveHandler(): void {
 			};
 
 			const checkPrevent = ( event: Event, result: unknown ) => {
-				const retVal: unknown = ( event as unknown as Record<string, unknown> ).returnValue;
+				const retVal: unknown = event.returnValue;
 				const hasResult = typeof result === 'string' && result !== '';
 				const hasRetVal = typeof retVal === 'string' && retVal !== '';
 				if ( event.defaultPrevented || hasResult || hasRetVal ) {
@@ -1480,12 +1465,7 @@ export function installEditorAutosaveHandler(): void {
 	// (`__openStationScreenMetaInstalled`) prevents double-emission
 	// when the inline bridge also runs on the same response.
 	// -----------------------------------------------------------------
-	const sentinelHost = window as unknown as {
-		__openStationScreenMetaInstalled?: boolean;
-		__openStationOsFileDropForwarderInstalled?: boolean;
-		__openStationDragHoverForwarderInstalled?: boolean;
-		__openStationPointerForwarderInstalled?: boolean;
-	};
+	const sentinelHost = window;
 	if ( ! sentinelHost.__openStationScreenMetaInstalled ) {
 		sentinelHost.__openStationScreenMetaInstalled = true;
 		installScreenMetaHoist( parentOrigin );
@@ -1510,12 +1490,12 @@ export function installEditorAutosaveHandler(): void {
 			if ( ! types ) {
 				return false;
 			}
-			const list = types as unknown as {
+			const list: {
 				includes?: ( s: string ) => boolean;
 				contains?: ( s: string ) => boolean;
 				length: number;
 				[ i: number ]: string;
-			};
+			} = types;
 			if ( typeof list.includes === 'function' ) {
 				return list.includes( 'Files' );
 			}
@@ -1786,10 +1766,10 @@ export function installEditorAutosaveHandler(): void {
 			if ( ! types ) {
 				return false;
 			}
-			const list = types as unknown as {
+			const list: {
 				includes?: ( s: string ) => boolean;
 				contains?: ( s: string ) => boolean;
-			};
+			} = types;
 			if ( typeof list.includes === 'function' ) {
 				return list.includes( 'Files' );
 			}
@@ -2061,9 +2041,7 @@ export function installEditorAutosaveHandler(): void {
 				if ( ! panel ) {
 					return;
 				}
-				const jq = ( window as unknown as {
-					jQuery?: ( el: HTMLElement ) => { stop: ( c: boolean, j: boolean ) => unknown };
-				} ).jQuery;
+				const jq = window.jQuery;
 				if ( jq ) {
 					try {
 						jq( panel ).stop( true, false );

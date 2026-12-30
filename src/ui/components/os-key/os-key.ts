@@ -69,6 +69,12 @@ export class OsKey extends Component {
 		'modifier',
 		'disabled',
 	] as const;
+	declare key: string | null;
+	declare code: string | null;
+	declare label: string | null;
+	declare modifier: string | null;
+	declare disabled: string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -186,9 +192,8 @@ export class OsKey extends Component {
 	}
 
 	protected render() {
-		const label = ( this as unknown as { label: string | null } ).label;
-		const disabled =
-			( this as unknown as { disabled: string | null } ).disabled !== null;
+		const label = this.label;
+		const disabled = this.disabled !== null;
 		return html`
 			<button
 				part="button"
@@ -258,10 +263,8 @@ export class OsKey extends Component {
 	 * from firing when the user presses Ctrl+7.
 	 */
 	private matchesEvent( e: KeyboardEvent, _isUp = false ): boolean {
-		const expectedCode =
-			( this as unknown as { code: string | null } ).code || '';
-		const expectedKey =
-			( this as unknown as { key: string | null } ).key || '';
+		const expectedCode = this.code || '';
+		const expectedKey = this.key || '';
 		if ( expectedCode ) {
 			if ( e.code !== expectedCode ) {
 				return false;
@@ -274,8 +277,7 @@ export class OsKey extends Component {
 			return false;
 		}
 
-		const rawMod =
-			( this as unknown as { modifier: string | null } ).modifier || '';
+		const rawMod = this.modifier || '';
 		const required = new Set(
 			rawMod
 				.split( '+' )
@@ -297,20 +299,17 @@ export class OsKey extends Component {
 	}
 
 	private buildDetail( source: KeySource ): OsKeyDetail {
-		const label =
-			( this as unknown as { label: string | null } ).label ||
-			this.textContent?.trim() ||
-			'';
+		const label = this.label || this.textContent?.trim() || '';
 		return {
-			key: ( this as unknown as { key: string | null } ).key || '',
-			code: ( this as unknown as { code: string | null } ).code || '',
+			key: this.key || '',
+			code: this.code || '',
 			label,
 			source,
 		};
 	}
 
 	private isDisabled(): boolean {
-		return ( this as unknown as { disabled: string | null } ).disabled !== null;
+		return this.disabled !== null;
 	}
 
 	private emitKey( type: string, detail: OsKeyDetail ): void {
