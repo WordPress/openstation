@@ -53,6 +53,11 @@ jobs:
       - name: ESLint
         run: npm run lint
 
+      - name: Unused code and CSS
+        run: |
+          npm run lint:unused
+          npm run lint:css:unused
+
       - name: TypeScript (no emit)
         run: npm run typecheck
 

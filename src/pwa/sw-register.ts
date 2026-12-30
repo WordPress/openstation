@@ -630,14 +630,6 @@ export function getSwRegistrationStatus(): SwRegistrationStatus {
 	return _status;
 }
 
-/**
- * Synchronous accessor. Returns `null` until `registerServiceWorker`
- * resolves.
- */
-export function getServiceWorkerRegistration(): ServiceWorkerRegistration | null {
-	return _registration;
-}
-
 /** Test-only: clear cached registration. */
 export function _resetSwRegistration(): void {
 	_registration = null;

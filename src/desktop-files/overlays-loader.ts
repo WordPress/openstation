@@ -89,12 +89,3 @@ export function openUrlDialog(
 ): void {
 	void api().then( ( overlays ) => overlays?.openUrlDialog( ...args ) );
 }
-
-export function closeUrlDialog(): void {
-	window.openStationFilesOverlays?.closeUrlDialog();
-}
-
-/** `false` until the bundle has loaded — an unloaded dialog isn't open. */
-export function isUrlDialogOpen(): boolean {
-	return window.openStationFilesOverlays?.isUrlDialogOpen() ?? false;
-}

@@ -10,11 +10,6 @@
  * @public
  */
 
-export interface PixiPoint {
-	x: number;
-	y: number;
-}
-
 export interface PixiContainer {
 	x: number;
 	y: number;

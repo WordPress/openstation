@@ -10,11 +10,9 @@
  */
 
 import type { Desktop } from '../types';
-import { openWorkspaceWizard } from './wizard-loader';
 import {
 	captureWorkspaceWindows,
 	createWorkspace,
-	getActiveWorkspaceProfile,
 	getWorkspaceProfile,
 	provisionWorkspace,
 	setWorkspaceProfile,
@@ -133,6 +131,3 @@ export function createWorkspacesApi(
 		unregisterPreset: unregisterWorkspacePreset,
 	};
 }
-
-/** Re-exported so the shell can wire the editor without a second import. */
-export { getActiveWorkspaceProfile, openWorkspaceWizard };
