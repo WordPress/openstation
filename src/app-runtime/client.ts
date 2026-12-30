@@ -197,8 +197,11 @@ export interface ClientApp {
 	placeholder?: ( state: Record< string, unknown > ) => unknown;
 }
 
-interface ClientGlobals {
-	openStationApps?: Record< string, ClientApp | undefined >;
+declare global {
+	interface Window {
+		/** Client views by app id, published by {@link defineApp}. */
+		openStationApps?: Record< string, ClientApp | undefined >;
+	}
 }
 
 /**
@@ -232,12 +235,12 @@ export function defineApp< S extends Record< string, unknown >, D >(
 	if ( placeholder ) {
 		app.placeholder = ( state ) => placeholder( state as S );
 	}
-	const globals = window as unknown as ClientGlobals;
+	const globals = window;
 	( globals.openStationApps ??= {} )[ id ] = app;
 	return app;
 }
 
 /** The client half of an app, if its bundle has loaded. */
 export function clientAppFor( id: string ): ClientApp | undefined {
-	return ( window as unknown as ClientGlobals ).openStationApps?.[ id ];
+	return window.openStationApps?.[ id ];
 }

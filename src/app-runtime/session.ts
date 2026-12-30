@@ -127,11 +127,7 @@ const NONCE_RETRY_STEP_MS = 100;
 /** Ask Heartbeat for a tick now; the nonce refresh rides the response. */
 function requestHeartbeatTick(): void {
 	try {
-		(
-			window as unknown as {
-				wp?: { heartbeat?: { connectNow?: () => void } };
-			}
-		).wp?.heartbeat?.connectNow?.();
+		window.wp?.heartbeat?.connectNow?.();
 	} catch {
 		/* Heartbeat is unavailable; the regular schedule still applies. */
 	}

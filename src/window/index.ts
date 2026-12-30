@@ -161,19 +161,7 @@ import { resolveNativeUrlRemapTarget } from '../native-url-remap';
  * @param rawUrl The tab's declared admin URL.
  */
 function speculateTabDocument( rawUrl: string ): void {
-	const os = (
-		window as unknown as {
-			wp?: {
-				os?: {
-					getOsSettings?: () => { windowPrewarmEnabled?: boolean };
-					prewarmWindow?: (
-						id: string,
-						opts?: { params?: Record< string, string | number | boolean > },
-					) => Promise< boolean >;
-				};
-			};
-		}
-	).wp?.os;
+	const os = window.wp?.os;
 	if ( ! os?.getOsSettings?.().windowPrewarmEnabled ) {
 		return;
 	}
@@ -4322,9 +4310,7 @@ export class Window {
 		// Resolve the docks via the public API so a plugin shell
 		// implementation that swaps Dock instances at runtime still
 		// gets the latest reference.
-		const wp = ( window as unknown as {
-			wp?: { os?: { dock?: unknown; taskbar?: unknown } };
-		} ).wp;
+		const wp: { os?: { dock?: unknown; taskbar?: unknown } } | undefined = window.wp;
 		type SetAttentionFn = (
 			id: string,
 			m: WindowAttentionMode,

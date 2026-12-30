@@ -235,10 +235,10 @@ export function buildBlockSpec(
 // Gutenberg integration — minimally typed shim.
 // ---------------------------------------------------------------------
 
-interface WpBlocks {
-	createBlock( name: string, attributes?: Record< string, unknown > ): unknown;
-}
+type WpBlocks = NonNullable< WpGlobal[ 'blocks' ] >;
+type WpData = NonNullable< WpGlobal[ 'data' ] >;
 
+/** What this file uses of the `core/block-editor` store's actions. */
 interface WpDataDispatch {
 	insertBlocks( blocks: unknown[], index?: number, rootClientId?: string ): void;
 	/** Draws Gutenberg's own insertion line at `( rootClientId, index )`. */
@@ -249,23 +249,6 @@ interface WpDataDispatch {
 	): void;
 	hideInsertionPoint(): void;
 }
-
-interface WpDataSelect {
-	getBlockCount(): number;
-}
-
-interface WpData {
-	dispatch( store: 'core/block-editor' ): WpDataDispatch;
-	select( store: 'core/block-editor' ): WpDataSelect;
-}
-
-interface WpGlobal {
-	blocks?: WpBlocks;
-	data?: WpData;
-	domReady?: ( cb: () => void ) => void;
-}
-
-declare const window: Window & { wp?: WpGlobal };
 
 /**
  * Resolve `wp.blocks` + `wp.data` once they're both available. Polls
@@ -328,7 +311,7 @@ function trackInsertionPoint( x: number, y: number, doc?: Document ): void {
 		return;
 	}
 	lastInsertionPoint = point;
-	const dispatch = window.wp?.data?.dispatch( 'core/block-editor' );
+	const dispatch = window.wp?.data?.dispatch( 'core/block-editor' ) as WpDataDispatch | undefined;
 	if ( ! dispatch ) {
 		return;
 	}
@@ -345,7 +328,7 @@ function clearInsertionPoint(): void {
 	const hadPoint = lastInsertionPoint !== null;
 	lastInsertionPoint = null;
 	if ( hadPoint ) {
-		window.wp?.data?.dispatch( 'core/block-editor' )?.hideInsertionPoint();
+		( window.wp?.data?.dispatch( 'core/block-editor' ) as WpDataDispatch | undefined )?.hideInsertionPoint();
 	}
 }
 
@@ -371,7 +354,7 @@ async function performInsert(
 	clearInsertionPoint();
 	const { blocks, data } = await waitForEditor();
 	const block = blocks.createBlock( spec.name, spec.attributes );
-	const dispatch = data.dispatch( 'core/block-editor' );
+	const dispatch = data.dispatch( 'core/block-editor' ) as WpDataDispatch;
 	if ( point ) {
 		dispatch.insertBlocks( [ block ], point.index, point.rootClientId || undefined );
 	} else {

@@ -1380,16 +1380,7 @@ export class WindowManager {
 			// generic chromeless iframe, losing their custom UI.
 			const baseId = w.config.baseId || w.id;
 			if ( w.config.native ) {
-				const api = ( window as unknown as {
-					wp?: {
-						os?: {
-							openNewWindow?: (
-								id: string,
-								opts?: { source?: string },
-							) => boolean;
-						};
-					};
-				} ).wp?.os;
+				const api = window.wp?.os;
 				if ( api?.openNewWindow?.( baseId, { source: 'open-another' } ) ) {
 					return;
 				}
@@ -1415,16 +1406,7 @@ export class WindowManager {
 			// registry, same as `onOpenAnother`.
 			const baseId = w.config.baseId || w.id;
 			if ( w.config.native ) {
-				const api = ( window as unknown as {
-					wp?: {
-						os?: {
-							openNewWindow?: (
-								id: string,
-								opts?: { source?: string },
-							) => boolean;
-						};
-					};
-				} ).wp?.os;
+				const api = window.wp?.os;
 				if ( api?.openNewWindow?.( baseId, { source: 'open-in-new-window' } ) ) {
 					return;
 				}

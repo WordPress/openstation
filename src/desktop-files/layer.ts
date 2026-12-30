@@ -249,9 +249,7 @@ function takeBootPlacements( folderId: number ): RestPlacementShape[] | null {
 	if ( folderId !== 0 ) {
 		return null;
 	}
-	const cfg = ( window as unknown as {
-		openStationConfig?: { filesBootPlacements?: RestPlacementShape[] };
-	} ).openStationConfig;
+	const cfg = window.openStationConfig;
 	const list = cfg?.filesBootPlacements;
 	if ( ! cfg || ! Array.isArray( list ) ) {
 		return null;
@@ -1728,26 +1726,7 @@ function persistDockPromotedPosition(
 	x: number,
 	y: number,
 ): void {
-	const api = (
-		window as unknown as {
-			wp?: {
-				os?: {
-					getOsSettings?: () => {
-						dockPromotedPositions?: Record<
-							string,
-							{ x: number; y: number }
-						>;
-					};
-					updateOsSettings?: ( patch: {
-						dockPromotedPositions?: Record<
-							string,
-							{ x: number; y: number }
-						>;
-					} ) => void;
-				};
-			};
-		}
-	).wp?.os;
+	const api = window.wp?.os;
 	if ( ! api?.getOsSettings || ! api?.updateOsSettings ) {
 		return;
 	}

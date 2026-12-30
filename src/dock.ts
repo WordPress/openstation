@@ -2434,17 +2434,7 @@ export class Dock {
 			if ( e.pointerType !== 'mouse' ) {
 				return;
 			}
-			const os = (
-				window as unknown as {
-					wp?: {
-						os?: {
-							getOsSettings?: () => {
-								windowPrewarmEnabled?: boolean;
-							};
-						};
-					};
-				}
-			).wp?.os;
+			const os = window.wp?.os;
 			if ( ! os?.getOsSettings?.().windowPrewarmEnabled ) {
 				return;
 			}
@@ -2467,18 +2457,7 @@ export class Dock {
 		if ( this.windowManager.getById( id ) ) {
 			return;
 		}
-		const os = (
-			window as unknown as {
-				wp?: {
-					os?: {
-						prewarmWindow?: (
-							windowId: string,
-							opts?: { params?: Record< string, string | number | boolean > },
-						) => Promise< boolean >;
-					};
-				};
-			}
-		).wp?.os;
+		const os = window.wp?.os;
 		void ( params ? os?.prewarmWindow?.( id, { params } ) : os?.prewarmWindow?.( id ) );
 	}
 
@@ -2505,9 +2484,7 @@ export class Dock {
 				}
 				return;
 			}
-			const wp = ( window as unknown as {
-				wp?: { os?: { openWindow?: ( id: string ) => unknown } };
-			} ).wp?.os;
+			const wp = window.wp?.os;
 			wp?.openWindow?.( item.windowId );
 			return;
 		}

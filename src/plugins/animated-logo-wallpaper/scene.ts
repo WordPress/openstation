@@ -26,12 +26,6 @@
  */
 import type { Application, Container, Sprite, Texture } from 'pixi.js';
 
-declare global {
-	interface Window {
-		PIXI?: typeof import( 'pixi.js' );
-	}
-}
-
 export interface SceneHandle {
 	/** Stop the render loop and release WebGL resources. */
 	destroy(): void;

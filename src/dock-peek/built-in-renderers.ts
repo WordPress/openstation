@@ -197,6 +197,6 @@ interface FakeWpHooks {
 }
 
 function getWpHooks(): FakeWpHooks | null {
-	const wp = ( window as unknown as { wp?: { hooks?: FakeWpHooks } } ).wp;
+	const wp = window.wp;
 	return wp?.hooks ?? null;
 }

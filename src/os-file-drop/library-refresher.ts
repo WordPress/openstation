@@ -29,6 +29,13 @@ interface AfterUploadPayload {
 	context: DropContext;
 }
 
+declare global {
+	interface Window {
+		/** Set once the refresher is mounted. */
+		__wpdMediaLibraryRefresher?: boolean;
+	}
+}
+
 /**
  * Subscribe once to `after-upload`. Idempotent — repeated calls are
  * no-ops, matching how `mountUploadProgressHud()` mounts.
@@ -41,9 +48,7 @@ export function mountMediaLibraryRefresher(): void {
 	) {
 		return;
 	}
-	const sentinel = window as unknown as {
-		__wpdMediaLibraryRefresher?: boolean;
-	};
+	const sentinel = window;
 	if ( sentinel.__wpdMediaLibraryRefresher ) {
 		return;
 	}

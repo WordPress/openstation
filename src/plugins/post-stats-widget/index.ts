@@ -55,8 +55,7 @@ function shortLabel( ym: string ): string {
  * MONTHS_BACK zero-filled buckets, oldest first.
  */
 async function fetchBuckets(): Promise< Bucket[] > {
-	const root = ( window as unknown as { wpApiSettings?: { root?: string } } )
-		.wpApiSettings?.root ?? '/wp-json/';
+	const root = window.wpApiSettings?.root ?? '/wp-json/';
 	const res = await trackedFetch(
 		root.replace( /\/$/, '' ) + '/desktop-mode/v1/post-stats',
 		{ credentials: 'same-origin' },
@@ -289,8 +288,6 @@ const mount = async ( container: HTMLElement, _ctx: WidgetContext ): Promise< Wi
 	};
 };
 
-const w = window as unknown as {
-	openStationWidgets?: Record< string, typeof mount >;
-};
+const w = window;
 w.openStationWidgets = w.openStationWidgets ?? {};
 w.openStationWidgets[ WIDGET_ID ] = mount;

@@ -62,8 +62,10 @@ import type {
 	NativeWindowServerEntry,
 	NativeWindowTabEntry,
 	NativeWindowWireEntry,
+	RenderCallback,
 	WindowConfig,
 } from './types';
+import type { AppsApi } from './app-runtime';
 import type { WindowManager } from './window-manager';
 import type { Window as DesktopWindow } from './window';
 import {
@@ -76,8 +78,7 @@ import {
 
 /** The page's `openStationWindowConfig` map, when there is one. */
 function windowConfigs(): Record< string, unknown > | undefined {
-	const map = ( window as unknown as { openStationWindowConfig?: unknown } )
-		.openStationWindowConfig;
+	const map = window.openStationWindowConfig;
 	return map && typeof map === 'object'
 		? ( map as Record< string, unknown > )
 		: undefined;
@@ -505,11 +506,7 @@ function buildIframeContentRender(
 				try {
 					const doc = iframe.contentDocument;
 					if ( doc && ! doc.querySelector( 'script[data-os-iframe-bridge]' ) ) {
-						const bridgeUrl = (
-							window as unknown as {
-								openStationConfig?: { iframeBridgeUrl?: string };
-							}
-						).openStationConfig?.iframeBridgeUrl;
+						const bridgeUrl = window.openStationConfig?.iframeBridgeUrl;
 						if ( bridgeUrl ) {
 							const s = doc.createElement( 'script' );
 							s.src = bridgeUrl;
@@ -591,16 +588,7 @@ function buildIframeContentRender(
 				typeof ( data as { type?: string } ).type === 'string' &&
 				( data as { type: string } ).type.startsWith( 'os-bridge-' )
 			) {
-				const bridgeRouter = (
-					window as unknown as {
-						__openStationConnectionBridge?: {
-							routeIncomingFromIframe(
-								d: unknown,
-								fromWindowId?: string,
-							): void;
-						};
-					}
-				).__openStationConnectionBridge;
+				const bridgeRouter = window.__openStationConnectionBridge;
 				bridgeRouter?.routeIncomingFromIframe( data, windowId );
 			}
 			// Where the page is, for "Copy link": an isolated frame (the
@@ -1107,42 +1095,22 @@ export interface NativeWindowRegistryDeps {
 	desktopArea: HTMLElement;
 }
 
-/**
- * Render callback contract for native desktop windows.
- *
- * When the window opens, the shell clones the registered `<template>`
- * into `body`, then invokes the callback. Implementations enhance:
- * query for mount points the template declared (data attributes, ids,
- * classes) and light them up. To start from a blank canvas, call
- * `body.replaceChildren()` first.
- *
- * The optional second argument is a {@link NativeRenderContext} carrying
- * window-scoped helpers — `signal` (fires on close), `onResize`,
- * `onHide`, `onShow`, `markLoading`, `markReady`, plus the nested
- * `window.send/on` channel API. Existing unary callbacks
- * (`( body ) => …`) keep working — `ctx` is detected by arity, never
- * required.
- *
- * @public
- */
-type RenderCallback = (
-	body: HTMLElement,
-	ctx?: NativeRenderContext,
-) => void | ( () => void ) | Promise< void | ( () => void ) >;
-
-interface NativeWindowGlobals {
-	openStationNativeWindows?: Record< string, RenderCallback | undefined >;
-	/**
-	 * Deprecated legacy registry bag. Extension bundles built before
-	 * the rename (cron-manager, code-editor) register
-	 * their render callbacks here; the shell merges it at read time
-	 * so those windows stay interactive. New code must register on
-	 * `openStationNativeWindows`.
-	 *
-	 * Deliberately keeps its pre-rebrand spelling: the whole point of
-	 * the bag is to match what already-built bundles write.
-	 */
-	wpDesktopNativeWindows?: Record< string, RenderCallback | undefined >;
+declare global {
+	interface Window {
+		/** Render callbacks by window id. Each window's bundle adds its own. */
+		openStationNativeWindows?: Record< string, RenderCallback | undefined >;
+		/**
+		 * Deprecated legacy registry bag. Extension bundles built before
+		 * the rename (cron-manager, code-editor) register
+		 * their render callbacks here; the shell merges it at read time
+		 * so those windows stay interactive. New code must register on
+		 * `openStationNativeWindows`.
+		 *
+		 * Deliberately keeps its pre-rebrand spelling: the whole point of
+		 * the bag is to match what already-built bundles write.
+		 */
+		wpDesktopNativeWindows?: Record< string, RenderCallback | undefined >;
+	}
 }
 
 /**
@@ -1156,7 +1124,7 @@ interface NativeWindowGlobals {
  * would capture a stale callback.
  */
 function readGlobalRegistry(): Record< string, RenderCallback | undefined > {
-	const g = window as unknown as NativeWindowGlobals;
+	const g = window;
 	return {
 		...( g.wpDesktopNativeWindows || {} ),
 		...( g.openStationNativeWindows || {} ),
@@ -1894,11 +1862,7 @@ export function createNativeWindowSync(
 			// config, but the runtime's boot-time scan has already run.
 			// Re-scan synchronously before reading the native registry so
 			// the first click can hydrate the newly published app.
-			const apps = (
-				window.wp?.os as unknown as
-					| { apps?: { refresh?: () => unknown } }
-					| undefined
-			)?.apps;
+			const apps = ( window.wp?.os as { apps?: AppsApi } | undefined )?.apps;
 			apps?.refresh?.();
 			// Read the callback AFTER the load: on a lazy window this
 			// is the moment it exists.
@@ -2410,11 +2374,7 @@ export function createNativeWindowSync(
 			return false;
 		}
 		await ensureScript( entry );
-		const apps = (
-			window as unknown as {
-				wp?: { os?: { apps?: { prewarm?: ( appId: string, params?: Record< string, string | number | boolean > ) => boolean } } };
-			}
-		).wp?.os?.apps;
+		const apps = ( window.wp?.os as { apps?: AppsApi } | undefined )?.apps;
 		return apps?.prewarm?.( id, opts.params ?? {} ) === true;
 	};
 

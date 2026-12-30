@@ -13,11 +13,7 @@ export function liveRestNonce( installed: string ): string {
 	if ( typeof window === 'undefined' ) {
 		return installed;
 	}
-	const cfg = (
-		window as unknown as {
-			openStationConfig?: { restNonce?: unknown };
-		}
-	).openStationConfig;
+	const cfg = window.openStationConfig;
 	return typeof cfg?.restNonce === 'string' && cfg.restNonce
 		? cfg.restNonce
 		: installed;

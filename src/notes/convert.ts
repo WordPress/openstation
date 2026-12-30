@@ -90,9 +90,7 @@ function shellAdminUrl(): string | undefined {
 	if ( typeof fromApi === 'string' && fromApi ) {
 		return fromApi;
 	}
-	const global = (
-		window as unknown as { openStationConfig?: { adminUrl?: unknown } }
-	).openStationConfig?.adminUrl;
+	const global = window.openStationConfig?.adminUrl;
 	return typeof global === 'string' && global ? global : undefined;
 }
 

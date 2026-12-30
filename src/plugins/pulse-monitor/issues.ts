@@ -92,15 +92,13 @@ function explain( topic: PenaltyTopic ): string {
 }
 
 function adminUrl( path: string ): string {
-	const ajax = ( window as unknown as { ajaxurl?: string } ).ajaxurl;
+	const ajax = window.ajaxurl;
 	return ajax ? ajax.replace( /admin-ajax\.php.*$/, path ) : path;
 }
 
 /** Open an admin screen as a window, the way the shell's own notices do. */
 function openAdminScreen( path: string, title: string, icon: string ): void {
-	const manager = ( window.wp as unknown as {
-		os?: { windowManager?: { open?: ( cfg: Record< string, unknown > ) => unknown } };
-	} | undefined )?.os?.windowManager;
+	const manager = window.wp?.os?.windowManager;
 	const id = path.replace( /[^a-z0-9]+/gi, '-' ).replace( /-+$/, '' );
 	void manager?.open?.( { id, baseId: id, url: adminUrl( path ), title, icon } );
 }
@@ -260,9 +258,7 @@ export function renderIssues( body: HTMLElement ): () => void {
 
 /** Open (or focus) the Issues window. */
 export function openIssues(): void {
-	const os = ( window.wp as unknown as {
-		os?: { registerWindow?: ( def: Record< string, unknown > ) => unknown };
-	} | undefined )?.os;
+	const os = window.wp?.os;
 	void os?.registerWindow?.( {
 		id: ISSUES_WINDOW_ID,
 		title: __( 'Pulse Monitor — Issues' ),

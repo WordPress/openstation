@@ -53,11 +53,7 @@ function readiness(): boolean {
  * `window.openStationConfig`.
  */
 export function componentsBundleUrl(): string {
-	const cfg = (
-		window as unknown as {
-			openStationConfig?: { componentsBundleUrl?: string };
-		}
-	).openStationConfig;
+	const cfg = window.openStationConfig;
 	return cfg?.componentsBundleUrl ?? '';
 }
 

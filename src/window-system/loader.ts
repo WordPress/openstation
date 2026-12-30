@@ -75,9 +75,7 @@ function injectScript( scriptUrl: string ): Promise< void > {
  * config that PHP wrote onto `window.openStationConfig`.
  */
 export function windowSystemBundleUrl(): string {
-	const cfg = ( window as unknown as {
-		openStationConfig?: { windowSystemBundleUrl?: string };
-	} ).openStationConfig;
+	const cfg = window.openStationConfig;
 	return cfg?.windowSystemBundleUrl ?? '';
 }
 

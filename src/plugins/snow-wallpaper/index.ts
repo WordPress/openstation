@@ -450,11 +450,5 @@ const def: WallpaperDef = {
 	renderConfig: renderSnowConfig,
 };
 
-declare global {
-	interface Window {
-		openStationWallpapers?: Record< string, WallpaperDef >;
-	}
-}
-
 window.openStationWallpapers = window.openStationWallpapers || {};
 window.openStationWallpapers[ WALLPAPER_ID ] = def;

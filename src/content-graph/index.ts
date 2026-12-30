@@ -39,20 +39,6 @@ import type { SatelliteRef } from './satellites';
 import type { DesktopApiLike } from './pixi-types';
 import type { GraphNode, GroupFacet, PostTypeDescriptor } from './types';
 
-// The framework's actual signature is wider (`() => void | (() => void) |
-// Promise<…>`) but every feature bundle re-declares it as a narrow
-// `() => void` and global declarations must agree, so keep this in
-// lock-step. The async function below is still valid because TS lets
-// you assign a `Promise<…>`-returning function to a `() => void` type
-// — the framework reads the return value at runtime regardless.
-type RenderCallback = ( body: HTMLElement ) => void;
-
-declare global {
-	interface Window {
-		openStationNativeWindows?: Record< string, RenderCallback | undefined >;
-	}
-}
-
 const WINDOW_ID = 'desktop-mode-content-graph';
 
 /**
@@ -403,11 +389,8 @@ async function renderContentGraph( body: HTMLElement ): Promise< ActiveState > {
 }
 
 const registry =
-	( window.openStationNativeWindows ??
-		( window.openStationNativeWindows = {} ) ) as Record<
-		string,
-		RenderCallback | undefined
-	>;
+	window.openStationNativeWindows ??
+	( window.openStationNativeWindows = {} );
 // Return the render Promise so the framework keeps its loading
 // overlay up until the window is interactive: bundle loaded, Pixi
 // initialised, toolbar painted. The graph fetch itself is deliberately

@@ -48,12 +48,24 @@ import {
 /** Fired once, after the full chain has executed. */
 export const PALETTE_ASSETS_READY_EVENT = 'os-command-palette-ready';
 
+declare global {
+	interface WpGlobal {
+		/**
+		 * `@wordpress/data`. It types no store: a caller casts what
+		 * `select()` and `dispatch()` return to the few members it uses.
+		 */
+		data?: {
+			select( store: string ): unknown;
+			dispatch( store: string ): unknown;
+			subscribe( listener: () => void ): () => void;
+		};
+	}
+}
+
 let inflight: Promise< boolean > | null = null;
 
 function getManifest(): NonNullable< DesktopConfig[ 'commandPalette' ] > | null {
-	const config = (
-		window as unknown as { openStationConfig?: DesktopConfig }
-	).openStationConfig;
+	const config = window.openStationConfig;
 	const manifest = config?.commandPalette;
 	if ( ! manifest || ! Array.isArray( manifest.scripts ) ) {
 		return null;
@@ -63,11 +75,7 @@ function getManifest(): NonNullable< DesktopConfig[ 'commandPalette' ] > | null 
 
 /** Whether the `core/commands` store is reachable already. */
 function storeReady(): boolean {
-	const wp = (
-		window as unknown as {
-			wp?: { data?: { select?: ( store: string ) => unknown } };
-		}
-	).wp;
+	const wp = window.wp;
 	try {
 		return !! wp?.data?.select?.( 'core/commands' );
 	} catch {

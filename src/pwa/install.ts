@@ -53,6 +53,18 @@ interface BeforeInstallPromptEvent extends Event {
 	userChoice: Promise< { outcome: 'accepted' | 'dismissed' } >;
 }
 
+/** What some browsers add to `navigator`. TypeScript's DOM types have neither. */
+declare global {
+	interface Navigator {
+		/** iOS only: whether the page was opened from the home screen. */
+		readonly standalone?: boolean;
+		/** Chromium only. */
+		getInstalledRelatedApps?: () => Promise<
+			Array< { platform?: string; url?: string; id?: string } >
+		>;
+	}
+}
+
 /** Detect whether the browser thinks we're already running standalone. */
 export function isStandaloneDisplay(): boolean {
 	if ( typeof window === 'undefined' ) {
@@ -63,7 +75,7 @@ export function isStandaloneDisplay(): boolean {
 	}
 	// Safari-specific — `navigator.standalone` is non-standard but the
 	// only signal iOS exposes for "added to home screen".
-	const nav = window.navigator as unknown as { standalone?: boolean };
+	const nav = window.navigator;
 	return nav.standalone === true;
 }
 
@@ -90,11 +102,7 @@ export async function isLikelyInstalled(): Promise< boolean > {
 	if ( isStandaloneDisplay() ) {
 		return true;
 	}
-	const nav = window.navigator as unknown as {
-		getInstalledRelatedApps?: () => Promise<
-			Array< { platform?: string; url?: string; id?: string } >
-		>;
-	};
+	const nav = window.navigator;
 	if ( typeof nav.getInstalledRelatedApps !== 'function' ) {
 		return false;
 	}

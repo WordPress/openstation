@@ -30,7 +30,7 @@
 
 import * as registry from './registry';
 import { ensureDeferredStyle } from '../deferred-styles';
-import type { DesktopConfig, LazyScriptDependency } from '../types';
+import type { LazyScriptDependency } from '../types';
 import { startPlaytimeTracker } from './playtime';
 import type { PlaytimeTracker } from './playtime';
 import { ingestChallenges } from './challenges-store';
@@ -41,7 +41,6 @@ import type {
 	GameLaunchContext,
 	GameRegistryEntry,
 	GameScoreSubmission,
-	GamesGlobals,
 } from './types';
 
 interface DesktopGlobal {
@@ -142,9 +141,7 @@ const DEFAULT_GAME_MIN_HEIGHT = 380;
  * Exported for its test; `launchGame` is the production caller.
  */
 export function ensureGameStyles(): void {
-	const handles =
-		( window as unknown as { openStationConfig?: DesktopConfig } )
-			.openStationConfig?.gameStyleHandles ?? [];
+	const handles = window.openStationConfig?.gameStyleHandles ?? [];
 	for ( const handle of handles ) {
 		ensureDeferredStyle( handle );
 	}
@@ -171,7 +168,7 @@ export async function ensureGameRender(
 		before: entry.scriptBefore,
 		after: entry.scriptAfter,
 	} );
-	const globals = window as unknown as GamesGlobals;
+	const globals = window;
 	const def: GameDef | undefined = globals.openStationGames?.[ entry.id ];
 	if ( ! def || typeof def.render !== 'function' ) {
 		throw new Error(

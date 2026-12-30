@@ -245,18 +245,7 @@ export function openAgentChatWindow(
 	source = 'agents',
 ): void {
 	openAgentChat( agent );
-	const openWindow = (
-		window as unknown as {
-			wp?: {
-				os?: {
-					openWindow?: (
-						id: string,
-						opts?: { source?: string },
-					) => boolean;
-				};
-			};
-		}
-	).wp?.os?.openWindow;
+	const openWindow = window.wp?.os?.openWindow;
 	if ( typeof openWindow === 'function' ) {
 		openWindow( 'desktop-mode-agent-run', { source } );
 	}

@@ -75,6 +75,13 @@ interface WooConfig {
 	customerBands?: WooBand[];
 }
 
+declare global {
+	interface Window {
+		/** Printed by `includes/my-wordpress/integrations/woocommerce.php`. */
+		openStationWooConfig?: WooConfig;
+	}
+}
+
 /** A name paired with the screen that edits it. */
 interface LinkedRef {
 	label: string;
@@ -300,8 +307,7 @@ const SECTION_COUPONS = 'cpt-shop_coupon';
 const SECTION_CUSTOMERS = 'wc-customers';
 
 function getConfig(): WooConfig | null {
-	const cfg = ( window as unknown as { openStationWooConfig?: WooConfig } )
-		.openStationWooConfig;
+	const cfg = window.openStationWooConfig;
 	return cfg && typeof cfg.restRoot === 'string' ? cfg : null;
 }
 
@@ -2385,14 +2391,7 @@ async function renderCustomerWindow(
  * shell reads rather than through an import, because the shell owns
  * the window lifecycle and calls in.
  */
-type NativeWindowRenderer = (
-	body: HTMLElement,
-	ctx?: { params?: Record< string, string | number | boolean > },
-) => unknown;
-
-const nativeWindowRegistry = window as unknown as {
-	openStationNativeWindows?: Record< string, NativeWindowRenderer >;
-};
+const nativeWindowRegistry = window;
 nativeWindowRegistry.openStationNativeWindows =
 	nativeWindowRegistry.openStationNativeWindows ?? {};
 

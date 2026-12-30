@@ -120,26 +120,7 @@ const removedServerPlacementsByRef = new Map< string, RestPlacementShape >();
  * synchronously, and a later async re-run is a no-op.
  */
 function prunePromotedPositions( ids: string[] ): void {
-	const api = (
-		window as unknown as {
-			wp?: {
-				os?: {
-					getOsSettings?: () => {
-						dockPromotedPositions?: Record<
-							string,
-							{ x: number; y: number }
-						>;
-					};
-					updateOsSettings?: ( patch: {
-						dockPromotedPositions?: Record<
-							string,
-							{ x: number; y: number }
-						>;
-					} ) => void;
-				};
-			};
-		}
-	).wp?.os;
+	const api = window.wp?.os;
 	if ( ! api?.getOsSettings || ! api?.updateOsSettings ) {
 		return;
 	}

@@ -44,6 +44,13 @@ interface HudRow {
 	lingerTimer: ReturnType< typeof setTimeout > | null;
 }
 
+declare global {
+	interface Window {
+		/** Set once the HUD is mounted. */
+		__wpdUploadHud?: boolean;
+	}
+}
+
 const ROWS = new Map< File, HudRow >();
 let panel: HTMLElement | null = null;
 
@@ -58,10 +65,10 @@ export function mountUploadProgressHud(): void {
 	if ( document.body.hasAttribute( 'data-os-suppress-upload-hud' ) ) {
 		return;
 	}
-	if ( ( window as unknown as { __wpdUploadHud?: boolean } ).__wpdUploadHud ) {
+	if ( window.__wpdUploadHud ) {
 		return;
 	}
-	( window as unknown as { __wpdUploadHud?: boolean } ).__wpdUploadHud = true;
+	window.__wpdUploadHud = true;
 
 	const ns = 'desktop-mode/os-file-drop-hud';
 

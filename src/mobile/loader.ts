@@ -60,9 +60,7 @@ function injectScript( scriptUrl: string ): Promise< MobileApi > {
 
 /** The bundle URL the config blob carries; `''` when absent. */
 export function mobileBundleUrl(): string {
-	const cfg = ( window as unknown as {
-		openStationConfig?: { mobileBundleUrl?: string };
-	} ).openStationConfig;
+	const cfg = window.openStationConfig;
 	return cfg?.mobileBundleUrl ?? '';
 }
 

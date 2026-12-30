@@ -43,19 +43,6 @@ interface ChangedDetail {
 	ts?: number;
 }
 
-interface JQueryStaticLite {
-	( selector: Document | Element ): {
-		on: ( event: string, handler: ( ...args: unknown[] ) => void ) => void;
-		off: ( event: string, handler?: ( ...args: unknown[] ) => void ) => void;
-	};
-}
-
-declare global {
-	interface Window {
-		jQuery?: JQueryStaticLite;
-	}
-}
-
 /** Module-scoped state. Re-used across start/stop cycles. */
 const state = {
 	started: false,

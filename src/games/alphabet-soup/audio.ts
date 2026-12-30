@@ -71,8 +71,6 @@ interface AudioContextLike {
 	close: () => Promise< void >;
 }
 
-type AudioContextCtor = new () => AudioContextLike;
-
 function readStoredEnabled(): boolean {
 	try {
 		return window.localStorage.getItem( SOUND_STORAGE_KEY ) !== '0';
@@ -106,11 +104,7 @@ export function createSoupAudio(): SoupAudio {
 			}
 			return ctx;
 		}
-		const Ctor =
-			( window as unknown as { AudioContext?: AudioContextCtor } )
-				.AudioContext ??
-			( window as unknown as { webkitAudioContext?: AudioContextCtor } )
-				.webkitAudioContext;
+		const Ctor = window.AudioContext ?? window.webkitAudioContext;
 		if ( ! Ctor ) {
 			return null;
 		}

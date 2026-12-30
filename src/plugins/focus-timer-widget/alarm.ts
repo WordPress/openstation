@@ -17,10 +17,7 @@ export class Alarm {
 	/** Create/resume the audio context from within a user gesture. */
 	prime(): void {
 		if ( ! this.ctx ) {
-			const Impl: AudioCtor | undefined =
-				window.AudioContext ||
-				( window as unknown as { webkitAudioContext?: AudioCtor } )
-					.webkitAudioContext;
+			const Impl: AudioCtor | undefined = window.AudioContext || window.webkitAudioContext;
 			if ( Impl ) {
 				this.ctx = new Impl();
 			}

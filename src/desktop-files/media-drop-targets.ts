@@ -27,15 +27,8 @@ import { setFolderPlacements } from './store';
 import { registerTilePayloadHandler, type TilePayloadContext } from './tile-payloads';
 import type { DragSession } from '../drag';
 
-interface MediaConfigShape {
-	canAddToMedia?: boolean;
-}
-
 function canAddToMedia(): boolean {
-	return (
-		( window.openStationConfig as { desktopStorage?: MediaConfigShape } | undefined )
-			?.desktopStorage?.canAddToMedia === true
-	);
+	return window.openStationConfig?.desktopStorage?.canAddToMedia === true;
 }
 
 /** The post id of a live post tile the viewer could add media to, or 0. */

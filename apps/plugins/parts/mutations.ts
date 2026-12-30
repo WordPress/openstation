@@ -18,15 +18,7 @@
 import { __, sprintf } from '@openstation/app';
 import { decodeHTML } from '../../../src/utils';
 import { leaveForClassicAdmin } from '../../../src/exit-openstation';
-import type { DeactivationFeedbackApi } from '../../../src/deactivation-feedback';
 import { describeError, isActiveStatus, type InstalledPlugin, type PluginsHost } from './types';
-
-declare global {
-	interface Window {
-		/** Published by `deactivation-feedback[.min].js` once loaded. */
-		openStationDeactivationFeedback?: DeactivationFeedbackApi;
-	}
-}
 
 /**
  * True when the mutation just took OpenStation down: the row is our

@@ -79,12 +79,6 @@ const TICK_COOLDOWN_MS = 1000;
  */
 const RECOVERY_COOLDOWN_MS = 10_000;
 
-interface WpWithHeartbeat {
-	wp?: {
-		heartbeat?: { connectNow?: () => void };
-	};
-}
-
 let booted = false;
 let sawLoggedOut = false;
 let authLostAnnounced = false;
@@ -105,7 +99,7 @@ let reloadShell: () => void = () => {
 
 function connectNow(): void {
 	try {
-		const hb = ( window as unknown as WpWithHeartbeat ).wp?.heartbeat;
+		const hb = window.wp?.heartbeat;
 		if ( hb && typeof hb.connectNow === 'function' ) {
 			hb.connectNow();
 		}

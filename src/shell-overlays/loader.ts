@@ -160,9 +160,7 @@ export function ensureShellOverlaysLoaded(
  * have to plumb the URL through their own arguments.
  */
 export function shellOverlaysBundleUrl(): string {
-	const cfg = ( window as unknown as {
-		openStationConfig?: { shellOverlaysBundleUrl?: string };
-	} ).openStationConfig;
+	const cfg = window.openStationConfig;
 	return cfg?.shellOverlaysBundleUrl ?? '';
 }
 

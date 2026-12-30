@@ -355,6 +355,7 @@ import type {
 	WindowConfig,
 } from './types';
 import type { Window as DesktopWindow } from './window';
+import type { AppsApi } from './app-runtime';
 
 /* -------------------------------------------------------------------
  * Pre-bootstrap shim — installs `window.wp.os` synchronously at
@@ -765,7 +766,13 @@ export interface OpenStationPublicApi {
 	 * the AI Copilot's "open editor" tool, and by plugin authors
 	 * that want to surface a sister-plugin's window.
 	 */
-	openWindow: ( id: string, opts?: { source?: string } ) => boolean;
+	openWindow: (
+		id: string,
+		opts?: {
+			source?: string;
+			params?: Record< string, string | number | boolean >;
+		},
+	) => boolean;
 	/**
 	 * Spawn a brand-new instance of a registered native window — even
 	 * when one is already open. Returns `true` when the registry
@@ -775,7 +782,13 @@ export interface OpenStationPublicApi {
 	 * Powers the dock-peek "+" button for native windows so they
 	 * behave like iframe windows do: every "+" yields a duplicate.
 	 */
-	openNewWindow: ( id: string, opts?: { source?: string } ) => boolean;
+	openNewWindow: (
+		id: string,
+		opts?: {
+			source?: string;
+			params?: Record< string, string | number | boolean >;
+		},
+	) => boolean;
 	/**
 	 * Mount a chromeless admin page inside an element of a native
 	 * window's body, and return the teardown — a tab whose page is one
@@ -3715,9 +3728,7 @@ function init(): void {
 			// `wp.os.apps` is the app runtime's namespace, registered by
 			// its own bundle once any app window has opened — which an
 			// already-open Preferences window guarantees.
-			const apps = ( window.wp?.os as {
-				apps?: { local: ( id: string, action: string, args: Record< string, unknown > ) => void };
-			} | undefined )?.apps;
+			const apps = ( window.wp?.os as { apps?: AppsApi } | undefined )?.apps;
 			apps?.local( OS_SETTINGS_WINDOW_ID, 'tab', { value: opts.tabId } );
 		}
 		if ( opts.sectionId ) {
@@ -4690,11 +4701,7 @@ function init(): void {
 	// from the parent, which produces the WP loading spinner the
 	// user explicitly asked us not to show. Native windows still
 	// react via `wp.os.subscribe()`; nothing here.
-	(
-		window as unknown as {
-			__openStationConnectionBridge?: ReturnType< typeof createConnectionBridge >;
-		}
-	).__openStationConnectionBridge = connectionBridge;
+	window.__openStationConnectionBridge = connectionBridge;
 	// Tear down connections when their target window closes.
 	addAction( HOOKS.WINDOW_CLOSED, 'desktop-mode/connection-cleanup', ( e: { windowId?: string } ) => {
 		if ( e?.windowId ) {

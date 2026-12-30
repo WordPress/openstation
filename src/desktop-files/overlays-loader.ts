@@ -19,11 +19,7 @@ import { loadVendorScript } from '../wallpapers/vendor-loader';
 
 /** URL from the boot config; `''` disables the surfaces outright. */
 function bundleUrl(): string {
-	const config = (
-		window as unknown as {
-			openStationConfig?: { filesOverlaysBundleUrl?: string };
-		}
-	).openStationConfig;
+	const config = window.openStationConfig;
 	return config?.filesOverlaysBundleUrl ?? '';
 }
 

@@ -18,9 +18,4 @@
 
 import { openItemVisibilityMenu, openRailMenu } from './item-visibility-menu';
 
-( window as unknown as {
-	openStationItemVisibilityMenu?: {
-		openItemVisibilityMenu: typeof openItemVisibilityMenu;
-		openRailMenu: typeof openRailMenu;
-	};
-} ).openStationItemVisibilityMenu = { openItemVisibilityMenu, openRailMenu };
+window.openStationItemVisibilityMenu = { openItemVisibilityMenu, openRailMenu };

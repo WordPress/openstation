@@ -27,7 +27,6 @@
  * on write, and a key added here is writable everywhere at once.
  */
 
-import type { DesktopConfig } from '../types';
 import { restErrorFromResponse } from '../core/api-client';
 import {
 	ADMIN_BAR_MODES,
@@ -118,9 +117,7 @@ function liveDefaults(): OsSettingsState {
 
 /** Read `openStationConfig.osSettings` from the global config. */
 function _readServerSettings(): Partial< OsSettingsState > | null {
-	const config = ( window as unknown as {
-		openStationConfig?: DesktopConfig;
-	} ).openStationConfig;
+	const config = window.openStationConfig;
 	const raw = config?.osSettings;
 	if ( ! raw || typeof raw !== 'object' || Array.isArray( raw ) ) {
 		return null;
@@ -713,9 +710,7 @@ function _postToServer( state: OsSettingsState, windowId?: string | null ): void
 		_emitSaveLifecycle( 'pending' );
 		return;
 	}
-	const config = ( window as unknown as {
-		openStationConfig?: DesktopConfig;
-	} ).openStationConfig;
+	const config = window.openStationConfig;
 	const url = config?.osSettingsUrl;
 	const nonce = config?.restNonce;
 	if ( ! url || ! nonce ) {

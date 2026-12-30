@@ -60,12 +60,6 @@ import type {
 	MioShapePreset,
 } from './types';
 
-declare global {
-	interface Window {
-		PIXI?: typeof import( 'pixi.js' );
-	}
-}
-
 /** How often (ms) the desk is re-measured. */
 const SURFACE_REFRESH_MS = 50;
 

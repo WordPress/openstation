@@ -75,9 +75,7 @@ interface WindowManagerSlice {
  * exits early.
  */
 function sharingEnabled(): boolean {
-	const settings = ( window as unknown as {
-		wp?: { os?: { getOsSettings?: () => { foldersSharingEnabled?: boolean } } };
-	} ).wp?.os?.getOsSettings?.();
+	const settings = window.wp?.os?.getOsSettings?.();
 	if ( ! settings ) {
 		return true;
 	}

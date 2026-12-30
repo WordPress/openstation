@@ -119,9 +119,7 @@ function loadNeeds( def: WallpaperDef ): Promise< void > {
 
 /** Plugin base URL — same source the shell hands to WallpaperLayer. */
 function pluginUrl(): string {
-	const config = (
-		window as unknown as { openStationConfig?: { pluginUrl?: string } }
-	).openStationConfig;
+	const config = window.openStationConfig;
 	return config?.pluginUrl ?? '';
 }
 

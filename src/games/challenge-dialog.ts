@@ -34,9 +34,7 @@ interface PickedUser {
 }
 
 function usersSearchUrl(): string {
-	const globals = window as unknown as {
-		openStationGamesConfig?: { usersSearchUrl?: string };
-	};
+	const globals = window;
 	const localized = globals.openStationGamesConfig?.usersSearchUrl;
 	if ( localized ) {
 		return localized;

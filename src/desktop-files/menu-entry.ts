@@ -18,7 +18,7 @@
  */
 
 import { deriveWindowId } from '../utils';
-import type { DesktopConfig, DockItemConfig } from '../types';
+import type { DockItemConfig } from '../types';
 
 /** Runtime shape of the `window.wp` global the lookup reads. */
 interface ShellGlobalShape {
@@ -45,9 +45,7 @@ interface ShellGlobalShape {
  */
 export function findMenuEntryForUrl( url: string ): DockItemConfig | null {
 	const wp = ( window.wp as ShellGlobalShape | undefined )?.os;
-	const bootConfig = (
-		window as unknown as { openStationConfig?: DesktopConfig }
-	).openStationConfig;
+	const bootConfig = window.openStationConfig;
 
 	const adminUrl = wp?.config?.adminUrl ?? bootConfig?.adminUrl;
 	if ( ! adminUrl ) {

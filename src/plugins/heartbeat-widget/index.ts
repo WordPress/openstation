@@ -35,9 +35,7 @@ import type { WidgetContext, WidgetTeardown } from '../../widgets/types';
  * `wp.os.loadModules()` API that lives on the main bundle.
  */
 async function loadPixi(): Promise< void > {
-	const wp = ( window as unknown as {
-		wp?: { os?: { loadModules?: ( ids: string[] ) => Promise< void > } };
-	} ).wp;
+	const wp = window.wp;
 	const fn = wp?.os?.loadModules;
 	if ( typeof fn !== 'function' ) {
 		throw new Error(
@@ -46,25 +44,6 @@ async function loadPixi(): Promise< void > {
 	}
 	await fn( [ 'pixijs' ] );
 }
-
-declare global {
-	interface Window {
-		PIXI?: typeof import( 'pixi.js' );
-	}
-}
-
-interface WpHeartbeat {
-	interval?: () => number;
-	connectNow?: () => void;
-	hasFocus?: () => boolean;
-}
-interface WpGlobal {
-	heartbeat?: WpHeartbeat;
-}
-type JQueryLike = ( target: unknown ) => {
-	on: ( event: string, handler: ( ...args: unknown[] ) => void ) => unknown;
-	off: ( event: string, handler: ( ...args: unknown[] ) => void ) => unknown;
-};
 
 /**
  * Singleton WP-heartbeat tracker. Survives widget mount/unmount —
@@ -117,7 +96,7 @@ function bootWpBeatTracker(): void {
 	// only way to observe the real ticks is to subscribe through
 	// jQuery. The existing `src/heartbeat.ts` framework module
 	// works the same way; we mirror its pattern here.
-	const jq = ( window as unknown as { jQuery?: JQueryLike } ).jQuery;
+	const jq = window.jQuery;
 	if ( ! jq ) {
 		return;
 	}
@@ -315,7 +294,7 @@ async function mountWithPixi(
 
 	// On the jQuery-less fallback path (rare — stripped-down
 	// pages), simulate ticks at the heartbeat interval.
-	const jq = ( window as unknown as { jQuery?: JQueryLike } ).jQuery;
+	const jq = window.jQuery;
 	let simHandle: ReturnType< typeof setInterval > | null = null;
 	if ( ! jq ) {
 		simHandle = setInterval( () => {
@@ -865,7 +844,7 @@ function rasterizeLogo(
 }
 
 function wpHeartbeatInterval(): number {
-	const wp = ( window as unknown as { wp?: WpGlobal } ).wp;
+	const wp = window.wp;
 	try {
 		const fn = wp?.heartbeat?.interval;
 		if ( typeof fn === 'function' ) {
@@ -908,11 +887,6 @@ function clamp( v: number, lo: number, hi: number ): number {
 
 // Side-effect: publish on the framework's well-known global so
 // `widgets/server-sync.ts` pairs us with the PHP-side def.
-const w = window as unknown as {
-	openStationWidgets?: Record<
-		string,
-		( container: HTMLElement, ctx: WidgetContext ) => WidgetTeardown | Promise< WidgetTeardown >
-	>;
-};
+const w = window;
 w.openStationWidgets = w.openStationWidgets || {};
 w.openStationWidgets[ 'desktop-mode/heartbeat' ] = mount;

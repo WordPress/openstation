@@ -428,18 +428,7 @@ function sendCurrentConfigToWorker(): void {
 	// `openstation_pwa_admin_asset_cache` filter, so an operator's
 	// site-wide veto must survive. Reading the raw user preference here
 	// would quietly ignore it.
-	const swConfig = (
-		window as unknown as {
-			openStationConfig?: {
-				pwa?: {
-					swConfig?: {
-						adminAssetCache?: boolean;
-						windowPrewarm?: boolean;
-					};
-				};
-			};
-		}
-	).openStationConfig?.pwa?.swConfig;
+	const swConfig = window.openStationConfig?.pwa?.swConfig;
 	notifyServiceWorkerConfig( {
 		adminAssetCache: swConfig?.adminAssetCache === true,
 		windowPrewarm: swConfig?.windowPrewarm === true,

@@ -55,12 +55,31 @@ type HeartbeatSupplier< T = unknown > = () => T;
  */
 type HeartbeatSubscriber< T = unknown > = ( value: T ) => void;
 
-interface JQueryLike {
-	(
-		selector: Document,
-	): {
-		on: ( event: string, handler: ( ...args: unknown[] ) => void ) => void;
-	};
+/** The part of a jQuery collection the shell uses. */
+interface JQueryCollection {
+	on( events: string, handler: ( ...args: unknown[] ) => void ): JQueryCollection;
+	one( events: string, handler: ( ...args: unknown[] ) => void ): JQueryCollection;
+	off( events: string, handler?: ( ...args: unknown[] ) => void ): JQueryCollection;
+	stop( clearQueue?: boolean, jumpToEnd?: boolean ): JQueryCollection;
+}
+
+declare global {
+	interface Window {
+		/** Core reports Heartbeat and autosave as jQuery events. */
+		jQuery?: ( target: Document | Element ) => JQueryCollection;
+	}
+	interface WpGlobal {
+		/** Core's Heartbeat client. */
+		heartbeat?: {
+			connectNow(): void;
+			/**
+			 * With no argument, returns the seconds between two ticks. Core
+			 * knows `'fast'`, `'long-polling'` and a number of seconds, and
+			 * answers any other speed with the interval the page started with.
+			 */
+			interval( speed?: string | number, ticks?: number ): number;
+		};
+	}
 }
 
 /**
@@ -152,7 +171,7 @@ export function bootHeartbeatBus(): void {
 		return;
 	}
 	store.state.booted = true;
-	const $ = ( window as unknown as { jQuery?: JQueryLike } ).jQuery;
+	const $ = window.jQuery;
 	if ( ! $ ) {
 		// Heartbeat ships with WordPress core admin — its absence
 		// is unusual but not fatal. Log a hint for plugin authors

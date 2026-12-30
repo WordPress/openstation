@@ -55,11 +55,7 @@ const POSTS_DOCK_SELECTOR =
 const POSTS_WINDOW_SELECTOR = '[data-os-posts-root]';
 
 function getDragManager(): DragManagerApi | null {
-	return (
-		window as unknown as {
-			wp?: { os?: { dragManager?: DragManagerApi } };
-		}
-	).wp?.os?.dragManager ?? null;
+	return window.wp?.os?.dragManager ?? null;
 }
 
 function isNotePayload( payload: DragPayload ): boolean {
