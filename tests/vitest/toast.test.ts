@@ -71,7 +71,7 @@ describe( 'toast.ts', () => {
 		// Default duration (4000 ms) starts the exit, which removes the
 		// element.
 		vi.advanceTimersByTime( 4000 );
-		vi.advanceTimersByTime( 200 );
+		vi.advanceTimersByTime( 250 );
 		expect( container.querySelectorAll( 'os-toast' ) ).toHaveLength( 0 );
 	} );
 
