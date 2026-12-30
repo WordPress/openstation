@@ -70,6 +70,10 @@ export type OsButtonVariant =
 
 export class OsButton extends Component {
 	static props = [ 'variant', 'disabled', 'type', 'busy', 'fill-cell' ] as const;
+	declare disabled: string | null;
+	declare type: string | null;
+	declare busy: string | null;
+
 	static styles = [ styles ];
 
 	/**
@@ -166,11 +170,9 @@ export class OsButton extends Component {
 	} as const;
 
 	protected render() {
-		const disabled =
-			( this as unknown as { disabled: string | null } ).disabled !== null;
-		const busy =
-			( this as unknown as { busy: string | null } ).busy !== null;
-		const type = ( this as unknown as { type: string | null } ).type || 'button';
+		const disabled = this.disabled !== null;
+		const busy = this.busy !== null;
+		const type = this.type || 'button';
 		// Forward the host's `aria-label` onto the shadow `<button>`, the
 		// element focus lands on. The renderer drops an attribute whose
 		// composed value is empty, so a host without one leaves the

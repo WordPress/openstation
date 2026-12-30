@@ -54,6 +54,11 @@ export class OsFieldRow extends Component {
 		'layout',
 		'control-id',
 	] as const;
+	declare label: string | null;
+	declare hint: string | null;
+	declare error: string | null;
+	declare 'control-id': string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -133,9 +138,7 @@ export class OsFieldRow extends Component {
 	 * first form control in the light DOM.
 	 */
 	public get control(): HTMLElement | null {
-		const id = ( this as unknown as { 'control-id': string | null } )[
-			'control-id'
-		];
+		const id = this[ 'control-id' ];
 		if ( id ) {
 			// Matched by property rather than by `#id` selector: an id
 			// is author-supplied and may contain characters a selector
@@ -163,8 +166,8 @@ export class OsFieldRow extends Component {
 		if ( ! control ) {
 			return;
 		}
-		const error = ( this as unknown as { error: string | null } ).error;
-		const hint = ( this as unknown as { hint: string | null } ).hint;
+		const error = this.error;
+		const hint = this.hint;
 		const required = this.hasAttribute( 'required' );
 
 		let describedBy = '';
@@ -212,9 +215,9 @@ export class OsFieldRow extends Component {
 	};
 
 	protected render() {
-		const label = ( this as unknown as { label: string | null } ).label || '';
-		const hint = ( this as unknown as { hint: string | null } ).hint || '';
-		const error = ( this as unknown as { error: string | null } ).error || '';
+		const label = this.label || '';
+		const hint = this.hint || '';
+		const error = this.error || '';
 		const required = this.hasAttribute( 'required' );
 
 		// After every paint the control may be a different element

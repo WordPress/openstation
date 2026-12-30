@@ -15,6 +15,8 @@ import { segmentStyles, segmentedStyles } from './os-segmented.styles';
 
 export class OsSegment extends Component {
 	static props = [ 'value' ] as const;
+	declare value: string | null;
+
 	static styles = [ segmentStyles ];
 
 	static help = {
@@ -78,7 +80,7 @@ export class OsSegment extends Component {
 
 	private _onPick(): void {
 		this.emit( 'os-segment-pick', {
-			value: ( this as unknown as { value: string | null } ).value,
+			value: this.value,
 		} );
 	}
 }
@@ -86,6 +88,9 @@ defineComponent( 'os-segment', OsSegment );
 
 export class OsSegmented extends Component {
 	static props = [ 'value', 'label' ] as const;
+	declare value: string | null;
+	declare label: string | null;
+
 	static styles = [ segmentedStyles ];
 
 	static help = {
@@ -144,7 +149,7 @@ export class OsSegmented extends Component {
 		this.addEventListener( 'os-segment-pick', ( e: Event ) => {
 			const detail = ( e as CustomEvent ).detail as { value: string };
 			e.stopPropagation();
-			( this as unknown as { value: string } ).value = detail.value;
+			this.value = detail.value;
 			this.emit( 'os-pick', { value: detail.value } );
 		} );
 		// The segments are content-sized, so the pill has to be
@@ -214,7 +219,7 @@ export class OsSegmented extends Component {
 		if ( segs.length === 0 ) {
 			return;
 		}
-		const current = ( this as unknown as { value: string | null } ).value;
+		const current = this.value;
 		const at = segs.findIndex(
 			( seg ) => seg.getAttribute( 'value' ) === current,
 		);
@@ -242,7 +247,7 @@ export class OsSegmented extends Component {
 		if ( value === current ) {
 			return;
 		}
-		( this as unknown as { value: string } ).value = value;
+		this.value = value;
 		this.emit( 'os-pick', { value } );
 		// After the microtask that moves the roving tabindex, or focus
 		// lands on an element the browser has just made unfocusable.
@@ -275,7 +280,7 @@ export class OsSegmented extends Component {
 		if ( ! thumb ) {
 			return;
 		}
-		const current = ( this as unknown as { value: string | null } ).value;
+		const current = this.value;
 		const selected = Array.from(
 			this.querySelectorAll( ':scope > os-segment' ),
 		).find( ( el ) => el.getAttribute( 'value' ) === current );
@@ -353,19 +358,18 @@ export class OsSegmented extends Component {
 			seg.textContent = item.label;
 			this.appendChild( seg );
 		}
-		const current =
-			( this as unknown as { value: string | null } ).value;
+		const current = this.value;
 		const stillValid =
 			current !== null && list.some( ( i ) => i.value === current );
 		if ( ! stillValid && list.length > 0 ) {
-			( this as unknown as { value: string } ).value = list[ 0 ].value;
+			this.value = list[ 0 ].value;
 		} else {
 			this.requestUpdate();
 		}
 	}
 
 	protected render() {
-		const label = ( this as unknown as { label: string | null } ).label || '';
+		const label = this.label || '';
 		if ( label ) {
 			this.setAttribute( 'aria-label', label );
 		}
@@ -375,7 +379,7 @@ export class OsSegmented extends Component {
 		// them inside the tag), so we reach them via a simple
 		// querySelectorAll. Deferred one microtask so the children
 		// have upgraded before we read them.
-		const current = ( this as unknown as { value: string | null } ).value;
+		const current = this.value;
 		queueMicrotask( () => {
 			const segs = Array.from( this.querySelectorAll( 'os-segment' ) );
 			// A group whose `value` names no segment would stamp -1 on

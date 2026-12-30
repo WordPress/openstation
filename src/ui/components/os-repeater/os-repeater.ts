@@ -70,6 +70,11 @@ export class OsRepeater extends Component {
 		'row-label',
 		'row-label-from',
 	] as const;
+	declare 'add-label': string | null;
+	declare 'empty-text': string | null;
+	declare 'row-label': string | null;
+	declare 'row-label-from': string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -402,7 +407,10 @@ export class OsRepeater extends Component {
 		// class defines the accessor from the `static props` string
 		// and only kebab-cases the ATTRIBUTE. `this.rowLabel` would
 		// be undefined and silently fall back to the default.
-		const attrs = this as unknown as Record< string, string | null >;
+		const attrs = this as Pick<
+			OsRepeater,
+			'row-label' | 'row-label-from' | 'add-label' | 'empty-text'
+		>;
 		const rowLabel = attrs[ 'row-label' ] || 'row';
 		const rowLabelFrom = attrs[ 'row-label-from' ] || '';
 		const addLabel = attrs[ 'add-label' ] || 'Add row';

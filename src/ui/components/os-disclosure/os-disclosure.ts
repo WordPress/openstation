@@ -38,6 +38,9 @@ let uid = 0;
 
 export class OsDisclosure extends Component {
 	static props = [ 'heading', 'hint', 'open' ] as const;
+	declare heading: string | null;
+	declare hint: string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -128,9 +131,8 @@ export class OsDisclosure extends Component {
 	}
 
 	protected render() {
-		const heading =
-			( this as unknown as { heading: string | null } ).heading || '';
-		const hint = ( this as unknown as { hint: string | null } ).hint || '';
+		const heading = this.heading || '';
+		const hint = this.hint || '';
 		const open = this.isOpen();
 
 		return html`

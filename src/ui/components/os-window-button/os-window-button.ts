@@ -148,6 +148,9 @@ function sanitizeIconSrc( raw: string ): string {
 
 export class OsWindowButton extends Component {
 	static props = [ 'icon', 'icon-src', 'active', 'danger', 'disabled' ] as const;
+	declare icon: string | null;
+	declare 'icon-src': string | null;
+
 	static styles = [ styles ];
 
 	/**
@@ -225,13 +228,11 @@ export class OsWindowButton extends Component {
 		// glyph should not have to also clear the built-in `icon`
 		// attribute the shell set.
 		const iconSrc = sanitizeIconSrc(
-			( this as unknown as { 'icon-src'?: string | null } )[ 'icon-src' ] ||
+			this[ 'icon-src' ] ||
 				this.getAttribute( 'icon-src' ) ||
 				'',
 		);
-		const iconKey = iconSrc
-			? ''
-			: ( this as unknown as { icon: string | null } ).icon || '';
+		const iconKey = iconSrc ? '' : this.icon || '';
 		// The built-in icon map returns a raw markup string. We feed
 		// it into the template via an attribute-bound span with
 		// `innerHTML` on connect — but the templater handles text

@@ -117,6 +117,11 @@ export class OsSelect extends Component {
 		'disabled',
 		'name',
 	] as const;
+	declare value: string | null;
+	declare label: string | null;
+	declare placeholder: string | null;
+	declare disabled: string | null;
+
 	static styles = [ selectStyles ];
 
 	static help = {
@@ -216,11 +221,11 @@ export class OsSelect extends Component {
 		// Fall back to the first entry when the previous value is
 		// no longer in the list so the visible selection doesn't
 		// stay stuck on a removed option.
-		const current = ( this as unknown as { value: string | null } ).value;
+		const current = this.value;
 		const stillValid =
 			current !== null && list.some( ( i ) => i.value === current );
 		if ( ! stillValid && list.length > 0 ) {
-			( this as unknown as { value: string } ).value = list[ 0 ].value;
+			this.value = list[ 0 ].value;
 		}
 		// Explicit re-render request. The MutationObserver wired in
 		// connectedCallback() also notices the appendChilds above,
@@ -313,12 +318,10 @@ export class OsSelect extends Component {
 	}
 
 	protected render() {
-		const label = ( this as unknown as { label: string | null } ).label || '';
-		const current = ( this as unknown as { value: string | null } ).value;
-		const placeholder =
-			( this as unknown as { placeholder: string | null } ).placeholder || '';
-		const disabled =
-			( this as unknown as { disabled: string | null } ).disabled !== null;
+		const label = this.label || '';
+		const current = this.value;
+		const placeholder = this.placeholder || '';
+		const disabled = this.disabled !== null;
 
 		// A11y: `aria-label` on the host lets screen readers announce
 		// the group name when focus reaches the shell.
@@ -482,7 +485,7 @@ export class OsSelect extends Component {
 		}
 		this._open = true;
 		const options = this._readOptions();
-		const current = ( this as unknown as { value: string | null } ).value;
+		const current = this.value;
 		const selected = options.findIndex(
 			( o ) => o.value === current && ! o.disabled,
 		);
@@ -579,7 +582,7 @@ export class OsSelect extends Component {
 		// Reflect into `value` so repeated reads + aria state stay
 		// in sync, then emit the public `os-pick` event — same
 		// shape `<os-segmented>` uses so callers can swap tags.
-		( this as unknown as { value: string } ).value = next;
+		this.value = next;
 		this.emit( 'os-pick', { value: next } );
 	}
 

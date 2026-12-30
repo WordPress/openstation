@@ -36,6 +36,10 @@ import { styles } from './os-row.styles';
 
 export class OsRow extends Component {
 	static props = [ 'gap', 'column-gap', 'row-gap' ] as const;
+	declare gap: string | null;
+	declare 'column-gap': string | null;
+	declare 'row-gap': string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -78,11 +82,9 @@ export class OsRow extends Component {
 	} as const;
 
 	protected render() {
-		const gap = ( this as unknown as { gap: string | null } ).gap;
-		const cg = (
-			this as unknown as { 'column-gap': string | null }
-		)[ 'column-gap' ];
-		const rg = ( this as unknown as { 'row-gap': string | null } )[ 'row-gap' ];
+		const gap = this.gap;
+		const cg = this[ 'column-gap' ];
+		const rg = this[ 'row-gap' ];
 
 		if ( gap && /^\d+$/.test( gap ) ) {
 			this.style.setProperty( '--os-ui-row-gap', `${ gap }px` );
