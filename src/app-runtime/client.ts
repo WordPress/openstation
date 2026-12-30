@@ -211,6 +211,12 @@ declare global {
 export function defineApp< S extends Record< string, unknown >, D >(
 	id: string,
 	def: ClientAppDef< S, D >,
+): ClientApp;
+// `S` and `D` are the app's own claim about what PHP sends. The runtime
+// cannot know them, so the body works with the types it does know.
+export function defineApp(
+	id: string,
+	def: ClientAppDef< Record< string, unknown >, unknown >,
 ): ClientApp {
 	const local = def.local ?? {};
 	const app: ClientApp = {
@@ -221,19 +227,19 @@ export function defineApp< S extends Record< string, unknown >, D >(
 			if ( ! reducer ) {
 				return state;
 			}
-			const draft = { ...state } as S;
-			const next = reducer( draft, args, data as D );
-			return ( next === undefined ? draft : next ) as Record< string, unknown >;
+			const draft = { ...state };
+			const next = reducer( draft, args, data );
+			return next === undefined ? draft : next;
 		},
 		render: ( ctx ) => {
-			render( def.view( ctx as unknown as ViewContext< S, D > ), ctx.root );
-			def.updated?.( ctx as unknown as ViewContext< S, D > );
+			render( def.view( ctx ), ctx.root );
+			def.updated?.( ctx );
 		},
-		mounted: ( ctx ) => def.mounted?.( ctx as unknown as ViewContext< S, D > ),
+		mounted: ( ctx ) => def.mounted?.( ctx ),
 	};
 	const { placeholder } = def;
 	if ( placeholder ) {
-		app.placeholder = ( state ) => placeholder( state as S );
+		app.placeholder = ( state ) => placeholder( state );
 	}
 	const globals = window;
 	( globals.openStationApps ??= {} )[ id ] = app;

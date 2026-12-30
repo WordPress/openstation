@@ -24,7 +24,6 @@ import {
 	type TemplateResult,
 	type ViewContext,
 } from '@openstation/app';
-import type { ListTableLike } from '@openstation/app';
 import { ActivitySummary } from './parts/activity-summary';
 import { RolesSummary } from './parts/roles-summary';
 import { PeopleFeed } from './parts/people-feed';
@@ -485,12 +484,12 @@ export default defineApp< UsersState, UsersData >( APP_ID, {
 		// The frame before the first answer paints the table's skeleton.
 		table( ctx )?.toggleAttribute( 'loading', ctx.loading );
 		ui.sync.sync( {
-			table: table( ctx ) as unknown as ListTableLike< UserListItem > | null,
+			table: table( ctx ),
 			rows,
 			fingerprint: Array.from( next.values() ).join( '\n' ),
 			columns: ( phone ) => buildColumns( ui.cache, cfg, actions, phone ),
 			wire: ( el ) => {
-				const t = el as unknown as OsTable< UserListItem >;
+				const t = el as OsTable< UserListItem >;
 				t.getRowId = ( row ) => row.id;
 				t.sort = { key: 'identity', direction: state.order === 'desc' ? 'desc' : 'asc' };
 				t.addEventListener( 'os-table-selection-change', () => {

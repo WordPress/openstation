@@ -65,7 +65,7 @@ export function getHiddenColumns( settingKey: HiddenColumnsSettingKey ): Set< st
 	try {
 		const api = window.wp?.os;
 		if ( api && typeof api.getOsSettings === 'function' ) {
-			const snap = api.getOsSettings() as unknown as Record< string, unknown >;
+			const snap = api.getOsSettings();
 			const val = snap[ settingKey ];
 			if ( Array.isArray( val ) ) {
 				return new Set( val.filter( ( v ): v is string => typeof v === 'string' ) );

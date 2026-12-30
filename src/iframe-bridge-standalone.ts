@@ -1009,7 +1009,7 @@ export function installEditorAutosaveHandler(): void {
 			let msg = '';
 
 			const shimReturnValue = ( e: Event ) => {
-				const self = e as unknown as Record<string, unknown>;
+				const self = e as Event & { _returnValue?: unknown };
 				Object.defineProperty( e, 'returnValue', {
 					get() {
 						return self._returnValue || '';
@@ -1021,7 +1021,7 @@ export function installEditorAutosaveHandler(): void {
 			};
 
 			const checkPrevent = ( event: Event, result: unknown ) => {
-				const retVal: unknown = ( event as unknown as Record<string, unknown> ).returnValue;
+				const retVal: unknown = event.returnValue;
 				const hasResult = typeof result === 'string' && result !== '';
 				const hasRetVal = typeof retVal === 'string' && retVal !== '';
 				if ( event.defaultPrevented || hasResult || hasRetVal ) {
@@ -1488,12 +1488,12 @@ export function installEditorAutosaveHandler(): void {
 			if ( ! types ) {
 				return false;
 			}
-			const list = types as unknown as {
+			const list: {
 				includes?: ( s: string ) => boolean;
 				contains?: ( s: string ) => boolean;
 				length: number;
 				[ i: number ]: string;
-			};
+			} = types;
 			if ( typeof list.includes === 'function' ) {
 				return list.includes( 'Files' );
 			}
@@ -1764,10 +1764,10 @@ export function installEditorAutosaveHandler(): void {
 			if ( ! types ) {
 				return false;
 			}
-			const list = types as unknown as {
+			const list: {
 				includes?: ( s: string ) => boolean;
 				contains?: ( s: string ) => boolean;
-			};
+			} = types;
 			if ( typeof list.includes === 'function' ) {
 				return list.includes( 'Files' );
 			}

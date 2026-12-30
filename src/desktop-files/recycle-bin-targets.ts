@@ -160,7 +160,7 @@ function registerOn(
 				// gesture is the kind of partial success that reads as
 				// total success.
 				const set = dragPlacements(
-					data as unknown as DesktopFileDragData,
+					data as DesktopFileDragData,
 				);
 				if ( set.length > 1 ) {
 					return set.every(
@@ -223,7 +223,7 @@ function registerOn(
 				// the per-item helper, so this covers both.
 				void trashManyWithUndo(
 					dragPlacements(
-						session.payload.data as unknown as DesktopFileDragData,
+						session.payload.data as DesktopFileDragData,
 					),
 				);
 				return;

@@ -289,14 +289,14 @@ export function wireSignals( opts: SignalOptions ): () => void {
 	/** Whether a window page runs the chromeless bridge's network reporter. */
 	const bridged = ( win: Window ): boolean => {
 		try {
-			return typeof ( win as unknown as { __wpdInstrument?: unknown } ).__wpdInstrument === 'object';
+			return typeof ( win as Window & { __wpdInstrument?: unknown } ).__wpdInstrument === 'object';
 		} catch {
 			return true;
 		}
 	};
 
 	const observeResources = ( win: Window, isShell: boolean, into: Array< () => void > = disposers ): void => {
-		const PO = ( win as unknown as { PerformanceObserver?: typeof PerformanceObserver } ).PerformanceObserver;
+		const PO = ( win as Window & { PerformanceObserver?: typeof PerformanceObserver } ).PerformanceObserver;
 		if ( typeof PO !== 'function' ) {
 			return;
 		}

@@ -41,6 +41,31 @@ import { deriveWindowId, sanitizeIconSvg } from './../utils';
 
 const OWNER = 'global';
 
+/** The part of `@wordpress/element` (React) that the harvester uses. */
+interface WpElement {
+	createElement( type: unknown, props?: object | null, children?: unknown[] ): unknown;
+	createRoot( container: Element ): ReactRoot;
+	renderToString( element: unknown ): string;
+	useEffect( effect: () => void | ( () => void ), deps: unknown[] ): void;
+	useMemo< T >( factory: () => T, deps: unknown[] ): T;
+	useRef( initial: unknown ): unknown;
+	Fragment?: unknown;
+}
+
+interface ReactRoot {
+	render( element: unknown ): void;
+}
+
+declare global {
+	interface WpGlobal {
+		element?: WpElement;
+	}
+	interface Window {
+		/** The admin menu's commands, printed by `includes/render/assets.php`. */
+		__openStationMenuCommands?: Array< { label: string; url: string; name: string } >;
+	}
+}
+
 // `core/commands` callbacks for navigation are written as direct
 // assignments to `document.location` (with `.href` or without). We
 // classify by reading the callback source — never by execution.
@@ -95,8 +120,7 @@ function siteEditorDescription( name: string ): string | undefined {
 function lookupMenuCommand(
 	name: string,
 ): { label: string; url: string } | null {
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- A global that PHP prints; checked below.
-	const list = ( window as any ).__openStationMenuCommands;
+	const list = window.__openStationMenuCommands;
 	if ( ! Array.isArray( list ) ) {
 		return null;
 	}
@@ -124,6 +148,18 @@ interface RawCommand {
 	context?: string;
 	disabled?: boolean;
 	callback?: ( ...args: unknown[] ) => void;
+}
+
+/** A hook that returns commands, as a plugin registers it. */
+interface CommandLoader {
+	name: string;
+	hook: ( args: { search: string } ) => { commands?: RawCommand[] };
+}
+
+/** The part of Core's `core/commands` store that the harvester reads. */
+interface CommandsStore {
+	getCommands( contextual: boolean ): RawCommand[] | undefined;
+	getCommandLoaders( contextual: boolean ): CommandLoader[] | undefined;
 }
 
 interface Classified {
@@ -166,8 +202,7 @@ export class ShellCommandHarvester {
 
 	private mounted = false;
 	private host: HTMLDivElement | null = null;
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- A React root from `wp.element`, which has no types here.
-	private root: any = null;
+	private root: ReactRoot | null = null;
 	private kindCache: Record< string, { kind: 'navigate' | 'action' | 'skip'; url?: string; iconSvg?: string; windowTitle?: string } > =
 		Object.create( null );
 	private callbackCache: Record< string, ( ...args: unknown[] ) => void > =
@@ -189,8 +224,7 @@ export class ShellCommandHarvester {
 		if ( this.mounted ) {
 			return;
 		}
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Core's `wp.data` and `wp.element` have no types here; checked below.
-		const wp = ( window as any ).wp;
+		const wp = window.wp;
 		if ( ! wp || ! wp.data || ! wp.element || typeof wp.data.subscribe !== 'function' ) {
 			if ( attempt < 40 ) {
 				window.setTimeout( () => this.tryMount( attempt + 1 ), 150 );
@@ -201,10 +235,10 @@ export class ShellCommandHarvester {
 	}
 
 	private mount(): void {
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Core's `wp.data` and `wp.element` have no types here.
-		const wp = ( window as any ).wp;
-		const el = wp.element;
-		const data = wp.data;
+		// `tryMount()` has checked that both are there.
+		const wp = window.wp!;
+		const el = wp.element!;
+		const data = wp.data!;
 		const createEl = el.createElement;
 		const useEffect = el.useEffect;
 		const useRef = el.useRef;
@@ -286,7 +320,7 @@ export class ShellCommandHarvester {
 		   "complete" dependency list would re-fire the effects every
 		   render → re-publish → infinite loop. Same trick as the
 		   chromeless bridge's harvester. */
-		const LoaderSlot = ( props: { loader: { name: string; hook: ( a: { search: string } ) => { commands?: RawCommand[] } } } ) => {
+		const LoaderSlot = ( props: { loader: CommandLoader } ) => {
 			const loader = props.loader;
 			let result: { commands?: RawCommand[] } | null = null;
 			try {
@@ -324,9 +358,8 @@ export class ShellCommandHarvester {
 			// context set, so we want both buckets concatenated:
 			// non-contextual covers the baseline; contextual covers
 			// the rare case where a plugin sets a global context.
-			const loaders = useSelect( ( s: ( store: string ) => unknown ) => {
-				// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Core's store has no types here; checked below.
-				const ss = s( 'core/commands' ) as any;
+			const loaders = useSelect( ( s ) => {
+				const ss = s( 'core/commands' ) as CommandsStore | undefined;
 				if ( ! ss || typeof ss.getCommandLoaders !== 'function' ) {
 					return [];
 				}
@@ -335,9 +368,8 @@ export class ShellCommandHarvester {
 					...( ss.getCommandLoaders( true ) || [] ),
 				];
 			}, [] );
-			const staticCmds = useSelect( ( s: ( store: string ) => unknown ) => {
-				// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Core's store has no types here; checked below.
-				const ss = s( 'core/commands' ) as any;
+			const staticCmds = useSelect( ( s ) => {
+				const ss = s( 'core/commands' ) as CommandsStore | undefined;
 				if ( ! ss || typeof ss.getCommands !== 'function' ) {
 					return [];
 				}
@@ -349,7 +381,7 @@ export class ShellCommandHarvester {
 
 			const loadersNames = useMemo( () => {
 				return Array.isArray( loaders )
-					? loaders.map( ( l: { name?: string } ) => ( l ? l.name || '' : '' ) )
+					? loaders.map( ( l ) => ( l ? l.name || '' : '' ) )
 					: [];
 			}, [ loaders ] );
 			const loadersKey = loadersNames.join( '|' );
@@ -618,8 +650,7 @@ export class ShellCommandHarvester {
 	}
 
 	private renderIcon( icon: unknown ): string {
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Core's `wp.data` and `wp.element` have no types here; checked below.
-		const wp = ( window as any ).wp;
+		const wp = window.wp;
 		if ( ! wp || ! wp.element || typeof wp.element.renderToString !== 'function' ) {
 			return '';
 		}

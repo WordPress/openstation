@@ -228,10 +228,10 @@ function dragHasFiles( e: DragEvent ): boolean {
 	}
 	// DataTransfer.types is a frozen array in modern engines, a
 	// DOMStringList in older ones.
-	const list = types as unknown as {
+	const list: {
 		includes?: ( s: string ) => boolean;
 		contains?: ( s: string ) => boolean;
-	};
+	} = types;
 	if ( typeof list.includes === 'function' ) {
 		return list.includes( 'Files' );
 	}

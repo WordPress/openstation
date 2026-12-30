@@ -314,7 +314,7 @@ export function createSessionSaver(
 		debounceTimer = window.setTimeout( () => {
 			debounceTimer = null;
 			void doSave();
-		}, wait ) as unknown as number;
+		}, wait );
 	};
 
 	// pagehide is the reliable unload signal across browsers

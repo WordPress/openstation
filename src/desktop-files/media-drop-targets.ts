@@ -46,7 +46,7 @@ function postIdOf( ctx: TilePayloadContext ): number {
 
 /** Stored-file ids when EVERY dragged placement is a media upload, else `[]`. */
 function mediaFileIds( data: Record< string, unknown > ): number[] {
-	const placements = dragPlacements( data as unknown as DesktopFileDragData );
+	const placements = dragPlacements( data as DesktopFileDragData );
 	if ( placements.length === 0 ) {
 		return [];
 	}

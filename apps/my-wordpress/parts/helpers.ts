@@ -100,7 +100,7 @@ export function actionContext(
 		kind: section.kind,
 		postType: section.post_type,
 		mime: item.mime || undefined,
-		item: item as unknown as Record< string, unknown >,
+		item,
 		itemId: item.id,
 		surface,
 	};

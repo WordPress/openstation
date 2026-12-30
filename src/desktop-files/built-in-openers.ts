@@ -539,9 +539,9 @@ export function registerBuiltInFileOpeners(): void {
 			open: ( file: DesktopFile ) => {
 				// The PHP `serialize()` for shortcut files attaches
 				// `shortcutWindow` (registered native window id) or
-				// `shortcutUrl`. Cast through `unknown` since the
-				// strict `DesktopFileShape` only types the base shape.
-				const extras = file.shape as unknown as {
+				// `shortcutUrl`. `DesktopFileShape` only types the
+				// base shape.
+				const extras = file.shape as typeof file.shape & {
 					shortcutWindow?: string;
 					shortcutUrl?: string;
 					shortcutSystemTile?: string;

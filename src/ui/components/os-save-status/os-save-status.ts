@@ -388,7 +388,7 @@ export class OsSaveStatus extends Component {
 		this._autoTimer = window.setTimeout( () => {
 			this._autoTimer = null;
 			this.phase = 'idle';
-		}, ms ) as unknown as number;
+		}, ms );
 	}
 
 	private _autoClearMsFor( phase: OsSaveStatusPhase ): number {

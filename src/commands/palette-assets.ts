@@ -58,6 +58,10 @@ declare global {
 			select( store: string ): unknown;
 			dispatch( store: string ): unknown;
 			subscribe( listener: () => void ): () => void;
+			useSelect< T >(
+				mapSelect: ( select: ( store: string ) => unknown ) => T,
+				deps: unknown[],
+			): T;
 		};
 	}
 }

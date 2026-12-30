@@ -90,9 +90,8 @@ function safeRoundRect(
 	rh: number,
 	rr: number,
 ): void {
-	if ( typeof ( ctx as unknown as { roundRect?: unknown } ).roundRect === 'function' ) {
-		( ctx as unknown as { roundRect: ( x: number, y: number, w: number, h: number, r: number ) => void } )
-			.roundRect( rx, ry, rw, rh, rr );
+	if ( typeof ctx.roundRect === 'function' ) {
+		ctx.roundRect( rx, ry, rw, rh, rr );
 	} else {
 		ctx.rect( rx, ry, rw, rh );
 	}

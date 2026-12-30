@@ -3906,7 +3906,7 @@ export class Window {
 		this._deferredNavigationTimer = window.setTimeout( () => {
 			this._deferredNavigationTimer = null;
 			this._deferredNavigationCommit = null;
-		}, expiresMs ) as unknown as number;
+		}, expiresMs );
 	}
 
 	/**
@@ -3961,7 +3961,7 @@ export class Window {
 			this._navigationActivityTimer = null;
 			this._navigationActivity = 'none';
 			this._resetActivity();
-		}, Window.NAVIGATION_ACTIVITY_TIMEOUT_MS ) as unknown as number;
+		}, Window.NAVIGATION_ACTIVITY_TIMEOUT_MS );
 	}
 
 	/**
@@ -4106,7 +4106,7 @@ export class Window {
 			this._activitySettleTimer = window.setTimeout( () => {
 				this._activitySettleTimer = null;
 				this._finalizeActivitySettle( ok, error );
-			}, remaining ) as unknown as number;
+			}, remaining );
 			return;
 		}
 
@@ -4146,7 +4146,7 @@ export class Window {
 				this._activityPhase = 'idle';
 				this._activityError = null;
 				this._paintActivityIndicator();
-			}, 2200 ) as unknown as number;
+			}, 2200 );
 		}
 	}
 

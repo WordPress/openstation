@@ -31,7 +31,7 @@ export interface AppData {
 }
 
 /** What `App::config()` ships once with the window (`ctx.extra`). */
-export interface PluginsExtra {
+export type PluginsExtra = {
 	/** The window's tabs, as `App::menu()` declared them. */
 	menuTabs?: Array< { id: string; label: string } >;
 	ajaxUrl: string;
@@ -65,7 +65,7 @@ export interface PluginsExtra {
 	 * for this viewer (single site, classic theme, `edit_plugins`).
 	 */
 	editorUrl: string;
-}
+};
 
 export type Ctx = ViewContext< AppState, AppData >;
 

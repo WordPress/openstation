@@ -317,13 +317,13 @@ export function sanitizeSettings(
 	raw: Partial< OsSettingsState > | Record< string, unknown >,
 	base: OsSettingsState,
 ): OsSettingsState {
-	const out = cloneState( base ) as unknown as Record< string, unknown >;
+	const out = cloneState( base ) as OsSettingsState & Record< string, unknown >;
 	const source = raw as Record< string, unknown >;
-	const table = SANITIZERS as unknown as Record<
+	const table = SANITIZERS as Record<
 		string,
 		( value: unknown, fallback: unknown ) => unknown
 	>;
-	for ( const key of OS_SETTINGS_KEYS ) {
+	for ( const key of OS_SETTINGS_KEYS as string[] ) {
 		if ( ! ( key in source ) ) {
 			continue;
 		}
@@ -337,7 +337,7 @@ export function sanitizeSettings(
 		out.mioEnabled = source.mioApiEnabled;
 	}
 	out.mioApiEnabled = out.mioEnabled;
-	return out as unknown as OsSettingsState;
+	return out;
 }
 
 /**

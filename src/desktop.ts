@@ -2759,10 +2759,7 @@ function init(): void {
 		typeof captureWorkspaceAppearance
 	> =>
 		captureWorkspaceAppearance(
-			osSettings.getOsSettingsSnapshot() as unknown as Record<
-				string,
-				unknown
-			>,
+			osSettings.getOsSettingsSnapshot(),
 		);
 
 	/**

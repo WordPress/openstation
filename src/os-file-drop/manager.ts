@@ -91,12 +91,12 @@ export function dragHasFiles( ev: DragEvent ): boolean {
 	if ( ! types ) {
 		return false;
 	}
-	const list = types as unknown as {
+	const list: {
 		includes?: ( s: string ) => boolean;
 		contains?: ( s: string ) => boolean;
 		length: number;
 		[ i: number ]: string;
-	};
+	} = types;
 	if ( typeof list.includes === 'function' ) {
 		return list.includes( 'Files' );
 	}

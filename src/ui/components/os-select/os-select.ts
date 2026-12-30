@@ -559,7 +559,7 @@ export class OsSelect extends Component {
 	 *  going through _hide(); this keeps the component state honest.
 	 */
 	private _onPopoverToggle( e: Event ): void {
-		const state = ( e as unknown as { newState?: string } ).newState;
+		const state = ( e as ToggleEvent ).newState;
 		if ( state === 'closed' && this._open ) {
 			// Stamped for `_toggle()`: see the note there about the
 			// light dismiss racing the trigger's own click.

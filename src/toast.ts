@@ -268,7 +268,7 @@ function renderToast( intent: ToastIntent ): () => void {
 		dismissTimer = window.setTimeout(
 			dismiss,
 			remaining,
-		) as unknown as number;
+		);
 	};
 
 	const pauseTimer = (): void => {

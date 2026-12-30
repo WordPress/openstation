@@ -177,7 +177,7 @@ function onStarted(
 			// we know the attachment id to delete). The actual state
 			// flip to `aborted` happens when UPLOAD_FAILED fires.
 			r.statusEl.textContent = 'Cancelling…';
-			( r.cancelBtn as unknown as { disabled: boolean } ).disabled = true;
+			( r.cancelBtn as HTMLElement & { disabled: boolean } ).disabled = true;
 			r.abort();
 		} else {
 			dismissRow( r );
@@ -259,7 +259,7 @@ function onFailed( file: File, error: Error ): void {
 	r.bar.removeAttribute( 'indeterminate' );
 	r.bar.setAttribute( 'tone', 'danger' );
 	r.cancelBtn.textContent = 'Dismiss';
-	( r.cancelBtn as unknown as { disabled: boolean } ).disabled = false;
+	( r.cancelBtn as HTMLElement & { disabled: boolean } ).disabled = false;
 	if ( error.name === 'UploadAbortedError' ) {
 		r.state = 'aborted';
 		r.statusEl.textContent = 'Cancelled';

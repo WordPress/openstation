@@ -613,7 +613,7 @@ export class WindowManager {
 			for ( const w of this._stack ) {
 				w.element.classList.remove( 'os-window--reflowing' );
 			}
-		}, 140 ) as unknown as number;
+		}, 140 );
 	}
 
 	/**
@@ -924,11 +924,8 @@ export class WindowManager {
 	private teardownSpeculativeWindow( win: Window ): void {
 		try {
 			(
-				globalThis as unknown as {
-					__openStationConnectionBridge?: {
-						onWindowClosed?: ( id: string ) => void;
-					};
-				}
+				globalThis as typeof globalThis &
+					Pick< typeof window, '__openStationConnectionBridge' >
 			).__openStationConnectionBridge?.onWindowClosed?.( win.id );
 		} catch {
 			// The bridge is optional; never let cleanup block teardown.

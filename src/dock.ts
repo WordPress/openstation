@@ -1291,7 +1291,7 @@ export class Dock {
 		// Genie minimize: Window looks for its dock tile via
 		// `[data-os-window-base-id="…"]` so the animation can fly to
 		// the correct icon. System tiles are keyed by their own id.
-		( tile.dataset as unknown as Record< string, string > ).osWindowBaseId = item.id;
+		tile.dataset.osWindowBaseId = item.id;
 		// The constellation resolves a flyout from this attribute the
 		// way it resolves a menu one from `data-menu-slug`, and
 		// `dock-peek` stands down on it for the same reason it stands
@@ -1460,7 +1460,7 @@ export class Dock {
 		// Genie minimize: Window looks for `[data-os-window-base-id="…"]`
 		// so the animation can fly to the exact icon. Must be set before
 		// the `DOCK_TILE_ELEMENT` filter in case a decorator wraps the tile.
-		( tile.dataset as unknown as Record< string, string > ).osWindowBaseId = baseId;
+		tile.dataset.osWindowBaseId = baseId;
 		const teardown = attachDockPeek( {
 			tile,
 			item: {
@@ -2543,9 +2543,7 @@ export class Dock {
 
 		// Resolved through the public-API global typed in `global.d.ts`
 		// (OpenStationPublicApi), so a future signature change to
-		// `openNewWindow` shows up at THIS call site instead of being
-		// hidden behind an inline `as unknown as { wp?: … }` cast that
-		// pinned a stale local shape.
+		// `openNewWindow` shows up at THIS call site.
 		const openNewWindow = window.wp?.os?.openNewWindow;
 
 		// Dock-promoted desktop icons whose target is a native window
