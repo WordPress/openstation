@@ -165,7 +165,7 @@ Extensions under `extensions/` are excluded here and scanned against their own r
 
 ESLint catches an unused import or local inside a file; it cannot see an export nothing imports, a file nothing reaches, or a stylesheet rule nothing emits. Two scripts cover that ground and are meant to be run before a refactor PR, not on every save:
 
-- **`npm run lint:unused`** runs [knip](https://knip.dev) with the repo's `knip.json` (the Vite/Vitest plugins are off there — `vite.config.js` is CommonJS and knip's loader trips on it — so every bundle entry is listed by hand). It reports files nothing reaches, exports used only inside their own file (drop the `export`), and exported types nothing imports. Read the "unused exports" list with the file open: a symbol used in its own file is over-exported, a symbol with no other reference is dead.
+- **`npm run lint:unused`** runs [knip](https://knip.dev) with the repo's `knip.json` (the Vite/Vitest plugins are off there: `vite.config.js` builds one target per run, so knip would find one bundle entry through it, and the entries are listed by hand instead). It reports files nothing reaches, exports used only inside their own file (drop the `export`), and exported types nothing imports. Read the "unused exports" list with the file open: a symbol used in its own file is over-exported, a symbol with no other reference is dead.
 - **`npm run lint:css:unused`** (`bin/unused-css.sh`) greps every `.class` selector of the app sheets and the runtime sheet over the TypeScript and PHP that could emit it, and lists the misses; pass a sheet path to check one. The markup here is built in templates, so the HTML-driven CSS pruners have nothing to look at; this literal scan is the honest first pass. A hit proves nothing (a longer name contains a shorter one); a miss is a rule to look at — the cells rendered inside `<os-table>`'s shadow root, for one, can never be reached by a document sheet.
 
 PHP has no equivalent worth wiring: a WordPress plugin calls functions by string name from hooks, so the static tools (`psalm --find-unused-code`, PHPStan's unused rules) report every hook callback as dead. A grep for the function name is the reliable test.
@@ -504,5 +504,8 @@ locally with `npm run package:beta`.
   `ResizeObserver` need mocks. Check `tests/vitest/helpers/` before
   adding a fresh one.
 - **Vite IIFE** means dynamic `import()` flattens into the main
-  bundle. Vendor scripts (PixiJS) ship separately and inject via
-  `loadVendorScript` on first use — don't code-split inside `src/`.
+  bundle. The module's code ships there, but it only runs when the
+  `import()` is reached, so nothing else may count on what it sets up
+  (a component it registers, a store it creates). Vendor scripts
+  (PixiJS) ship separately and inject via `loadVendorScript` on first
+  use. Don't code-split inside `src/`.
