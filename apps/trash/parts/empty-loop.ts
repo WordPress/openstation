@@ -59,7 +59,6 @@ export async function runEmptyLoop(
 	let stoppedBecause: EmptyLoopResult[ 'stoppedBecause' ] = 'iteration-cap';
 
 	for ( let i = 0; i < maxIterations; i++ ) {
-		// eslint-disable-next-line no-await-in-loop
 		const result = await emptyBin();
 		purged += result.purged;
 		skipped += result.skipped;

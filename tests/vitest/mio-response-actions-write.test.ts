@@ -50,7 +50,7 @@ test( 'a write runs only from a trusted click; programmatic, synthetic and rende
 } );
 
 test( 'confirmed retires the whole group and records a confirmed ledger entry with its receipt', async () => {
-	const onOperation = vi.fn();
+	const onOperation = vi.fn< ( operation: MioOperation ) => void >();
 	const { session, transport } = setup( () => [ apply(), keep() ], { onOperation } );
 	await session.ask( 'Update the form' );
 	expect( responseOps( session ) ).toEqual( [] );

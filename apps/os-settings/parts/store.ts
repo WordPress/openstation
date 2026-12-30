@@ -14,35 +14,14 @@
 
 import { OS_SETTINGS_WINDOW_ID } from '../../../src/settings/constants';
 import type { OsSettingsState } from '../../../src/settings/types';
+import type { DesktopConfig } from '../../../src/types';
 import type { OsSettingsSnapshot } from '../../../src/settings/registry';
 
 /** The window id — the app id, and a frozen identifier (AGENTS.md). */
 export const APP_ID = OS_SETTINGS_WINDOW_ID;
 
-/** The slice of `wp.os` this app talks to. */
-interface SettingsApi {
-	getOsSettings: () => OsSettingsSnapshot;
-	updateOsSettings: (
-		patch: Partial< OsSettingsState >,
-		opts?: { windowId?: string },
-	) => void;
-	resetOsSettings: ( opts?: { windowId?: string } ) => void;
-	subscribeOsSettings: (
-		cb: ( snapshot: OsSettingsSnapshot ) => void,
-	) => () => void;
-	desktopThemes?: {
-		applyRecommendedOsSettings: ( themeId?: string ) => Record< string, unknown >;
-	};
-	refreshMenu?: () => Promise< void >;
-	deriveWindowId?: ( url: string ) => string;
-	windowManager?: {
-		open: ( config: { id: string; url: string; title: string; icon?: string } ) => unknown;
-	};
-	getNavItems?: () => unknown[];
-}
-
-function api(): SettingsApi | undefined {
-	return ( window as unknown as { wp?: { os?: SettingsApi } } ).wp?.os;
+function api() {
+	return window.wp?.os;
 }
 
 /** The current settings — a fresh copy on every call. */
@@ -109,21 +88,6 @@ export function openAdminUrl( url: string, title: string, icon = 'dashicons-admi
 }
 
 /** The shell's page config — the boot facts other bundles also read. */
-export interface ShellConfig {
-	/** Responsive-mode inputs; `tabBar` is the server's default phone pins. */
-	mode?: { tabBar?: string[] } | null;
-	multisite?: { isNetworkAdmin: boolean } | null;
-	aiAssistant?: {
-		available: boolean;
-		providerConfigured: boolean;
-		assistantProviderConfigured: boolean;
-		enabled: boolean;
-		connectorsUrl: string;
-	} | null;
-}
-
-export function shellConfig(): ShellConfig {
-	return (
-		( window as unknown as { openStationConfig?: ShellConfig } ).openStationConfig ?? {}
-	);
+export function shellConfig(): Partial< DesktopConfig > {
+	return window.openStationConfig ?? {};
 }

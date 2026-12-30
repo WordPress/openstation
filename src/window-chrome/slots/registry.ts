@@ -262,7 +262,6 @@ export function slotsForWindow(
 			}
 		} catch ( err ) {
 			if ( typeof console !== 'undefined' ) {
-				// eslint-disable-next-line no-console
 				console.warn(
 					`[openstation] window-slot "${ def.id }" match() threw — skipping`,
 					err,
@@ -292,7 +291,6 @@ function notify(): void {
 			cb();
 		} catch ( err ) {
 			if ( typeof console !== 'undefined' ) {
-				// eslint-disable-next-line no-console
 				console.error(
 					'[openstation] window-slot registry listener threw:',
 					err,

@@ -18,6 +18,7 @@ enable_guidelines_experiment() {
 	# never got enabled and the plugin was left INACTIVE on every fresh
 	# `wp-env start`. Leave it alone.
 	"${WP_ENV_BIN}" run "${target}" wp plugin activate desktop-mode gutenberg
+	# shellcheck disable=SC2016 # These are PHP's variables, not the shell's.
 	"${WP_ENV_BIN}" run "${target}" wp eval '
 		$experiments = get_option( "gutenberg-experiments", array() );
 		if ( ! is_array( $experiments ) ) {

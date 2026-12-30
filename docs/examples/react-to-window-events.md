@@ -71,4 +71,4 @@ document.addEventListener( 'os-window-focused', function ( e ) {
 ## Related
 
 - [JavaScript Reference — CustomEvents](../javascript-reference.md#1-customevents)
-- [JavaScript Reference — `window.wp.os` API](../javascript-reference.md#2-windowwpdesktop-api)
+- [JavaScript Reference — `window.wp.os` API](../javascript-reference.md#2-windowwpos-api)

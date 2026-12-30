@@ -19,7 +19,7 @@ These four cover ~90% of plugin code. Reach for them before anything else:
 |---|---|---|
 | [`wp.os.fetch( input, init?, opts? )`](#wposfetch-input-init-opts---stable) | **Every HTTP call from a plugin.** Routes through the framework so the active window's activity phase + the activity bus pick the request up automatically. ESLint forbids raw `fetch()` in-tree. | **Stable** |
 | `wp.os.confirm( opts )` / `osConfirm()` | Modal Yes/No replacement for `window.confirm()`. Traps focus, restores it to the opener on close, and routes Enter to the focused button. ESLint forbids `confirm`/`alert`/`prompt` — use this. | **Stable** |
-| [`wp.os.ready( cb )`](#whenready--ready--isready) | Run a callback once the shell has booted (or immediately if already booted). Idiomatic boot pattern for any script enqueued with the `openstation` dep. | **Stable** |
+| [`wp.os.ready( cb )`](#bootstrap) | Run a callback once the shell has booted (or immediately if already booted). Idiomatic boot pattern for any script enqueued with the `openstation` dep. | **Stable** |
 | [`wp.os.openWindow( id, opts? )`](#wposopenwindow-id-opts---stable) | Open or focus a registered native window by id. Symmetric with `openstation_register_window( $id, … )` PHP-side. | **Stable** |
 | [`wp.os.loadWindowScript( id )`](#wposloadwindowscript-id---stable) | Load a native window's bundle without opening it — for reaching an API the bundle publishes on `wp.os`. Window bundles load on first open. | **Stable** |
 | [`wp.os.prewarmWindow( id, opts? )`](#wposprewarmwindow-id-opts---experimental) | Warm a closed native window ahead of its open: bundles into the tab, and an app window's first `mount` sent now and held for the click. What the dock does on hover intent. | **Experimental** |
@@ -1056,9 +1056,9 @@ The rules that follow from ownership:
 | **Session** | Children are left out of session snapshots. A restored child whose owner failed to come back (deactivated plugin, dead URL) would block a window that does not exist. |
 | **Event cadence** | A cascade is one user action and emits **one** focus change, not one per window moved. Minimizing an owner with three children fires a single `os-window-focused` / `WINDOW_FOCUSED` pair, so an activity feed built on those doesn't see transitions the user never made. `WINDOW_MINIMIZED` / `WINDOW_RESTORED` still fire per window — those describe the windows, not the focus. |
 
-Ownership is about z-order and focus. For a *visual* relationship between peer windows — a post and its comments, drawn with ties on the desktop — you want [content relations](#window-content-relations) instead.
+Ownership is about z-order and focus. For a *visual* relationship between peer windows — a post and its comments, drawn with ties on the desktop — you want [content relations](#wposrelations--experimental) instead.
 
-To react to a blocked focus attempt, subscribe to [`os-window-child-blocked`](#os-window-child-blocked) or the `os.window.child-blocked` action.
+To react to a blocked focus attempt, subscribe to [`os-window-child-blocked`](#os-window-child-blocked--stable) or the `os.window.child-blocked` action.
 
 **`config.submenu`** — when present, the shell renders the array as an in-window tab strip below the title bar so the user can navigate child pages without leaving the window. Entries flagged `offSite` are skipped: a tab loads its URL into this window's iframe, which an off-site origin refuses. Pass `item.submenu` whenever you open a window from a dock context — `openItem` and `openSubmenuPick` (in custom rail renderers) propagate it for you. Skip it for native windows that don't have admin sub-pages. The shell strips WordPress's auto-prepended self-link entry server-side, so `submenu.length > 0` reliably means "has real children" (no defensive filtering needed in your code). The shell prepends a synthetic "back to parent" tab (label = `config.title`, URL = `config.url`) as the first tab so the user can return to the parent listing without closing the window. If a caller-supplied submenu entry already points at `config.url` the synthetic tab is suppressed to avoid two tabs claiming the same URL.
 
@@ -1495,7 +1495,7 @@ wp.os.embedAdminPage(
 
 An app's window is its own surface, not an iframe, so an app offering one of wp-admin's own screens had only `open_url()` — which spawns a second window. This is for the case where that reads wrong: the Posts app's tabs are the Posts menu's pages, and its **Add Post** tab swaps the body for the editor the way every tab beside it swaps the body.
 
-The page is registered as that window's **synthetic iframe**, so [`wp.os.connect( windowId )`](#wposconnect-windowid-opts---stable) and `Window.send()` reach it, and `os-bridge-*` traffic and `os-window-publish` route as they do for any window. The chromeless flag is added for you.
+The page is registered as that window's **synthetic iframe**, so [`wp.os.connect( windowId )`](#wposconnect-windowid-opts---experimental) and `Window.send()` reach it, and `os-bridge-*` traffic and `os-window-publish` route as they do for any window. The chromeless flag is added for you.
 
 When `opts.onAdminLink` is provided, clicks inside the embedded page that remap to this window (such as the block editor's "View Posts" button) invoke `onAdminLink( linkUrl, tab )`. Returning `true` signals that the host app handled the navigation (e.g. by switching tabs via `activateTab()`), bypassing fallback window navigation.
 
@@ -1729,7 +1729,7 @@ For those same-origin REST URLs, `wp.os.fetch` also sends a `PUT`, `PATCH` or `D
 |---|---|---|
 | `input` | `RequestInfo \| URL` | Same as native `fetch`. |
 | `init` | `RequestInit?` | Same as native `fetch`. |
-| `opts` | `{ windowId?: string; window?: Window; source?: string; silent?: boolean }?` | Attribution + opt-out. `source` is a free-form tag published on the activity bus as `os/request-settled` (`'my-plugin/foo'`); see [Activity channels](#activity-channels). |
+| `opts` | `{ windowId?: string; window?: Window; source?: string; silent?: boolean }?` | Attribution + opt-out. `source` is a free-form tag published on the activity bus as `os/request-settled` (`'my-plugin/foo'`); see [Activity channels](#activity--stable). |
 
 `opts` is the only addition. Resolution order for "which window's activity phase moves":
 
@@ -1932,7 +1932,7 @@ return `Closed ${ closed } window${ closed === 1 ? '' : 's' }.`;
 
 If a `Window.close()` throws, the loop catches and continues — one bad window can't abort the batch.
 
-**The shell binds this to `⌥⌘W` (macOS) / `Ctrl+Alt+W`** — `src/window-manager/close-all-shortcut.ts`, installed next to the window switcher and the arrow-key desktop shortcuts. It closes the windows on the **active desktop**; the ones parked on other desktops are handed to `closeAll()` as `exceptIds`, so they never reach the filter either. The chord raises a confirmation naming how many windows are about to go, then calls `closeAll()`, so the hook chain above is the supported way to keep a window alive through it. AltGr is excluded from the chord — Windows and Linux report it as `ctrlKey` + `altKey`, so without that guard an AltGr-composed character on a non-US layout would close the user's desktop. Pressing it inside an admin window works too: native keydown doesn't cross an iframe boundary, so the chromeless bridge forwards the chord to the shell as `os-window-close-all` (see [`bridge-protocol.md`](./bridge-protocol.md#keyboard-forwarders)).
+**The shell binds this to `⌥⌘W` (macOS) / `Ctrl+Alt+W`** — `src/window-manager/close-all-shortcut.ts`, installed next to the window switcher and the arrow-key desktop shortcuts. It closes the windows on the **active desktop**; the ones parked on other desktops are handed to `closeAll()` as `exceptIds`, so they never reach the filter either. The chord raises a confirmation naming how many windows are about to go, then calls `closeAll()`, so the hook chain above is the supported way to keep a window alive through it. AltGr is excluded from the chord — Windows and Linux report it as `ctrlKey` + `altKey`, so without that guard an AltGr-composed character on a non-US layout would close the user's desktop. Pressing it inside an admin window works too: native keydown doesn't cross an iframe boundary, so the chromeless bridge forwards the chord to the shell as `os-window-close-all` (see [`bridge-protocol.md`](./bridge-protocol.md#keyboard-forwarders--os-palette-cycle-os-window-switch-os-window-close-all)).
 
 The confirmation carries a **"Don't ask again"** checkbox. Ticking it writes `confirmCloseAllWindows: false` to the user's OpenStation Preferences (user meta, so the choice follows them to other browsers) and the chord closes immediately from then on — the per-window unsaved-changes prompt still fires for any page that raises one. **OpenStation Preferences → Windows → "Ask before closing all windows"** turns it back on, which is what keeps the checkbox a preference rather than a one-way door.
 
@@ -2207,7 +2207,7 @@ Heartbeat payloads and timestamp units are unchanged. See
 
 The **work area** is the rectangle of the desktop area (`#os-area`) that no shell chrome floats over — the space content may occupy and the user can reach. The bottom dock pill floats over the area's lower band; a window, widget or icon grid that sized itself against the whole area ended up with its last row under the dock, and every surface that guessed at the dock on its own guessed differently. The shell measures it once, from the live dock geometry, and every **default** placement reads it: window open (a registered size taller than the reachable height is fitted), session restore, cascade and tile, child windows, the widget clamp, the icon grid, sticky notes, embed-window restore, and the Fit of the Corkboard, the categories mind map and the tags cloud.
 
-**Maximize and snap respect the dock safe area.** They fill the measured work area (or half its width) and reflow when dock size, placement or behavior changes, keeping window content and bottom actions above a Static dock. The `dynamic` [dock behavior](#getossettings--stable) folds the rail into a thin indicator and claims no band, so maximized windows reclaim that space; revealing a Dynamic rail remains a transient overlay. Manually dragged or resized windows keep their chosen placement — except inside a [reserved band](#reserved-bands), which no window may enter. Fullscreen still fills the screen.
+**Maximize and snap respect the dock safe area.** They fill the measured work area (or half its width) and reflow when dock size, placement or behavior changes, keeping window content and bottom actions above a Static dock. The `dynamic` [dock behavior](./hooks-reference.md#openstation_dock_behavior--experimental) folds the rail into a thin indicator and claims no band, so maximized windows reclaim that space; revealing a Dynamic rail remains a transient overlay. Manually dragged or resized windows keep their chosen placement — except inside a [reserved band](#reserved-bands), which no window may enter. Fullscreen still fills the screen.
 
 ```javascript
 // The latest snapshot (a copy).
@@ -2762,7 +2762,7 @@ window.openStationGames[ 'my-plugin-puzzle' ] = {
 
 `render` receives a `GameLaunchContext`: `container` (the window body), `config` (the PHP-registered blob), `challenge` (set when the run is an accepted score-to-beat challenge: `{ id, scoreToBeat, scoreMeta, challengerName }`), `submitScore( { score, meta } )` (routes to the leaderboard, or to the challenge-completion endpoint in challenge mode), and `close()`. The framework suspends the wallpaper for the window's lifetime and opens the window as `os-game-<id>` (no dock tile).
 
-**The window opens before your bundle is fetched.** `launch()` calls `registerWindow()` first and loads the game script *inside* the render callback, so the window manager's loading overlay covers the download instead of the click appearing to do nothing. Two consequences for a game author: the `window` block should also be declared in `openstation_register_game()` (the size is needed a round trip before this def — see [hooks-reference](hooks-reference.md#openstation_register_game-id-args--experimental-php-function)), and a `render` that throws surfaces as a failed window open rather than a rejected `launch()`.
+**The window opens before your bundle is fetched.** `launch()` calls `registerWindow()` first and loads the game script *inside* the render callback, so the window manager's loading overlay covers the download instead of the click appearing to do nothing. Two consequences for a game author: the `window` block should also be declared in `openstation_register_game()` (the size is needed a round trip before this def — see [hooks-reference](hooks-reference.md#openstation_register_game-id-args---experimental-php-function)), and a `render` that throws surfaces as a failed window open rather than a rejected `launch()`.
 
 **Score announcements.** Once a `submitScore()` write resolves, the launcher publishes `os/game-score-recorded` on the activity bus with `{ game, score, meta, windowId, challengeId? }` (both paths publish; `challengeId` only on challenge completion). Games play in their own window, so this is how leaderboards elsewhere in the shell find out they went stale: the hub's scoreboard subscribes and reloads the page the viewer is on. Subscribe to it if your plugin paints anything derived from scores. A failed write publishes nothing.
 
@@ -3823,7 +3823,7 @@ The framework calls `markContentLoaded()` automatically when:
 
 Plugins only need to call these directly for **refetch** patterns or for **event-listener-driven async loads** the framework can't observe.
 
-See also: [the `os-window-content-loaded` CustomEvent](#os-window-content-loaded--stable) and the [`HOOKS.WINDOW_CONTENT_LOADED`](#hookswindow_content_loaded) action.
+See also: [the `os-window-content-loaded` CustomEvent](#os-window-content-loaded--stable) and the [`HOOKS.WINDOW_CONTENT_LOADED`](#window-lifecycle) action.
 
 ---
 
@@ -4456,7 +4456,7 @@ Each entry:
 |---|---|---|
 | `id` | `string` | Canonical id. Keys `navPlacement` and `navOrder`. |
 | `kind` | `'core' \| 'plugin' \| 'app' \| 'control'` | What the item IS. Decides its default placement and its dock zone. |
-| `title` / `icon` | `string` | Display label and icon string (see [`renderIcon`](#rendericon-icon-opts--stable)). |
+| `title` / `icon` | `string` | Display label and icon string (see [`renderIcon`](#rendericon-icon-opts---stable)). |
 | `locked` | `boolean?` | Cannot be moved or hidden. Exit OpenStation only. |
 | `windowId` | `string?` | The native-window id it opens, when it opens one. |
 | `menu` / `tile` / `entry` | object? | The sources that produced it. An app registered as both a native window and a desktop icon carries a `tile` and an `entry`, and is still **one** item. |
@@ -4729,7 +4729,7 @@ The unified channel-API outbound primitive. Posted internally by `wp.os.send( ch
 ```
 
 #### `os-title-change` — Stable
-Update the window's title bar. Overrides whatever the shell resolved at open time, including a title it derived from the destination page itself (see [Window titles the shell had to guess](#window-titles-the-shell-had-to-guess)).
+Update the window's title bar. Overrides whatever the shell resolved at open time, including a title it derived from the destination page itself (see [Window titles the shell had to guess](./bridge-protocol.md#window-titles-the-shell-had-to-guess)).
 
 ```typescript
 { type: 'os-title-change'; title: string }
@@ -4904,7 +4904,7 @@ Each `HarvestedCommand` carries a `kind` field the iframe computes by **statical
 
 #### `os-plugins-changed` — Stable
 
-Carries a full menu payload harvested from real admin context. Emitted by the chromeless bridge when the iframe lands on a page whose completion commonly mutates the admin menu (`plugins.php`, `plugin-install.php`, `update.php`, `themes.php`), and by the hidden refresh probe [`wp.os.refreshMenu()`](#refreshmenu) spawns. The shell diffs the payload against its prior snapshot by `id` and repaints only the registries that actually changed (dock, native windows, widgets, …) — no browser reload. The payload also carries `menuSig`, its own [menu signature](#os-menu-signature--stable), which the shell adopts as its last-known value, and `updateCounts`, the aggregate pending-update numbers the shell mirrors onto the admin-bar circle-arrows notifier (`#wp-admin-bar-updates`) so an in-window update run resets it without a hard refresh (GH#296).
+Carries a full menu payload harvested from real admin context. Emitted by the chromeless bridge when the iframe lands on a page whose completion commonly mutates the admin menu (`plugins.php`, `plugin-install.php`, `update.php`, `themes.php`), and by the hidden refresh probe [`wp.os.refreshMenu()`](#windowwpos-members) spawns. The shell diffs the payload against its prior snapshot by `id` and repaints only the registries that actually changed (dock, native windows, widgets, …) — no browser reload. The payload also carries `menuSig`, its own [menu signature](#os-menu-signature--stable), which the shell adopts as its last-known value, and `updateCounts`, the aggregate pending-update numbers the shell mirrors onto the admin-bar circle-arrows notifier (`#wp-admin-bar-updates`) so an in-window update run resets it without a hard refresh (GH#296).
 
 The bridge posts this message (and `os-menu-signature`) to the **top** window rather than the immediate parent. For a normal window iframe they're the same frame; the distinction matters for nested flows like the bulk updater, where `update-core.php` hosts a progress iframe of `update.php` whose post-upgrade payload must still reach the shell.
 
@@ -4924,7 +4924,7 @@ The bridge posts this message (and `os-menu-signature`) to the **top** window ra
 
 #### `os-updates-changed` — Stable
 
-A payload-less nudge emitted by the chromeless bridge when Core's shiny updater (`wp-admin/js/updates.js`) finishes an AJAX plugin/theme update or delete run inside the iframe — the jQuery events `wp-plugin-update-success` / `-error`, `wp-plugin-delete-success`, and their theme counterparts. Those runs mutate the update transients server-side without any navigation, so no full payload is coming on its own; on receipt the shell debounces briefly and spends one [`wp.os.refreshMenu()`](#refreshmenu) probe, whose payload carries the fresh dock badge and `updateCounts` (GH#296). While updates.js is still draining a bulk queue the bridge stays quiet and lets the final job send the single nudge.
+A payload-less nudge emitted by the chromeless bridge when Core's shiny updater (`wp-admin/js/updates.js`) finishes an AJAX plugin/theme update or delete run inside the iframe — the jQuery events `wp-plugin-update-success` / `-error`, `wp-plugin-delete-success`, and their theme counterparts. Those runs mutate the update transients server-side without any navigation, so no full payload is coming on its own; on receipt the shell debounces briefly and spends one [`wp.os.refreshMenu()`](#windowwpos-members) probe, whose payload carries the fresh dock badge and `updateCounts` (GH#296). While updates.js is still draining a bulk queue the bridge stays quiet and lets the final job send the single nudge.
 
 ```typescript
 { type: 'os-updates-changed' }
@@ -4932,7 +4932,7 @@ A payload-less nudge emitted by the chromeless bridge when Core's shiny updater 
 
 #### `os-menu-signature` — Stable
 
-A lightweight structural fingerprint of the admin menu, emitted by the chromeless bridge on **every** chromeless admin page that does *not* already carry a full `os-plugins-changed` payload. The shell compares `sig` against its last-known value (seeded from `openStationConfig.menuSig` at boot, updated on every applied payload) and — only when it differs — spends one [`wp.os.refreshMenu()`](#refreshmenu) probe to reconcile the dock.
+A lightweight structural fingerprint of the admin menu, emitted by the chromeless bridge on **every** chromeless admin page that does *not* already carry a full `os-plugins-changed` payload. The shell compares `sig` against its last-known value (seeded from `openStationConfig.menuSig` at boot, updated on every applied payload) and — only when it differs — spends one [`wp.os.refreshMenu()`](#windowwpos-members) probe to reconcile the dock.
 
 The hash covers the slug and title of every menu and submenu item the viewer can see. The `return=` value on Customize links is left out: it is the page being viewed, and would give every page its own signature for the same menu.
 
@@ -5313,7 +5313,7 @@ All window actions include at minimum `{ windowId: string }` — additional fiel
 
 | Hook | Kind | Status | Payload |
 |---|---|---|---|
-| `os.window.geometry` | filter | Stable | `( geometry, ctx ) => geometry` — last call before `WindowConfig` is baked. See [the geometry filter section below](#window-geometry-filter) for the contract and a recipe. |
+| `os.window.geometry` | filter | Stable | `( geometry, ctx ) => geometry` — last call before `WindowConfig` is baked. See [the geometry filter section below](#oswindowgeometry-filter--stable) for the contract and a recipe. |
 | `os.window.opened` | action | Stable | `{ windowId, page, title, url }` |
 | `os.window.reopened` | action | Stable | `{ windowId, baseId, wasMinimized, navigated, params }` — fires when `openWindow()` is called for an already-open window; `navigated` is `true` when the request carried a URL the window wasn't showing and the framework navigated the existing iframe to it in place; `params` are the window's open-time params AFTER the request's were written onto it (an App Framework window retargets from them through its `reopen` action) |
 | `os.window.content-loading` | action | Stable | `{ windowId }` — fires on the loading entry edge (construction + every `markContentLoading()`). Edge-triggered. |
@@ -6956,7 +6956,7 @@ to add a section, filter
 
 The legacy explorer bundle's public API went with the legacy window. Its jobs moved to contracts that need no bundle in the tab:
 
-- **`openDetail()` / `openMedia()`** → the shared open target: stash the object in the `wp.os.createSharedStore` store keyed **`desktop-mode/my-wordpress/open-target`** (`{ kind: 'detail' | 'media', entityId, id, title, requestedAt }`), then `wp.os.openWindow( 'my-wordpress' )`. The app consumes the pending target on mount and on the store subscription — cold-start safe by construction. In-bundle code imports `openExplorerDetail()` / `openExplorerMedia()` from `src/open-targets/explorer-open.ts` instead of writing the store by hand.
+- **`openDetail()` / `openMedia()`** → the shared open target: stash the object in the `wp.os.createSharedStore` store keyed **`desktop-mode/my-wordpress/open-target`** (`{ kind: 'detail' | 'media', entityId, id, title, requestedAt }`), then `wp.os.openWindow( 'my-wordpress' )`. The app consumes the pending target on mount and on the store subscription — cold-start safe by construction. In-bundle code imports `openExplorerDetail()` from `src/open-targets/explorer-open.ts` instead of writing the store by hand.
 - **`openUserFootprint()`** → unchanged contract, new destination: `openUserFootprintWindow( { userId, userName } )` (`src/open-targets/footprint-target.ts`) opens the **app** with the person as open-time params (`{ footprint: userId, fpName: userName }`), so a cold open mounts straight onto the footprint and a live window retargets through the `reopen` lifecycle, and stashes the same person in the shared store keyed **`desktop-mode/my-wordpress/footprint-target`** for code that opens by hand. The footprint surface replaced the legacy one 1:1. The classic Users table's row action still rides the `os-open-user-footprint` bridge message into this path.
 - **`trashEntity()`** → rows dragged onto the Recycle Bin carry their section's `restPath` on the shortcut payload, and the bin DELETEs against it directly (`src/desktop-files/rest-trash.ts`). No API, no window, no config blob.
 - **`registerEntityKind()`** → no replacement by design. The app renders its kinds itself; a plugin adds a section through [`openstation_my_wordpress_app_sections`](./hooks-reference.md#openstation_my_wordpress_app_sections--experimental-filter) and decorates every surface through the `os.my-wordpress.*` seams on this page.
@@ -7296,31 +7296,10 @@ Rows are banded as they arrive from the paginated list, so on a
 section with more rows than one page a band fills in as the user
 scrolls. Bands order the view; they don't re-query the server.
 
-**Custom fields:** the window sends an explicit `_fields` list, so a
-key your endpoint returns is stripped before the bundle sees it unless
-the section declares it in `listFields` (see
-[`openstation_my_wordpress_entities`](./hooks-reference.md#openstation_my_wordpress_entities--experimental)).
-
-**`editUrl` — rows that don't live in `wp_posts`.** Opening a row for
-editing normally means `post.php?post=<id>`, derived from the row's
-id. A section whose records are stored somewhere else has no such URL:
-a WooCommerce order under High-Performance Order Storage is the
-in-tree case, and `post.php` on its id opens a different post or
-nothing at all.
-
-Return an `editUrl` on the row and the window uses it verbatim
-wherever it would have built one:
-
-```php
-add_filter( 'rest_prepare_my_thing', function ( $response, $thing ) {
-    $response->data['editUrl'] = admin_url( 'admin.php?page=my-thing&id=' . $thing->id );
-    return $response;
-}, 10, 2 );
-```
-
-Declare it in the section's `listFields` — otherwise `_fields` strips
-it off the list rows and only the single-row fetch carries it, which
-reads as "edit works from the preview pane but not from a tile".
+**Custom fields:** each row carries the post meta you registered with
+`show_in_rest` under `meta`, and one list of term ids per taxonomy with
+`show_in_rest`, under its `rest_base`. Register a value as meta to read
+it here. A row the user may not read past its title comes without them.
 
 ### Action — `os.my-wordpress.list-tile`
 
@@ -8100,7 +8079,7 @@ Adds a row to the ⋯ actions menu in **every** window's title bar — the
 right surface for an infrequent, wordy, per-window verb that has not
 earned a permanent title-bar button. (For something the user reaches
 for constantly, use
-[`registerTitleBarButton`](#wposregistertitlebarbutton--stable)
+[`registerTitleBarButton`](#registertitlebarbutton-def---experimental)
 instead.)
 
 ```js
@@ -8171,7 +8150,7 @@ a tick says "there is a thing here, and it is currently off", which a
 label reading "Show pins" alone cannot.
 
 **Making `owner` mean something.** Pair it with the PHP opt-in
-[`openstation_register_window_action_script( 'my-plugin-shell' )`](./hooks-reference.md#openstation_register_window_action_script-handle--experimental-php-function)
+[`openstation_register_window_action_script( 'my-plugin-shell' )`](./hooks-reference.md#openstation_register_window_action_script-handle---experimental-php-function)
 and pass the same handle. That puts your script in the live-refresh
 payload, so activating your plugin loads it — the row is in the next ⋯
 menu that opens, no reload — and deactivating it sweeps every action

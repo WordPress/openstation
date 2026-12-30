@@ -163,7 +163,6 @@ describe( 'buildBlockSpec — post / user', () => {
 			kind: 'post',
 			id: 1,
 			postType: 'post',
-			// eslint-disable-next-line no-script-url
 			url: 'javascript:alert(1)',
 			title: 'Bad',
 		} );

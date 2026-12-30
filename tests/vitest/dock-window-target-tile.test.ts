@@ -37,14 +37,14 @@ describe( 'a tile whose target is a window', () => {
 	let managerOpen: ReturnType< typeof vi.fn >;
 	let open: string[];
 
-	function mount( item: DockItem ): void {
+	function mount( item: DockItem, win: Record< string, unknown > = {} ): void {
 		const manager = {
 			getFocused: () => null,
 			getAllByBaseId: () => [],
 			getAllByBaseIdOnActiveDesktop: () => [],
 			getAll: () => [],
 			getById: ( id: string ) =>
-				open.includes( id ) ? { id } : undefined,
+				open.includes( id ) ? { id, ...win } : undefined,
 			getActiveDesktopId: () => 'default-1',
 			focus,
 			open: managerOpen,
@@ -87,6 +87,16 @@ describe( 'a tile whose target is a window', () => {
 		expect( openWindow ).not.toHaveBeenCalled();
 	} );
 
+	test( 'brings it back when it was minimized', () => {
+		const restore = vi.fn();
+		open.push( 'desktop-mode-os-settings' );
+		mount( makeItem(), { state: 'minimized', restore } );
+		// focus() on a minimized window leaves its state to restore().
+		click();
+		expect( focus ).toHaveBeenCalledTimes( 1 );
+		expect( restore ).toHaveBeenCalledTimes( 1 );
+	} );
+
 	test( 'opens it by id when it is not', () => {
 		mount( makeItem( { id: 'my-app', windowId: 'my-app' } ) );
 		click();
@@ -111,5 +121,18 @@ describe( 'a tile whose target is a window', () => {
 		expect( managerOpen ).toHaveBeenCalledWith(
 			expect.objectContaining( { url: '/wp-admin/edit.php' } ),
 		);
+	} );
+
+	test( 'a tile that leads off the site opens a browser tab, not a window', () => {
+		const tab = vi.spyOn( window, 'open' ).mockReturnValue( null );
+		mount( makeItem( { url: 'https://wordpress.com/hosting/acme', windowId: undefined } ) );
+		click();
+		expect( tab ).toHaveBeenCalledWith(
+			'https://wordpress.com/hosting/acme',
+			'_blank',
+			'noopener,noreferrer',
+		);
+		expect( managerOpen ).not.toHaveBeenCalled();
+		tab.mockRestore();
 	} );
 } );

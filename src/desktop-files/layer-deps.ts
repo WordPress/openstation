@@ -8,16 +8,6 @@
  */
 
 export * as rest from './rest';
-export {
-	currentPlacement,
-	getFilesState,
-	removeFolder,
-	removePlacement,
-	setFolderPlacements,
-	subscribeFilesStore,
-	upsertFolder,
-	upsertPlacement,
-} from './store';
 
 import {
 	currentPlacement,

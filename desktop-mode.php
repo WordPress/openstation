@@ -3,7 +3,7 @@
  * Plugin Name:       OpenStation – Admin Dashboard Notes, Custom Dashboard, AI Assistant & PWA
  * Plugin URI:        https://openstation.me
  * Description:       Renders the WordPress admin as a desktop OS. Admin screens become draggable, resizable, minimizable windows floating on a desktop with a dock. Purely opt-in per user.
- * Version:           1.1.23
+ * Version:           1.1.24
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            WordPress.org
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'OPENSTATION_VERSION', '1.1.23' );
+define( 'OPENSTATION_VERSION', '1.1.24' );
 define( 'OPENSTATION_FILE', __FILE__ );
 define( 'OPENSTATION_DIR', plugin_dir_path( __FILE__ ) );
 define( 'OPENSTATION_URL', plugin_dir_url( __FILE__ ) );
@@ -267,6 +267,8 @@ if ( openstation_request_needs_admin_modules() ) {
  * `openstation_*` helpers expecting OpenStation to be wired up;
  * firing them mid-cascade can trigger the same fatal we're trying
  * to prevent. Skipping them is the safer default.
+ *
+ * @return void
  */
 function openstation_cascade_deactivate_dependents() {
 	// Defer to `shutdown` so we run AFTER the outer
@@ -284,6 +286,8 @@ register_deactivation_hook( OPENSTATION_FILE, 'openstation_cascade_deactivate_de
  * that callback must register, not execute, the cascade. See
  * {@see openstation_cascade_deactivate_dependents} for the timing
  * rationale.
+ *
+ * @return void
  */
 function openstation_do_cascade_deactivate() {
 	if ( ! class_exists( 'WP_Plugin_Dependencies' ) ) {

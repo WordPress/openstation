@@ -159,7 +159,7 @@ function pluginStat( col: OsTableColumn< PostListItem >, row: PostListItem ): Te
 	const value = ( row as Record< string, unknown > )[ col.key ];
 	let node: unknown = '';
 	if ( col.render ) {
-		node = col.render( value as never, row, 0 );
+		node = col.render( value, row, 0 );
 	} else if ( value !== null && value !== undefined ) {
 		node = String( value );
 	}

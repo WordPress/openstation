@@ -261,6 +261,7 @@ describe( 'stepSoftBody', () => {
 		const window_: Obstacle = {
 			id: 'window:posts',
 			kind: 'window',
+			face: 'top',
 			x: 300,
 			y: 500,
 			width: 600,
@@ -286,6 +287,7 @@ describe( 'stepSoftBody', () => {
 		const window_: Obstacle = {
 			id: 'window:tall',
 			kind: 'window',
+			face: 'top',
 			x: 700,
 			y: 100,
 			width: 400,
@@ -313,6 +315,7 @@ describe( 'stepSoftBody', () => {
 		const window_: Obstacle = {
 			id: 'window:posts',
 			kind: 'window',
+			face: 'top',
 			x: 500,
 			y: 400,
 			width: 500,
@@ -352,6 +355,7 @@ describe( 'stepSoftBody', () => {
 		const window_: Obstacle = {
 			id: 'window:posts',
 			kind: 'window',
+			face: 'top',
 			x: 300,
 			y: 500,
 			width: 700,
@@ -366,6 +370,7 @@ describe( 'stepSoftBody', () => {
 		const window_: Obstacle = {
 			id: 'window:posts',
 			kind: 'window',
+			face: 'top',
 			x: 200,
 			y: 520,
 			width: 800,
@@ -545,6 +550,7 @@ describe( 'hard stretch limits', () => {
 		const window_: Obstacle = {
 			id: 'window:posts',
 			kind: 'window',
+			face: 'top',
 			x: 400,
 			y: 600,
 			width: 700,
@@ -595,6 +601,7 @@ describe( 'hard stretch limits', () => {
 		const window_: Obstacle = {
 			id: 'window:posts',
 			kind: 'window',
+			face: 'top',
 			x: 400,
 			y: 600,
 			width: 700,
@@ -654,6 +661,7 @@ describe( 'hard stretch limits', () => {
 		const window_: Obstacle = {
 			id: 'window:posts',
 			kind: 'window',
+			face: 'top',
 			x: 400,
 			y: 600,
 			width: 700,
@@ -723,8 +731,8 @@ describe( 'the outline can never fold', () => {
 		minArea: number;
 	} {
 		const windows: Obstacle[] = [
-			{ id: 'a', kind: 'window', x: 400, y: 600, width: 700, height: 250 },
-			{ id: 'b', kind: 'window', x: 200, y: 200, width: 300, height: 300 },
+			{ id: 'a', kind: 'window', face: 'top', x: 400, y: 600, width: 700, height: 250 },
+			{ id: 'b', kind: 'window', face: 'top', x: 200, y: 200, width: 300, height: 300 },
 		];
 		const body = createSoftBody( 750, 300, 56, physics.points );
 		let broken = 0;
@@ -863,6 +871,7 @@ describe( 'dragging against windows', () => {
 		const window_: Obstacle = {
 			id: 'window:posts',
 			kind: 'window',
+			face: 'top',
 			x: 400,
 			y: 600,
 			width: 700,
@@ -912,6 +921,7 @@ describe( 'dragging against windows', () => {
 		const window_: Obstacle = {
 			id: 'window:posts',
 			kind: 'window',
+			face: 'top',
 			x: 400,
 			y: 600,
 			width: 700,

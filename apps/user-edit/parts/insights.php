@@ -22,6 +22,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Register the route.
+ *
+ * @return void
  */
 function openstation_user_edit_window_register_rest_routes() {
 	register_rest_route(

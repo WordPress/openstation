@@ -169,6 +169,8 @@ function openstation_plugins_window_links_from_actions( $actions, array $skip ) 
  * file without `.php`). Plugins with no links of their own are absent.
  *
  * Gated like the Plugins screen itself, on `activate_plugins`.
+ *
+ * @return void
  */
 function openstation_plugins_window_ajax_action_links() {
 	$guard = openstation_plugins_window_ajax_guard( 'activate_plugins' );

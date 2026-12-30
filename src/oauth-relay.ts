@@ -217,10 +217,7 @@ interface ConfigShape {
 }
 
 function readDesktopConfig(): ConfigShape {
-	return (
-		( window as unknown as { openStationConfig?: ConfigShape } )
-			.openStationConfig ?? {}
-	);
+	return window.openStationConfig ?? {};
 }
 
 function readRestRoot(): string {

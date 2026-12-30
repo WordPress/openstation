@@ -51,6 +51,7 @@
 
 import { heartbeat } from '../heartbeat';
 import { doAction, HOOKS } from '../hooks';
+import type { PageWindow } from '../page-window';
 
 /** Matches `OPENSTATION_AUTH_FIELD` in `includes/nonce-refresh.php`. */
 const AUTH_FIELD = 'desktop_mode_auth';
@@ -79,12 +80,6 @@ const TICK_COOLDOWN_MS = 1000;
  */
 const RECOVERY_COOLDOWN_MS = 10_000;
 
-interface WpWithHeartbeat {
-	wp?: {
-		heartbeat?: { connectNow?: () => void };
-	};
-}
-
 let booted = false;
 let sawLoggedOut = false;
 let authLostAnnounced = false;
@@ -105,7 +100,7 @@ let reloadShell: () => void = () => {
 
 function connectNow(): void {
 	try {
-		const hb = ( window as unknown as WpWithHeartbeat ).wp?.heartbeat;
+		const hb = ( window as PageWindow ).wp?.heartbeat;
 		if ( hb && typeof hb.connectNow === 'function' ) {
 			hb.connectNow();
 		}

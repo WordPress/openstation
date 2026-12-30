@@ -12,6 +12,11 @@ import { styles } from './os-swatch.styles';
 
 export class OsSwatch extends Component {
 	static props = [ 'value', 'label', 'selected', 'preview', 'size', 'variant' ] as const;
+	declare value: string | null;
+	declare label: string | null;
+	declare selected: string | null;
+	declare preview: string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -71,11 +76,9 @@ export class OsSwatch extends Component {
 	} as const;
 
 	protected render() {
-		const selected =
-			( this as unknown as { selected: string | null } ).selected !== null;
-		const label = ( this as unknown as { label: string | null } ).label || '';
-		const preview =
-			( this as unknown as { preview: string | null } ).preview || '';
+		const selected = this.selected !== null;
+		const label = this.label || '';
+		const preview = this.preview || '';
 		return html`
 			<button
 				type="button"
@@ -92,7 +95,7 @@ export class OsSwatch extends Component {
 
 	private _onPick(): void {
 		this.emit( 'os-pick', {
-			value: ( this as unknown as { value: string | null } ).value,
+			value: this.value,
 		} );
 	}
 }

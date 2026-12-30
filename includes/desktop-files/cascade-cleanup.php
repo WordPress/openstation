@@ -164,6 +164,7 @@ function openstation_files_cascade_trash_placements_for_entity( $file_type, $fil
  * `delete_attachment` hook below covers attachments.
  *
  * @param int $post_id Post id.
+ * @return void
  */
 function openstation_files_cascade_on_post_trash( $post_id ) {
 	$post_id = (int) $post_id;
@@ -199,6 +200,7 @@ add_action( 'before_delete_post', 'openstation_files_cascade_on_post_trash', 10,
  * still resolvable for any plugin that needs the metadata.
  *
  * @param int $attachment_id Attachment id.
+ * @return void
  */
 function openstation_files_cascade_on_attachment_delete( $attachment_id ) {
 	$attachment_id = (int) $attachment_id;
@@ -221,6 +223,7 @@ add_action( 'delete_attachment', 'openstation_files_cascade_on_attachment_delete
  * row, only its id.
  *
  * @param int $user_id Deleted user id.
+ * @return void
  */
 function openstation_files_cascade_on_user_delete( $user_id ) {
 	$user_id = (int) $user_id;
@@ -241,6 +244,7 @@ add_action( 'deleted_user', 'openstation_files_cascade_on_user_delete', 10, 1 );
  * permanently deleted so shortcuts pointing at it are soft-trashed.
  *
  * @param int $comment_id Comment id.
+ * @return void
  */
 function openstation_files_cascade_on_comment_trash( $comment_id ) {
 	$comment_id = (int) $comment_id;

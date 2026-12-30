@@ -38,6 +38,7 @@ function openstation_about_feed_cache_lifetime( $seconds, $url ) {
  *
  * @param SimplePie $feed Feed parser instance.
  * @param string    $url  Feed URL.
+ * @return void
  */
 function openstation_about_feed_options( $feed, $url ) {
 	if ( OPENSTATION_ABOUT_FEED_URL === $url && is_callable( array( $feed, 'set_timeout' ) ) ) {
@@ -68,7 +69,7 @@ function openstation_about_feed_text( $value ) {
  * flattened to text, URLs pass through WordPress' URL sanitizer, and the list
  * is capped before it reaches the browser.
  *
- * @param SimplePie $feed Parsed feed instance.
+ * @param SimplePie\SimplePie $feed Parsed feed instance.
  * @return array Normalized feed payload.
  */
 function openstation_normalize_about_feed( $feed ) {
@@ -160,6 +161,8 @@ function openstation_get_about_feed() {
 
 /**
  * Serve the latest OpenStation journal posts to the current shell user.
+ *
+ * @return void
  */
 function openstation_ajax_about_feed() {
 	check_ajax_referer( 'openstation_about_feed', 'nonce' );

@@ -200,7 +200,7 @@ fswatch \
 	# Strip $src/ prefix for legibility, dedupe, keep the first few.
 	preview=()
 	for p in "${changed[@]}"; do
-		short="${p#$src/}"
+		short="${p#"$src"/}"
 		preview+=( "$short" )
 	done
 	# Bash 3 (macOS default) has no associative arrays — sort | uniq instead.

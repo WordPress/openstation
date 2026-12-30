@@ -60,7 +60,7 @@ function openstation_users_window_clean_ids( $raw ) {
  *
  * @param int[]  $ids  Target user ids.
  * @param string $role Role slug.
- * @return array{role:string,results:array<string,array{ok:bool,error?:string}>}|WP_Error
+ * @return array{role:string,results:array<int,array{ok:bool,error?:string}>}|WP_Error Results by user id.
  */
 function openstation_users_window_apply_bulk_role( array $ids, $role ) {
 	$ids  = openstation_users_window_clean_ids( $ids );
@@ -259,7 +259,7 @@ function openstation_users_window_send_custom_email( $id, $subject, $message ) {
  *
  * @param int[] $ids      Target user ids.
  * @param int   $reassign User id to reassign content to, 0 for none.
- * @return array{results:array<string,array{ok:bool,error?:string}>}|WP_Error
+ * @return array{results:array<int,array{ok:bool,error?:string}>}|WP_Error Results by user id.
  */
 function openstation_users_window_apply_bulk_delete( array $ids, $reassign = 0 ) {
 	$ids       = openstation_users_window_clean_ids( $ids );
@@ -402,6 +402,8 @@ function openstation_users_window_create_user( array $args ) {
 
 /**
  * Register the five routes.
+ *
+ * @return void
  */
 function openstation_users_window_register_rest_routes() {
 	$id_arg = array(

@@ -286,8 +286,8 @@ export function resolveNativeUrlRemap( url: string ): string | null {
 /**
  * The params a remapped open carries: the entry's own `params` hook,
  * then the dock's tab tag on top. Shared by the click
- * ({@see tryNativeUrlRemap}) and the hover prewarm
- * ({@see resolveNativeUrlRemapTarget}), which must warm the exact
+ * ({@link tryNativeUrlRemap}) and the hover prewarm
+ * ({@link resolveNativeUrlRemapTarget}), which must warm the exact
  * request the click will send.
  */
 function remapParams(
@@ -311,7 +311,6 @@ function remapParams(
 			// Same tolerance as `onMatch`: a throwing hook must
 			// not block the open. The window still opens, just
 			// without whatever the hook meant to tell it.
-			// eslint-disable-next-line no-console
 			console.warn(
 				`[openstation] URL remap params hook threw for "${ entry.id }":`,
 				err,
@@ -325,7 +324,7 @@ function remapParams(
 }
 
 /**
- * Like {@see resolveNativeUrlRemap}, plus the params the open would
+ * Like {@link resolveNativeUrlRemap}, plus the params the open would
  * carry. For the hover prewarm: an app's warm is held per params, so it
  * has to warm with what the click will open with.
  *
@@ -408,7 +407,6 @@ export function tryNativeUrlRemap(
 			try {
 				entry.onMatch( url, parsed );
 			} catch ( err ) {
-				// eslint-disable-next-line no-console
 				console.warn(
 					`[openstation] URL remap onMatch hook threw for "${ entry.id }":`,
 					err,

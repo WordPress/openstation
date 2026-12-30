@@ -344,7 +344,7 @@ function openstation_network_hop_user( array $payload ) {
 	$ids = get_users(
 		array(
 			'meta_key'   => OPENSTATION_NETWORK_LINK_META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- One exact row per link; this IS the index.
-			'meta_value' => openstation_network_link_key( (string) $payload['iss'], (string) $payload['sub'] ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+			'meta_value' => openstation_network_link_key( (string) $payload['iss'], (string) $payload['sub'] ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- One exact row per link.
 			'number'     => 1,
 			'fields'     => 'ID',
 			'blog_id'    => 0,
@@ -416,7 +416,7 @@ function openstation_network_link( $user_id, array $offer ) {
  * @return string[]
  */
 function openstation_network_links( $user_id ) {
-	$rows = get_user_meta( $user_id, OPENSTATION_NETWORK_LINK_META );
+	$rows = get_user_meta( $user_id, OPENSTATION_NETWORK_LINK_META, false );
 	return array_values( array_filter( array_map( 'strval', is_array( $rows ) ? $rows : array() ) ) );
 }
 
@@ -517,6 +517,7 @@ function openstation_network_has_link_from( $user_id, $iss ) {
  * @param int                 $user_id The user logged in here.
  * @param array<string,mixed> $payload Verified payload.
  * @param string              $back    This shell's URL, where the link request returns.
+ * @return void
  */
 function openstation_network_offer_link( $user_id, array $payload, $back ) {
 	$iss      = (string) $payload['iss'];
@@ -632,6 +633,8 @@ function openstation_network_link_return_url( $request, $back ) {
  * browser back with a token for whoever is logged in here. On
  * `admin_init`, after `auth_redirect()` has made sure somebody is; a
  * request that fails lands on this shell without its args.
+ *
+ * @return void
  */
 function openstation_network_answer_link_request() {
 	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- The target's single-use request id is the check, and it is checked there; this only mints for the logged-in user.
@@ -718,6 +721,7 @@ function openstation_network_link_made() {
  * install runs on a hop exactly as on its own login screen.
  *
  * @param WP_User $user The linked local user.
+ * @return void
  */
 function openstation_network_hop_login( WP_User $user ) {
 	wp_set_auth_cookie( $user->ID, false );
@@ -753,6 +757,8 @@ function openstation_network_hop_landing( $direction = '' ) {
  * to send an anonymous request to the login screen. A token that fails
  * is dropped the same way, silently: the user lands where they would
  * have without it.
+ *
+ * @return void
  */
 function openstation_network_redeem_hop() {
 	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- The token IS the credential; every other arg is read-only routing.
@@ -794,6 +800,8 @@ add_action( 'init', 'openstation_network_redeem_hop', 5 );
 
 /**
  * Register the mint and link routes.
+ *
+ * @return void
  */
 function openstation_network_register_hop_route() {
 	register_rest_route(

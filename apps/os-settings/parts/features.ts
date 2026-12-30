@@ -149,9 +149,7 @@ const featuresSection: Section = ( s, ctx ) => {
 		// 30 / 45 take effect on the next page load via the
 		// `heartbeat_settings` PHP filter.
 		try {
-			const wp = ( window as unknown as {
-				wp?: { heartbeat?: { interval?: ( speed: string ) => void } };
-			} ).wp;
+			const wp = window.wp;
 			wp?.heartbeat?.interval?.( next >= 60 ? 'slow' : 'standard' );
 		} catch {
 			// Non-fatal — the server filter still applies on reload.

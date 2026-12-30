@@ -19,6 +19,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Registers the built-in openers (one per file type).
+ *
+ * @return void
  */
 function openstation_register_builtin_file_openers() {
 	$openers = array(

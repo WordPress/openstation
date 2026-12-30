@@ -33,7 +33,7 @@ function buildFakeWindow() {
 			setAppearanceSlot,
 			// Fields the bridge inspects but doesn't use in these tests.
 			setTitle: vi.fn(),
-		},
+		} as unknown as Parameters< typeof handleWindowMessage >[ 0 ],
 		fakeContentWindow,
 		spies: { setAppearanceTheme, setAppearanceControls, setAppearanceSlot },
 	};
@@ -64,10 +64,7 @@ describe( 'iframe-bridge — chrome messages', () => {
 				'--os-titlebar-bg': '#101820',
 			},
 		} );
-		handleWindowMessage(
-			win as Parameters< typeof handleWindowMessage >[ 0 ],
-			ev,
-		);
+		handleWindowMessage( win, ev );
 		expect( spies.setAppearanceTheme ).toHaveBeenCalledWith( {
 			'--os-titlebar-bg': '#101820',
 		} );
@@ -79,10 +76,7 @@ describe( 'iframe-bridge — chrome messages', () => {
 			type: 'os-chrome-controls',
 			config: { hide: [ 'core/detach' ] },
 		} );
-		handleWindowMessage(
-			win as Parameters< typeof handleWindowMessage >[ 0 ],
-			ev,
-		);
+		handleWindowMessage( win, ev );
 		expect( spies.setAppearanceControls ).toHaveBeenCalledWith( {
 			hide: [ 'core/detach' ],
 		} );
@@ -95,10 +89,7 @@ describe( 'iframe-bridge — chrome messages', () => {
 			slot: 'after-title',
 			html: 'BETA',
 		} );
-		handleWindowMessage(
-			win as Parameters< typeof handleWindowMessage >[ 0 ],
-			ev,
-		);
+		handleWindowMessage( win, ev );
 		expect( spies.setAppearanceSlot ).toHaveBeenCalledWith(
 			'after-title',
 			{ html: 'BETA' },
@@ -115,10 +106,7 @@ describe( 'iframe-bridge — chrome messages', () => {
 				tokens: { '--bad': '1' },
 			},
 		} );
-		handleWindowMessage(
-			win as Parameters< typeof handleWindowMessage >[ 0 ],
-			ev,
-		);
+		handleWindowMessage( win, ev );
 		expect( spies.setAppearanceTheme ).not.toHaveBeenCalled();
 	} );
 
@@ -129,10 +117,7 @@ describe( 'iframe-bridge — chrome messages', () => {
 			type: 'os-chrome-theme',
 			tokens: { '--x': '1' },
 		} );
-		handleWindowMessage(
-			win as Parameters< typeof handleWindowMessage >[ 0 ],
-			ev,
-		);
+		handleWindowMessage( win, ev );
 		expect( spies.setAppearanceTheme ).not.toHaveBeenCalled();
 	} );
 
@@ -141,10 +126,7 @@ describe( 'iframe-bridge — chrome messages', () => {
 		const ev = postFrom( fakeContentWindow, {
 			type: 'os-chrome-theme',
 		} );
-		handleWindowMessage(
-			win as Parameters< typeof handleWindowMessage >[ 0 ],
-			ev,
-		);
+		handleWindowMessage( win, ev );
 		expect( spies.setAppearanceTheme ).not.toHaveBeenCalled();
 	} );
 } );

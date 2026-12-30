@@ -40,6 +40,7 @@
 
 import { isScriptInDocument } from '../script-presence';
 import type { DesktopConfig } from '../types';
+import type { PageWindow } from '../page-window';
 import {
 	injectInlineScript,
 	loadVendorScript,
@@ -51,9 +52,7 @@ export const PALETTE_ASSETS_READY_EVENT = 'os-command-palette-ready';
 let inflight: Promise< boolean > | null = null;
 
 function getManifest(): NonNullable< DesktopConfig[ 'commandPalette' ] > | null {
-	const config = (
-		window as unknown as { openStationConfig?: DesktopConfig }
-	).openStationConfig;
+	const config = window.openStationConfig;
 	const manifest = config?.commandPalette;
 	if ( ! manifest || ! Array.isArray( manifest.scripts ) ) {
 		return null;
@@ -63,11 +62,7 @@ function getManifest(): NonNullable< DesktopConfig[ 'commandPalette' ] > | null 
 
 /** Whether the `core/commands` store is reachable already. */
 function storeReady(): boolean {
-	const wp = (
-		window as unknown as {
-			wp?: { data?: { select?: ( store: string ) => unknown } };
-		}
-	).wp;
+	const wp = ( window as PageWindow ).wp;
 	try {
 		return !! wp?.data?.select?.( 'core/commands' );
 	} catch {

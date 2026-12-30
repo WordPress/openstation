@@ -36,22 +36,7 @@ import { renderToolbar } from './toolbar';
 import { renderPanel } from './panel';
 import { GraphScene, type NodeStyle } from './scene';
 import type { SatelliteRef } from './satellites';
-import type { DesktopApiLike } from './pixi-types';
 import type { GraphNode, GroupFacet, PostTypeDescriptor } from './types';
-
-// The framework's actual signature is wider (`() => void | (() => void) |
-// Promise<…>`) but every feature bundle re-declares it as a narrow
-// `() => void` and global declarations must agree, so keep this in
-// lock-step. The async function below is still valid because TS lets
-// you assign a `Promise<…>`-returning function to a `() => void` type
-// — the framework reads the return value at runtime regardless.
-type RenderCallback = ( body: HTMLElement ) => void;
-
-declare global {
-	interface Window {
-		openStationNativeWindows?: Record< string, RenderCallback | undefined >;
-	}
-}
 
 const WINDOW_ID = 'desktop-mode-content-graph';
 
@@ -150,8 +135,7 @@ async function renderContentGraph( body: HTMLElement ): Promise< ActiveState > {
 		'[data-os-content-graph-loading]',
 	);
 
-	const desktopApi = ( window.wp as { os?: DesktopApiLike } | undefined )
-		?.os ?? {};
+	const desktopApi = window.wp?.os ?? {};
 
 	let activeTypes: string[] = cfg.postTypes.map( ( t ) => t.slug );
 	// Descriptors with live counts once `/post-types` has answered;
@@ -229,7 +213,6 @@ async function renderContentGraph( body: HTMLElement ): Promise< ActiveState > {
 						node.id,
 					),
 				);
-				// eslint-disable-next-line no-console
 				console.warn( '[content-graph] detail fetch failed', err );
 			}
 		} )();
@@ -316,7 +299,6 @@ async function renderContentGraph( body: HTMLElement ): Promise< ActiveState > {
 			}
 			notice.set( { kind: 'none' } );
 			toolbar.setStatus( __( 'Failed to load graph.' ) );
-			// eslint-disable-next-line no-console
 			console.warn( '[content-graph] graph fetch failed', err );
 		} finally {
 			if ( myLoad === loadId ) {
@@ -359,7 +341,6 @@ async function renderContentGraph( body: HTMLElement ): Promise< ActiveState > {
 		await scene.mount( desktopApi );
 	} catch ( err ) {
 		stageHost.textContent = __( 'Could not initialise the graph renderer.' );
-		// eslint-disable-next-line no-console
 		console.warn( '[content-graph] scene mount failed', err );
 		liveScenes.delete( scene );
 		return { abort: () => {} };
@@ -406,11 +387,8 @@ async function renderContentGraph( body: HTMLElement ): Promise< ActiveState > {
 }
 
 const registry =
-	( window.openStationNativeWindows ??
-		( window.openStationNativeWindows = {} ) ) as Record<
-		string,
-		RenderCallback | undefined
-	>;
+	window.openStationNativeWindows ??
+	( window.openStationNativeWindows = {} );
 // Return the render Promise so the framework keeps its loading
 // overlay up until the window is interactive: bundle loaded, Pixi
 // initialised, toolbar painted. The graph fetch itself is deliberately

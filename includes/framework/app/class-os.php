@@ -237,6 +237,7 @@ final class Os {
 	 * @param string $hook    Hook name.
 	 * @param mixed  $value   Value.
 	 * @param mixed  ...$args Extra callback arguments.
+	 * @no-named-arguments
 	 * @return mixed
 	 */
 	public function filter( $hook, $value, ...$args ) {
@@ -248,6 +249,7 @@ final class Os {
 	 *
 	 * @param string $hook    Hook name.
 	 * @param mixed  ...$args Callback arguments.
+	 * @no-named-arguments
 	 * @return void
 	 */
 	public function action( $hook, ...$args ) {

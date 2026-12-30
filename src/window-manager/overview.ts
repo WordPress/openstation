@@ -19,7 +19,11 @@ import { _n, __, sprintf } from '../i18n';
 import { osIconSvg } from '../ui/icons';
 import type { Desktop } from '../types';
 import { computeOverviewLayout, type OverviewLayoutItem } from './geometry';
-import { overviewTopBarReserve } from './overview-constants';
+import {
+	OVERVIEW_LABEL_HEIGHT,
+	OVERVIEW_LABEL_RESERVE,
+	overviewTopBarReserve,
+} from './overview-constants';
 import {
 	closeDesktop,
 	createDesktop,
@@ -474,7 +478,7 @@ export function enterOverview( mgr: WindowManager ): void {
 		if ( mgr._overviewActive ) {
 			doAction( HOOKS.OVERVIEW_ENTERED, {} );
 		}
-	}, 300 ) as unknown as number;
+	}, 300 );
 }
 
 /**
@@ -997,13 +1001,14 @@ export function createOverviewLabel( item: OverviewLayoutItem ): HTMLElement {
 	label.dataset.windowId = item.win.id;
 
 	// Position: horizontally aligned with the thumbnail, sitting just
-	// above its top edge. The 34 px offset = label height (28) + a
-	// 6 px gap. Width matches the thumbnail so the label ellipsizes
-	// rather than overflowing into a neighbor.
+	// above its top edge, in the room the layout keeps for it. Width
+	// matches the thumbnail so the label ellipsizes rather than
+	// overflowing into a neighbor.
 	const thumbW = item.win.element.offsetWidth * item.scale;
 	label.style.left = `${ item.x }px`;
-	label.style.top = `${ item.y - 34 }px`;
+	label.style.top = `${ item.y - OVERVIEW_LABEL_RESERVE }px`;
 	label.style.width = `${ thumbW }px`;
+	label.style.height = `${ OVERVIEW_LABEL_HEIGHT }px`;
 
 	// Icon — mirrors the dashicon the window's title bar uses.
 	// `config.icon` is already a Dashicons class string by
@@ -1183,7 +1188,7 @@ export function exitOverview(
 	mgr._overviewExitTimeoutId = window.setTimeout(
 		() => flushPendingOverviewExit( mgr ),
 		ANIMATION_MS,
-	) as unknown as number;
+	);
 
 	if ( mgr._overviewPointerDownHandler ) {
 		mgr._desktop.removeEventListener(

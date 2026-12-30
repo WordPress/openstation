@@ -55,7 +55,6 @@ export async function trashNoteWithUndo(
 						} )
 						.catch( ( err: unknown ) => {
 							void undo?.finish( false );
-							// eslint-disable-next-line no-console
 							console.error(
 								'[openstation] notes: restore failed:',
 								err,
@@ -71,7 +70,6 @@ export async function trashNoteWithUndo(
 			},
 		} );
 	} catch ( err ) {
-		// eslint-disable-next-line no-console
 		console.error( '[openstation] notes: trash failed:', err );
 		void optimistic.finish( false );
 		callbacks.onRestore( note );

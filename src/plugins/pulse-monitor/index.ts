@@ -36,18 +36,11 @@
  */
 
 import { __ } from '../../i18n';
-import type { WallpaperDef } from '../../wallpapers/types';
-import type { WidgetContext, WidgetTeardown } from '../../widgets/types';
 import { openIssues } from './issues';
 import { WALLPAPER_ID, wallpaperDef } from './wallpaper';
 import { WIDGET_ID, mountWidget } from './widget';
 
-type WidgetMount = ( container: HTMLElement, ctx: WidgetContext ) => WidgetTeardown | Promise< WidgetTeardown >;
-
-const w = window as unknown as {
-	openStationWallpapers?: Record< string, WallpaperDef >;
-	openStationWidgets?: Record< string, WidgetMount >;
-};
+const w = window;
 
 w.openStationWallpapers = w.openStationWallpapers || {};
 w.openStationWallpapers[ WALLPAPER_ID ] = wallpaperDef;
@@ -57,9 +50,7 @@ w.openStationWidgets[ WIDGET_ID ] = mountWidget;
 
 // "Pulse Monitor: issues" in the command palette — the way in when the
 // trace is the full-screen wallpaper, under the desk and not clickable.
-( window.wp as unknown as {
-	os?: { registerCommand?: ( cmd: Record< string, unknown > ) => void };
-} | undefined )?.os?.registerCommand?.( {
+window.wp?.os?.registerCommand?.( {
 	slug: 'pulse-issues',
 	label: __( 'Pulse Monitor: issues' ),
 	description: __( 'Why the site’s health score is what it is, and every failed request and error with its URL.' ),

@@ -130,9 +130,7 @@ export class OsCode extends Component {
 				this.requestUpdate();
 			}, 1500 );
 		};
-		const cb = ( navigator as unknown as {
-			clipboard?: { writeText: ( s: string ) => Promise< void > };
-		} ).clipboard;
+		const cb = navigator.clipboard;
 		if ( cb && typeof cb.writeText === 'function' ) {
 			cb.writeText( text ).then(
 				() => finalize( true ),

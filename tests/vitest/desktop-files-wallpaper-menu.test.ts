@@ -3,6 +3,7 @@
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { clearHooksStub, installHooksStub } from './helpers/hooks-stub';
+import type { FakeWpHooks } from './helpers/hooks-stub';
 
 type MenuModule = typeof import( '../../src/desktop-files/wallpaper-menu' );
 
@@ -119,7 +120,7 @@ describe( 'wallpaper context menu', () => {
 
 	test( 'os.wallpaper-context-menu filter can mutate the list', async () => {
 		const { buildMenuItems } = await load();
-		const stub = ( window.wp as { hooks: { addFilter: ( ...a: unknown[] ) => void } } ).hooks;
+		const stub = ( window.wp as { hooks: FakeWpHooks } ).hooks;
 		stub.addFilter(
 			'os.wallpaper-context-menu',
 			'test/hide-os',
@@ -133,7 +134,7 @@ describe( 'wallpaper context menu', () => {
 		// onClick gets a synthetic MouseEvent, so this is the only
 		// place the coordinates can come from.
 		const { buildMenuItems } = await load();
-		const stub = ( window.wp as { hooks: { addFilter: ( ...a: unknown[] ) => void } } ).hooks;
+		const stub = ( window.wp as { hooks: FakeWpHooks } ).hooks;
 		const seen: unknown[] = [];
 		stub.addFilter(
 			'os.wallpaper-context-menu',

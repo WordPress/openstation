@@ -7,6 +7,7 @@
  * jQuery-based dispatch path.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { HeartbeatBus } from '../../src/heartbeat';
 import { clearHooksStub, installHooksStub } from './helpers/hooks-stub';
 
 async function load(): Promise< {
@@ -56,21 +57,21 @@ interface CapturedHandler {
 	subscribe?: ( payload: unknown ) => void;
 }
 
-function captureBusHandlers( bus: { heartbeat: { contribute: ( ...a: unknown[] ) => unknown; subscribe: ( ...a: unknown[] ) => unknown } } ): CapturedHandler {
+function captureBusHandlers( bus: { heartbeat: HeartbeatBus } ): CapturedHandler {
 	const handlers: CapturedHandler = {};
 	const origContribute = bus.heartbeat.contribute;
 	const origSubscribe = bus.heartbeat.subscribe;
-	bus.heartbeat.contribute = ( field: string, supplier: () => unknown ) => {
+	bus.heartbeat.contribute = ( field, supplier ) => {
 		if ( field === 'openstation_files_subscribe' ) {
 			handlers.contribute = supplier;
 		}
 		return origContribute.call( bus.heartbeat, field, supplier );
 	};
-	bus.heartbeat.subscribe = ( field: string, cb: ( payload: unknown ) => void ) => {
+	bus.heartbeat.subscribe = ( field, cb ) => {
 		if ( field === 'openstation_files' ) {
-			handlers.subscribe = cb;
+			handlers.subscribe = cb as ( payload: unknown ) => void;
 		}
-		return origSubscribe.call( bus.heartbeat, field, cb );
+		return origSubscribe.call( bus.heartbeat, field, cb as ( payload: unknown ) => void );
 	};
 	return handlers;
 }
@@ -90,7 +91,7 @@ describe( 'files Heartbeat sync', () => {
 		hb.__resetFilesHeartbeatForTests();
 		store.__resetFilesStoreForTests();
 		store.upsertFolder( folder( 5, 999 ) );
-		const handlers = captureBusHandlers( bus as never );
+		const handlers = captureBusHandlers( bus );
 		hb.startFilesHeartbeat();
 		const block = handlers.contribute!() as { folderVersions: Record< string, number > };
 		expect( block.folderVersions[ '5' ] ).toBe( 999 );
@@ -101,7 +102,7 @@ describe( 'files Heartbeat sync', () => {
 		hb.__resetFilesHeartbeatForTests();
 		store.__resetFilesStoreForTests();
 		store.upsertPlacement( placement( 7, 0 ) );
-		const handlers = captureBusHandlers( bus as never );
+		const handlers = captureBusHandlers( bus );
 		hb.startFilesHeartbeat();
 
 		handlers.subscribe!( {
@@ -134,7 +135,7 @@ describe( 'files Heartbeat sync', () => {
 		store.setFolderPlacements( 0, [] );
 		store.setFolderPlacements( 5, [] );
 
-		const handlers = captureBusHandlers( bus as never );
+		const handlers = captureBusHandlers( bus );
 		hb.startFilesHeartbeat();
 		handlers.subscribe!( {
 			placements: [],

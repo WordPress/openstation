@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import './os-action-menu';
 import type { OsActionMenu } from './os-action-menu';
 
@@ -16,7 +16,14 @@ async function mount() {
 	return el;
 }
 const key = ( el: HTMLElement, value: string ) => el.dispatchEvent( new KeyboardEvent( 'keydown', { key: value, bubbles: true, composed: true, cancelable: true } ) );
+beforeEach( () => {
+	// jsdom hides a closed popover but has no Popover API to open it.
+	HTMLElement.prototype.showPopover = function() {
+		this.style.display = 'block';
+	};
+} );
 afterEach( () => {
+	delete ( HTMLElement.prototype as Partial< HTMLElement > ).showPopover;
 	document.body.replaceChildren(); vi.restoreAllMocks();
 } );
 describe( '<os-action-menu>', () => {

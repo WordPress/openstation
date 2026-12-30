@@ -91,7 +91,6 @@ export interface MobileApi {
 
 declare global {
 	// Augment the DOM `Window` (the browser global, not our class).
-	// eslint-disable-next-line @typescript-eslint/no-shadow
 	interface Window {
 		/** Set by `src/mobile/entry.ts` once the bundle has run. */
 		openStationMobile?: MobileApi;

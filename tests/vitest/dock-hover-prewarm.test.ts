@@ -160,6 +160,20 @@ describe( 'dock — hover prewarm of native windows', () => {
 		expect( shell.prewarmWindow ).not.toHaveBeenCalled();
 	} );
 
+	// Warming loads the page, so it must never load one that does something.
+	test.each( [
+		[ 'a page that acts', '/wp-admin/admin.php?action=purge&_wpnonce=abc' ],
+		[ 'a page that makes a draft', '/wp-admin/post-new.php' ],
+		[ 'the shell itself', '/wp-admin/admin.php?page=openstation' ],
+		[ 'another site', 'https://wordpress.com/hosting/acme' ],
+	] )( 'resting on %s loads nothing', ( _what, url ) => {
+		const h = setup( [ menuItem( 'acme', new URL( url, window.location.origin ).href ) ] );
+		pointer( h.tile( 'acme' ), 'pointerenter' );
+		vi.advanceTimersByTime( DWELL_MS );
+		expect( h.prewarm ).not.toHaveBeenCalled();
+		expect( shell.prewarmWindow ).not.toHaveBeenCalled();
+	} );
+
 	test( 'the toggle is read at hover time; touch, leaving, pressing and an open window warm nothing', () => {
 		const h = setup( [ menuItem( 'edit.php', `${ window.location.origin }/wp-admin/edit.php` ) ] );
 		const tile = h.tile( 'edit.php' );

@@ -43,19 +43,6 @@ interface ChangedDetail {
 	ts?: number;
 }
 
-interface JQueryStaticLite {
-	( selector: Document | Element ): {
-		on: ( event: string, handler: ( ...args: unknown[] ) => void ) => void;
-		off: ( event: string, handler?: ( ...args: unknown[] ) => void ) => void;
-	};
-}
-
-declare global {
-	interface Window {
-		jQuery?: JQueryStaticLite;
-	}
-}
-
 /** Module-scoped state. Re-used across start/stop cycles. */
 const state = {
 	started: false,
@@ -197,14 +184,4 @@ export function stop(): void {
 	}
 	state.heartbeatSendHandler = null;
 	state.heartbeatTickHandler = null;
-}
-
-/**
- * Internal — read-only access to the high-water mark for tests
- * and debugging. Not part of the public API.
- *
- * @internal
- */
-export function _seenTs(): number {
-	return state.seenTs;
 }

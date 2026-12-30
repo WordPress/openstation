@@ -5,24 +5,30 @@ This file is for people working **on** `openstation` — the plugin itself, not 
 ## Dev loop
 
 ```bash
-npm install                # one-time; needs Node 24+ and npm 11.10+ (devEngines refuses older)
+nvm install                # or `fnm install`: the Node version CI uses, from .nvmrc
+npm install                # one-time; needs Node 24.15+ and npm 11.10+ (devEngines refuses older)
 npm run dev                # watch: rebuilds assets/js/desktop.js on save
-npm run lint               # ESLint — our CI runs this
+npm run lint               # ESLint on every JavaScript, TypeScript and CSS file, our CI runs this
+npm run lint:scripts       # ShellCheck and Ruff on every shell and Python file (requires Docker), our CI runs this
+npm run typecheck          # the types in every TypeScript file, our CI runs this
 npm run test:js            # Vitest — the full JS suite (jsdom)
 npm run test:js:watch      # Vitest in watch mode
 npm run build              # produces both assets/js/desktop{,.min}.js
+
+# PHPStan runs on your own PHP, without Docker (run `composer install` first):
+npm run typecheck:php      # types in the PHP code, our CI runs this
 
 # PHPUnit and PHPCS run inside a dedicated wp-env instance (requires Docker):
 npm run env:start:tests    # first run pulls WP + MariaDB images
 npm run test:php:install   # composer install inside the tests instance (once)
 npm run test:php           # the PHPUnit run itself
 npm run test:php:multisite # same suite against a network install
-npm run lint:php           # PHPCS, errors only — this is what CI gates on
+npm run lint:php           # PHPCS as CI runs it: the plugin's code (errors only), then every PHP file
 npm run lint:php:all       # PHPCS including advisory warnings
 npm run lint:php:fix       # PHPCBF — applies every auto-fixable rule
 npm run env:stop:tests     # when you're done
 
-# Dead-code detectors (advisory; neither gates CI):
+# Unused code (CI runs both):
 npm run lint:unused        # knip — unused files, exports and types under src/ and apps/
 npm run lint:css:unused    # class selectors in the app + runtime sheets nothing emits
 ```
@@ -46,18 +52,18 @@ wp-env does not start inside a Claude Code cloud container. Two things go wrong:
 - MariaDB runs in a container, and Docker pulls go through `mirror.gcr.io` because Docker Hub rate-limits the shared egress;
 - the test container shares the host network, so the few tests that call wordpress.org reach it through the egress proxy, as they reach it directly in CI.
 
-It also installs Node 24 when the host's is older (or bundles npm older than 11.10, the floor `devEngines` enforces), and builds the app client views when one is missing or their sources changed since the last build (CI builds them for the same reason). Every step checks first and redoes only what is stale (`npm ci` after a `package-lock.json` change, `composer install` after a `composer.lock` change), so it is safe as the environment's setup script and safe to run again, including after a branch switch. If a later session finds `dockerd` gone, running it again restarts it.
+It also installs Node 24 when the host's Node or npm is older than `devEngines` in `package.json` accepts, and builds the app client views when one is missing or their sources changed since the last build (CI builds them for the same reason). Every step checks first and redoes only what is stale (`npm ci` after a `package-lock.json` change, `composer install` after a `composer.lock` change), so it is safe as the environment's setup script and safe to run again, including after a branch switch. If a later session finds `dockerd` gone, running it again restarts it.
 
 ```bash
 bin/cloud-test-env.sh                          # prepare only
 bin/cloud-test-env.sh phpunit                  # prepare, then run the suite
 bin/cloud-test-env.sh phpunit --filter Tests_OpenStation_NotesRest
 WP_MULTISITE=1 bin/cloud-test-env.sh phpunit   # the multisite run
-bin/cloud-test-env.sh lint                     # phpcs -n, the PHP lint gate CI runs (npm run lint:php)
+bin/cloud-test-env.sh lint                     # both PHPCS runs of the gate in CI (npm run lint:php)
 bin/cloud-test-env.sh serve                    # also serves this checkout as a site on :8890 (admin / password), 4 PHP workers
 ```
 
-The environment's network allowlist needs `wordpress.org`, `api.wordpress.org` and `downloads.wordpress.org`. `OPENSTATION_TESTS_WP_VERSION` picks the WordPress version, and core and test library always move together; the default is looked up on every run as the newest stable `wp-phpunit` release on Packagist, the latest core that has a test library (CI runs the latest core, which that release can briefly trail). `OPENSTATION_TESTS_PHP_VERSION=8.4` runs CI's other PHP row. `OPENSTATION_TESTS_DB_PORT` moves MariaDB off `3306` (a second checkout, or a port already taken) into a container of its own. The `serve` site listens on `127.0.0.1` only, with `WP_DEBUG` on and a well-known `admin` / `password` login: never forward its port.
+The environment's network allowlist needs `wordpress.org`, `api.wordpress.org` and `downloads.wordpress.org`. `OPENSTATION_TESTS_WP_VERSION` picks the WordPress version, and core and test library always move together; the default is looked up on every run as the newest stable `wp-phpunit` release on Packagist, the latest core that has a test library. Pull requests run on the core that `.github/workflows/ci.yml` names, which can be older. `OPENSTATION_TESTS_PHP_VERSION=8.4` runs CI's other PHP row. `OPENSTATION_TESTS_DB_PORT` moves MariaDB off `3306` (a second checkout, or a port already taken) into a container of its own. The `serve` site listens on `127.0.0.1` only, with `WP_DEBUG` on and a well-known `admin` / `password` login: never forward its port.
 
 A clean run here has no failures, single site and multisite: a failure is a failure, not the environment.
 
@@ -67,7 +73,8 @@ A clean run here has no failures, single site and multisite: a failure is a fail
 
 - The `"wp-content/plugins/desktop-mode": "."` mapping in `.wp-env.json` bind-mounts the directory you run `wp-env start` from straight into the container. PHP edits are live on the next request; JS changes appear after `npm run build`, because the site serves whatever is in `assets/js/` right now. The enqueued bundles' `?ver=` cache-buster is filemtime-based, so a normal browser reload picks up fresh builds.
 - wp-env keys everything to the start directory plus the config file: it hashes them and gives each combination its own containers, database, and WordPress volume under `~/.wp-env/<hash>/`. Same directory + same config, same instance, every time. That's how `.wp-env.json` (QA) and `.wp-env.tests.json` (PHPUnit) run as two fully isolated stacks from one checkout.
-- Ports: `8890` (QA instance, `.wp-env.json`), `8891` (tests instance, `.wp-env.tests.json`) and `8892` (the member instance of a local OpenStation network, `.wp-env.member.json`, see below). They are remapped from wp-env's defaults so the stacks coexist with a Core checkout's environment (see the PHPUnit section of `AGENTS.md`).
+- Ports: `8890` (QA instance, `.wp-env.json`), `8891` (tests instance, `.wp-env.tests.json`) and `8892` (the member instance of a local OpenStation network, `.wp-env.member.json`, see below). They are remapped from wp-env's defaults, so all of them can be up at the same time as a Core checkout's environment, which uses `8889`. `testsEnvironment: false` in the config files turns off the second environment that wp-env would otherwise start next to each one, a mode it has deprecated.
+- `npm run test:php` neither starts nor stops the tests instance, on purpose: a start per run would slow down every `--filter` run, and a stop per run would throw the warm stack away. Start it once with `npm run env:start:tests`, and stop it with `npm run env:stop:tests` when you finish.
 - `bin/sync-to-wp-develop.sh` does **not** feed this instance. It mirrors the tree into a wordpress-develop checkout, which is a different environment entirely. The wp-env instance always serves the start directory live through the mount; there is no copy step to forget.
 
 ### Testing several worktrees at once
@@ -120,12 +127,12 @@ Defaults are the QA instance (`http://localhost:8890`, `admin` / `password`) and
 
 ### Comparing two branches
 
-Use **one** instance and switch the code under it. The mount serves the start directory live, so a branch switch is enough for PHP, and `assets/js/` is committed, so the bundles switch with it:
+Use **one** instance and switch the code under it. The mount serves the start directory live, so a branch switch is enough for PHP. The bundles are build output, so build them again after each switch:
 
 ```bash
-git switch trunk
+git switch trunk && npm run build
 npm run perf:boot-cost -- --label trunk --out /tmp/trunk.json
-git switch my-branch
+git switch my-branch && npm run build
 npm run perf:boot-cost -- --label my-branch --out /tmp/branch.json
 npm run perf:boot-cost -- --diff /tmp/trunk.json /tmp/branch.json
 ```
@@ -139,7 +146,26 @@ Four things that will bite you:
 - **Deferral moves cost, it does not delete it.** Do not open windows during a run. A deferral is supposed to make the boot document cheaper and the first open more expensive, so measure the two separately or the second effect hides the first.
 - **Only compare like with like.** Absolute totals from a Gutenberg-active instance and a Gutenberg-inactive one are not comparable to each other. Only the trunk-versus-branch delta *within* one configuration means anything.
 
+## What the linters read
+
+A linter or a type checker reads every code file that somebody writes by hand. Each command starts from the whole repository and leaves things out by name, with the reason beside it, so a new file is covered without being listed anywhere.
+
+| Command | Reads | Set up in |
+|---|---|---|
+| `npm run lint` | JavaScript, TypeScript and CSS, and the scripts and styles inside HTML files | `eslint.config.mjs` |
+| `npm run typecheck` | The types in every TypeScript file | `tsconfig.json`, `tests/vitest/tsconfig.json` |
+| `npm run lint:php` | PHP | `phpcs.xml.dist`, `phpcs-every-file.xml` |
+| `npm run lint:scripts` | Shell and Python | `bin/lint-scripts.sh` |
+
+- **JavaScript and TypeScript.** `src/` and `apps/` follow the house rules, formatting included. Tests, scripts and extensions get the recommended rules, which find mistakes and leave style alone. SOL (`extensions/desktop-mode-feed-buddy/`) and the Electron adapter keep their own ESLint rules and TypeScript projects, which CI runs too. A `.d.ts` file is only linted: TypeScript skips the types in it, because of `skipLibCheck`.
+- **CSS.** The rules report properties and values that don't exist, a property set twice in one block, empty blocks and unknown at-rules. `var( --token, <literal> )` is checked with the literal in its place.
+- **Shell and Python.** [ShellCheck](https://www.shellcheck.net/) and [Ruff](https://docs.astral.sh/ruff/) run from Docker images named by their digest, so you get the same result as CI. A script without an extension is found by its first line.
+
+When a rule is wrong about a line, turn it off for that line and give the reason: `eslint-disable-next-line <rule> -- <reason>` in a JavaScript or CSS comment, `# shellcheck disable=<code> # <reason>` in shell, and `# noqa: <code> - <reason>` in Python. PHP is below.
+
 ## Coding standards (PHPCS)
+
+`npm run lint:php` runs PHPCS twice. `phpcs.xml.dist` holds the plugin's own code to the coding standard, and the rest of this section is about it. `phpcs-every-file.xml` reads every PHP file, tests and extensions included, with only the rules that find mistakes. Nothing in there is about formatting or docblocks, and its warnings fail CI as well.
 
 `phpcs.xml.dist` inherits the full `WordPress` standard. It scans **PHP only** — the `extensions` arg is load-bearing, because without it PHPCS applies its CSS and JS sniffs to `assets/`, walks ~70 minified bundles and exhausts a 1GB memory limit on any checkout where `npm run build` has run.
 
@@ -155,14 +181,14 @@ Before reaching for a `phpcs:ignore`, check that the finding is genuinely not a 
 
 `npm run lint:php:fix` runs PHPCBF. It is safe on formatting but it has one known rough edge: its `Squiz.PHP.EmbeddedPhp` fix splits multi-line inline comments inside templates and leaves the continuation lines misaligned. Skim the diff for comments before committing.
 
-Extensions under `extensions/` are excluded here and scanned against their own rulesets — they ship as separate plugins with their own prefixes and text domains.
+Extensions under `extensions/` are left out of `phpcs.xml.dist`, because they ship as separate plugins with their own prefixes and text domains. The ones with a `phpcs.xml.dist` of their own are held to that one in CI.
 
-### Dead code — two detectors, both advisory
+### Unused code: two checks
 
-ESLint catches an unused import or local inside a file; it cannot see an export nothing imports, a file nothing reaches, or a stylesheet rule nothing emits. Two scripts cover that ground and are meant to be run before a refactor PR, not on every save:
+ESLint catches an unused import or local inside a file. It cannot see an export nothing imports, a file nothing reaches, or a stylesheet rule nothing emits. Two scripts cover that, and CI fails on anything they report:
 
-- **`npm run lint:unused`** runs [knip](https://knip.dev) with the repo's `knip.json` (the Vite/Vitest plugins are off there — `vite.config.js` is CommonJS and knip's loader trips on it — so every bundle entry is listed by hand). It reports files nothing reaches, exports used only inside their own file (drop the `export`), and exported types nothing imports. Read the "unused exports" list with the file open: a symbol used in its own file is over-exported, a symbol with no other reference is dead.
-- **`npm run lint:css:unused`** (`bin/unused-css.sh`) greps every `.class` selector of the app sheets and the runtime sheet over the TypeScript and PHP that could emit it, and lists the misses; pass a sheet path to check one. The markup here is built in templates, so the HTML-driven CSS pruners have nothing to look at; this literal scan is the honest first pass. A hit proves nothing (a longer name contains a shorter one); a miss is a rule to look at — the cells rendered inside `<os-table>`'s shadow root, for one, can never be reached by a document sheet.
+- **`npm run lint:unused`** runs [knip](https://knip.dev) with `knip.config.js`, which reads the list of bundles from `vite.config.js`. It reports files no bundle, app or test reaches, and exports and types nothing uses. Delete what it finds; Git keeps it if it is needed again. The names a folder's `index.ts` offers, and what `@openstation/app` exports, count as used. For the rare export something outside this repository needs, put `@public` in its docblock with the reason.
+- **`npm run lint:css:unused`** (`bin/unused-css.sh`) searches the TypeScript and PHP that could emit it for every `.class` selector of the app sheets and the runtime sheet, and lists the ones it can't find; pass a sheet path to check one. The markup here is built in templates, so the CSS pruners that read HTML have nothing to look at. It only proves a miss: a longer class name hides a shorter one. Cells rendered inside `<os-table>`'s shadow root, for one, can never be reached by a document sheet.
 
 PHP has no equivalent worth wiring: a WordPress plugin calls functions by string name from hooks, so the static tools (`psalm --find-unused-code`, PHPStan's unused rules) report every hook callback as dead. A grep for the function name is the reliable test.
 
@@ -174,6 +200,25 @@ Two twin rules keep an eye on file size, one per language, both **warnings by de
 - **PHP**: `OpenStation.Files.FileLength` (`tools/phpcs/OpenStation/`), hidden by the errors-only gate, shown by `npm run lint:php:all` and in editors.
 
 Past 1,000 total lines a file gets one encouraging warning: split it along its natural seams and aim for modules of ~300–600 lines — small enough to hold in one head, one review and one test file. A long file is a smell, not a defect, which is why neither rule ever fails a build; the right moment to split is a judgement call. When the file is an App Framework app, the split recipe is documented: [`app-framework.md` → "Splitting a large app"](./app-framework.md#splitting-a-large-app).
+
+## PHP types (PHPStan)
+
+`npm run typecheck:php` does for PHP what `npm run typecheck` does for TypeScript. [PHPStan](https://phpstan.org/) reads the code and its docblocks without running them. CI fails on a function or method that does not exist, an argument of the wrong type, a docblock that contradicts the code, and a function that does not say the types of its parameters or of what it returns.
+
+It runs on your own PHP and needs no Docker, only the Composer packages: run `composer install`, or use the `vendor/` that `npm run test:php:install` leaves. Extra arguments go to PHPStan, so `npm run typecheck:php -- includes/notes` checks one folder.
+
+There are two runs behind the command:
+
+- `tools/phpstan/framework.neon` covers the core of the [App Framework](./app-framework.md), which also has to work without WordPress. This run does not know WordPress, so it reports a WordPress function in there as one that does not exist.
+- `phpstan.neon.dist` covers all the PHP we ship, the plugins under `extensions/` included, and checks the types. The file says why each setting is there.
+
+When it reports an error:
+
+1. **Fix the code or the docblock**, whichever is wrong. A docblock can be as exact as you need: `string|false`, `array<string, int>`, `array{id: int, name?: string}`. A function that returns nothing says `@return void`.
+2. **When it does not know something from outside the plugin**, such as a class of another plugin or a constant that is set at runtime, declare what we use of it in `tools/phpstan/outside.stub` or `tools/phpstan/bootstrap.php`.
+3. **When PHPStan is wrong**, say so on that line or the one above it, with the reason: `// @phpstan-ignore argument.type (why this is fine)`. Without a reason the check fails.
+
+`phpstan-baseline.neon` lists the known errors, so that everything else can be held to the full check. A new error never goes in there: use the steps above. An entry that no longer matches fails the check, so an error you fix has to leave the file. `npm run typecheck:php -- --generate-baseline` writes the file again. Read its diff before you commit it: entries may only disappear and counts may only go down.
 
 ## Module layout
 
@@ -329,6 +374,19 @@ interface in `src/desktop.ts`. To add a method:
   a browser quirk or a subtle invariant, note it inline. Otherwise
   let the code speak.
 
+### Casts
+
+TypeScript checks `x as T`: it refuses the cast when the two types have nothing in common. It cannot check `x as unknown as T`, `x as never` or `any`. After one of those, a renamed property or a wrong argument is an error that nobody sees until the code runs. `npm run lint` refuses all three in `src/` and `apps/`. Only `any` is refused in a test, because a test may hand over a fake.
+
+What to write instead:
+
+- **A global.** Read `window.something` directly. Our own globals are declared in a `declare global` block beside the code that owns them, and the ones from WordPress and the libraries in `src/page-globals.ts`. Whatever can be missing is optional.
+- **A property of a component.** Every name in `static props` becomes a property at run time. A `declare name: string | null;` line gives it a type and adds no code.
+- **Something that a type lacks.** `el as typeof el & { … }` keeps the type of `el` and adds to it.
+- **Data from outside**, such as a message or an answer from the server. Take it as `unknown` and check what you read.
+
+If none of them fits, give the reason on the line: `// eslint-disable-next-line local-rules/no-unchecked-cast -- <reason>`.
+
 ## i18n
 
 Strings flow through three files per locale in `languages/`:
@@ -404,6 +462,7 @@ The workflows under `.github/workflows/` follow one set of rules, written for an
 - **Fork PRs never meet a credential.** `pull_request` jobs build with a read-only token; anything privileged (the Playground preview) runs as a separate `workflow_run` job that takes the PR's identity from the event payload, never from the artifact, and never executes the artifact. No workflow uses `pull_request_target`.
 - **Builds that ship hold no publishing credential.** `release.yml` and `trunk-build.yml` build in a job with `contents: read`, no secrets and `cache-mode: none` (a release never restores the shared Actions cache), then publish from jobs that download the build's artifact, hold one credential each and run no project code. The SVN credentials are requested only by the `wordpress-org` environment job; see [`RELEASE.md`](./RELEASE.md#the-wordpressorg-deploy).
 - **npm installs run no lifecycle scripts and adopt nothing brand new.** The root `.npmrc` sets `ignore-scripts=true` and `min-release-age=2`; `devEngines` requires npm 11.10+, below which `min-release-age` is silently ignored. `npm --prefix <dir>` reads `<dir>`'s config instead of the root `.npmrc`, so CI passes `--ignore-scripts` to those installs explicitly.
+- **Pull requests run on fixed versions.** `ci.yml` names the versions of WordPress, MariaDB and Plugin Check at the top, and `.nvmrc` the one of Node, so a release somewhere else can't turn a pull request red. Every Monday the same checks run on trunk with the newest of all four (of Node, the newest that `package.json` allows). When that run passes, raise the fixed versions to match. When it fails, a new release broke something: fix that in its own pull request.
 - **No `curl | bash`.** A tool fetched at build time is pinned to a version, verified against a checksum committed in the workflow, and run in a separate step (see the actionlint job).
 
 A zizmor finding that has been reviewed and accepted is silenced on the line it points at, with a reason: `# zizmor: ignore[dangerous-triggers] reviewed: …`. The two that exist are `claude.yml`'s `issue_comment` and `pr-preview-publish.yml`'s `workflow_run`; each file's comments explain why it is safe.
@@ -472,6 +531,15 @@ locally with `npm run package:beta`.
   phpunit-polyfills). Configured in `.wp-env.tests.json` + `composer.json`.
 - **E2E** — planned (Playwright). Nothing landed yet.
 
+### Counted exceptions: the number only goes down
+
+Some places still break a front-end rule of `AGENTS.md` that has a check. They are counted per file, so a new one fails and the old ones wait for whoever works on that file next:
+
+- The lint rules `local-rules/os-no-raw-controls` and `local-rules/os-untrusted-html` count theirs in `eslint-suppressions.json`. When you fix one, lint fails until the count follows. `npm run lint -- --prune-suppressions` lowers it, and that change goes in the same commit.
+- The stylesheet and wording guards in `tests/vitest/` keep a list in the test itself, with what each entry is for. Lower the number by hand.
+
+A new exception to a lint rule is not added to the count: disable the rule on that line, with the reason. When a file moves, change its path in the list too.
+
 ## What breaks most often
 
 - **Circular imports** between `src/window/` helpers — fine at runtime
@@ -481,5 +549,8 @@ locally with `npm run package:beta`.
   `ResizeObserver` need mocks. Check `tests/vitest/helpers/` before
   adding a fresh one.
 - **Vite IIFE** means dynamic `import()` flattens into the main
-  bundle. Vendor scripts (PixiJS) ship separately and inject via
-  `loadVendorScript` on first use — don't code-split inside `src/`.
+  bundle. The module's code ships there, but it only runs when the
+  `import()` is reached, so nothing else may count on what it sets up
+  (a component it registers, a store it creates). Vendor scripts
+  (PixiJS) ship separately and inject via `loadVendorScript` on first
+  use. Don't code-split inside `src/`.

@@ -70,8 +70,7 @@ async function request(
 	input?: AgentJobInput & { async: true; requestId: string },
 ): Promise< AgentJobStatus | AgentInvokeResult > {
 	const controller = new AbortController();
-	// The handle must survive both the request and body parsing for cleanup.
-	// eslint-disable-next-line @wordpress/no-unused-vars-before-return
+	// eslint-disable-next-line @wordpress/no-unused-vars-before-return -- `finally` needs it, however the request ends.
 	const timeout = window.setTimeout( () => controller.abort(), 15000 );
 	try {
 		const response = await trackedFetch(

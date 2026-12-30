@@ -50,11 +50,7 @@ const STATUS_LABEL: Record< string, string > = {
 };
 
 function statusRibbonsEnabled(): boolean {
-	const get = (
-		window.wp as
-			| { os?: { getOsSettings?: () => { showPostStatusRibbons?: boolean } } }
-			| undefined
-	)?.os?.getOsSettings;
+	const get = window.wp?.os?.getOsSettings;
 	if ( typeof get !== 'function' ) {
 		return true;
 	}
@@ -73,9 +69,7 @@ function statusRibbonsEnabled(): boolean {
  * @public
  */
 export function getDragManager(): DragManagerApi | null {
-	const api = (
-		window as { wp?: { os?: { dragManager?: DragManagerApi } } }
-	).wp?.os?.dragManager;
+	const api = window.wp?.os?.dragManager;
 	return api ?? null;
 }
 

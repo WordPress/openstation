@@ -97,7 +97,6 @@ export function buildCategoriesCell( row: PostListItem, env: CellEnv ): HTMLElem
 			}
 		} )
 		.catch( ( err ) => {
-			// eslint-disable-next-line no-console
 			console.warn( '[openstation:desktop-mode-posts] category tree fetch failed', err );
 		} );
 
@@ -105,7 +104,10 @@ export function buildCategoriesCell( row: PostListItem, env: CellEnv ): HTMLElem
 		if ( env.categories.tree ) {
 			void env.categories.tree.then( ( tree ) => {
 				picker.items = tree;
-			} ).catch( () => undefined );
+			} ).catch( () => {
+				// Whoever started this fetch deals with its failure. The
+				// picker keeps the terms it has.
+			} );
 		}
 	} );
 

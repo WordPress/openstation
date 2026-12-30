@@ -22,6 +22,10 @@ import { styles } from './os-stat.styles';
 
 export class OsStat extends Component {
 	static props = [ 'value', 'label', 'caption', 'swatch' ] as const;
+	declare value: string | null;
+	declare label: string | null;
+	declare caption: string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -60,11 +64,7 @@ export class OsStat extends Component {
 	} as const;
 
 	protected render() {
-		const self = this as unknown as {
-			value: string | null;
-			label: string | null;
-			caption: string | null;
-		};
+		const self = this as Pick< OsStat, 'value' | 'label' | 'caption' >;
 		const caption = self.caption || '';
 		return html`
 			<span class="value" part="value">${ self.value || '' }</span>

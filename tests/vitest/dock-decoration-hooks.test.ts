@@ -79,7 +79,7 @@ describe( 'dock decoration hooks', () => {
 
 	test( 'tile-class filter can add a className per tile', () => {
 		const wp = window.wp!;
-		wp.hooks.addFilter(
+		wp.hooks!.addFilter(
 			HOOKS.DOCK_TILE_CLASS,
 			'test/decoration',
 			( classes: unknown, ctx: unknown ) => {
@@ -104,7 +104,7 @@ describe( 'dock decoration hooks', () => {
 
 	test( 'tile-element filter can wrap the tile in a custom container', () => {
 		const wp = window.wp!;
-		wp.hooks.addFilter(
+		wp.hooks!.addFilter(
 			HOOKS.DOCK_TILE_ELEMENT,
 			'test/wrap',
 			( el: unknown ) => {
@@ -128,7 +128,7 @@ describe( 'dock decoration hooks', () => {
 	test( 'tile-tooltip filter resolves once at bind time', () => {
 		const wp = window.wp!;
 		const calls: string[] = [];
-		wp.hooks.addFilter(
+		wp.hooks!.addFilter(
 			HOOKS.DOCK_TILE_TOOLTIP,
 			'test/tooltip',
 			( label: unknown, ctx: unknown ) => {
@@ -153,7 +153,7 @@ describe( 'dock decoration hooks', () => {
 
 	test( 'tile-tooltip filter empty string suppresses the tooltip entirely', () => {
 		const wp = window.wp!;
-		wp.hooks.addFilter(
+		wp.hooks!.addFilter(
 			HOOKS.DOCK_TILE_TOOLTIP,
 			'test/silence',
 			() => '',
@@ -180,12 +180,12 @@ describe( 'dock decoration hooks', () => {
 		const wp = window.wp!;
 		const before = vi.fn();
 		const after = vi.fn();
-		wp.hooks.addAction(
+		wp.hooks!.addAction(
 			HOOKS.DOCK_BEFORE_RENDER,
 			'test/before',
 			before,
 		);
-		wp.hooks.addAction(
+		wp.hooks!.addAction(
 			HOOKS.DOCK_AFTER_RENDER,
 			'test/after',
 			after,
@@ -211,7 +211,7 @@ describe( 'dock decoration hooks', () => {
 		const wp = window.wp!;
 		const seen: Array< { id: string; isSystem: boolean; inDom: boolean } > =
 			[];
-		wp.hooks.addAction(
+		wp.hooks!.addAction(
 			HOOKS.DOCK_TILE_RENDERED,
 			'test/rendered',
 			( payload: unknown ) => {
@@ -252,9 +252,9 @@ describe( 'dock decoration hooks', () => {
 		const before = vi.fn();
 		const after = vi.fn();
 		const tiles = vi.fn();
-		wp.hooks.addAction( HOOKS.DOCK_BEFORE_RENDER, 'test/b', before );
-		wp.hooks.addAction( HOOKS.DOCK_AFTER_RENDER, 'test/a', after );
-		wp.hooks.addAction( HOOKS.DOCK_TILE_RENDERED, 'test/t', tiles );
+		wp.hooks!.addAction( HOOKS.DOCK_BEFORE_RENDER, 'test/b', before );
+		wp.hooks!.addAction( HOOKS.DOCK_AFTER_RENDER, 'test/a', after );
+		wp.hooks!.addAction( HOOKS.DOCK_TILE_RENDERED, 'test/t', tiles );
 
 		const { dock } = mount( [ makeItem() ] );
 		// Initial paint counted: 1 before, 1 tile, 1 after.
@@ -280,7 +280,7 @@ describe( 'dock decoration hooks', () => {
 	test( 'context base carries dockId for left + bottom instances simultaneously', () => {
 		const wp = window.wp!;
 		const seen: string[] = [];
-		wp.hooks.addAction(
+		wp.hooks!.addAction(
 			HOOKS.DOCK_BEFORE_RENDER,
 			'test/disambig',
 			( ctx: unknown ) =>

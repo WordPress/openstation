@@ -13,26 +13,8 @@ import { resolvePlacement, withRegion } from './defaults';
 import { reorderZone } from './order';
 import type { NavConfig, NavItem, NavPlacement } from './types';
 
-interface NavSettingsShim {
-	getNavItems?: () => NavItem[];
-	getOsSettings?: () => {
-		navPlacement?: Record< string, NavPlacement >;
-		navOrder?: string[];
-	};
-	updateOsSettings?: (
-		patch: {
-			navPlacement?: Record< string, NavPlacement >;
-			navOrder?: string[];
-		},
-		opts?: { windowId?: string },
-	) => void;
-}
-
-function api(): NavSettingsShim | null {
-	return (
-		( window as unknown as { wp?: { os?: NavSettingsShim } } ).wp?.os ??
-		null
-	);
+function api() {
+	return window.wp?.os ?? null;
 }
 
 /** Current config, or empty defaults when the shell isn't up yet. */

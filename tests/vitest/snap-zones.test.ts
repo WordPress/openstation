@@ -23,7 +23,6 @@ import {
 } from '../../src/window-manager/snap-zones';
 import {
 	enterSplitOverview,
-	exitSplitOverview,
 	fillOppositeHalfAndExit,
 } from '../../src/window-manager/split-overview';
 import { computeOverviewLayout } from '../../src/window-manager/geometry';

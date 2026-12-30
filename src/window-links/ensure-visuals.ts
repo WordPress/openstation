@@ -25,7 +25,6 @@
  * it.
  */
 
-import type { DesktopConfig } from '../types';
 import { loadVendorScript } from '../wallpapers/vendor-loader';
 
 let inflight: Promise< boolean > | null = null;
@@ -50,9 +49,7 @@ export function ensureWindowLinkVisuals(): Promise< boolean > {
 		return inflight;
 	}
 
-	const config = (
-		window as unknown as { openStationConfig?: DesktopConfig }
-	).openStationConfig;
+	const config = window.openStationConfig;
 	const url = config?.windowLinkVisualsBundleUrl;
 	if ( ! url ) {
 		return Promise.resolve( false );

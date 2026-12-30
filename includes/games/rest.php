@@ -28,6 +28,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Base permission gate shared by every games route.
+ *
+ * @return true|WP_Error
  */
 function openstation_games_rest_permission() {
 	if ( ! is_user_logged_in() ) {
@@ -60,6 +62,8 @@ function openstation_games_rest_permission() {
 
 /**
  * Register the routes.
+ *
+ * @return void
  */
 function openstation_games_register_rest_routes() {
 	$ns = 'desktop-mode/v1';
@@ -280,6 +284,8 @@ function openstation_games_rest_resolve_game( WP_REST_Request $req ) {
 
 /**
  * GET /games/{game}/scores
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_games_rest_list_scores( WP_REST_Request $req ) {
 	$game = openstation_games_rest_resolve_game( $req );
@@ -307,6 +313,8 @@ function openstation_games_rest_list_scores( WP_REST_Request $req ) {
 /**
  * POST /games/{game}/scores — always records for the current user;
  * there is no way to submit a score on someone else's behalf.
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_games_rest_submit_score( WP_REST_Request $req ) {
 	$game = openstation_games_rest_resolve_game( $req );
@@ -327,6 +335,8 @@ function openstation_games_rest_submit_score( WP_REST_Request $req ) {
 
 /**
  * GET /games/playtime — the current user's `game id => seconds` map.
+ *
+ * @return WP_REST_Response
  */
 function openstation_games_rest_get_playtime() {
 	$user_id = get_current_user_id();
@@ -347,6 +357,8 @@ function openstation_games_rest_get_playtime() {
 /**
  * POST /games/{game}/playtime — always records for the current user;
  * there is no way to record play time on someone else's behalf.
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_games_rest_record_playtime( WP_REST_Request $req ) {
 	$game = openstation_games_rest_resolve_game( $req );
@@ -366,6 +378,8 @@ function openstation_games_rest_record_playtime( WP_REST_Request $req ) {
 
 /**
  * GET /games/challenges — challenges involving the current user.
+ *
+ * @return WP_REST_Response
  */
 function openstation_games_rest_list_challenges( WP_REST_Request $req ) {
 	$user_id = get_current_user_id();
@@ -393,6 +407,8 @@ function openstation_games_rest_list_challenges( WP_REST_Request $req ) {
 
 /**
  * POST /games/challenges
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_games_rest_create_challenge( WP_REST_Request $req ) {
 	$challenger_id = get_current_user_id();
@@ -472,6 +488,8 @@ function openstation_games_rest_resolve_recipient_challenge( WP_REST_Request $re
 
 /**
  * POST /games/challenges/{id}/accept
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_games_rest_accept_challenge( WP_REST_Request $req ) {
 	$row = openstation_games_rest_resolve_recipient_challenge( $req );
@@ -488,6 +506,8 @@ function openstation_games_rest_accept_challenge( WP_REST_Request $req ) {
 
 /**
  * POST /games/challenges/{id}/decline
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_games_rest_decline_challenge( WP_REST_Request $req ) {
 	$row = openstation_games_rest_resolve_recipient_challenge( $req );
@@ -504,6 +524,8 @@ function openstation_games_rest_decline_challenge( WP_REST_Request $req ) {
 
 /**
  * POST /games/challenges/{id}/complete
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_games_rest_complete_challenge( WP_REST_Request $req ) {
 	$row = openstation_games_rest_resolve_recipient_challenge( $req );
@@ -530,6 +552,8 @@ function openstation_games_rest_complete_challenge( WP_REST_Request $req ) {
  * `list_users` searches every member of the site, anyone else only the
  * people with a published post of a `show_in_rest` type — the people
  * `/wp/v2/users` already shows them.
+ *
+ * @return WP_REST_Response
  */
 function openstation_games_rest_search_users( WP_REST_Request $req ) {
 	$q       = trim( (string) $req->get_param( 'q' ) );

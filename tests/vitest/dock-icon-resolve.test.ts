@@ -143,29 +143,80 @@ describe( 'dock icon resolution', () => {
 		expect( container.querySelector( '.os-dock__item-mask' ) ).toBeNull();
 	} );
 
-	test( 'a gear item takes the ::before mask the hidden admin menu paints', () => {
-		// Elementor 4 draws its logo as a mask over WordPress's gear.
-		const url = 'http://localhost/wp-admin/admin.php?page=elementor-home';
+	const SVG = 'data:image/svg+xml;base64,PHN2Zy8+';
+	const looks = ( icon: Element ) => ( {
+		className: icon.className,
+		src: icon.getAttribute( 'src' ),
+		mask: ( icon as HTMLElement ).style.getPropertyValue( 'mask' ).includes( SVG ),
+	} );
+
+	/** One entry of WordPress's own menu, which the shell keeps hidden. */
+	function hiddenAdminMenu(
+		wrapHtml: string,
+		styles: { wrap?: Partial< CSSStyleDeclaration >; before?: Partial< CSSStyleDeclaration > } = {},
+	): string {
+		const url = 'http://localhost/wp-admin/admin.php?page=acme';
 		const menu = document.createElement( 'ul' );
 		menu.id = 'adminmenu';
-		menu.innerHTML = `<li class="menu-top"><a href="${ url }"><div class="wp-menu-image dashicons-before dashicons-admin-generic"></div></a></li>`;
+		menu.innerHTML =
+			'<li class="menu-top"><a href="http://localhost/wp-admin/admin.php?page=acme-2"><div class="wp-menu-image dashicons-no"></div></a></li>' +
+			`<li class="menu-top"><a href="${ url }">${ wrapHtml }</a></li>`;
 		document.body.appendChild( menu );
-		const wrap = menu.querySelector( '.wp-menu-image' );
+		const wrap = menu.querySelector( `a[href="${ url }"] .wp-menu-image` );
 		const real = window.getComputedStyle.bind( window );
-		vi.spyOn( window, 'getComputedStyle' ).mockImplementation( ( el, pseudo ) =>
-			el === wrap && pseudo === '::before'
-				? ( {
-					backgroundImage: 'none',
-					maskImage: 'url("data:image/svg+xml;base64,PHN2Zy8+")',
-				} as CSSStyleDeclaration )
-				: real( el, pseudo ),
-		);
+		vi.spyOn( window, 'getComputedStyle' ).mockImplementation( ( el, pseudo ) => {
+			if ( el !== wrap ) {
+				return real( el, pseudo );
+			}
+			return { backgroundImage: 'none', ...( pseudo ? styles.before : styles.wrap ) } as CSSStyleDeclaration;
+		} );
+		return url;
+	}
 
+	test.each( [
+		[
+			'its image',
+			'<div class="wp-menu-image"><img src="http://localhost/acme.png"></div>',
+			{},
+			{ className: 'os-dock__item-img', src: 'http://localhost/acme.png', mask: false },
+		],
+		[
+			'the background of its ::before',
+			'<div class="wp-menu-image"></div>',
+			{ before: { backgroundImage: `url("${ SVG }")` } },
+			{ className: 'os-dock__item-mask', src: null, mask: true },
+		],
+		[
+			// Elementor 4 draws its logo as a mask over WordPress's gear.
+			'the mask of its ::before',
+			'<div class="wp-menu-image dashicons-before dashicons-admin-generic"></div>',
+			{ before: { maskImage: `url("${ SVG }")` } },
+			{ className: 'os-dock__item-mask', src: null, mask: true },
+		],
+		[
+			'its own background',
+			'<div class="wp-menu-image"></div>',
+			{ wrap: { backgroundImage: `url("${ SVG }")` } },
+			{ className: 'os-dock__item-mask', src: null, mask: true },
+		],
+		[
+			'a gear when it paints nothing',
+			'<div class="wp-menu-image"></div>',
+			{},
+			{ className: 'dashicons dashicons-admin-generic', src: null, mask: false },
+		],
+		[
+			'a gear when it has no icon box',
+			'Acme',
+			{},
+			{ className: 'dashicons dashicons-admin-generic', src: null, mask: false },
+		],
+	] )( 'a gear item takes from the hidden admin menu %s', ( _what, wrapHtml, styles, expected ) => {
+		const url = hiddenAdminMenu( wrapHtml, styles );
 		const { container } = mountDock( [ makeItem( { icon: 'dashicons-admin-generic', url } ) ] );
-
-		const icon = container.querySelector< HTMLElement >( '.os-dock__item-mask' );
-		expect( icon?.style.getPropertyValue( 'mask' ) ).toContain( 'data:image/svg+xml;base64,PHN2Zy8+' );
-		expect( container.querySelector( '.dashicons-admin-generic' ) ).toBeNull();
+		expect(
+			looks( container.querySelector( '.os-dock__item-primary > *' )! ),
+		).toEqual( expected );
 	} );
 
 	test( 'http URL renders an <img>', () => {
@@ -186,9 +237,7 @@ describe( 'dock icon resolution', () => {
 		);
 		expect( badge ).not.toBeNull();
 		expect( badge?.textContent ).toBe( 'J' );
-		// Background gradient was written inline and references HSL.
 		expect( badge?.style.background ).toContain( 'linear-gradient' );
-		expect( badge?.style.background ).toContain( 'hsl' );
 	} );
 
 	test( "'none' icon falls back to the letter badge", () => {

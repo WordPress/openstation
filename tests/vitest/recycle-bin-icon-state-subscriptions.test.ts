@@ -25,7 +25,7 @@ describe( 'Recycle Bin Badge Subscriptions', () => {
 			recycleBinCountUrl: 'http://localhost/count',
 			recycleBinPostTypes: [ 'portfolio', 'product' ],
 		};
-		( window as any ).openStationConfig = config;
+		( window as unknown as { openStationConfig: unknown } ).openStationConfig = config;
 
 		startRecycleBinIconState( 0, 'http://localhost/count' );
 
@@ -48,7 +48,7 @@ describe( 'Recycle Bin Badge Subscriptions', () => {
 			recycleBinCount: 0,
 			recycleBinCountUrl: 'http://localhost/count',
 		};
-		( window as any ).openStationConfig = config;
+		( window as unknown as { openStationConfig: unknown } ).openStationConfig = config;
 
 		startRecycleBinIconState( 0, 'http://localhost/count' );
 
@@ -71,8 +71,9 @@ describe( 'Recycle Bin Badge Subscriptions', () => {
 			ok: true,
 			json: async () => ( { count: 3 } ),
 		} );
-		( window as any ).wp.os = { fetch: osFetch };
-		( window as any ).openStationConfig = { recycleBinCount: 0 };
+		const w = window as unknown as { wp: { os: unknown }; openStationConfig: unknown };
+		w.wp.os = { fetch: osFetch };
+		w.openStationConfig = { recycleBinCount: 0 };
 
 		startRecycleBinIconState( 0, 'http://localhost/count' );
 

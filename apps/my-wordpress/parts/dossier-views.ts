@@ -273,7 +273,7 @@ export function renderDetail( ctx: Ctx, section: SectionDef ): TemplateResult {
 			ctx,
 			section,
 			detail,
-			( item as unknown as Record< string, unknown > ) ?? null,
+			item ?? null,
 		).map( ( a ) => html`
 			<os-button
 				variant=${ a.variant ?? 'secondary' }

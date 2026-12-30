@@ -21,7 +21,7 @@ import {
 	type CommandSuggestion,
 	type DesktopCommand,
 } from './commands';
-import type { DockItemConfig, DesktopConfig } from './types';
+import type { DockItemConfig } from './types';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -46,17 +46,6 @@ export interface OpenableWindow {
 	 * entry in the `/open` autocomplete and presses Enter.
 	 */
 	open: () => void;
-}
-
-/** Minimal shape of the window manager we use. */
-interface WindowManagerLite {
-	open( cfg: {
-		id?: string;
-		baseId?: string;
-		url: string;
-		title: string;
-		icon?: string;
-	} ): unknown;
 }
 
 // ---------------------------------------------------------------------------
@@ -93,14 +82,7 @@ interface WindowManagerLite {
  * no subscription wiring needed.
  */
 function collectOpenables(): OpenableWindow[] {
-	const desktop = ( window as unknown as {
-		wp?: {
-			os?: {
-				config?: DesktopConfig;
-				windowManager?: WindowManagerLite;
-			};
-		};
-	} ).wp?.os;
+	const desktop = window.wp?.os;
 
 	if ( ! desktop ) {
 		return [];

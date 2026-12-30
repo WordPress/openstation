@@ -279,7 +279,6 @@ export function ensureAboutLoaded( ctx: Ctx ): void {
 			}
 			ui.about = { kind: 'ready', feed };
 		} catch ( error ) {
-			// eslint-disable-next-line no-console
 			console.error( '[openstation/about] journal feed failed:', error );
 			ui.about = { kind: 'error' };
 		}

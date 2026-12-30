@@ -81,7 +81,7 @@ export function installFileDropSentinel( args: SentinelArgs ): () => void {
 					// Allow a retry on the next gesture — a flaky
 					// fetch must not permanently kill file drops.
 					loading = null;
-					// eslint-disable-next-line no-console -- a dead drop path would otherwise fail silently.
+					// A dead drop path would otherwise fail silently.
 					console.warn(
 						'[openstation] file-drop bundle failed to load',
 						err,

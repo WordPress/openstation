@@ -43,6 +43,7 @@
  * lookups) are fine; avoid synchronous network or heavy
  * computation.
  */
+import type { PageWindow } from './page-window';
 import { createSharedStore } from './shared-store';
 
 type HeartbeatSupplier< T = unknown > = () => T;
@@ -54,14 +55,6 @@ type HeartbeatSupplier< T = unknown > = () => T;
  * don't need to defend against undefined.
  */
 type HeartbeatSubscriber< T = unknown > = ( value: T ) => void;
-
-interface JQueryLike {
-	(
-		selector: Document,
-	): {
-		on: ( event: string, handler: ( ...args: unknown[] ) => void ) => void;
-	};
-}
 
 /**
  * The bus registries, shared across bundles.
@@ -152,12 +145,11 @@ export function bootHeartbeatBus(): void {
 		return;
 	}
 	store.state.booted = true;
-	const $ = ( window as unknown as { jQuery?: JQueryLike } ).jQuery;
+	const $ = ( window as PageWindow ).jQuery;
 	if ( ! $ ) {
 		// Heartbeat ships with WordPress core admin — its absence
 		// is unusual but not fatal. Log a hint for plugin authors
 		// who hit this on a stripped-down page.
-		// eslint-disable-next-line no-console
 		console.warn(
 			'[desktop-mode/heartbeat] jQuery missing — Heartbeat bus disabled.',
 		);
@@ -175,7 +167,6 @@ export function bootHeartbeatBus(): void {
 			} catch ( err ) {
 				// One bad supplier shouldn't strand the rest. Keep
 				// the loop going; log loudly so plugin authors notice.
-				// eslint-disable-next-line no-console
 				console.error(
 					`[desktop-mode/heartbeat] supplier for "${ field }" threw:`,
 					err,
@@ -200,7 +191,6 @@ export function bootHeartbeatBus(): void {
 				} catch ( err ) {
 					// Same isolation rule as suppliers — one broken
 					// subscriber must not interfere with peers.
-					// eslint-disable-next-line no-console
 					console.error(
 						`[desktop-mode/heartbeat] subscriber for "${ field }" threw:`,
 						err,

@@ -126,7 +126,7 @@ async function mount( placements: ReturnType< typeof placement >[] ) {
 		baseUrl: 'https://example.test/files',
 		nonce: 'n',
 	} );
-	const fetchSpy = vi.fn(
+	const fetchSpy = vi.fn< ( url: string, init?: RequestInit ) => Promise< Response > >(
 		async () =>
 			new Response( JSON.stringify( { placements: [], folderId: 0 } ), {
 				status: 200,

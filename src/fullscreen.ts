@@ -24,8 +24,12 @@ export function isFullscreen(): boolean {
  */
 export function toggleFullscreen(): void {
 	if ( isFullscreen() ) {
-		void document.exitFullscreen?.().catch( () => {} );
+		void document.exitFullscreen?.().catch( () => {
+			// Refused: the page stays fullscreen.
+		} );
 		return;
 	}
-	void document.documentElement.requestFullscreen?.().catch( () => {} );
+	void document.documentElement.requestFullscreen?.().catch( () => {
+		// Refused: the page stays as it is.
+	} );
 }

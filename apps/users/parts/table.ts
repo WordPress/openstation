@@ -172,7 +172,6 @@ export function openProfile( userId: number, actions: RowActions ): void {
 	openUserEditWindow( userId, {
 		source: 'users-window/row-click',
 		fallback: () => {
-			// eslint-disable-next-line no-console
 			console.error( '[openstation:desktop-mode-users] the User Edit window is not registered for this user.' );
 			actions.toast( __( 'Profile window not registered — see console.' ) );
 		},

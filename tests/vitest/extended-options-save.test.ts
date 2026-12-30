@@ -8,7 +8,7 @@
  * successful save announces the saved set so windows already on
  * screen reconcile without an F5.
  */
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi, type Mock } from 'vitest';
 import { clearHooksStub, installHooksStub } from './helpers/hooks-stub';
 import { HOOKS } from '../../src/hooks';
 import { render } from '../../src/ui/core';
@@ -21,7 +21,7 @@ import { appData } from './helpers/os-settings-app';
 let stub: OsSettingsStub;
 let ctx: Ctx;
 let el: HTMLElement;
-let dispatch: ReturnType< typeof vi.fn >;
+let dispatch: Mock< Ctx[ 'dispatch' ] >;
 
 /** The options the nth `extended` dispatch carried, in call order. */
 function optionsOf( call: number ): Record< string, boolean > {

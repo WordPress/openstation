@@ -26,6 +26,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Register the adapter's handles.
+ *
+ * @return void
  */
 function openstation_electron_register_assets() {
 	$suffix = ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) ? '' : '.min';
@@ -84,6 +86,8 @@ add_action( 'init', 'openstation_electron_register_assets' );
  * Gated on OpenStation being on for this user and the request not
  * being a chromeless iframe — an iframe is window *content*, and the
  * adapter belongs to the shell that owns the windows.
+ *
+ * @return void
  */
 function openstation_electron_enqueue() {
 	if ( ! function_exists( 'openstation_is_enabled' ) || ! openstation_is_enabled() ) {

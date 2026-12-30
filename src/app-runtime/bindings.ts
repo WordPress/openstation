@@ -421,7 +421,7 @@ export function applyProps( root: Element, seen: WeakMap< Element, Record< strin
 			} catch {
 				// A bare string is a valid property value too.
 			}
-			( el as unknown as Record< string, unknown > )[ propName( attr.name ) ] = value;
+			( el as Element & Record< string, unknown > )[ propName( attr.name ) ] = value;
 			if ( ! last ) {
 				last = {};
 				seen.set( el, last );

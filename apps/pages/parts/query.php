@@ -98,6 +98,8 @@ function openstation_pages_window_template_labels() {
  * count — surfacing one alongside the row keeps parity with the
  * classic Pages list without forcing the table to embed
  * `_embed=replies`, which is heavy and N+1.
+ *
+ * @return void
  */
 function openstation_pages_window_register_comment_count_field() {
 	register_rest_field(

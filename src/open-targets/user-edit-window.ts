@@ -21,22 +21,6 @@
 /** The frozen id of the User Edit window (see AGENTS.md). */
 export const USER_EDIT_WINDOW_ID = 'desktop-mode-user-edit';
 
-interface DesktopFacade {
-	openWindow?: (
-		id: string,
-		opts?: {
-			source?: string;
-			params?: Record< string, string | number | boolean >;
-		},
-	) => boolean | undefined;
-	relations?: {
-		set?: (
-			windowId: string,
-			ref: { type: string; id: number | string; label?: string } | null,
-		) => void;
-	};
-}
-
 /**
  * Open (or retarget) the User Edit window on one person.
  *
@@ -62,7 +46,7 @@ export function openUserEditWindow(
 	if ( ! Number.isFinite( userId ) || userId <= 0 ) {
 		return false;
 	}
-	const desktop = ( window as unknown as { wp?: { os?: DesktopFacade } } ).wp?.os;
+	const desktop = window.wp?.os;
 	const opened = desktop?.openWindow?.( USER_EDIT_WINDOW_ID, {
 		source: opts.source ?? 'user-edit/open',
 		params: { userId },

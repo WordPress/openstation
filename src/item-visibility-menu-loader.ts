@@ -27,19 +27,21 @@ interface MenuApi {
 	openRailMenu: ( opts: OpenRailMenuOpts ) => void;
 }
 
+declare global {
+	interface Window {
+		openStationItemVisibilityMenu?: MenuApi;
+	}
+}
+
 let generation = 0;
 
 function loadedApi(): MenuApi | null {
-	const w = window as unknown as {
-		openStationItemVisibilityMenu?: MenuApi;
-	};
+	const w = window;
 	return w.openStationItemVisibilityMenu ?? null;
 }
 
 function bundleUrl(): string {
-	const cfg = ( window as unknown as {
-		openStationConfig?: { itemVisibilityMenuBundleUrl?: string };
-	} ).openStationConfig;
+	const cfg = window.openStationConfig;
 	return cfg?.itemVisibilityMenuBundleUrl ?? '';
 }
 

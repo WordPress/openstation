@@ -27,6 +27,8 @@ import { factStyles, factsStyles } from './os-facts.styles';
 
 export class OsFact extends Component {
 	static props = [ 'label' ] as const;
+	declare label: string | null;
+
 	static styles = [ factStyles ];
 
 	static help = {
@@ -65,7 +67,7 @@ export class OsFact extends Component {
 	} as const;
 
 	protected render() {
-		const label = ( this as unknown as { label: string | null } ).label || '';
+		const label = this.label || '';
 		return html`
 			<dt part="label"><slot name="label">${ label }</slot></dt>
 			<dd part="value"><slot></slot></dd>

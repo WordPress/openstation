@@ -161,19 +161,7 @@ import { resolveNativeUrlRemapTarget } from '../native-url-remap';
  * @param rawUrl The tab's declared admin URL.
  */
 function speculateTabDocument( rawUrl: string ): void {
-	const os = (
-		window as unknown as {
-			wp?: {
-				os?: {
-					getOsSettings?: () => { windowPrewarmEnabled?: boolean };
-					prewarmWindow?: (
-						id: string,
-						opts?: { params?: Record< string, string | number | boolean > },
-					) => Promise< boolean >;
-				};
-			};
-		}
-	).wp?.os;
+	const os = window.wp?.os;
 	if ( ! os?.getOsSettings?.().windowPrewarmEnabled ) {
 		return;
 	}
@@ -3623,6 +3611,7 @@ export class Window {
 					// for the named event for clarity.
 					host.addEventListener( 'os-button-activate', ( ev ) => {
 						try {
+							// eslint-disable-next-line local-rules/no-unchecked-cast -- the public type says `MouseEvent`, and the button sends a `CustomEvent`.
 							def.onClick!( this, ev as unknown as MouseEvent );
 						} catch ( err ) {
 							if ( typeof console !== 'undefined' ) {
@@ -3918,7 +3907,7 @@ export class Window {
 		this._deferredNavigationTimer = window.setTimeout( () => {
 			this._deferredNavigationTimer = null;
 			this._deferredNavigationCommit = null;
-		}, expiresMs ) as unknown as number;
+		}, expiresMs );
 	}
 
 	/**
@@ -3973,7 +3962,7 @@ export class Window {
 			this._navigationActivityTimer = null;
 			this._navigationActivity = 'none';
 			this._resetActivity();
-		}, Window.NAVIGATION_ACTIVITY_TIMEOUT_MS ) as unknown as number;
+		}, Window.NAVIGATION_ACTIVITY_TIMEOUT_MS );
 	}
 
 	/**
@@ -4118,7 +4107,7 @@ export class Window {
 			this._activitySettleTimer = window.setTimeout( () => {
 				this._activitySettleTimer = null;
 				this._finalizeActivitySettle( ok, error );
-			}, remaining ) as unknown as number;
+			}, remaining );
 			return;
 		}
 
@@ -4158,7 +4147,7 @@ export class Window {
 				this._activityPhase = 'idle';
 				this._activityError = null;
 				this._paintActivityIndicator();
-			}, 2200 ) as unknown as number;
+			}, 2200 );
 		}
 	}
 
@@ -4322,9 +4311,7 @@ export class Window {
 		// Resolve the docks via the public API so a plugin shell
 		// implementation that swaps Dock instances at runtime still
 		// gets the latest reference.
-		const wp = ( window as unknown as {
-			wp?: { os?: { dock?: unknown; taskbar?: unknown } };
-		} ).wp;
+		const wp: { os?: { dock?: unknown; taskbar?: unknown } } | undefined = window.wp;
 		type SetAttentionFn = (
 			id: string,
 			m: WindowAttentionMode,

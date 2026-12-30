@@ -21,7 +21,7 @@
  *
  * look like they pull the class in, but if every named binding is
  * only used in a type position (`const c: OsFooColumn<...>`,
- * `querySelector< OsFoo< … > >( … )`, …) esbuild / TS elide the
+ * `querySelector< OsFoo< … > >( … )`, …) Vite and TS elide the
  * whole import. The side effect — and therefore the registration —
  * never reaches the bundle. `createElement( 'os-foo' )` then
  * returns an inert custom element with no upgrade, and the UI
@@ -46,7 +46,7 @@
  *         side-effect import counts unconditionally; a named-
  *         specifier import counts only if at least one of its
  *         non-`type`-modifier bindings is referenced in a value
- *         position (so we don't trust an import esbuild will
+ *         position (so we don't trust an import Vite will
  *         elide).
  *   3. Any tag from step 1 that is not in the registered set from
  *      step 2 is reported on the `createElement` call site.
@@ -240,7 +240,7 @@ module.exports = {
 	},
 
 	create( context ) {
-		const filename = context.getFilename();
+		const { filename, sourceCode } = context;
 		// Test files have their own jsdom + customElements setup;
 		// registration there isn't gated on bundle wiring.
 		if ( /\.test\.tsx?$/.test( filename ) ) {
@@ -307,14 +307,13 @@ module.exports = {
 				// Mixed / value imports: defer to `Program:exit` so
 				// every binding's value-vs-type usage is known.
 				node._wpdResolved = resolved;
-				node._wpdScope = context.getScope();
 			},
 
 			'Program:exit': function ( program ) {
 				for ( const decl of program.body ) {
 					if ( decl.type !== 'ImportDeclaration' ) continue;
 					if ( ! decl._wpdResolved ) continue;
-					const scope = decl._wpdScope || context.getScope();
+					const scope = sourceCode.getScope( decl );
 					let referenced = false;
 					for ( const spec of decl.specifiers ) {
 						if ( spec.importKind === 'type' ) continue;

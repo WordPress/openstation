@@ -42,7 +42,6 @@ async function flushMicrotasks(): Promise< void > {
 	// a few microtask hops to settle. Five drains is plenty for our
 	// 2-3-step pipeline (response → .json() → store mutator).
 	for ( let i = 0; i < 5; i += 1 ) {
-		// eslint-disable-next-line no-await-in-loop
 		await Promise.resolve();
 	}
 }

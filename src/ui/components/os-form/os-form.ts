@@ -112,6 +112,12 @@ export class OsForm extends Component {
 		'show-reset',
 		'align',
 	] as const;
+	declare 'submit-label': string | null;
+	declare 'reset-label': string | null;
+	declare error: string | null;
+	declare busy: string | null;
+	declare 'show-reset': string | null;
+
 	static styles = [ osFormStyles ];
 
 	static help = {
@@ -258,23 +264,15 @@ export class OsForm extends Component {
 	}
 
 	protected render() {
-		const submitLabel =
-			( this as unknown as { 'submit-label': string | null } )[ 'submit-label' ] ||
-			'Submit';
-		const resetLabel =
-			( this as unknown as { 'reset-label': string | null } )[ 'reset-label' ] ||
-			'Reset';
-		const error =
-			( this as unknown as { error: string | null } ).error || '';
-		const busy =
-			( this as unknown as { busy: string | null } ).busy !== null;
+		const submitLabel = this[ 'submit-label' ] || 'Submit';
+		const resetLabel = this[ 'reset-label' ] || 'Reset';
+		const error = this.error || '';
+		const busy = this.busy !== null;
 		// `show-reset` defaults to TRUE: the reset button is opt-out.
 		// Only the literal string "false" hides it — omitting the
 		// attribute keeps the button visible. The string form lets
 		// callers disable it from PHP without rendering tricks.
-		const showResetRaw = ( this as unknown as {
-			'show-reset': string | null;
-		} )[ 'show-reset' ];
+		const showResetRaw = this[ 'show-reset' ];
 		const showReset = showResetRaw !== 'false';
 
 		return html`

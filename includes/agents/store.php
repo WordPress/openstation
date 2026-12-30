@@ -991,8 +991,8 @@ function openstation_agent_user_can_invoke_agent( $agent_user_id, $source = 'cha
  */
 function openstation_agent_get_agents( $args = array() ) {
 	$defaults = array(
-		'meta_key'   => OPENSTATION_AGENT_USER_MARKER_META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-		'meta_value' => '1', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+		'meta_key'   => OPENSTATION_AGENT_USER_MARKER_META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Only this marker tells agents from people.
+		'meta_value' => '1', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Only this marker tells agents from people.
 		'orderby'    => 'display_name',
 		'order'      => 'ASC',
 		'number'     => 200,

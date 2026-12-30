@@ -77,7 +77,7 @@ interface UiState {
 
 /** Build the host every part works against — once per mounted view. */
 function createHost( ctx: Ctx, ownChanges: Map< number, number > ): PluginsHost {
-	const extra = (): PluginsExtra => ctx.extra as unknown as PluginsExtra;
+	const extra = (): PluginsExtra => ctx.extra as PluginsExtra;
 	const rest = createPluginsRest( extra, ( url, init ) => ctx.fetch( url, init ) );
 	return {
 		get extra() {

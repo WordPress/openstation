@@ -14,6 +14,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { attachDockPeek } from '../../src/dock-peek';
 import { CONSTELLATION_FLAG } from '../../src/dock-constellation/active';
+import type { Window as DesktopWindow } from '../../src/window';
 import { installHooksStub, clearHooksStub } from './helpers/hooks-stub';
 
 function makeTile( multi: boolean ): HTMLElement {
@@ -46,7 +47,7 @@ function makeWindowStub(
 	title: string,
 	baseId: string,
 	state: 'normal' | 'minimized' = 'normal',
-) {
+): DesktopWindow {
 	const win: {
 		id: string;
 		state: string;
@@ -68,7 +69,7 @@ function makeWindowStub(
 			baseId,
 		},
 	};
-	return win;
+	return win as unknown as DesktopWindow;
 }
 
 function pointerEnter( el: HTMLElement, opts: { type?: string } = {} ): void {
@@ -223,7 +224,7 @@ describe( 'dock-peek', () => {
 		wpHooks.addFilter(
 			'os.dock.peek-card-content',
 			'test/dock-peek-filter',
-			( body, ctx ) => {
+			( _body, ctx ) => {
 				const replacement = document.createElement( 'div' );
 				replacement.className = 'plugin-owned-thumb';
 				replacement.dataset.windowId = (

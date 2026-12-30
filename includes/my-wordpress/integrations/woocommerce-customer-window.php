@@ -122,7 +122,7 @@ function openstation_my_wordpress_woo_customer_window_register() {
 
 	$registered = openstation_register_window( 'desktop-mode-woo-customer', $args );
 	if ( is_wp_error( $registered ) ) {
-		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The window will be missing; the log says why.
 		error_log(
 			'[openstation] Customer window registration failed: '
 			. $registered->get_error_message()

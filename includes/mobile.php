@@ -290,6 +290,8 @@ function openstation_mode_stamp_script( $preference, $breakpoints ) {
  * script. `<html>` exists by the time `<head>` is being parsed, so
  * the attribute lands before the body — and therefore before the
  * first paint — whatever the stylesheet order.
+ *
+ * @return void
  */
 function openstation_print_mode_stamp() {
 	if ( ! function_exists( 'openstation_is_shell_request' ) || ! openstation_is_shell_request() ) {

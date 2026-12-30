@@ -139,7 +139,6 @@ function buildRow(
 		// immediately; REST persistence runs in the background.
 		setUserAssociations( merged );
 		void saveAssociations( merged ).catch( ( err: unknown ) => {
-			// eslint-disable-next-line no-console
 			console.error( '[openstation] saveAssociations failed:', err );
 		} );
 	} );

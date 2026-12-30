@@ -669,6 +669,7 @@ add_filter( 'auto_update_plugin', 'openstation_beta_block_auto_update', 10, 2 );
  * OpenStation from wp.org there would replace the build under test.
  *
  * @since 0.1.0
+ * @return void
  */
 function openstation_beta_admin_notice() {
 	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;

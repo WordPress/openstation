@@ -316,7 +316,7 @@ describe( 'installDockBehavior', () => {
 			cb();
 			return { finished: new Promise< void >( ( r ) => { resolveFinished = r; } ) };
 		} );
-		( document as Document & { startViewTransition?: unknown } ).startViewTransition = start;
+		( document as { startViewTransition?: unknown } ).startViewTransition = start;
 		try {
 			const ctl = installDockBehavior( { shellBody: body, getBehaviors } );
 			move( 300, window.innerHeight - 5 );
@@ -347,7 +347,7 @@ describe( 'installDockBehavior', () => {
 			expect( start ).toHaveBeenCalledTimes( 2 );
 			ctl.destroy();
 		} finally {
-			delete ( document as Document & { startViewTransition?: unknown } ).startViewTransition;
+			delete ( document as { startViewTransition?: unknown } ).startViewTransition;
 		}
 	} );
 } );

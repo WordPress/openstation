@@ -39,6 +39,7 @@ import {
 	type MenuItemDef,
 	type RuntimeHost,
 } from './types';
+import type { PageWindow } from '../page-window';
 
 export interface SessionDeps {
 	root: HTMLElement;
@@ -127,11 +128,7 @@ const NONCE_RETRY_STEP_MS = 100;
 /** Ask Heartbeat for a tick now; the nonce refresh rides the response. */
 function requestHeartbeatTick(): void {
 	try {
-		(
-			window as unknown as {
-				wp?: { heartbeat?: { connectNow?: () => void } };
-			}
-		).wp?.heartbeat?.connectNow?.();
+		( window as PageWindow ).wp?.heartbeat?.connectNow?.();
 	} catch {
 		/* Heartbeat is unavailable; the regular schedule still applies. */
 	}
@@ -155,7 +152,6 @@ function warnOnce( key: string, message: string ): void {
 		return;
 	}
 	warnedOnce.add( key );
-	// eslint-disable-next-line no-console
 	console.warn( message );
 }
 
@@ -353,7 +349,10 @@ export function createSession( deps: SessionDeps ): Session {
 					const superseded = response;
 					response = await sendWithNonce( refreshed );
 					if ( superseded.body ) {
-						void superseded.body.cancel().catch( () => undefined );
+						void superseded.body.cancel().catch( () => {
+							// Nobody reads this reply. Cancelling it only
+							// frees the connection sooner.
+						} );
 					}
 				}
 			}
@@ -396,18 +395,15 @@ export function createSession( deps: SessionDeps ): Session {
 			}
 			if ( debugging() ) {
 				const changed = Object.keys( state ).filter( ( key ) => state[ key ] !== sentState[ key ] );
-				// eslint-disable-next-line no-console
+				/* eslint-disable no-console -- Only while debugging. */
 				console.groupCollapsed(
 					`[openstation:${ config.id }] ${ action } · ${ Date.now() - startedAt }ms`,
 				);
-				// eslint-disable-next-line no-console
 				console.log( 'args', args );
-				// eslint-disable-next-line no-console
 				console.log( 'state Δ', changed, changed.length > 0 ? Object.fromEntries( changed.map( ( key ) => [ key, state[ key ] ] ) ) : '' );
-				// eslint-disable-next-line no-console
 				console.log( 'effects', payload.effects ?? [] );
-				// eslint-disable-next-line no-console
 				console.groupEnd();
+				/* eslint-enable no-console */
 			}
 			return true;
 		} catch ( err ) {
@@ -415,7 +411,6 @@ export function createSession( deps: SessionDeps ): Session {
 				return false;
 			}
 			if ( debugging() ) {
-				// eslint-disable-next-line no-console
 				console.warn(
 					`[openstation:${ config.id }] ${ action } FAILED after ${ Date.now() - startedAt }ms:`,
 					err,
@@ -463,7 +458,10 @@ export function createSession( deps: SessionDeps ): Session {
 		// bind that landed while another request was in flight is
 		// carried by the next one instead of being overwritten.
 		const run = chain.then( () => send( action, args, options.trigger ?? null ) );
-		chain = run.catch( () => undefined );
+		chain = run.catch( () => {
+			// The caller gets the failure through `run`. The queue only
+			// has to move on to the next dispatch.
+		} );
 		return run;
 	};
 
@@ -609,7 +607,7 @@ export function createSession( deps: SessionDeps ): Session {
 			state = client.runLocal( action, state, args, data );
 			auditStateKeys( `local action "${ action }"` );
 			if ( debugging() ) {
-				// eslint-disable-next-line no-console
+				// eslint-disable-next-line no-console -- Only while debugging.
 				console.debug( `[openstation:${ config.id }] local ${ action }`, args );
 			}
 		}

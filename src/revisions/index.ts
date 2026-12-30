@@ -235,7 +235,6 @@ export async function openRevisionsWindow(
 	) {
 		config = filtered;
 	} else if ( typeof console !== 'undefined' ) {
-		// eslint-disable-next-line no-console
 		console.warn(
 			'[openstation] `os.revisions.window-config` filter ' +
 				'returned an invalid config; using the default.',

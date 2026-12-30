@@ -33,6 +33,8 @@ class OpenStation_Silent_Admin_Bar extends WP_Admin_Bar {
 	 * callback any plugin has on it — each resolving links, counting
 	 * things, checking capabilities — to build a bar this window
 	 * never draws.
+	 *
+	 * @return void
 	 */
 	public function add_menus() {}
 }

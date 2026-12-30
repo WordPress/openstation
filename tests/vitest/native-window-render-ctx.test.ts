@@ -12,18 +12,24 @@
  * Backwards-compat: legacy unary callbacks (`render: ( body ) => ...`)
  * keep working — JS just ignores the extra arg.
  */
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { WindowManager } from '../../src/window-manager';
 import { HOOKS, doAction } from '../../src/hooks';
 import type { NativeRenderContext } from '../../src/types';
-import { installHooksStub, clearHooksStub } from './helpers/hooks-stub';
+import {
+	installHooksStub,
+	clearHooksStub,
+	recordActions,
+	type FakeWpHooks,
+} from './helpers/hooks-stub';
 
 describe( 'native-window render ctx', async () => {
 	let desktop: HTMLElement;
 	let manager: WindowManager;
+	let hooks: FakeWpHooks;
 
 	beforeEach( async () => {
-		installHooksStub();
+		hooks = installHooksStub();
 		desktop = document.createElement( 'div' );
 		Object.defineProperty( desktop, 'getBoundingClientRect', {
 			value: () =>
@@ -54,6 +60,7 @@ describe( 'native-window render ctx', async () => {
 		}
 		desktop.remove();
 		clearHooksStub();
+		vi.unstubAllGlobals();
 	} );
 
 	test( 'render receives a ctx as second arg with the documented shape', async () => {
@@ -166,6 +173,47 @@ describe( 'native-window render ctx', async () => {
 		// Wrong windowId — no fire.
 		doAction( HOOKS.WINDOW_MINIMIZED, { windowId: 'somebody-else' } );
 		expect( hideCount ).toBe( 1 );
+	} );
+
+	test( 'a body that changes size tells its own callback and everybody else, even when the callback throws', async () => {
+		let resizeTo: ( width: number, height: number ) => void = () => {};
+		vi.stubGlobal( 'ResizeObserver', class {
+			constructor( cb: ( entries: unknown[] ) => void ) {
+				resizeTo = ( width, height ) => cb( [ { contentRect: { width, height } } ] );
+			}
+			observe() {}
+			disconnect() {}
+		} );
+		const onResize = vi.fn();
+		await manager.open( {
+			id: 'sizes',
+			url: '#sizes',
+			title: 'Sizes',
+			native: true,
+			onResize,
+			render: () => {},
+		} );
+		const log = recordActions( hooks, [ HOOKS.WINDOW_BODY_RESIZED, HOOKS.SHELL_ERROR ] );
+
+		resizeTo( 640.4, 479.6 );
+		expect( onResize ).toHaveBeenCalledWith( 640, 480 );
+		const resized = {
+			name: HOOKS.WINDOW_BODY_RESIZED,
+			args: [ { windowId: 'sizes', width: 640, height: 480 } ],
+		};
+		expect( log ).toEqual( [ resized ] );
+
+		onResize.mockImplementation( () => {
+			throw new Error( 'layout' );
+		} );
+		resizeTo( 640, 480 );
+		expect( log.slice( 1 ) ).toEqual( [
+			{
+				name: HOOKS.SHELL_ERROR,
+				args: [ expect.objectContaining( { scope: 'native-window-resize', id: 'sizes' } ) ],
+			},
+			resized,
+		] );
 	} );
 
 	test( 'returned unsubscribe handle from ctx.onResize detaches the listener', async () => {
@@ -301,5 +349,78 @@ describe( 'native-window render ctx', async () => {
 
 		captured!.markReady();
 		expect( stub.didAction( HOOKS.WINDOW_CONTENT_LOADED ) ).toBe( baselineLoaded + 1 );
+	} );
+
+	test( 'win.send and win.on reach a native render through ctx.window', async () => {
+		const inside = vi.fn();
+		const outside = vi.fn();
+		let ctxWindow: NativeRenderContext[ 'window' ];
+		const win = await manager.open( {
+			id: 'talk',
+			url: '#talk',
+			title: 'Talk',
+			native: true,
+			render: ( _body, ctx ) => {
+				ctxWindow = ctx!.window;
+				ctxWindow.on( 'open-file', inside );
+			},
+		} );
+		win.on( 'saved', outside );
+
+		win.send( 'open-file', { line: 42 } );
+		ctxWindow!.send( 'saved', { path: 'bar.php' } );
+		expect( inside ).toHaveBeenCalledWith(
+			{ line: 42 },
+			expect.objectContaining( { channel: 'open-file' } ),
+		);
+		expect( outside ).toHaveBeenCalledWith(
+			{ path: 'bar.php' },
+			{ channel: 'saved', windowId: 'talk' },
+		);
+	} );
+
+	test( 'win.send to a page waits until the page can hear it, and keeps the order', async () => {
+		const open = ( id: string ) =>
+			manager.open( { id, url: `/wp-admin/${ id }.php`, title: id, icon: '' } );
+		const win = await open( 'edit' );
+		const other = await open( 'upload' );
+		const post = vi.spyOn( win.iframe!.contentWindow!, 'postMessage' );
+		const ready = vi.fn();
+		void win.whenContentReady().then( ready );
+		win.send( 'one', { n: 1 } );
+		win.send( 'two' );
+
+		other.markContentLoaded();
+		await Promise.resolve();
+		expect( ready ).not.toHaveBeenCalled();
+		expect( post ).not.toHaveBeenCalled();
+
+		win.markContentLoaded();
+		await Promise.resolve();
+		expect( ready ).toHaveBeenCalledTimes( 1 );
+		win.send( 'three' );
+		expect( post.mock.calls ).toEqual( [
+			[ { type: 'os-window-send', channel: 'one', payload: { n: 1 } }, window.location.origin ],
+			[ { type: 'os-window-send', channel: 'two', payload: undefined }, window.location.origin ],
+			[ { type: 'os-window-send', channel: 'three', payload: undefined }, window.location.origin ],
+		] );
+	} );
+
+	test.each( [
+		[ 'the element it names', '.search', 'search' ],
+		[ 'the body when it is true', true, 'os-window__body' ],
+	] )( 'autofocus puts the keyboard on %s', async ( _what, autofocus, expected ) => {
+		await manager.open( {
+			id: 'keys',
+			url: '#keys',
+			title: 'Keys',
+			native: true,
+			autofocus,
+			render: ( body ) => {
+				body.innerHTML = '<button></button><input class="search">';
+			},
+		} );
+		await new Promise( requestAnimationFrame );
+		expect( document.activeElement!.classList ).toContain( expected );
 	} );
 } );

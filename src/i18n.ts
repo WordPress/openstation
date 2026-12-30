@@ -3,7 +3,7 @@
  *
  * Thin wrapper around `window.wp.i18n` (the `@wordpress/i18n` package
  * shipped by core under the `wp-i18n` script handle). We depend on
- * the handle explicitly in {@see includes/assets.php} and use
+ * the handle explicitly in `includes/assets.php` and use
  * `wp_set_script_translations()` to associate our bundle with the
  * plugin's translation JSON — so callers here never need to know
  * about script handles, JED format, or hash-based filenames.
@@ -19,7 +19,7 @@
  * production), the original English string is returned verbatim.
  * We'd rather show English than throw.
  */
-/* eslint-disable @wordpress/i18n-text-domain, @wordpress/i18n-no-variables */
+/* eslint-disable @wordpress/i18n-text-domain, @wordpress/i18n-no-variables -- These wrappers pass on the caller's own text. */
 
 /**
  * Plugin-wide text domain. Kept as a const so typos become TS errors.
@@ -89,20 +89,6 @@ export function _n(
 ): string {
 	return (
 		i18n()?._n( single, plural, number, domain ) ??
-		( number === 1 ? single : plural )
-	);
-}
-
-/** Plural + context. */
-export function _nx(
-	single: string,
-	plural: string,
-	number: number,
-	context: string,
-	domain: string = TEXT_DOMAIN,
-): string {
-	return (
-		i18n()?._nx( single, plural, number, context, domain ) ??
 		( number === 1 ? single : plural )
 	);
 }

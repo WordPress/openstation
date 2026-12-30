@@ -20,6 +20,7 @@ import { clearHooksStub, installHooksStub } from './helpers/hooks-stub';
 import {
 	registerWindowChrome,
 	_resetWindowChromeRegistryForTests,
+	type WindowChromeDef,
 } from '../../src/window-chrome/chrome/registry';
 import {
 	mountWindowChrome,
@@ -63,7 +64,7 @@ describe( 'mountWindowChrome', () => {
 	test( 'mounts a registered chrome and returns its handle', () => {
 		const destroy = vi.fn();
 		const update = vi.fn();
-		const render = vi.fn( () => ( { destroy, update } ) );
+		const render = vi.fn< WindowChromeDef[ 'render' ] >( () => ( { destroy, update } ) );
 		registerWindowChrome( {
 			id: 'plug/macos',
 			match: () => true,

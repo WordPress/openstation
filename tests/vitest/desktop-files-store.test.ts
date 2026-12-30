@@ -188,7 +188,7 @@ describe( 'desktop-files REST client', () => {
 		const rest = await loadRest();
 		rest.installRestDeps( { baseUrl: 'https://example.test/wp-json/desktop-mode/v1/files', nonce: 'abc123' } );
 
-		const fetchSpy = vi.fn( async () =>
+		const fetchSpy = vi.fn< typeof fetch >( async () =>
 			new Response( JSON.stringify( { placements: [], folderId: 0 } ), {
 				status: 200,
 				headers: { 'Content-Type': 'application/json' },
@@ -208,7 +208,7 @@ describe( 'desktop-files REST client', () => {
 	test( 'createPlacement POSTs JSON body and returns the parsed response', async () => {
 		const rest = await loadRest();
 		rest.installRestDeps( { baseUrl: 'https://example.test/wp-json/desktop-mode/v1/files', nonce: 'n' } );
-		const fetchSpy = vi.fn( async () =>
+		const fetchSpy = vi.fn< typeof fetch >( async () =>
 			new Response( JSON.stringify( samplePlacement( { id: 99 } ) ), {
 				status: 200,
 				headers: { 'Content-Type': 'application/json' },

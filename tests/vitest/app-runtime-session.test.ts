@@ -263,7 +263,6 @@ describe( 'createSession', () => {
 		const root = document.createElement( 'div' );
 		document.body.appendChild( root );
 		let calls = 0;
-		let session: Session;
 		const host: Harness[ 'host' ] = {
 			sent: [],
 			toasts: [],
@@ -284,7 +283,7 @@ describe( 'createSession', () => {
 			toast: () => undefined,
 			confirm: async () => true,
 		};
-		session = createSession( {
+		const session = createSession( {
 			root,
 			config: config(),
 			windowId: 'demo',

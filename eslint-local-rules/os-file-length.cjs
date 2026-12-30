@@ -48,7 +48,7 @@ module.exports = {
 
 		return {
 			'Program:exit'( node ) {
-				const lines = context.getSourceCode().lines.length;
+				const lines = context.sourceCode.lines.length;
 				if ( lines <= max ) {
 					return;
 				}

@@ -8,9 +8,8 @@
  * literal `data?.type === 'os-…'` strings to recognize
  * messages, which produced ~23 separate inline catalogues that
  * drifted as new variants were added. The protocol has its own
- * folder now so the contract has one obvious home, can be
- * versioned via {@link PROTOCOL_VERSION}, and new code should reach
- * for the {@link isBridgeEventFromIframe} /
+ * folder so the contract has one obvious home, and new code should
+ * reach for the {@link isBridgeEventFromIframe} /
  * {@link isBridgeEventToIframe} type guards from `@protocol/guards`
  * instead of hand-checking literals (most existing consumers still
  * hand-check; adoption is incremental).

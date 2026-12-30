@@ -35,7 +35,7 @@ describe( 'WallpaperLayer — suspend/resume', () => {
 		// the happy-path tests exercise the full insert/remove flow.
 		vi.spyOn( HTMLCanvasElement.prototype, 'getContext' ).mockReturnValue( {
 			drawImage: () => undefined,
-		} as unknown as CanvasRenderingContext2D );
+		} as unknown as ReturnType< HTMLCanvasElement[ 'getContext' ] > );
 	} );
 
 	afterEach( () => {

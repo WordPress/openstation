@@ -95,6 +95,14 @@ export class OsCategoryPicker extends Component {
 		'loading',
 		'max-visible',
 	] as const;
+	declare placeholder: string | null;
+	declare 'add-label': string | null;
+	declare disabled: string | null;
+	declare readonly: string | null;
+	declare open: string | null;
+	declare loading: string | null;
+	declare 'max-visible': string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -248,14 +256,14 @@ export class OsCategoryPicker extends Component {
 	}
 
 	get isOpen(): boolean {
-		return ( this as unknown as { open: string | null } ).open !== null;
+		return this.open !== null;
 	}
 
 	public openPicker(): void {
 		if ( this.isOpen ) {
 			return;
 		}
-		( this as unknown as { open: string } ).open = '';
+		this.open = '';
 		this._query = '';
 		this._focusedRow = 0;
 		// Branches are expanded by default — `_collapsed` tracks
@@ -272,7 +280,7 @@ export class OsCategoryPicker extends Component {
 		if ( ! this.isOpen ) {
 			return;
 		}
-		( this as unknown as { open: null } ).open = null;
+		this.open = null;
 		this._query = '';
 		this._focusedRow = -1;
 		this.emit( 'os-categories-close', {} );
@@ -311,23 +319,15 @@ export class OsCategoryPicker extends Component {
 
 	protected render() {
 		const isOpen = this.isOpen;
-		const disabled =
-			( this as unknown as { disabled: string | null } ).disabled !== null;
-		const readonly =
-			( this as unknown as { readonly: string | null } ).readonly !== null;
-		const loading =
-			( this as unknown as { loading: string | null } ).loading !== null;
-		const addLabel =
-			( this as unknown as { 'add-label': string | null } )[ 'add-label' ] ||
-			'Categorize';
-		const placeholder =
-			( this as unknown as { placeholder: string | null } ).placeholder ||
-			'Search categories…';
+		const disabled = this.disabled !== null;
+		const readonly = this.readonly !== null;
+		const loading = this.loading !== null;
+		const addLabel = this[ 'add-label' ] || 'Categorize';
+		const placeholder = this.placeholder || 'Search categories…';
 		const maxVisible = Math.max(
 			0,
 			parseInt(
-				( this as unknown as { 'max-visible': string | null } )[ 'max-visible' ] ||
-					'2',
+				this[ 'max-visible' ] || '2',
 				10,
 			) || 2,
 		);
@@ -555,10 +555,8 @@ export class OsCategoryPicker extends Component {
 		if ( this.isOpen ) {
 			return;
 		}
-		const disabled =
-			( this as unknown as { disabled: string | null } ).disabled !== null;
-		const readonly =
-			( this as unknown as { readonly: string | null } ).readonly !== null;
+		const disabled = this.disabled !== null;
+		const readonly = this.readonly !== null;
 		if ( disabled || readonly ) {
 			return;
 		}

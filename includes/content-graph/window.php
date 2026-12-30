@@ -143,6 +143,8 @@ function openstation_content_graph_post_types() {
 /**
  * Render the Content Graph window's static template body. The bundle
  * mounts its UI into `[data-os-content-graph-root]`.
+ *
+ * @return void
  */
 function openstation_content_graph_render_template() {
 	ob_start();
@@ -178,6 +180,8 @@ function openstation_content_graph_render_template() {
 /**
  * Register the native window + the desktop icon on `init` priority 20,
  * matching the my-wordpress + recycle-bin modules.
+ *
+ * @return void
  */
 function openstation_content_graph_register_window() {
 	if ( ! openstation_content_graph_user_can_use() ) {
@@ -222,7 +226,7 @@ function openstation_content_graph_register_window() {
 
 	$registered = openstation_register_window( 'desktop-mode-content-graph', $window_args );
 	if ( is_wp_error( $registered ) ) {
-		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The window will be missing; the log says why.
 		error_log( '[openstation] Content Graph window registration failed: ' . $registered->get_error_message() );
 		return;
 	}

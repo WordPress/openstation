@@ -380,6 +380,24 @@ export interface DockAttentionOptions {
 	intensity?: DockAttentionIntensity;
 }
 
+// Kept out of the class: as static fields they become assignments that
+// run at load, and the bundler then keeps the whole class in every
+// bundle that imports this module, used or not.
+
+/** Numbers each dock, for its own hooks-bus namespace. */
+let instanceCounter = 0;
+
+/**
+ * Module-wide "currently-running drag reset" handle. A drag attaches
+ * its escape hatches (pointermove/up/cancel/blur/visibility) to
+ * `document`. If the rail re-renders mid-drag (live menu refresh,
+ * dispatcher refresh after a settings save), the dragged tile is
+ * destroyed but its document listeners keep firing on detached DOM
+ * and block the next drag. Every new tile's drag setup calls this
+ * before attaching its own, guaranteeing only one drag is ever live.
+ */
+let activeDragReset: ( () => void ) | null = null;
+
 /**
  * Dock class.
  *
@@ -498,19 +516,6 @@ export class Dock {
 	/** Unique hooks-bus namespace per instance for clean teardown. */
 	private hooksNamespace: string;
 
-	private static instanceCounter = 0;
-
-	/**
-	 * Module-wide "currently-running drag reset" handle. A drag attaches
-	 * its escape hatches (pointermove/up/cancel/blur/visibility) to
-	 * `document`. If the rail re-renders mid-drag (live menu refresh,
-	 * dispatcher refresh after a settings save), the dragged tile is
-	 * destroyed but its document listeners keep firing on detached DOM —
-	 * blocking the next drag. Every new tile's drag setup calls this
-	 * before attaching its own, guaranteeing only one drag is ever live.
-	 */
-	private static activeDragReset: ( () => void ) | null = null;
-
 	/**
 	 * Build the base context object every dock decoration hook
 	 * receives. Read from `this` so a single subscriber can
@@ -538,7 +543,7 @@ export class Dock {
 		this.adminUrl = adminUrl;
 		this.orientation = orientation;
 		this.rail = orientation === 'bottom' ? 'taskbar' : 'dock';
-		this.hooksNamespace = `desktop-mode/dock/${ ++Dock.instanceCounter }`;
+		this.hooksNamespace = `desktop-mode/dock/${ ++instanceCounter }`;
 
 		// Placement lives on the dock element itself so two instances
 		// (Classic layout's left side bar + bottom dock) can coexist
@@ -1110,9 +1115,9 @@ export class Dock {
 		// Cancel any in-flight drag — the dragged tile is about to be
 		// destroyed below. Without this its document-level listeners
 		// keep firing on detached DOM and block the next drag.
-		if ( Dock.activeDragReset ) {
-			const prev = Dock.activeDragReset;
-			Dock.activeDragReset = null;
+		if ( activeDragReset ) {
+			const prev = activeDragReset;
+			activeDragReset = null;
 			prev();
 		}
 
@@ -1291,7 +1296,7 @@ export class Dock {
 		// Genie minimize: Window looks for its dock tile via
 		// `[data-os-window-base-id="…"]` so the animation can fly to
 		// the correct icon. System tiles are keyed by their own id.
-		( tile.dataset as unknown as Record< string, string > ).osWindowBaseId = item.id;
+		tile.dataset.osWindowBaseId = item.id;
 		// The constellation resolves a flyout from this attribute the
 		// way it resolves a menu one from `data-menu-slug`, and
 		// `dock-peek` stands down on it for the same reason it stands
@@ -1460,7 +1465,7 @@ export class Dock {
 		// Genie minimize: Window looks for `[data-os-window-base-id="…"]`
 		// so the animation can fly to the exact icon. Must be set before
 		// the `DOCK_TILE_ELEMENT` filter in case a decorator wraps the tile.
-		( tile.dataset as unknown as Record< string, string > ).osWindowBaseId = baseId;
+		tile.dataset.osWindowBaseId = baseId;
 		const teardown = attachDockPeek( {
 			tile,
 			item: {
@@ -1763,8 +1768,8 @@ export class Dock {
 			pointerId = -1;
 			originRect = null;
 			active = false;
-			if ( Dock.activeDragReset === hardReset ) {
-				Dock.activeDragReset = null;
+			if ( activeDragReset === hardReset ) {
+				activeDragReset = null;
 			}
 		};
 
@@ -1857,9 +1862,9 @@ export class Dock {
 			// listeners would race ours and the new gesture would
 			// look "stuck" because two parallel drags fight for the
 			// same pointer.
-			if ( Dock.activeDragReset ) {
-				const prev = Dock.activeDragReset;
-				Dock.activeDragReset = null;
+			if ( activeDragReset ) {
+				const prev = activeDragReset;
+				activeDragReset = null;
 				prev();
 			}
 			// Also reset our own state in case this same tile's
@@ -1871,7 +1876,7 @@ export class Dock {
 			startY = ev.clientY;
 			pointerId = ev.pointerId;
 			active = false;
-			Dock.activeDragReset = hardReset;
+			activeDragReset = hardReset;
 			document.addEventListener( 'pointermove', onMove );
 			document.addEventListener( 'pointerup', onUp );
 			document.addEventListener( 'pointercancel', onCancel );
@@ -2434,17 +2439,7 @@ export class Dock {
 			if ( e.pointerType !== 'mouse' ) {
 				return;
 			}
-			const os = (
-				window as unknown as {
-					wp?: {
-						os?: {
-							getOsSettings?: () => {
-								windowPrewarmEnabled?: boolean;
-							};
-						};
-					};
-				}
-			).wp?.os;
+			const os = window.wp?.os;
 			if ( ! os?.getOsSettings?.().windowPrewarmEnabled ) {
 				return;
 			}
@@ -2467,18 +2462,7 @@ export class Dock {
 		if ( this.windowManager.getById( id ) ) {
 			return;
 		}
-		const os = (
-			window as unknown as {
-				wp?: {
-					os?: {
-						prewarmWindow?: (
-							windowId: string,
-							opts?: { params?: Record< string, string | number | boolean > },
-						) => Promise< boolean >;
-					};
-				};
-			}
-		).wp?.os;
+		const os = window.wp?.os;
 		void ( params ? os?.prewarmWindow?.( id, { params } ) : os?.prewarmWindow?.( id ) );
 	}
 
@@ -2505,9 +2489,7 @@ export class Dock {
 				}
 				return;
 			}
-			const wp = ( window as unknown as {
-				wp?: { os?: { openWindow?: ( id: string ) => unknown } };
-			} ).wp?.os;
+			const wp = window.wp?.os;
 			wp?.openWindow?.( item.windowId );
 			return;
 		}
@@ -2566,9 +2548,7 @@ export class Dock {
 
 		// Resolved through the public-API global typed in `global.d.ts`
 		// (OpenStationPublicApi), so a future signature change to
-		// `openNewWindow` shows up at THIS call site instead of being
-		// hidden behind an inline `as unknown as { wp?: … }` cast that
-		// pinned a stale local shape.
+		// `openNewWindow` shows up at THIS call site.
 		const openNewWindow = window.wp?.os?.openNewWindow;
 
 		// Dock-promoted desktop icons whose target is a native window

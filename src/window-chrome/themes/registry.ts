@@ -228,7 +228,6 @@ export function resolveWindowTheme(
 			}
 		} catch ( err ) {
 			if ( typeof console !== 'undefined' ) {
-				// eslint-disable-next-line no-console
 				console.warn(
 					`[openstation] window-theme "${ def.id }" match() threw — skipping`,
 					err,
@@ -260,7 +259,6 @@ function notify(): void {
 			cb();
 		} catch ( err ) {
 			if ( typeof console !== 'undefined' ) {
-				// eslint-disable-next-line no-console
 				console.error(
 					'[openstation] window-theme registry listener threw:',
 					err,

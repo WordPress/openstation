@@ -16,7 +16,7 @@
  * out of the Media Library disappear instead of filing itself on the
  * desktop.
  */
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi, type Mock } from 'vitest';
 import {
 	installIframeDropTargets,
 	__resetIframeDropTargetsForTests,
@@ -78,7 +78,7 @@ function mountIframeWindowUnderCursor(): HTMLIFrameElement {
 }
 
 describe( 'bridge drop intercept', () => {
-	let downstream: ReturnType< typeof vi.fn >;
+	let downstream: Mock;
 
 	beforeEach( () => {
 		stubWpHooks();

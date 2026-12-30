@@ -70,6 +70,9 @@ body.os-constellation-open .os-dock__tooltip {
  * `pointer-events: none` from the first frame. A panel that is
  * visibly leaving must not still be clickable, or a fast pointer
  * lands a row the user has already dismissed.
+ *
+ * `--os-cn-exit` is on every panel that leaves: how long the script
+ * waits before it takes the panel out of the page.
  */
 .os-constellation.os-constellation--closing {
 	transform: translate(
@@ -80,8 +83,8 @@ body.os-constellation-open .os-dock__tooltip {
 	opacity: 0;
 	pointer-events: none;
 	transition:
-		transform 160ms var( --os-ui-ease-in, cubic-bezier( 0.4, 0, 1, 1 ) ),
-		opacity 140ms var( --os-ui-ease-in, cubic-bezier( 0.4, 0, 1, 1 ) );
+		transform var( --os-cn-exit ) var( --os-ui-ease-in, cubic-bezier( 0.4, 0, 1, 1 ) ),
+		opacity calc( var( --os-cn-exit ) - 20ms ) var( --os-ui-ease-in, cubic-bezier( 0.4, 0, 1, 1 ) );
 }
 
 /*

@@ -249,7 +249,7 @@ export function installMode( opts: InstallModeOptions = {} ): ModeController {
 	const nav =
 		opts.nav ??
 		( typeof navigator !== 'undefined'
-			? ( navigator as unknown as { standalone?: boolean } )
+			? ( navigator as Navigator & { standalone?: boolean } )
 			: undefined );
 	const displayQuery: MediaQueryList | null =
 		typeof win.matchMedia === 'function' ? win.matchMedia( STANDALONE_QUERY ) : null;

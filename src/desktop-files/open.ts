@@ -53,7 +53,6 @@ export async function openFile(
 	ctx?: OpenerContext,
 ): Promise< boolean > {
 	if ( ! deps ) {
-		// eslint-disable-next-line no-console
 		console.warn(
 			'[openstation] wp.os.files.open() called before the shell installed open deps. The file will not open.',
 		);
@@ -106,7 +105,6 @@ export async function openFile(
 			openerId: opener.id,
 			error: err,
 		} );
-		// eslint-disable-next-line no-console
 		console.error( '[openstation] file opener threw:', err );
 		return false;
 	}

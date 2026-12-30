@@ -341,8 +341,8 @@ export async function openUploadDialog( args: OpenDialogArgs ): Promise< void > 
 		if ( activeDialog === handle ) {
 			activeDialog = null;
 		}
-		( uploadBtn as unknown as { disabled: boolean } ).disabled = true;
-		( cancelBtn as unknown as { disabled: boolean } ).disabled = true;
+		( uploadBtn as HTMLElement & { disabled: boolean } ).disabled = true;
+		( cancelBtn as HTMLElement & { disabled: boolean } ).disabled = true;
 		uploadBtn.textContent = 'Uploading…';
 		const total = args.entries.length;
 		let successes = 0;
@@ -530,7 +530,7 @@ function textField(
 	el.setAttribute( 'label', label );
 	el.setAttribute( 'value', value );
 	el.addEventListener( 'input', () => {
-		const v = ( el as unknown as { value?: string } ).value;
+		const v = ( el as HTMLElement & { value?: string } ).value;
 		if ( typeof v === 'string' ) {
 			onChange( v );
 		}
@@ -548,7 +548,7 @@ function textareaField(
 	el.setAttribute( 'value', value );
 	el.setAttribute( 'rows', '3' );
 	el.addEventListener( 'input', () => {
-		const v = ( el as unknown as { value?: string } ).value;
+		const v = ( el as HTMLElement & { value?: string } ).value;
 		if ( typeof v === 'string' ) {
 			onChange( v );
 		}

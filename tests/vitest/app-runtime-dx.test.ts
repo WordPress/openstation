@@ -6,7 +6,7 @@
  * renderedText() test helper, and the client-API queue that makes
  * client views writable outside this repo.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { createSession, setSessionDebug } from '../../src/app-runtime/session';
 import { renderedText } from '../../src/app-runtime/testing';
 import type { AppConfig, RuntimeHost } from '../../src/app-runtime/types';
@@ -42,7 +42,7 @@ function host( html = '' ): RuntimeHost {
 const flush = () => new Promise( ( r ) => setTimeout( r, 0 ) );
 
 describe( 'the dev guards', () => {
-	let warn: ReturnType< typeof vi.spyOn >;
+	let warn: MockInstance< typeof console.warn >;
 
 	beforeEach( () => {
 		warn = vi.spyOn( console, 'warn' ).mockImplementation( () => undefined );

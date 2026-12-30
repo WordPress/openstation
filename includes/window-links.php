@@ -926,6 +926,8 @@ function openstation_window_related_entities_sanitize( $related ) {
  * `openstation_window_related_entities`) run here exactly as they
  * do at page render, with `$screen = null` — there is no WP_Screen
  * in REST context.
+ *
+ * @return void
  */
 function openstation_register_content_identity_route() {
 	register_rest_route(
@@ -1110,6 +1112,8 @@ function openstation_window_link_renderer_script_registry( $handle = '', $value 
 /**
  * Test-only: clear the registry between PHPUnit cases. See
  * {@see openstation_flush_script_handle_registries()}.
+ *
+ * @return void
  */
 function openstation_flush_window_link_renderer_script_registry() {
 	openstation_window_link_renderer_script_registry( '__flush__' );

@@ -503,6 +503,8 @@ add_filter( 'show_admin_bar', 'openstation_chromeless_hide_admin_bar' );
  * `wp_admin_bar_render()` from firing on `in_admin_header`. We
  * detach the render action instead and let chromeless.css hide
  * the `wp-toolbar` padding on `<html>`.
+ *
+ * @return void
  */
 function openstation_chromeless_suppress_admin_bar() {
 	if ( openstation_is_chromeless_request() ) {
@@ -530,6 +532,8 @@ add_action( 'admin_init', 'openstation_chromeless_suppress_admin_bar' );
  * be in the server's HTML. It is printed only where Core enqueued that
  * script, because other scripts read `#wpadminbar` as "there is an
  * admin bar". If Core adds the `|| 0`, this becomes inert.
+ *
+ * @return void
  */
 function openstation_chromeless_admin_bar_placeholder() {
 	if ( openstation_is_chromeless_request() && wp_script_is( 'editor-expand', 'enqueued' ) ) {
@@ -558,6 +562,8 @@ add_action( 'in_admin_header', 'openstation_chromeless_admin_bar_placeholder', 0
  * column. So that one element reports a top of at least 56px, and the
  * reset runs at the top of the page. Nothing moves, and an editor that
  * already starts lower, under a notice, reports its real position.
+ *
+ * @return void
  */
 function openstation_chromeless_editor_top() {
 	if ( ! openstation_is_chromeless_request() || ! wp_script_is( 'editor-expand', 'enqueued' ) ) {
@@ -653,6 +659,8 @@ add_filter( 'wp_admin_bar_class', 'openstation_chromeless_silence_admin_bar' );
  * Detaches core's update / maintenance nags inside chromeless iframes so
  * they don't repeat in every window — the shell surfaces the update once
  * instead.
+ *
+ * @return void
  */
 function openstation_chromeless_suppress_update_nags() {
 	if ( ! openstation_is_chromeless_request() ) {
@@ -670,6 +678,8 @@ add_action( 'admin_init', 'openstation_chromeless_suppress_update_nags' );
  * so they don't repeat in every window — the shell re-derives and surfaces
  * each once (see `openstation_get_core_notices()`). The update / maintenance
  * nags are handled by `openstation_chromeless_suppress_update_nags()`.
+ *
+ * @return void
  */
 function openstation_chromeless_suppress_core_notices() {
 	if ( ! openstation_is_chromeless_request() ) {
@@ -883,7 +893,7 @@ function openstation_offsite_redirect_document( $location ) {
 		),
 		JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES
 	);
-	$script  = 'try{window.parent.postMessage(' . $message . ',window.location.origin);}catch(e){}';
+	$script  = 'try{window.parent.postMessage(' . $message . ',window.location.origin);}catch(e){/* The link on this page opens the same URL. */}';
 
 	/* translators: %s: Host name of the site the link opens, e.g. woocommerce.com. */
 	$label = sprintf( __( 'Continue to %s', 'desktop-mode' ), $host );

@@ -1050,6 +1050,22 @@ class Tests_OpenStation_FilesSharing extends WP_UnitTestCase {
 	}
 
 	/**
+	 * With sharing off, its routes answer as if they did not exist.
+	 *
+	 * @covers ::openstation_files_rest_share_permission
+	 */
+	public function test_kill_switch_hides_the_sharing_routes() {
+		$folder = openstation_files_create_folder( self::$owner_id, array( 'name' => 'Z' ) );
+		update_user_meta( self::$owner_id, 'desktop_mode_mode', '1' );
+		wp_set_current_user( self::$owner_id );
+		$request = new WP_REST_Request( 'GET', "/desktop-mode/v1/files/folders/$folder/shares" );
+		$this->assertSame( 200, rest_do_request( $request )->get_status() );
+
+		openstation_save_os_settings( self::$owner_id, array( 'foldersSharingEnabled' => false ) );
+		$this->assertSame( 404, rest_do_request( $request )->get_status() );
+	}
+
+	/**
 	 * Admin purge endpoint drops the shares + decisions tables
 	 * (and any future variant a filter registers), clears the
 	 * schema-version option so they get recreated on next admin

@@ -238,6 +238,9 @@
             "Active": [
                 ""
             ],
+            "Active window": [
+                ""
+            ],
             "Add %s": [
                 "Añadir %s"
             ],
@@ -2087,6 +2090,9 @@
                 ""
             ],
             "Shake this window when done": [
+                ""
+            ],
+            "Shakes active window when done": [
                 ""
             ],
             "Shaking “%s”": [

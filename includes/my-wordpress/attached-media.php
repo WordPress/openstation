@@ -33,6 +33,8 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Register `openstation_attached_media` on every post type the site
  * window can browse.
+ *
+ * @return void
  */
 function openstation_my_wordpress_register_attached_media_field() {
 	$types = openstation_my_wordpress_rest_field_post_types();

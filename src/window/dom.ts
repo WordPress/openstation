@@ -27,7 +27,9 @@ import { noteFrameLoaded } from '../plugin-presence';
 import { createRevealLayers } from '../reveals/surface';
 import { syncTabStripSemantics } from './tab-strip';
 import {
+	LOADING_CONTENT_FADE_IN_MS,
 	LOADING_OVERLAY_CLASS,
+	LOADING_OVERLAY_FADE_OUT_MS,
 	LOADING_OVERLAY_SHOW_DELAY_MS,
 	LOADING_OVERLAY_VISIBLE_CLASS,
 	LOADING_SPINNER_PRESET,
@@ -341,8 +343,7 @@ function createLoadingOverlay( config: WindowConfig ): HTMLElement {
  *
  * Call in the same tick if the overlay never became visible: there is
  * no fade to wait for. Otherwise wait `LOADING_OVERLAY_FADE_OUT_MS`,
- * the duration the matching CSS rule transitions over, so the spinner
- * does not pop.
+ * which the CSS rule reads from the body, so the spinner does not pop.
  *
  * Idempotent — a window whose overlay was already removed (e.g.
  * because `markContentLoaded` was called twice in a row) silently
@@ -404,30 +405,6 @@ function createSlotHost( name: string ): HTMLElement {
 		`os-window__slot os-window__slot--${ name }`;
 	host.dataset.slot = name;
 	return host;
-}
-
-/**
- * Build a title-bar control button via the `<os-window-button>` web
- * component. The component ships the SVG icon, variant styling,
- * focused-/unfocused-aware coloring (via custom properties set on the
- * outer window element), and pressed-down state. Legacy class names are
- * kept for CSS that still targets specific buttons (e.g. the title-bar
- * layout selector that reshapes around the menu button).
- */
-export function createControlButton(
-	variant: string,
-	label: string,
-	icon: string,
-): HTMLElement {
-	const btn = document.createElement( 'os-window-button' );
-	btn.setAttribute( 'icon', icon );
-	btn.setAttribute( 'aria-label', label );
-	btn.classList.add( 'os-window__btn' );
-	btn.classList.add( `os-window__btn--${ variant }` );
-	if ( variant === 'close' ) {
-		btn.setAttribute( 'danger', '' );
-	}
-	return btn;
 }
 
 /**
@@ -820,6 +797,9 @@ export function createWindowElement( config: WindowConfig ): HTMLElement {
 
 	const body = document.createElement( 'div' );
 	body.className = `os-window__body ${ LOADING_BODY_CLASS }`;
+	// The stylesheet fades for as long as `src/window/loading.ts` waits.
+	body.style.setProperty( '--_overlay-fade-out', `${ LOADING_OVERLAY_FADE_OUT_MS }ms` );
+	body.style.setProperty( '--_content-fade-in', `${ LOADING_CONTENT_FADE_IN_MS }ms` );
 	// Start the show-delay clock here, not when the overlay is
 	// appended: `repaintLoadingOverlays()` replaces the overlay
 	// element mid-load and must resume this clock rather than restart
