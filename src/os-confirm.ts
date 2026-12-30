@@ -10,7 +10,7 @@
  *
  * The implementation previously lived inside
  * `src/ui/components/os-confirm-dialog/os-confirm-dialog.ts`
- * alongside the class. Splitting it out lets Rollup tree-shake
+ * alongside the class. Splitting it out lets Vite tree-shake
  * the class out of `desktop.min.js` since the only references
  * left in main are this function — which only uses
  * `document.createElement( 'os-confirm-dialog' )` and DOM APIs.

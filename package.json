@@ -127,20 +127,20 @@
 	"devDependencies": {
 		"@automattic/wp-babel-makepot": "^1.2.0",
 		"@types/node": "^24.19.5",
-		"@vitest/ui": "^4.1.12",
+		"@vitest/ui": "^5.1.2",
 		"@wordpress/env": "^12.4.1",
 		"@wordpress/eslint-plugin": "^30.0.1",
 		"eslint": "^10.17.0",
 		"globals": "^17.15.1",
 		"jsdom": "^31.3.0",
-		"playwright": "1.66.0",
+		"playwright": "1.66.1",
 		"rollup-plugin-visualizer": "^7.0.1",
 		"typescript": "6.0.3",
 		"typescript-eslint": "^8.77.0",
-		"vite": "^7.3.8",
-		"vitest": "^4.1.12"
+		"vite": "^8.4.6",
+		"vitest": "^5.1.2"
 	},
 	"dependencies": {
-		"pixi.js": "^8.18.1"
+		"pixi.js": "^8.24.0"
 	}
 }

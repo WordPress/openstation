@@ -68,6 +68,10 @@ npm install
 npm start          # builds the app, launches Electron
 ```
 
+To build it you need Node 22 (from 22.22.2), 24 (from 24.15) or 26. The
+app itself runs on macOS 13 or later, and on 64-bit Windows and Linux,
+because that is what its version of Electron supports.
+
 First launch asks for a site address (`http://localhost:8889` for a
 typical local WordPress). After that it opens straight into the
 desktop. You sign in with your normal WordPress account; the app stores
@@ -306,8 +310,8 @@ site, so that channel is never reachable from the WordPress page.
 
 ## Dependency advisories
 
-`npm audit` is not expected to be silent here, and the difference
-between the two kinds of finding matters more than the count.
+`npm audit` should find nothing here. When it does, where the package
+ends up matters more than the count.
 
 **Electron is kept current**, because it is the only dependency that
 actually ships. Its advisories are real ones against the runtime your
@@ -316,13 +320,14 @@ waiting for anything else.
 
 **Everything else in this package is a devDependency** — the packager,
 the bundler, the linter. They run on a developer's machine over inputs
-that developer already controls. That does not make them exempt, and
-most have been cleared (`electron-builder` upgraded; `minimatch` pinned
-through `overrides`). Two remain, both the same root cause:
+that developer already controls. That does not make them exempt, only
+less urgent.
 
-| Finding | Why it is still here |
-|---|---|
-| `esbuild` ≤0.24.2 (moderate), and `vite` for depending on it | The advisory is that esbuild's **dev server** lets any website read its responses. This package never runs a dev server — `vite build` only — so the vulnerable surface is not reachable. Clearing it means vite 7+, which would diverge from the plugin's own pinned vite 5. It follows the plugin when the plugin moves. |
+electron-builder 26 asks for versions of `tar`, `minimatch` and `semver`
+that have known problems. The `overrides` in `package.json` give it
+newer ones, and the `//overrides` note says when each line can go.
+`npm run verify` never runs the packager, so after you change one of
+those lines, build a real package as well (`npm run dist`).
 
 If you add a dependency here, the question to ask is which of those two
 categories it lands in. Anything that ends up inside the shipped app
