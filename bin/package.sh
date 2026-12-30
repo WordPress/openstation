@@ -73,7 +73,12 @@ done
 # probes for `assets/js/desktop.js` and serves `.min` when the dev
 # bundles are absent, so even a SCRIPT_DEBUG site degrades gracefully
 # instead of 404ing.
-mapfile -t bases < <(sed -n "s/^[[:space:]]*fileBase:[[:space:]]*'\([^']*\)',\{0,1\}[[:space:]]*$/\1/p" vite.config.js)
+# A `while read` loop rather than `mapfile`: macOS ships Bash 3.2 as
+# /bin/bash, and `mapfile` is a Bash 4 builtin.
+bases=()
+while IFS= read -r base; do
+	bases+=("$base")
+done < <(sed -n "s/^[[:space:]]*fileBase:[[:space:]]*'\([^']*\)',\{0,1\}[[:space:]]*$/\1/p" vite.config.js)
 
 if (( ${#bases[@]} == 0 )); then
 	echo "error: no 'fileBase' entries found in vite.config.js." >&2
@@ -106,15 +111,22 @@ done
 # ship via `git archive` and are not listed here. Dev bundles
 # (`<base>.js`) are legitimate on-disk build output — expected but
 # not shipped.
-declare -A expected=()
-for file in "${built[@]}"; do
-	expected["$file"]=1
-done
+# Bash 3 (macOS default) has no associative arrays —-the expected paths
+# live in a plain array and the membership test is a linear scan. ~50
+# entries, so the scan costs nothing.
+expected=("${built[@]}")
 for base in "${bases[@]}"; do
-	expected["assets/js/$base.js"]=1
+	expected+=("assets/js/$base.js")
 done
 while IFS= read -r file; do
-	if [[ -z "${expected[$file]:-}" ]]; then
+	found=0
+	for candidate in "${expected[@]}"; do
+		if [[ $candidate == "$file" ]]; then
+			found=1
+			break
+		fi
+	done
+	if [[ $found -eq 0 ]]; then
 		echo "error: '$file' is not produced by any vite.config.js target." >&2
 		echo "       Stale build output? Remove it ('git clean -fX assets/js/') and re-run." >&2
 		exit 1
