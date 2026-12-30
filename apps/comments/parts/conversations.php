@@ -7,7 +7,9 @@
  * often a reply inside one. Every read here is the comments collection's
  * (`wp/v2/comments`), so Core's gate decides on every row, the matches
  * and the comments above them alike: a comment the viewer may not read
- * puts nothing on the rail, not even the conversation around it.
+ * puts nothing on the rail, not even the conversation around it. To go
+ * from a comment to its neighbours, {@see can_read_discussion()} asks for
+ * the post as well.
  *
  * @package OpenStation
  */
@@ -22,9 +24,9 @@ defined( 'ABSPATH' ) || exit;
 const LINK_FIELDS = 'id,post,parent';
 
 /**
- * The most matches read to fill one rail page (100 each), so that a
- * viewer who may read few of them, or a conversation with thousands,
- * can't make one page walk the whole table. Load more goes on from there.
+ * The most batches of matches read for a tab (100 comments each), newest
+ * first. It bounds what one request costs on a site with a huge spam
+ * queue; older conversations move up as the newer ones are handled.
  */
 const RAIL_MAX_BATCHES = 50;
 
@@ -32,26 +34,34 @@ const RAIL_MAX_BATCHES = 50;
  * Comments by id, whatever their status, in the order given. The ones
  * the viewer may not read are left out.
  *
- * @param int[]  $ids    Comment ids.
- * @param string $fields `_fields` projection.
- * @return array{items:array<int,mixed>,total:int,pages:int,page:int,perPage:int,error:string,code:string}
+ * @param int[]               $ids  Comment ids.
+ * @param array<string,mixed> $args Query args to use over the filtered defaults.
+ * @return array<int,mixed>
  */
-function comments_by_id( array $ids, $fields ) {
+function comments_by_id( array $ids, array $args = array() ) {
 	if ( array() === $ids ) {
 		// An empty `include` is no filter at all.
-		return Os::page( array(), 0, 1, 1 ) + array(
-			'error' => '',
-			'code'  => '',
-		);
+		return array();
 	}
-	$query             = \openstation_comments_window_default_query_args();
+	$query             = array_merge( \openstation_comments_window_default_query_args(), $args );
 	$query['include']  = $ids;
 	$query['orderby']  = 'include';
 	$query['status']   = 'any';
 	$query['per_page'] = count( $ids );
-	$query['_fields']  = $fields;
 	unset( $query['parent'], $query['page'] );
-	return \openstation_app_rest_page( 'wp/v2/comments', $query );
+	return \openstation_app_rest_page( 'wp/v2/comments', $query )['items'];
+}
+
+/**
+ * Whether the viewer may follow the discussion of a post. The collection
+ * lists people their own comments wherever they are, which says nothing
+ * about the comments around them.
+ *
+ * @param int $post_id Post id, 0 for a comment on no post.
+ * @return bool
+ */
+function can_read_discussion( $post_id ) {
+	return \openstation_my_wordpress_can_read_comment_post( $post_id > 0 ? get_post( $post_id ) : null );
 }
 
 /**
@@ -75,13 +85,13 @@ function conversation_ids( array $rows, array &$known ) {
 		// Null stays for the ones that do not come back.
 		$above  = array_diff_key( $above, $known );
 		$known += $above;
-		$level  = comments_by_id( array_keys( $above ), LINK_FIELDS )['items'];
+		$level  = comments_by_id( array_keys( $above ), array( '_fields' => LINK_FIELDS ) );
 	}
 
 	$ids = array();
 	foreach ( $rows as $row ) {
 		$passed = array();
-		$parent = $known[ $row['parent'] ] ?? null;
+		$parent = can_read_discussion( (int) $row['post'] ) ? $known[ $row['parent'] ] ?? null : null;
 		while ( $parent && $parent['post'] === $row['post'] && ! isset( $passed[ $row['id'] ] ) ) {
 			$passed[ $row['id'] ] = true;
 			$row                  = $parent;
@@ -99,58 +109,39 @@ function conversation_ids( array $rows, array &$known ) {
  * One rail page of the conversations that hold a comment the query
  * matches: each once, where the first of its matches falls.
  *
- * The pages before are walked again, because where a page starts depends
- * on how many matches shared a conversation up to there.
+ * Every page is found from the first match on, because where it starts
+ * depends on how many matches shared a conversation up to there. The walk
+ * stops one conversation past the page, so `total` and `pages` say that
+ * more follow, not how many.
  *
  * @param array<string,mixed> $query The comments to look for ({@see rail_query()}).
  * @return array{items:array<int,mixed>,total:int,pages:int,page:int,perPage:int,error:string,code:string}
  */
 function conversations_page( array $query ) {
-	$wanted  = (int) $query['page'];
-	$size    = max( 1, (int) ( $query['per_page'] ?? 20 ) );
-	$matches = array_merge(
-		$query,
-		array(
-			'_fields'  => LINK_FIELDS,
-			'per_page' => 100,
-		)
+	$page  = (int) $query['page'];
+	$size  = min( 100, max( 1, (int) ( $query['per_page'] ?? 20 ) ) );
+	$known = array();
+	$ids   = array();
+	$batch = 1;
+	$last  = 1;
+	$error = array(
+		'error' => '',
+		'code'  => '',
 	);
-	$known   = array();
-	$listed  = array();
-	$waiting = array();
-	$ids     = array();
-	$batch   = 1;
-	$batches = 1;
-	$more    = true;
-	for ( $page = 1; $page <= $wanted && $more; $page++ ) {
-		$stop = $batch + RAIL_MAX_BATCHES;
-		// One more than the page holds tells whether another follows.
-		while ( ! isset( $waiting[ $size ] ) && $batch <= $batches && $batch < $stop ) {
-			$matches['page'] = $batch++;
-			$found           = \openstation_app_rest_page( 'wp/v2/comments', $matches );
-			if ( '' !== $found['error'] ) {
-				return array_merge(
-					$found,
-					array(
-						'page'    => $wanted,
-						'perPage' => $size,
-					)
-				);
-			}
-			$batches = $found['pages'];
-			$new     = array_diff( array_unique( conversation_ids( $found['items'], $known ) ), $listed );
-			$listed  = array_merge( $listed, $new );
-			$waiting = array_merge( $waiting, $new );
-		}
-		$ids  = array_splice( $waiting, 0, $size );
-		$more = array() !== $waiting || $batch <= $batches;
+
+	$query['_fields']  = LINK_FIELDS;
+	$query['per_page'] = 100;
+	while ( $batch <= $last && ! isset( $ids[ $page * $size ] ) ) {
+		$query['page'] = $batch++;
+		$matches       = \openstation_app_rest_page( 'wp/v2/comments', $query );
+		$last          = min( $matches['pages'], RAIL_MAX_BATCHES );
+		$error         = array(
+			'error' => $matches['error'],
+			'code'  => $matches['code'],
+		);
+		$ids           = array_values( array_unique( array_merge( $ids, conversation_ids( $matches['items'], $known ) ) ) );
 	}
 
-	// The matches can run out before the page asked for.
-	$rail            = comments_by_id( $page > $wanted ? $ids : array(), (string) $query['_fields'] );
-	$rail['total']   = count( $listed );
-	$rail['page']    = $wanted;
-	$rail['perPage'] = $size;
-	$rail['pages']   = $wanted + ( $more ? 1 : 0 );
-	return $rail;
+	$items = comments_by_id( array_slice( $ids, ( $page - 1 ) * $size, $size ) );
+	return Os::page( $items, count( $ids ), $page, $size ) + $error;
 }

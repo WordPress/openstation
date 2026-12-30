@@ -30,9 +30,10 @@ const THREAD_FIELDS = 'id,post,parent,author,author_name,author_avatar_urls,date
 	. 'openstation_post_title,openstation_post_link,openstation_can_edit';
 
 /**
- * The most thread pages fetched for one conversation (100 rows each).
- * A conversation with more replies than that is a forum, not a comment
- * thread; the pane says that it is cut off rather than paging forever.
+ * The most thread pages fetched for one level of a conversation (100 rows
+ * each), and for the whole of it. One with more replies than that is a
+ * forum, not a comment thread; the pane says that it is cut off rather
+ * than paging forever.
  */
 const THREAD_MAX_PAGES = 10;
 
@@ -186,13 +187,14 @@ function rail( ?State $state ) {
 /**
  * The selected conversation, all depths, all statuses: its first comment
  * and, level by level, the replies under it. The conversation pane builds
- * the nested tree from it. Reading the conversation and not its post keeps
- * the newest replies in reach on a post with thousands of comments, which
- * is where a held one is.
+ * the nested tree from it. A long conversation is cut at its oldest
+ * replies: the newest are where a held one is.
  *
  * `status=any` is the vocabulary for "no status clause at all", so a
  * spam or trashed reply still renders in context; it is a protected
  * collection param requiring `edit_posts`, the cap the app is gated on.
+ * The post is compared here and not asked for: the collection refuses a
+ * `post` whose type is not in REST, even to somebody who moderates it.
  * Null when nothing is selected or the read failed (the client then
  * paints the root alone).
  *
@@ -201,53 +203,48 @@ function rail( ?State $state ) {
  */
 function thread( $selected ) {
 	$selected = (int) $selected;
-	if ( $selected <= 0 ) {
+	$rows     = $selected > 0 ? comments_by_id( array( $selected ), array( '_fields' => THREAD_FIELDS ) ) : array();
+	if ( array() === $rows ) {
 		return null;
 	}
-	$root = get_comment( $selected );
-	if ( ! $root instanceof \WP_Comment ) {
-		return null;
-	}
+	$post  = (int) $rows[0]['post'];
 	$query = \openstation_comments_window_default_query_args();
-	unset( $query['status'], $query['parent'], $query['_fields'] );
-	$query['post']     = array( (int) $root->comment_post_ID );
+
 	$query['per_page'] = 100;
 	$query['orderby']  = 'date';
-	$query['order']    = 'asc';
+	$query['order']    = 'desc';
 	$query['status']   = 'any';
 	$query['_fields']  = THREAD_FIELDS;
 
-	$rows      = array();
 	$truncated = false;
-	$level     = array( 'include' => array( $selected ) );
+	$level     = can_read_discussion( $post ) ? array( $selected ) : array();
 	while ( array() !== $level && ! $truncated ) {
-		$ids   = array();
-		$pages = 1;
+		$query['parent'] = $level;
+		$level           = array();
+		$pages           = 1;
 		for ( $page = 1; $page <= $pages; $page++ ) {
-			if ( $page > THREAD_MAX_PAGES || count( $rows ) >= 100 * THREAD_MAX_PAGES ) {
+			if ( $page > THREAD_MAX_PAGES || count( $rows ) > 100 * THREAD_MAX_PAGES ) {
 				$truncated = true;
 				break;
 			}
-			$result = \openstation_app_rest( 'GET', 'wp/v2/comments', array_merge( $query, $level, array( 'page' => $page ) ) );
-			if ( ! $result['ok'] || ! is_array( $result['data'] ) ) {
-				if ( array() === $rows ) {
-					return null;
+			$query['page'] = $page;
+			$replies       = \openstation_app_rest_page( 'wp/v2/comments', $query );
+			$truncated     = $truncated || '' !== $replies['error'];
+			$pages         = $replies['pages'];
+			foreach ( $replies['items'] as $reply ) {
+				if ( (int) $reply['post'] === $post ) {
+					$rows[]  = $reply;
+					$level[] = (int) $reply['id'];
 				}
-				$truncated = true;
-				break;
 			}
-			$rows  = array_merge( $rows, array_values( $result['data'] ) );
-			$ids   = array_merge( $ids, array_column( $result['data'], 'id' ) );
-			$pages = max( 1, (int) $result['pages'] );
 		}
-		$level = array() === $ids ? array() : array( 'parent' => $ids );
 	}
 	// The tree build relies on sibling order being chronological —
 	// make that a property of this function rather than of the query.
 	usort(
 		$rows,
 		static function ( $a, $b ) {
-			return strcmp( (string) ( $a['date_gmt'] ?? '' ), (string) ( $b['date_gmt'] ?? '' ) );
+			return array( (string) ( $a['date_gmt'] ?? '' ), (int) $a['id'] ) <=> array( (string) ( $b['date_gmt'] ?? '' ), (int) $b['id'] );
 		}
 	);
 	return array(

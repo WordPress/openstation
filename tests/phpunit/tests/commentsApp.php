@@ -358,7 +358,6 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 		$deep = $this->comment( self::$post_id, '1', $live );
 		$this->comment( self::$post_id, '0', $deep, array( 'comment_content' => 'Needle' ) );
 		$this->comment( self::$post_id, '0', $live );
-		$spam    = $this->comment( self::$post_id, 'spam', $deep );
 		$trashed = $this->comment( self::$post_id, 'trash' );
 		$this->comment( self::$post_id, '0', $trashed );
 		// Nothing to climb to: its parent is gone, or on another post.
@@ -371,16 +370,20 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 		$found = $this->dispatch( 'filter', array( 'tab' => 'pending', 'search' => 'Needle' ) );
 		$this->assertSame( array( $live ), $this->rail_ids( $found ) );
 
-		// The spam reply is in the thread of the row the tab lists, and
-		// both leave it when the reply is restored.
-		$response = $this->dispatch( 'filter', array( 'tab' => 'spam' ) );
-		$this->assertSame( array( $live ), $this->rail_ids( $response ) );
-		$this->assertSame( 1, $response['data']['counts']['spam'] );
-		$this->assertContains( $spam, wp_list_pluck( $response['data']['thread']['rows'], 'id' ) );
-		$response = $this->dispatch( 'moderate', $response['state'], array( 'ids' => array( $spam ), 'action' => 'unspam' ) );
-		$this->assertSame( array(), $this->rail_ids( $response ) );
-		$this->assertSame( 0, $response['data']['counts']['spam'] );
-		$this->assertSame( 0, $response['state']['selected'] );
+		// What the confirmation promises: the reply is in the thread of the
+		// row its tab lists, and the row leaves when the reply is restored.
+		foreach ( array( 'spam' => 'unspam', 'trash' => 'untrash' ) as $tab => $restore ) {
+			$root  = $this->comment( self::$post_id, '1' );
+			$reply = $this->comment( self::$post_id, '1', $this->comment( self::$post_id, '1', $root ) );
+			$this->dispatch( 'moderate', array( 'tab' => 'all' ), array( 'ids' => array( $reply ), 'action' => $tab ) );
+
+			$listed = $this->dispatch( 'filter', array( 'tab' => $tab, 'selected' => $root ) );
+			$this->assertContains( $root, $this->rail_ids( $listed ) );
+			$this->assertContains( $reply, wp_list_pluck( $listed['data']['thread']['rows'], 'id' ) );
+			$restored = $this->dispatch( 'moderate', $listed['state'], array( 'ids' => array( $reply ), 'action' => $restore ) );
+			$this->assertNotContains( $root, $this->rail_ids( $restored ) );
+			$this->assertSame( $listed['data']['counts'][ $tab ] - 1, $restored['data']['counts'][ $tab ] );
+		}
 	}
 
 	/**
@@ -397,8 +400,10 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 				$this->comment( self::$post_id, '0', $roots[ $i ], array( 'comment_date_gmt' => "2026-01-0$i 10:00:0$j" ) );
 			}
 		}
+		// `_fields` may be a list as well, in Core and so in this filter.
 		$narrow = static function ( array $args ) {
 			$args['per_page'] = 2;
+			$args['_fields']  = array( 'id', 'openstation_spam_score' );
 			return $args;
 		};
 		add_filter( 'openstation_comments_window_query_args', $narrow );
@@ -406,27 +411,37 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 		foreach ( array( 1, 2, 3, 4 ) as $page ) {
 			$rail           = $this->dispatch( 'page', array(), array( 'page' => $page ) )['data']['rail'];
 			$pages[ $page ] = array( wp_list_pluck( $rail['items'], 'id' ), $rail['pages'] );
+			$rail_row       = $rail['items'][0] ?? $rail_row;
 		}
 		remove_filter( 'openstation_comments_window_query_args', $narrow );
 
-		$this->assertSame( array( array( $roots[5], $roots[4] ), 2 ), $pages[1] );
+		$this->assertSame( array( array( $roots[5], $roots[4] ), 3 ), $pages[1] );
 		$this->assertSame( array( array( $roots[3], $roots[2] ), 3 ), $pages[2] );
 		$this->assertSame( array( array( $roots[1] ), 3 ), $pages[3], 'the last page offers no other' );
 		$this->assertSame( array(), $pages[4][0], 'past the end' );
+		$this->assertArrayHasKey( 'openstation_spam_score', $rail_row );
 	}
 
 	/**
 	 * A conversation on the rail says that something in it matches, so a
-	 * reply the viewer may not read lists nothing, and a comment above
-	 * one's own reply is not shown when it can't be read.
+	 * reply the viewer may not read lists nothing. One's own reply stands
+	 * alone when the comments around it can't be read.
 	 *
 	 * @covers \OpenStation\Apps\Comments\conversation_ids
+	 * @covers \OpenStation\Apps\Comments\thread
 	 */
 	public function test_an_unreadable_comment_puts_no_conversation_on_the_rail() {
+		register_post_type( 'desk_note', array( 'public' => false, 'show_in_rest' => true ) );
+		$internal = self::factory()->post->create( array( 'post_type' => 'desk_note', 'post_author' => self::$admin_id ) );
+
 		$public = $this->comment( self::$post_id, '1' );
 		$this->comment( self::$post_id, '0', $public, array( 'comment_content' => 'Needle' ) );
-		$hidden = $this->comment( self::$post_id, 'spam' );
-		$mine   = $this->comment( self::$post_id, '1', $hidden, array( 'user_id' => self::$contributor_id ) );
+		$mine   = array( 'user_id' => self::$contributor_id );
+		$own    = array(
+			$this->comment( self::$post_id, '1', $this->comment( self::$post_id, 'spam' ), $mine ),
+			$this->comment( $internal, '1', $this->comment( $internal, '1' ), $mine ),
+		);
+		$this->comment( $internal, '1', $own[1] );
 
 		wp_set_current_user( self::$contributor_id );
 		$this->assertSame( array(), $this->rail_ids( $this->dispatch( 'mount' ) ) );
@@ -434,9 +449,29 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 		$this->assertSame( array(), $this->rail_ids( $found ) );
 		$this->assertSame( 0, $found['data']['rail']['total'] );
 
-		$response = $this->dispatch( 'filter', array( 'tab' => 'mine' ) );
-		$this->assertSame( array( $mine ), $this->rail_ids( $response ) );
-		$this->assertSame( array( $mine ), wp_list_pluck( $response['data']['thread']['rows'], 'id' ) );
+		$this->assertEqualSets( $own, $this->rail_ids( $this->dispatch( 'filter', array( 'tab' => 'mine' ) ) ) );
+		foreach ( $own as $id ) {
+			$thread = $this->dispatch( 'select', array( 'tab' => 'mine' ), array( 'id' => $id ) )['data']['thread'];
+			$this->assertSame( array( $id ), wp_list_pluck( $thread['rows'], 'id' ) );
+		}
+		_unregister_post_type( 'desk_note' );
+	}
+
+	/**
+	 * Core's collection refuses a `post` whose type is not in REST, the
+	 * default of `register_post_type()`, so the thread doesn't ask for one.
+	 *
+	 * @covers \OpenStation\Apps\Comments\thread
+	 */
+	public function test_the_thread_opens_on_a_post_type_without_rest() {
+		register_post_type( 'recipe', array( 'public' => true ) );
+		$recipe = self::factory()->post->create( array( 'post_type' => 'recipe' ) );
+		$root   = $this->comment( $recipe, '1' );
+		$held   = $this->comment( $recipe, '0', $root );
+
+		$thread = $this->dispatch( 'select', array( 'tab' => 'pending' ), array( 'id' => $root ) )['data']['thread'];
+		$this->assertSame( array( $root, $held ), wp_list_pluck( $thread['rows'], 'id' ) );
+		_unregister_post_type( 'recipe' );
 	}
 
 	/**
