@@ -188,7 +188,10 @@ export default defineApp< AppState, AppData >( APP_ID, {
 		// of the visuals bundle, which the shell only fetches once two
 		// windows relate; until then the Windows page's dropdown would
 		// show a blank for the value actually in force.
-		void ensureWindowLinkVisuals().catch( () => undefined );
+		void ensureWindowLinkVisuals().catch( () => {
+			// The dropdown stays as it is. The next link to draw asks
+			// for the bundle again.
+		} );
 
 		const repaint = (): void => ctx.repaint();
 		// The phone layer leaves out what only makes sense on the desk

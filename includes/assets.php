@@ -50,6 +50,8 @@ function openstation_css_subtree_version( $relative, $fallback ) {
 
 /**
  * Registers the OpenStation CSS and JS handles.
+ *
+ * @return void
  */
 function openstation_register_assets() {
 	$version = OPENSTATION_VERSION;

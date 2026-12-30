@@ -55,6 +55,8 @@ function openstation_notes_colors() {
 
 /**
  * Register the `wpd_note` post type + its meta.
+ *
+ * @return void
  */
 function openstation_notes_register_cpt() {
 	register_post_type(

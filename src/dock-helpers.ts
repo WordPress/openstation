@@ -12,9 +12,7 @@
 
 import { applyFilters, doAction, HOOKS } from './hooks';
 import type {
-	DockHookContextBase,
 	DockItem,
-	DockRenderContext,
 	DockTileContext,
 	SystemDockItem,
 } from './dock';
@@ -142,20 +140,6 @@ export function dispatchTileRendered(
 	doAction( HOOKS.DOCK_TILE_RENDERED, { ...fullCtx, el } );
 }
 
-/**
- * Fire `os.dock.before-render` and (separately) `after-render`
- * around a paint pass. Plugins use these to invalidate cached
- * decoration state and to apply bulk treatments after a sweep.
- *
- * @public
- */
-export function dispatchBeforeRender( ctx: DockRenderContext ): void {
-	doAction( HOOKS.DOCK_BEFORE_RENDER, ctx );
-}
-export function dispatchAfterRender( ctx: DockRenderContext ): void {
-	doAction( HOOKS.DOCK_AFTER_RENDER, ctx );
-}
-
 // ---------------------------------------------------------------
 // Hit-test helper — `isDockElement( target )`.
 // ---------------------------------------------------------------
@@ -220,12 +204,3 @@ export function registerDockSelector( selector: string ): () => void {
 		customSelectors.delete( selector );
 	};
 }
-
-/** Test-only helper to clear registered selectors between cases. */
-export function _resetDockSelectorsForTests(): void {
-	customSelectors.clear();
-}
-
-// Re-export the context types so plugin authors see one
-// place to import.
-export type { DockHookContextBase, DockRenderContext, DockTileContext };

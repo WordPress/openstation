@@ -22,6 +22,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Register REST routes.
+ *
+ * @return void
  */
 function openstation_recycle_bin_register_rest_routes() {
 	$namespace = 'desktop-mode/v1';

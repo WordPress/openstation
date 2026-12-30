@@ -186,7 +186,7 @@ Side effects ride on the transitions. Entering `needs-human` marks a draft PR re
 
 `factory/bin/gate <job-id>` answers one question: does the branch pass the repo's checks? It runs the **main checkout's** `factory/checks.sh` inside the job's worktree, so a branch cannot change the checks it is judged by. It passes the job's port as `FACTORY_PORT` and `FACTORY_CHECKS=full`.
 
-It also diffs the branch against `origin/trunk` and fails if the branch modified or deleted any file matching a `protected_paths` pattern from `config.json`: the factory's own scripts and config, the agent definitions, the lint and test configs, the frozen Legacy theme manifest, and the guard tests that pin a frozen fact (the brand palette, the holographic meshes, Mio's colours, the Legacy snapshot, the `@claude` workflow's hardening). Adding new files is fine. Other tests are not protected, including the guards that ordinary work extends (the accent allowlist, the work-area rules, the read-path authorization tests): a feature has to be able to update the tests it changes, and a protected test blocks the job with no way through. The code reviewer fails a test that was weakened, skipped or special-cased to pass.
+It also diffs the branch against `origin/trunk` and fails if the branch modified or deleted any file matching a `protected_paths` pattern from `config.json`: the factory's own scripts and config, the agent definitions, the lint, PHPStan and test configs, the frozen Legacy theme manifest, and the guard tests that pin a frozen fact (the brand palette, the holographic meshes, Mio's colours, the Legacy snapshot, the `@claude` workflow's hardening). Adding new files is fine. Other tests are not protected, including the guards that ordinary work extends (the accent allowlist, the work-area rules, the read-path authorization tests): a feature has to be able to update the tests it changes, and a protected test blocks the job with no way through. `phpstan-baseline.neon` is not protected for the same reason: a branch that fixes a known error has to take it out of there. The code reviewer fails a test that was weakened, skipped or special-cased to pass.
 
 The verdict goes to `round-N/checks.md` (`GATE: PASS` or `FAIL`, the commit, the protected paths hit, and the last eighty lines of the log) with the full output in `checks.log`. Exit 0 is a pass, 1 a fail, and 2 means the gate itself broke. With `--merge` it writes `merge-checks.md` instead, which is how `job merge` re-gates the synced branch.
 
@@ -201,7 +201,7 @@ The verdict goes to `round-N/checks.md` (`GATE: PASS` or `FAIL`, the commit, the
 The checks themselves are two bash scripts. `checks.sh` is the sequence the gate runs, from the worktree:
 
 1. `npm ci` and `composer install` when the lockfile is newer than the installed tree (a fresh worktree is bare).
-2. `npm run lint`, `npm run typecheck`, `npm run build`, `npm run test:js`, and `phpcs -n`.
+2. Everything that needs no Docker: the linters, the checks for unused code and CSS, the type checks, the build and Vitest.
 3. With `FACTORY_CHECKS=fast` (the builder's hook) it stops here.
 4. Otherwise it starts the job's PHPUnit wp-env stack on `FACTORY_PORT + 1` and runs `test:php`, `test:php:multisite` and `lint:php`. `npm run lint:scripts` comes after it, because it needs Docker too.
 5. Finally `smoke.sh`, again the main checkout's copy.

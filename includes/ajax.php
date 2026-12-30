@@ -9,6 +9,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Handles saving the user's OpenStation preference via AJAX.
+ *
+ * @return void
  */
 function openstation_ajax_save() {
 	check_ajax_referer( 'save-openstation', 'nonce' );

@@ -149,10 +149,14 @@ function openstation_notes_markdown_plain_line( $line ) {
 function openstation_notes_text_to_blocks( $text ) {
 	$lines  = explode( "\n", str_replace( array( "\r\n", "\r" ), "\n", (string) $text ) );
 	$blocks = array();
-	$para   = array();
-	$quote  = array();
-	$list   = null;
-	$code   = null;
+	/** @var string[] $para */
+	$para = array();
+	/** @var string[] $quote */
+	$quote = array();
+	/** @var array{ordered: bool, items: string[]}|null $list */
+	$list = null;
+	/** @var string[]|null $code */
+	$code = null;
 
 	$flush_para  = static function () use ( &$para, &$blocks ) {
 		if ( $para ) {

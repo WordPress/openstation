@@ -41,6 +41,8 @@ function openstation_alphabet_soup_icon_svg() {
  * Register Alphabet Soup with the games registry on `init`.
  *
  * Priority 20 — alongside the Games window registration.
+ *
+ * @return void
  */
 function openstation_alphabet_soup_register() {
 	if ( ! function_exists( 'openstation_games_user_can_use' ) || ! openstation_games_user_can_use() ) {

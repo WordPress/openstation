@@ -17,6 +17,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Register the Living Tree wallpaper script handle.
+ *
+ * @return void
  */
 function openstation_living_tree_register_assets() {
 	$version = OPENSTATION_VERSION;

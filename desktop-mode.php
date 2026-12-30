@@ -267,6 +267,8 @@ if ( openstation_request_needs_admin_modules() ) {
  * `openstation_*` helpers expecting OpenStation to be wired up;
  * firing them mid-cascade can trigger the same fatal we're trying
  * to prevent. Skipping them is the safer default.
+ *
+ * @return void
  */
 function openstation_cascade_deactivate_dependents() {
 	// Defer to `shutdown` so we run AFTER the outer
@@ -284,6 +286,8 @@ register_deactivation_hook( OPENSTATION_FILE, 'openstation_cascade_deactivate_de
  * that callback must register, not execute, the cascade. See
  * {@see openstation_cascade_deactivate_dependents} for the timing
  * rationale.
+ *
+ * @return void
  */
 function openstation_do_cascade_deactivate() {
 	if ( ! class_exists( 'WP_Plugin_Dependencies' ) ) {

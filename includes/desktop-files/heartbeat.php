@@ -386,6 +386,7 @@ function openstation_files_compute_heartbeat_delta( $user_id, $folder_versions, 
  *
  * @param string $kind 'placement' | 'folder'.
  * @param int[]  $ids  Ids known to be alive in the current tick.
+ * @return void
  */
 function openstation_files_purge_stale_tombstones( $kind, $ids ) {
 	if ( empty( $ids ) ) {

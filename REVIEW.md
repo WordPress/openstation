@@ -53,6 +53,7 @@ Each rule has its reasoning in the named `AGENTS.md` section. Cite that section 
 - **The palette and the accent.** A colour token declared on `:root` instead of `body.os-active` is Important (it repaints wp-admin inside every window). In feature stylesheets under `assets/css/`, which no test sweeps: a colour literal outside `variables.css`, a removed `var()` fallback literal, or `--os-ui-accent` used for decoration rather than state is Nit.
 - **The work area.** Default placement or framing sized from `#os-area` / `clientHeight` instead of `workAreaRectOf()` / `workAreaInsetsOf()` is Important when the dock can cover a control, Nit otherwise.
 - **Host-agnostic framework.** A WordPress function called from `includes/framework/` outside `wordpress.php` and `app/wordpress/` is Important.
+- **PHPStan's baseline** (`docs/DEVELOPMENT.md`, "PHP types"). An entry added to `phpstan-baseline.neon`, or a count that went up, hides an error the check found. Read that error and judge it as part of the diff.
 - **Text from WordPress.** A title, name or label inserted as HTML without escaping is Important. One shown through `textContent` without decoding entities (`&amp;` on screen) is Nit; that slip recurs here often enough to check.
 - **Version stamps.** `@since`, "added in 1.x" or a versioned status label outside `docs/migration-*.md` is Nit.
 
@@ -70,7 +71,7 @@ A diff that looks correct hides overflows, loops, status-code changes after a st
 
 ## Do not report
 
-- Anything CI already enforces: ESLint (including raw `fetch()` and `window.confirm`), `tsc`, `phpcs -n`, Plugin Check, and the guard tests under `tests/vitest/` (palette, accent reach, token reachability, holo layer, CSS template hygiene).
+- Anything CI already enforces: ESLint (including raw `fetch()` and `window.confirm`), `tsc`, `phpcs -n`, PHPStan, Plugin Check, and the guard tests under `tests/vitest/` (palette, accent reach, token reachability, holo layer, CSS template hygiene).
 - Generated, vendored or translation files: `assets/js/**` (except the two hand-written files above), `extensions/*/assets/js/`, `extensions/mio-js/dist/`, `extensions/desktop-mode-popup-siege/games/popup-breaker/assets/`, `assets/vendor/`, `languages/`, every `*.lock` and `*-lock.json`.
 - The `openstation_` code / `desktop_mode_*` value mismatch. It is deliberate.
 - Missing test coverage. This repository adds a test only when it would catch a real bug. Do flag a new test that cannot fail, that restates the implementation, that reads a source file to assert a string outside the named guard tests, or that was loosened to match new output. A regression test must fail without the fix; when you can run it, prove that. When a bug you report has no test, name the test that would have caught it inside that finding.

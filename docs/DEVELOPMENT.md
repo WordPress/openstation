@@ -5,7 +5,7 @@ This file is for people working **on** `openstation` — the plugin itself, not 
 ## Dev loop
 
 ```bash
-nvm install                # or `fnm install`: the newest Node 24, from .nvmrc
+nvm install                # or `fnm install`: the Node version CI uses, from .nvmrc
 npm install                # one-time; needs Node 24.15+ and npm 11.10+ (devEngines refuses older)
 npm run dev                # watch: rebuilds assets/js/desktop.js on save
 npm run lint               # ESLint on every JavaScript, TypeScript and CSS file, our CI runs this
@@ -14,6 +14,9 @@ npm run typecheck          # the types in every TypeScript file, our CI runs thi
 npm run test:js            # Vitest — the full JS suite (jsdom)
 npm run test:js:watch      # Vitest in watch mode
 npm run build              # produces both assets/js/desktop{,.min}.js
+
+# PHPStan runs on your own PHP, without Docker (run `composer install` first):
+npm run typecheck:php      # types in the PHP code, our CI runs this
 
 # PHPUnit and PHPCS run inside a dedicated wp-env instance (requires Docker):
 npm run env:start:tests    # first run pulls WP + MariaDB images
@@ -25,7 +28,7 @@ npm run lint:php:all       # PHPCS including advisory warnings
 npm run lint:php:fix       # PHPCBF — applies every auto-fixable rule
 npm run env:stop:tests     # when you're done
 
-# Dead-code detectors (advisory; neither gates CI):
+# Unused code (CI runs both):
 npm run lint:unused        # knip — unused files, exports and types under src/ and apps/
 npm run lint:css:unused    # class selectors in the app + runtime sheets nothing emits
 ```
@@ -60,7 +63,7 @@ bin/cloud-test-env.sh lint                     # both PHPCS runs of the gate in 
 bin/cloud-test-env.sh serve                    # also serves this checkout as a site on :8890 (admin / password), 4 PHP workers
 ```
 
-The environment's network allowlist needs `wordpress.org`, `api.wordpress.org` and `downloads.wordpress.org`. `OPENSTATION_TESTS_WP_VERSION` picks the WordPress version, and core and test library always move together; the default is looked up on every run as the newest stable `wp-phpunit` release on Packagist, the latest core that has a test library (CI runs the latest core, which that release can briefly trail). `OPENSTATION_TESTS_PHP_VERSION=8.4` runs CI's other PHP row. `OPENSTATION_TESTS_DB_PORT` moves MariaDB off `3306` (a second checkout, or a port already taken) into a container of its own. The `serve` site listens on `127.0.0.1` only, with `WP_DEBUG` on and a well-known `admin` / `password` login: never forward its port.
+The environment's network allowlist needs `wordpress.org`, `api.wordpress.org` and `downloads.wordpress.org`. `OPENSTATION_TESTS_WP_VERSION` picks the WordPress version, and core and test library always move together; the default is looked up on every run as the newest stable `wp-phpunit` release on Packagist, the latest core that has a test library. Pull requests run on the core that `.github/workflows/ci.yml` names, which can be older. `OPENSTATION_TESTS_PHP_VERSION=8.4` runs CI's other PHP row. `OPENSTATION_TESTS_DB_PORT` moves MariaDB off `3306` (a second checkout, or a port already taken) into a container of its own. The `serve` site listens on `127.0.0.1` only, with `WP_DEBUG` on and a well-known `admin` / `password` login: never forward its port.
 
 A clean run here has no failures, single site and multisite: a failure is a failure, not the environment.
 
@@ -179,12 +182,12 @@ Before reaching for a `phpcs:ignore`, check that the finding is genuinely not a 
 
 Extensions under `extensions/` are left out of `phpcs.xml.dist`, because they ship as separate plugins with their own prefixes and text domains. The ones with a `phpcs.xml.dist` of their own are held to that one in CI.
 
-### Dead code — two detectors, both advisory
+### Unused code: two checks
 
-ESLint catches an unused import or local inside a file; it cannot see an export nothing imports, a file nothing reaches, or a stylesheet rule nothing emits. Two scripts cover that ground and are meant to be run before a refactor PR, not on every save:
+ESLint catches an unused import or local inside a file. It cannot see an export nothing imports, a file nothing reaches, or a stylesheet rule nothing emits. Two scripts cover that, and CI fails on anything they report:
 
-- **`npm run lint:unused`** runs [knip](https://knip.dev) with the repo's `knip.json` (the Vite/Vitest plugins are off there: `vite.config.js` builds one target per run, so knip would find one bundle entry through it, and the entries are listed by hand instead). It reports files nothing reaches, exports used only inside their own file (drop the `export`), and exported types nothing imports. Read the "unused exports" list with the file open: a symbol used in its own file is over-exported, a symbol with no other reference is dead.
-- **`npm run lint:css:unused`** (`bin/unused-css.sh`) greps every `.class` selector of the app sheets and the runtime sheet over the TypeScript and PHP that could emit it, and lists the misses; pass a sheet path to check one. The markup here is built in templates, so the HTML-driven CSS pruners have nothing to look at; this literal scan is the honest first pass. A hit proves nothing (a longer name contains a shorter one); a miss is a rule to look at — the cells rendered inside `<os-table>`'s shadow root, for one, can never be reached by a document sheet.
+- **`npm run lint:unused`** runs [knip](https://knip.dev) with `knip.config.js`, which reads the list of bundles from `vite.config.js`. It reports files no bundle, app or test reaches, and exports and types nothing uses. Delete what it finds; Git keeps it if it is needed again. The names a folder's `index.ts` offers, and what `@openstation/app` exports, count as used. For the rare export something outside this repository needs, put `@public` in its docblock with the reason.
+- **`npm run lint:css:unused`** (`bin/unused-css.sh`) searches the TypeScript and PHP that could emit it for every `.class` selector of the app sheets and the runtime sheet, and lists the ones it can't find; pass a sheet path to check one. The markup here is built in templates, so the CSS pruners that read HTML have nothing to look at. It only proves a miss: a longer class name hides a shorter one. Cells rendered inside `<os-table>`'s shadow root, for one, can never be reached by a document sheet.
 
 PHP has no equivalent worth wiring: a WordPress plugin calls functions by string name from hooks, so the static tools (`psalm --find-unused-code`, PHPStan's unused rules) report every hook callback as dead. A grep for the function name is the reliable test.
 
@@ -196,6 +199,25 @@ Two twin rules keep an eye on file size, one per language, both **warnings by de
 - **PHP**: `OpenStation.Files.FileLength` (`tools/phpcs/OpenStation/`), hidden by the errors-only gate, shown by `npm run lint:php:all` and in editors.
 
 Past 1,000 total lines a file gets one encouraging warning: split it along its natural seams and aim for modules of ~300–600 lines — small enough to hold in one head, one review and one test file. A long file is a smell, not a defect, which is why neither rule ever fails a build; the right moment to split is a judgement call. When the file is an App Framework app, the split recipe is documented: [`app-framework.md` → "Splitting a large app"](./app-framework.md#splitting-a-large-app).
+
+## PHP types (PHPStan)
+
+`npm run typecheck:php` does for PHP what `npm run typecheck` does for TypeScript. [PHPStan](https://phpstan.org/) reads the code and its docblocks without running them. CI fails on a function or method that does not exist, an argument of the wrong type, a docblock that contradicts the code, and a function that does not say the types of its parameters or of what it returns.
+
+It runs on your own PHP and needs no Docker, only the Composer packages: run `composer install`, or use the `vendor/` that `npm run test:php:install` leaves. Extra arguments go to PHPStan, so `npm run typecheck:php -- includes/notes` checks one folder.
+
+There are two runs behind the command:
+
+- `tools/phpstan/framework.neon` covers the core of the [App Framework](./app-framework.md), which also has to work without WordPress. This run does not know WordPress, so it reports a WordPress function in there as one that does not exist.
+- `phpstan.neon.dist` covers all the PHP we ship, the plugins under `extensions/` included, and checks the types. The file says why each setting is there.
+
+When it reports an error:
+
+1. **Fix the code or the docblock**, whichever is wrong. A docblock can be as exact as you need: `string|false`, `array<string, int>`, `array{id: int, name?: string}`. A function that returns nothing says `@return void`.
+2. **When it does not know something from outside the plugin**, such as a class of another plugin or a constant that is set at runtime, declare what we use of it in `tools/phpstan/outside.stub` or `tools/phpstan/bootstrap.php`.
+3. **When PHPStan is wrong**, say so on that line or the one above it, with the reason: `// @phpstan-ignore argument.type (why this is fine)`. Without a reason the check fails.
+
+`phpstan-baseline.neon` lists the known errors, so that everything else can be held to the full check. A new error never goes in there: use the steps above. An entry that no longer matches fails the check, so an error you fix has to leave the file. `npm run typecheck:php -- --generate-baseline` writes the file again. Read its diff before you commit it: entries may only disappear and counts may only go down.
 
 ## Module layout
 
@@ -426,6 +448,7 @@ The workflows under `.github/workflows/` follow one set of rules, written for an
 - **Fork PRs never meet a credential.** `pull_request` jobs build with a read-only token; anything privileged (the Playground preview) runs as a separate `workflow_run` job that takes the PR's identity from the event payload, never from the artifact, and never executes the artifact. No workflow uses `pull_request_target`.
 - **Builds that ship hold no publishing credential.** `release.yml` and `trunk-build.yml` build in a job with `contents: read`, no secrets and `cache-mode: none` (a release never restores the shared Actions cache), then publish from jobs that download the build's artifact, hold one credential each and run no project code. The SVN credentials are requested only by the `wordpress-org` environment job; see [`RELEASE.md`](./RELEASE.md#the-wordpressorg-deploy).
 - **npm installs run no lifecycle scripts and adopt nothing brand new.** The root `.npmrc` sets `ignore-scripts=true` and `min-release-age=2`; `devEngines` requires npm 11.10+, below which `min-release-age` is silently ignored. `npm --prefix <dir>` reads `<dir>`'s config instead of the root `.npmrc`, so CI passes `--ignore-scripts` to those installs explicitly.
+- **Pull requests run on fixed versions.** `ci.yml` names the versions of WordPress, MariaDB and Plugin Check at the top, and `.nvmrc` the one of Node, so a release somewhere else can't turn a pull request red. Every Monday the same checks run on trunk with the newest of all four (of Node, the newest that `package.json` allows). When that run passes, raise the fixed versions to match. When it fails, a new release broke something: fix that in its own pull request.
 - **No `curl | bash`.** A tool fetched at build time is pinned to a version, verified against a checksum committed in the workflow, and run in a separate step (see the actionlint job).
 
 A zizmor finding that has been reviewed and accepted is silenced on the line it points at, with a reason: `# zizmor: ignore[dangerous-triggers] reviewed: …`. The two that exist are `claude.yml`'s `issue_comment` and `pr-preview-publish.yml`'s `workflow_run`; each file's comments explain why it is safe.

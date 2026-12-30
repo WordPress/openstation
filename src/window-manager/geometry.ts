@@ -7,6 +7,7 @@
  */
 
 import type { Window } from '../window';
+import { OVERVIEW_LABEL_RESERVE } from './overview-constants';
 
 /**
  * Validate a plugin-supplied grid choice from the
@@ -285,17 +286,6 @@ export function computeOverviewLayout(
 
 	const padding = 40;
 	const gap = 24;
-	/*
-	 * Vertical space reserved at the top of each cell for the
-	 * thumbnail's label. Must stay in sync with the `-34` offset
-	 * applied in `createOverviewLabel` (28 px label height + 6 px
-	 * visual gap between label and thumbnail). Without this reserve,
-	 * rows ≥ 2 would have their labels land on top of the thumbnails
-	 * of the row above — the label sits 34 px above its thumbnail,
-	 * but the row gap is only 24 px, so 10 px of label would overflow
-	 * into the previous row's thumbnail area.
-	 */
-	const labelReserve = 34;
 
 	const cellWidth =
 		( rect.width - padding * 2 - gap * ( cols - 1 ) ) / cols;
@@ -307,7 +297,7 @@ export function computeOverviewLayout(
 		( rect.height - padding * 2 - topInset - gap * ( rows - 1 ) ) / rows;
 	// Actual space available to the thumbnail inside each cell, AFTER
 	// the label reserve.
-	const thumbCellHeight = Math.max( 40, cellHeight - labelReserve );
+	const thumbCellHeight = Math.max( 40, cellHeight - OVERVIEW_LABEL_RESERVE );
 
 	return windows.map( ( win, i ) => {
 		const col = i % cols;
@@ -318,11 +308,11 @@ export function computeOverviewLayout(
 		// colliding with a window anchored on the left.
 		const cellX = rect.left + padding + col * ( cellWidth + gap );
 		// cellY is the cell's top; the thumbnail anchors below the
-		// label reserve, so the label (positioned at `item.y - 34`)
-		// lands inside the reserve without overlapping the row above.
+		// label reserve, so the label lands inside the reserve
+		// without overlapping the row above.
 		// `topInset` pushes the entire grid downward.
 		const cellY =
-			rect.top + topInset + padding + row * ( cellHeight + gap ) + labelReserve;
+			rect.top + topInset + padding + row * ( cellHeight + gap ) + OVERVIEW_LABEL_RESERVE;
 
 		// Preserve the window's aspect ratio, fit into the thumbnail
 		// area (not the full cell — the label took the top slice).

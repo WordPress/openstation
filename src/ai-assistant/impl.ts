@@ -72,7 +72,7 @@ const WPORG_ICON_URL = /^https:\/\/(?:ps|s)\.w\.org\//;
 // Types
 // ---------------------------------------------------------------------------
 
-export type { AiAssistantApi, AiAssistantConfig } from './types';
+export type { AiAssistantConfig } from './types';
 import type { AiAssistantApi, AiAssistantConfig } from './types';
 import type { AskFn } from '../ai/ask';
 import { renderMarkdown } from '../markdown';

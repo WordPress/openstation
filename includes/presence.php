@@ -289,11 +289,11 @@ function openstation_presence_status_for_user( $user_id ) {
  * "users I care about" filtering — e.g., a plugin that surfaces
  * the subset of users relevant to the viewer).
  *
- * Output shape uses string keys so the JSON encoder produces an
- * object (not a sparse array) when the smallest id isn't 1.
+ * Keyed by user id. Ids start at 1, never 0, so the JSON encoder
+ * produces an object and not an array.
  *
  * @param int[]|null $user_ids Restrict to these ids. `null` = all.
- * @return array<string,array{ status:string, lastSeenMs:int, lastActiveMs:int }>
+ * @return array<int,array{ status:string, lastSeenMs:int, lastActiveMs:int }>
  */
 function openstation_presence_snapshot( $user_ids = null ) {
 	$all = openstation_presence_get_all();
@@ -362,6 +362,8 @@ function openstation_presence_visible_users( $candidate_user_ids, $viewer_id = 0
 /**
  * Daily cron: prune presence entries for users idle >14 days.
  * Deletes only rows still expired when the statement executes.
+ *
+ * @return void
  */
 function openstation_presence_cron_prune() {
 	global $wpdb;
@@ -378,6 +380,8 @@ add_action( 'desktop_mode_presence_daily_prune', 'openstation_presence_cron_prun
 
 /**
  * Schedule the daily cron once. Idempotent.
+ *
+ * @return void
  */
 function openstation_presence_schedule_cron() {
 	if ( ! wp_next_scheduled( 'desktop_mode_presence_daily_prune' ) ) {
@@ -460,6 +464,8 @@ function openstation_presence_rest_permission() {
 
 /**
  * Register `/desktop-mode/v1/presence` routes.
+ *
+ * @return void
  */
 function openstation_presence_register_rest_routes() {
 	register_rest_route(
@@ -488,6 +494,8 @@ add_action( 'rest_api_init', 'openstation_presence_register_rest_routes' );
 /**
  * GET /desktop-mode/v1/presence — current snapshot, narrowed by the
  * visibility filter.
+ *
+ * @return WP_REST_Response
  */
 function openstation_presence_rest_get() {
 	openstation_presence_migration_tick();
@@ -513,6 +521,8 @@ function openstation_presence_rest_get() {
  *
  * Defaults to `{ active: true }` when neither flag is supplied —
  * the simplest "I'm here" call.
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_presence_rest_post( WP_REST_Request $request ) {
 	openstation_presence_migration_tick();

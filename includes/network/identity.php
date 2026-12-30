@@ -143,6 +143,8 @@ function openstation_network_fetch_identity( $url ) {
 
 /**
  * Register the identity route.
+ *
+ * @return void
  */
 function openstation_network_register_identity_route() {
 	register_rest_route(

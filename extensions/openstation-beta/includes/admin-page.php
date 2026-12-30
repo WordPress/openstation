@@ -34,6 +34,7 @@ function openstation_beta_script_config( $context ) {
  * Register the Tools submenu page.
  *
  * @since 0.1.0
+ * @return void
  */
 function openstation_beta_register_admin_page() {
 	add_management_page(
@@ -52,6 +53,7 @@ add_action( 'admin_menu', 'openstation_beta_register_admin_page' );
  * @since 0.1.0
  *
  * @param string $hook_suffix Current admin page hook suffix.
+ * @return void
  */
 function openstation_beta_admin_page_assets( $hook_suffix ) {
 	if ( 'tools_page_openstation-beta' !== $hook_suffix ) {
@@ -79,6 +81,7 @@ add_action( 'admin_enqueue_scripts', 'openstation_beta_admin_page_assets' );
  * Render the page shell — the script paints into the root node.
  *
  * @since 0.1.0
+ * @return void
  */
 function openstation_beta_render_admin_page() {
 	?>

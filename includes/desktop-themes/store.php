@@ -301,7 +301,7 @@ function openstation_desktop_theme_icon_slots() {
  * the framework never knew about — no core change, no compiler
  * change. See docs/desktop-themes.md § "Texturing your own surface".
  *
- * @return array<string,array{type:string,prop:string}>
+ * @return array<string,array{type:string,prop:string,companions?:bool,sizeGroup?:string}>
  */
 function openstation_desktop_theme_texture_slots() {
 	$corner_size = '--os-window-corner-size';

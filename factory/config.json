@@ -45,6 +45,8 @@
     "bin/lint-scripts.sh",
     "phpcs-every-file.xml",
     "phpcs.xml.dist",
+    "phpstan.neon.dist",
+    "tools/phpstan/*",
     "tests/phpunit/phpunit.xml.dist",
     ".wp-env.tests.json",
     "eslint.config.mjs",

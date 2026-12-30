@@ -698,12 +698,6 @@ cursor is reserved for access-gated tiles.) Pinned tiles that reject
 drops also register a rejecting drop target so a payload can't fall
 through to the wallpaper beneath them.
 
-Legacy: HTML5 drag (`setShortcutDragPayload` /
-`hasShortcutPayload` / `readShortcutPayload`) remains exported from
-`drag-shortcut.ts` for plugins that emit cross-window drags via
-`dataTransfer`, but is deprecated. New code uses the
-manager.
-
 ### Open
 
 Double-click on a tile resolves the placement's serialized shape into a `DesktopFile` instance and calls `wp.os.files.open()`, which routes through the opener registry (Phase 1).

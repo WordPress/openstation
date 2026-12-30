@@ -518,6 +518,8 @@ function openstation_files_shape_file_share( $row ) {
 /**
  * Register the file-share routes. Same 404-when-disabled gate as
  * every other share route (`openstation_files_rest_share_permission`).
+ *
+ * @return void
  */
 function openstation_files_register_file_share_rest_routes() {
 	$ns = 'desktop-mode/v1';
@@ -601,6 +603,8 @@ function openstation_files_rest_resolve_file_share( WP_REST_Request $req ) {
 
 /**
  * GET /files/uploads/<id>/shares (managers only).
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_files_rest_list_file_shares( WP_REST_Request $req ) {
 	$file_id = (int) $req['id'];
@@ -618,6 +622,8 @@ function openstation_files_rest_list_file_shares( WP_REST_Request $req ) {
 /**
  * POST /files/uploads/<id>/shares — invite (read tier, always).
  * A `capability` param, if sent, must be `read` — `write` is 400.
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_files_rest_create_file_share( WP_REST_Request $req ) {
 	$capability = $req->get_param( 'capability' );
@@ -641,6 +647,8 @@ function openstation_files_rest_create_file_share( WP_REST_Request $req ) {
 
 /**
  * DELETE /files/uploads/<id>/shares/<shareId> — revoke.
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_files_rest_delete_file_share( WP_REST_Request $req ) {
 	$row = openstation_files_rest_resolve_file_share( $req );
@@ -656,6 +664,8 @@ function openstation_files_rest_delete_file_share( WP_REST_Request $req ) {
 
 /**
  * POST .../accept
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_files_rest_accept_file_share( WP_REST_Request $req ) {
 	$row = openstation_files_rest_resolve_file_share( $req );
@@ -671,6 +681,8 @@ function openstation_files_rest_accept_file_share( WP_REST_Request $req ) {
 
 /**
  * POST .../deny
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_files_rest_deny_file_share( WP_REST_Request $req ) {
 	$row = openstation_files_rest_resolve_file_share( $req );
@@ -686,6 +698,8 @@ function openstation_files_rest_deny_file_share( WP_REST_Request $req ) {
 
 /**
  * POST /files/uploads/<id>/leave
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_files_rest_leave_file_share( WP_REST_Request $req ) {
 	$ok = openstation_stored_file_share_leave( (int) $req['id'], get_current_user_id() );

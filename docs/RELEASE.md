@@ -4,6 +4,8 @@ Maintainer guide. Users install by downloading `/releases/latest/download/openst
 
 ## Cutting a release
 
+First check that Monday's CI run on trunk passed (Actions → CI, event `schedule`). It uses the newest WordPress and Plugin Check, as WordPress.org does; the other runs use fixed versions.
+
 ```bash
 ./bin/release.sh 1.2.0
 ```

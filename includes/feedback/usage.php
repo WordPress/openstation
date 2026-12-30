@@ -200,6 +200,8 @@ function openstation_usage_feedback_forward( array $payload ) {
 
 /**
  * Register `POST /desktop-mode/v1/feedback/usage`.
+ *
+ * @return void
  */
 function openstation_register_usage_feedback_route() {
 	$text = array(

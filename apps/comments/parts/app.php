@@ -160,7 +160,7 @@ function reply_counts( array $ids ) {
  * rather than the per-row REST field.
  *
  * @param State|null $state State; null forgets the memo.
- * @return array{items:array<int,mixed>,total:int,pages:int,page:int,perPage:int,error:string,code:string}
+ * @return array{items:array<int,mixed>,total:int,pages:int,page:int,perPage:int,error:string,code:string}|array{} Empty for a null state.
  */
 function rail( ?State $state ) {
 	static $memo = array();
@@ -290,6 +290,7 @@ function data( State $state ) {
  * Start a fresh result set: page 1, a new accumulation key.
  *
  * @param State $state State.
+ * @return void
  */
 function restart( State $state ) {
 	$state->set( 'page', 1 );
@@ -302,6 +303,7 @@ function restart( State $state ) {
  * clears it.
  *
  * @param State $state State.
+ * @return void
  */
 function auto_select( State $state ) {
 	if ( 1 !== (int) $state->get( 'page' ) ) {
@@ -326,6 +328,7 @@ function auto_select( State $state ) {
  *
  * @param State $state State.
  * @param Os    $os    Host handle.
+ * @return void
  */
 function scope_from_params( State $state, Os $os ) {
 	$post = max( 0, (int) $os->param( 'post', 0 ) );
@@ -342,6 +345,7 @@ function scope_from_params( State $state, Os $os ) {
  *
  * @param State $state State.
  * @param Os    $os    Host handle.
+ * @return void
  */
 function mount( State $state, Os $os ) {
 	scope_from_params( $state, $os );
@@ -354,6 +358,7 @@ function mount( State $state, Os $os ) {
  *
  * @param State $state State.
  * @param Os    $os    Host handle.
+ * @return void
  */
 function reopen_action( State $state, Os $os ) {
 	if ( max( 0, (int) $os->param( 'post', 0 ) ) === (int) $state->get( 'post' ) ) {
@@ -370,6 +375,7 @@ function reopen_action( State $state, Os $os ) {
  * @param State               $state State.
  * @param Os                  $os    Host handle.
  * @param array<string,mixed> $args  Args.
+ * @return void
  */
 function filter_action( State $state, Os $os, array $args ) {
 	if ( array_key_exists( 'post', $args ) ) {
@@ -386,6 +392,7 @@ function filter_action( State $state, Os $os, array $args ) {
  * @param State               $state State.
  * @param Os                  $os    Host handle.
  * @param array<string,mixed> $args  `page`.
+ * @return void
  */
 function page_action( State $state, Os $os, array $args ) {
 	$state->set( 'page', max( 1, (int) ( $args['page'] ?? 1 ) ) );
@@ -399,6 +406,7 @@ function page_action( State $state, Os $os, array $args ) {
  * @param State               $state State.
  * @param Os                  $os    Host handle.
  * @param array<string,mixed> $args  `id`.
+ * @return void
  */
 function select_action( State $state, Os $os, array $args ) {
 	$state->set( 'selected', max( 0, (int) ( $args['id'] ?? 0 ) ) );
@@ -412,6 +420,7 @@ function select_action( State $state, Os $os, array $args ) {
  * @param Os                  $os    Host handle.
  * @param array<string,mixed> $args  `ids`, `action`.
  * @throws \RuntimeException When refused or nothing could be processed.
+ * @return void
  */
 function moderate_action( State $state, Os $os, array $args ) {
 	if ( ! $os->can( 'moderate_comments' ) ) {
@@ -443,6 +452,7 @@ function moderate_action( State $state, Os $os, array $args ) {
  * @param Os                  $os    Host handle.
  * @param array<string,mixed> $args  `parent`, `content`.
  * @throws \RuntimeException When refused.
+ * @return void
  */
 function reply_action( State $state, Os $os, array $args ) {
 	if ( ! $os->can( 'edit_posts' ) ) {
@@ -469,6 +479,7 @@ function reply_action( State $state, Os $os, array $args ) {
  * @param Os                  $os    Host handle.
  * @param array<string,mixed> $args  `id`, `content`.
  * @throws \RuntimeException When refused or the write failed.
+ * @return void
  */
 function edit_action( State $state, Os $os, array $args ) {
 	$id      = (int) ( $args['id'] ?? 0 );

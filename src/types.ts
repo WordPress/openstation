@@ -2972,8 +2972,6 @@ export interface HarvestedCommand {
 // for the `isBridgeEvent` / `assertBridgeEventType` helpers).
 // -----------------------------------------------------------------------------
 export type {
-	BridgeEvent,
 	BridgeEventFromIframe,
 	BridgeEventToIframe,
-	BridgeEventType,
 } from './protocol/window-messages';

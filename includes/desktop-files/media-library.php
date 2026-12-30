@@ -554,6 +554,8 @@ function openstation_files_rest_media_permission() {
 
 /**
  * Register the two routes.
+ *
+ * @return void
  */
 function openstation_files_register_media_rest_routes() {
 	register_rest_route(

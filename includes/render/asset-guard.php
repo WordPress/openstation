@@ -83,6 +83,8 @@ function openstation_asset_guard_store( $set = null ) {
  * plugin that wants its own handles guarded adds them via the
  * `openstation_guarded_styles` / `openstation_guarded_scripts`
  * filters instead.
+ *
+ * @return void
  */
 function openstation_asset_guard_snapshot() {
 	$store = openstation_asset_guard_store();
@@ -117,6 +119,7 @@ add_action( 'admin_enqueue_scripts', 'openstation_asset_guard_snapshot', PHP_INT
  * @param string          $handle       Handle to collect.
  * @param string[]        $to_do        Handles already queued to print.
  * @param string[]        $missing      Collected handles, in print order. Passed by reference.
+ * @return void
  */
 function openstation_asset_guard_collect( $dependencies, $handle, $to_do, &$missing ) {
 	if (

@@ -627,6 +627,8 @@ function &openstation_menu_icon_snapshot() {
  *
  * A slug that had no real icon at any sample point is simply absent, and
  * the caller lands on the generic fallback it would have had anyway.
+ *
+ * @return void
  */
 function openstation_snapshot_menu_icons() {
 	global $menu;
@@ -1746,7 +1748,7 @@ function openstation_build_ordered_dock_items() {
  * read from a single source of truth — any drift would desync the
  * live refresh.
  *
- * @return array{dockItems: array[]} Menu payload.
+ * @return array<string,mixed> Menu payload.
  */
 function openstation_build_menu_payload() {
 	$dock = openstation_build_ordered_dock_items();
@@ -1986,6 +1988,7 @@ function openstation_script_dependency_closure( $dependencies, $handles ) {
  * @param string[]        $handles      Handles to walk.
  * @param array           $seen         Handle => true, by reference.
  * @param string[]        $out          Ordered result, by reference.
+ * @return void
  */
 function openstation_collect_script_dependency_closure( $dependencies, $handles, &$seen, &$out ) {
 	foreach ( (array) $handles as $handle ) {
@@ -2572,6 +2575,7 @@ function openstation_build_deferred_styles( $handles ) {
  * @param string $function_name `openstation_register_*_script` — passed verbatim to `_doing_it_wrong`.
  * @param string $kind          Human label: `Command`, `Settings-tab`, `Title-bar button`.
  * @param string $handle        Offending script handle.
+ * @return void
  */
 function openstation_warn_unresolvable_script_handle( $function_name, $kind, $handle ) {
 	static $warned = array();
@@ -2605,6 +2609,8 @@ function openstation_warn_unresolvable_script_handle( $function_name, $kind, $ha
  * cache for the unresolvable-handle notice. Tests call this in
  * `set_up` so prior tests' synthetic handles can't leak into
  * later assertions about payload shape.
+ *
+ * @return void
  */
 function openstation_flush_script_handle_registries() {
 	$flushers = array(

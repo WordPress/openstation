@@ -32,6 +32,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @param int $comment_id The comment ID.
  * @param int $user_id    The user to attribute the request to.
+ * @return void
  */
 function openstation_ai_job_analyze_comment( $comment_id, $user_id ) {
 	$comment_id = (int) $comment_id;

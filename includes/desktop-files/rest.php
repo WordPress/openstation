@@ -57,6 +57,8 @@ defined( 'ABSPATH' ) || exit;
  * `read` is what keeps a user with no role here out of this site's
  * desktop, folders and shares — the floor `openstation_rest_require_enabled()`
  * applies to the shell's other routes.
+ *
+ * @return true|WP_Error
  */
 function openstation_files_rest_permission() {
 	if ( ! is_user_logged_in() ) {
@@ -78,6 +80,8 @@ function openstation_files_rest_permission() {
  * exist) when the viewer has the folder-sharing feature toggled
  * off in OS Settings — no information leak about whether the
  * feature is even installed.
+ *
+ * @return true|WP_Error
  */
 function openstation_files_rest_share_permission() {
 	$base = openstation_files_rest_permission();
@@ -102,6 +106,8 @@ function openstation_files_rest_share_permission() {
  * (currently: drop the folder-sharing tables). Requires
  * `manage_options` — site-wide schema mutation should never be
  * exposed below that capability.
+ *
+ * @return true|WP_Error
  */
 function openstation_files_rest_admin_permission() {
 	if ( ! current_user_can( 'manage_options' ) ) {
@@ -116,6 +122,8 @@ function openstation_files_rest_admin_permission() {
 
 /**
  * Register the routes.
+ *
+ * @return void
  */
 function openstation_files_register_rest_routes() {
 	$ns = 'desktop-mode/v1';
@@ -454,6 +462,8 @@ add_filter( 'openstation_shell_config', 'openstation_files_inject_boot_folders',
 
 /**
  * GET /placements
+ *
+ * @return WP_REST_Response
  */
 function openstation_files_rest_list_placements( WP_REST_Request $req ) {
 	$user_id   = get_current_user_id();
@@ -480,6 +490,8 @@ function openstation_files_rest_list_placements( WP_REST_Request $req ) {
 
 /**
  * POST /placements
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_files_rest_create_placement( WP_REST_Request $req ) {
 	$type = (string) $req->get_param( 'type' );
@@ -520,6 +532,8 @@ function openstation_files_rest_create_placement( WP_REST_Request $req ) {
 
 /**
  * PATCH /placements/<id>
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_files_rest_update_placement( WP_REST_Request $req ) {
 	$id      = (int) $req['id'];
@@ -557,6 +571,8 @@ function openstation_files_rest_update_placement( WP_REST_Request $req ) {
 
 /**
  * DELETE /placements/<id>
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_files_rest_delete_placement( WP_REST_Request $req ) {
 	$id      = (int) $req['id'];
@@ -583,6 +599,8 @@ function openstation_files_rest_delete_placement( WP_REST_Request $req ) {
 
 /**
  * GET /folders
+ *
+ * @return WP_REST_Response
  */
 function openstation_files_rest_list_folders() {
 	$rows = openstation_files_get_visible_folders( get_current_user_id() );
@@ -595,6 +613,8 @@ function openstation_files_rest_list_folders() {
 
 /**
  * POST /folders
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_files_rest_create_folder( WP_REST_Request $req ) {
 	$id = openstation_files_create_folder(
@@ -613,6 +633,8 @@ function openstation_files_rest_create_folder( WP_REST_Request $req ) {
 
 /**
  * PATCH /folders/<id>
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_files_rest_update_folder( WP_REST_Request $req ) {
 	$id      = (int) $req['id'];
@@ -645,6 +667,8 @@ function openstation_files_rest_update_folder( WP_REST_Request $req ) {
 
 /**
  * DELETE /folders/<id>
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_files_rest_delete_folder( WP_REST_Request $req ) {
 	$id      = (int) $req['id'];
@@ -671,6 +695,8 @@ function openstation_files_rest_delete_folder( WP_REST_Request $req ) {
 
 /**
  * PUT /associations — replaces the entire user-association map.
+ *
+ * @return WP_REST_Response
  */
 function openstation_files_rest_save_associations( WP_REST_Request $req ) {
 	$assoc = (array) $req->get_param( 'associations' );
@@ -929,6 +955,8 @@ function openstation_files_shape_share( $row ) {
 
 /**
  * GET /folders/<id>/shares — owner only.
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_files_rest_list_shares( WP_REST_Request $req ) {
 	$folder_id = (int) $req['id'];
@@ -956,6 +984,8 @@ function openstation_files_rest_list_shares( WP_REST_Request $req ) {
 
 /**
  * POST /folders/<id>/shares — owner only.
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_files_rest_create_share( WP_REST_Request $req ) {
 	$folder_id = (int) $req['id'];
@@ -1012,6 +1042,8 @@ function openstation_files_rest_resolve_share_in_folder( WP_REST_Request $req ) 
 
 /**
  * PATCH /folders/<id>/shares/<shareId> — owner only.
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_files_rest_update_share( WP_REST_Request $req ) {
 	$share = openstation_files_rest_resolve_share_in_folder( $req );
@@ -1028,6 +1060,8 @@ function openstation_files_rest_update_share( WP_REST_Request $req ) {
 
 /**
  * DELETE /folders/<id>/shares/<shareId> — owner only.
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_files_rest_delete_share( WP_REST_Request $req ) {
 	$share = openstation_files_rest_resolve_share_in_folder( $req );
@@ -1043,6 +1077,8 @@ function openstation_files_rest_delete_share( WP_REST_Request $req ) {
 
 /**
  * POST /folders/<id>/shares/<shareId>/accept — recipient only.
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_files_rest_accept_share( WP_REST_Request $req ) {
 	$share = openstation_files_rest_resolve_share_in_folder( $req );
@@ -1058,6 +1094,8 @@ function openstation_files_rest_accept_share( WP_REST_Request $req ) {
 
 /**
  * POST /folders/<id>/shares/<shareId>/deny — recipient only.
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_files_rest_deny_share( WP_REST_Request $req ) {
 	$share = openstation_files_rest_resolve_share_in_folder( $req );
@@ -1079,6 +1117,8 @@ function openstation_files_rest_deny_share( WP_REST_Request $req ) {
  * see the folder (user-principal or role-principal) and removes
  * their access — for role shares without affecting other role
  * members, via the per-user decisions table.
+ *
+ * @return WP_REST_Response|WP_Error
  */
 function openstation_files_rest_leave_folder( WP_REST_Request $req ) {
 	$folder_id = (int) $req['id'];
@@ -1101,6 +1141,8 @@ function openstation_files_rest_leave_folder( WP_REST_Request $req ) {
  * `install_schema` and recreates the empty tables — keeps the
  * code path that ASSUMES the tables exist (e.g. heartbeat
  * delivery queries) working even after a purge.
+ *
+ * @return WP_REST_Response
  */
 function openstation_files_rest_purge_sharing_tables() {
 	global $wpdb;
@@ -1176,6 +1218,8 @@ function openstation_files_rest_purge_sharing_tables() {
  * `openstation_files_rest_permission` would let any logged-in
  * openstation user pull the directory, which is too broad for an
  * autocomplete that exposes display names + emails.
+ *
+ * @return true|WP_Error
  */
 function openstation_files_rest_search_users_permission() {
 	$base = openstation_files_rest_permission();
@@ -1191,6 +1235,8 @@ function openstation_files_rest_search_users_permission() {
 /**
  * GET /files/users/search?q=<>&exclude=<csv> — autocomplete for the
  * folder share picker.
+ *
+ * @return WP_REST_Response
  */
 function openstation_files_rest_search_users( WP_REST_Request $req ) {
 	$q       = trim( (string) $req->get_param( 'q' ) );

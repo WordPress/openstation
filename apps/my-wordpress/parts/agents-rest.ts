@@ -14,15 +14,11 @@ import { agentRequestId, runAgentJob } from '../../../src/agents-jobs';
 import { trackedFetch } from '../../../src/tracked-fetch';
 import { restErrorFromBody } from '../../../src/core/api-client';
 import type {
-	AgentDraft,
 	Ability,
 	Agent,
 	AgentInvokeResult,
-	HookSuggestion,
 	MioLook,
-	RoleChoice,
 	Trigger,
-	TriggerKindDescriptor,
 } from '../../../src/agents-types';
 
 const SOURCE = { source: 'desktop-mode/agents' };
@@ -71,10 +67,6 @@ export function listAgents(): Promise< Agent[] > {
 	return request< Agent[] >( agentsUrl() );
 }
 
-export function getAgent( id: number ): Promise< Agent > {
-	return request< Agent >( agentsUrl( `/${ id }` ) );
-}
-
 export interface CreateAgentPayload {
 	name: string;
 	role: string;
@@ -98,19 +90,6 @@ export function createAgent( payload: CreateAgentPayload ): Promise< Agent > {
 	return request< Agent >( agentsUrl(), {
 		method: 'POST',
 		body: JSON.stringify( payload ),
-	} );
-}
-
-/**
- * `POST /agents/draft`: a definition drafted from a brief.
- *
- * One AI generate call with a strict answer schema, filtered against
- * the site's catalogues on the server. Creates nothing.
- */
-export function draftAgent( brief: string ): Promise< AgentDraft > {
-	return request< AgentDraft >( agentsUrl( '/draft' ), {
-		method: 'POST',
-		body: JSON.stringify( { brief } ),
 	} );
 }
 
@@ -156,49 +135,4 @@ export function invokeAgent(
 
 export function fetchAbilitiesCatalogue(): Promise< Ability[] > {
 	return request< Ability[] >( agentsUrl( '/abilities' ) );
-}
-
-export function fetchTriggerKinds(): Promise< TriggerKindDescriptor[] > {
-	return request< TriggerKindDescriptor[] >( agentsUrl( '/trigger-kinds' ) );
-}
-
-export function fetchHooksCatalogue(): Promise< HookSuggestion[] > {
-	return request< HookSuggestion[] >( agentsUrl( '/hooks-catalogue' ) );
-}
-
-export function fetchRoles(): Promise< RoleChoice[] > {
-	return request< RoleChoice[] >( agentsUrl( '/roles' ) );
-}
-
-/**
- * Live AI-provider probe against the Copilot's `/ai/status` route.
- * Returns null when the route errors (e.g. AI unavailable) — the
- * caller treats that as "not configured".
- */
-export async function fetchAiStatus(
-	statusUrl: string,
-): Promise< { available: boolean; providerConfigured: boolean } | null > {
-	try {
-		const res = await trackedFetch(
-			statusUrl,
-			{ headers: { 'X-WP-Nonce': shellRest().restNonce } },
-			{ ...SOURCE, silent: true },
-		);
-		if ( ! res.ok ) {
-			return null;
-		}
-		const body = ( await res.json() ) as {
-			available?: boolean;
-			providerConfigured?: boolean;
-			assistantProviderConfigured?: boolean;
-		};
-		return {
-			available: body.available === true,
-			providerConfigured:
-				body.assistantProviderConfigured === true ||
-				body.providerConfigured === true,
-		};
-	} catch {
-		return null;
-	}
 }
