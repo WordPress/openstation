@@ -124,6 +124,8 @@ function openstation_save_extended_options( $raw ) {
 
 /**
  * Registers the extended options REST route.
+ *
+ * @return void
  */
 function openstation_register_extended_options_rest_routes() {
 	register_rest_route(
@@ -197,6 +199,8 @@ function openstation_rest_save_extended_options( WP_REST_Request $request ) {
  * toggled it on. The script is a no-op on pages where wp.media isn't
  * loaded (it checks at runtime), so there's no harm in enqueuing
  * globally in the admin.
+ *
+ * @return void
  */
 function openstation_enqueue_media_library_enhancement() {
 	if ( ! is_admin() || ! is_user_logged_in() ) {

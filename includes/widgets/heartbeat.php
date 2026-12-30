@@ -23,6 +23,8 @@ defined( 'ABSPATH' ) || exit;
  * openstation_enqueue_heartbeat_widget_styles() below — the
  * widget server-sync only injects the JS, so the stylesheet must
  * ship ahead of time for the chrome to paint with the JS.
+ *
+ * @return void
  */
 function openstation_register_heartbeat_widget_assets() {
 	$suffix  = openstation_asset_suffix();
@@ -52,6 +54,8 @@ add_action( 'init', 'openstation_register_heartbeat_widget_assets', 5 );
  * (label / description / icon) live here so the framework knows
  * the widget exists at picker-render time, before the JS bundle
  * is even fetched.
+ *
+ * @return void
  */
 function openstation_register_heartbeat_widget() {
 	if ( ! function_exists( 'openstation_register_widget' ) ) {
@@ -104,6 +108,8 @@ add_action( 'init', 'openstation_register_heartbeat_widget', 6 );
  * (1.9 KB) stylesheet. The
  * `openstation_heartbeat_widget_eager_css` filter lets a
  * site owner opt out entirely without forking the plugin.
+ *
+ * @return void
  */
 function openstation_enqueue_heartbeat_widget_styles() {
 	if ( function_exists( 'openstation_is_enabled' ) && ! openstation_is_enabled() ) {

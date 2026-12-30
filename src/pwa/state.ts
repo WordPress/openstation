@@ -110,7 +110,6 @@ function notify(): void {
 }
 
 function readRestNonce(): string {
-	const cfg = ( window as unknown as { openStationConfig?: { restNonce?: string } } )
-		.openStationConfig;
+	const cfg = window.openStationConfig;
 	return cfg?.restNonce ?? '';
 }

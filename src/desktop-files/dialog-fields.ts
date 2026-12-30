@@ -14,7 +14,7 @@
 
 /** Read the current value of an `<os-text-field>`. */
 export function readFieldValue( field: HTMLElement ): string {
-	const value = ( field as unknown as { value?: string } ).value;
+	const value = ( field as HTMLElement & { value?: string } ).value;
 	if ( typeof value === 'string' ) {
 		return value;
 	}
@@ -34,7 +34,7 @@ export function readFieldValue( field: HTMLElement ): string {
  * styles and native inner control key off.
  */
 export function setControlDisabled( control: HTMLElement, disabled: boolean ): void {
-	( control as unknown as { disabled: boolean } ).disabled = disabled;
+	( control as HTMLElement & { disabled: boolean } ).disabled = disabled;
 	// Pre-upgrade fallback: no accessor yet, so write the attribute
 	// ourselves. Harmless once upgraded — the setter did the same.
 	if ( disabled ) {

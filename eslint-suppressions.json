@@ -1,0 +1,398 @@
+{
+  "apps/code-blue/code-blue.os.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "apps/comments/parts/helpers.ts": {
+    "local-rules/os-untrusted-html": {
+      "count": 1
+    }
+  },
+  "apps/comments/parts/rail.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "apps/my-wordpress/my-wordpress.os.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 2
+    }
+  },
+  "apps/my-wordpress/parts/agents-detail.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "apps/my-wordpress/parts/agents-send-to.ts": {
+    "local-rules/os-untrusted-html": {
+      "count": 1
+    }
+  },
+  "apps/my-wordpress/parts/agents-wizard.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "apps/my-wordpress/parts/dossier-views.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 2
+    }
+  },
+  "apps/my-wordpress/parts/list-table.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 2
+    }
+  },
+  "apps/my-wordpress/parts/list-views.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "apps/my-wordpress/parts/wire.ts": {
+    "local-rules/os-untrusted-html": {
+      "count": 1
+    }
+  },
+  "apps/os-settings/os-settings.os.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "apps/os-settings/parts/appearance.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 2
+    }
+  },
+  "apps/os-settings/parts/components.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "apps/os-settings/parts/custom-image.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 2
+    },
+    "local-rules/os-untrusted-html": {
+      "count": 1
+    }
+  },
+  "apps/os-settings/parts/themes.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 3
+    }
+  },
+  "apps/os-settings/parts/wallpaper.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "apps/plugins/parts/flyout-detail.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "apps/plugins/parts/wporg-sections.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "apps/posts/parts/canvas/chrome.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 3
+    }
+  },
+  "apps/posts/parts/canvas/pixi.ts": {
+    "local-rules/os-untrusted-html": {
+      "count": 1
+    }
+  },
+  "apps/posts/parts/canvas/sidebar.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 2
+    }
+  },
+  "apps/posts/parts/cells/pages.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "apps/users/parts/activity.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "apps/users/parts/table.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 2
+    }
+  },
+  "apps/users/profile/options.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "src/agent-run-window.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 3
+    }
+  },
+  "src/ai-assistant/impl.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 12
+    },
+    "local-rules/os-untrusted-html": {
+      "count": 2
+    }
+  },
+  "src/app-runtime/clipboard.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "src/app-runtime/morph.ts": {
+    "local-rules/os-untrusted-html": {
+      "count": 1
+    }
+  },
+  "src/bug-report/index.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 6
+    }
+  },
+  "src/content-graph/panel.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 3
+    },
+    "local-rules/os-untrusted-html": {
+      "count": 5
+    }
+  },
+  "src/content-graph/toolbar.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 2
+    },
+    "local-rules/os-untrusted-html": {
+      "count": 1
+    }
+  },
+  "src/deactivation-feedback/index.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 4
+    }
+  },
+  "src/desktop-files/breadcrumbs.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 2
+    }
+  },
+  "src/desktop-files/folder-status-bar.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "src/desktop-files/preview.ts": {
+    "local-rules/os-untrusted-html": {
+      "count": 4
+    }
+  },
+  "src/desktop-icons.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "src/dock-constellation/index.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 3
+    }
+  },
+  "src/dock-peek/index.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 2
+    }
+  },
+  "src/dock-rail/taskbar-renderer.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 4
+    }
+  },
+  "src/dock.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 2
+    }
+  },
+  "src/games/alphabet-soup/game.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 7
+    }
+  },
+  "src/games/hub.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "src/games/inkfall/game.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 5
+    }
+  },
+  "src/games/inkfall/input.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "src/markdown.ts": {
+    "local-rules/os-untrusted-html": {
+      "count": 1
+    }
+  },
+  "src/mobile/home.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "src/mobile/switcher.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 3
+    }
+  },
+  "src/mobile/tab-bar.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "src/mobile/top-bar.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "src/native-windows.ts": {
+    "local-rules/os-untrusted-html": {
+      "count": 1
+    }
+  },
+  "src/notes/layer.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 2
+    }
+  },
+  "src/os-file-drop/progress-hud.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "src/plugins/focus-timer-widget/index.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "src/plugins/living-tree-wallpaper/debug-panel.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 4
+    }
+  },
+  "src/plugins/notes-widget/index.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 2
+    }
+  },
+  "src/plugins/starter-widget/index.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "src/rebrand-notice.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "src/release-art.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    },
+    "local-rules/os-untrusted-html": {
+      "count": 1
+    }
+  },
+  "src/release-card.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 2
+    }
+  },
+  "src/title-bar-buttons/paint-icon.ts": {
+    "local-rules/os-untrusted-html": {
+      "count": 1
+    }
+  },
+  "src/ui/components/os-tab-chip/os-tab-chip.ts": {
+    "local-rules/os-untrusted-html": {
+      "count": 1
+    }
+  },
+  "src/ui/components/os-window-button/os-window-button.ts": {
+    "local-rules/os-untrusted-html": {
+      "count": 1
+    }
+  },
+  "src/ui/core/html.ts": {
+    "local-rules/os-untrusted-html": {
+      "count": 1
+    }
+  },
+  "src/utils.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    },
+    "local-rules/os-untrusted-html": {
+      "count": 1
+    }
+  },
+  "src/widgets/frame.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 2
+    }
+  },
+  "src/widgets/layer.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "src/widgets/picker.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "src/window-manager/overview.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 5
+    }
+  },
+  "src/window-notices.ts": {
+    "local-rules/os-untrusted-html": {
+      "count": 1
+    }
+  },
+  "src/window/dom.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "src/window/iframe-bridge.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    },
+    "local-rules/os-untrusted-html": {
+      "count": 1
+    }
+  },
+  "src/window/tab-strip.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 1
+    }
+  },
+  "src/window/tabs.ts": {
+    "local-rules/os-no-raw-controls": {
+      "count": 2
+    }
+  }
+}

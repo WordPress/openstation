@@ -59,6 +59,8 @@ export interface OsCrumbSegment {
 
 export class OsCrumbChain extends Component {
 	static props = [ 'removable', 'disabled' ] as const;
+	declare removable: string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -133,8 +135,7 @@ export class OsCrumbChain extends Component {
 	}
 
 	protected render() {
-		const removable =
-			( this as unknown as { removable: string | null } ).removable !== null;
+		const removable = this.removable !== null;
 		const segments = this._segments;
 		if ( segments.length === 0 ) {
 			return html``;

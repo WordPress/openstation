@@ -139,7 +139,6 @@ export async function persistAgentTranscript(
 		state.conversationsRev = ( state.conversationsRev ?? 0 ) + 1;
 		agentsChatStore.notify();
 	} catch ( err ) {
-		// eslint-disable-next-line no-console
 		console.warn( '[desktop-mode/agents] conversation save failed:', err );
 	}
 }

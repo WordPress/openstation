@@ -129,7 +129,7 @@ export function applyThemeRecommendations(
 	// state object, and the two types must MATCH — so a recommendation
 	// can never introduce a setting, retype an existing one, or flip a
 	// boolean feature switch.
-	const target = state as unknown as Record< string, unknown >;
+	const target = state as OsSettingsState & Record< string, unknown >;
 	const applied: Record< string, unknown > = {};
 	// The two structured recommendations. `navPlacement` merges, so a
 	// theme moves only the items it names. `widgets` is not user meta

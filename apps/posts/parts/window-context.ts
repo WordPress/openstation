@@ -87,7 +87,6 @@ export async function runBulkAction(
 			return;
 		}
 	} catch ( err ) {
-		// eslint-disable-next-line no-console
 		console.error( `${ LOG } bulk action "${ action.id }" failed`, err );
 	} finally {
 		onRunning( false );

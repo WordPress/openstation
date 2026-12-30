@@ -21,6 +21,11 @@ import {
 import { CUSTOM_GRADIENT_ID } from '../../src/settings/constants';
 
 type Registry = typeof import( '../../src/wallpapers/registry' );
+type AddFilter = (
+	hook: string,
+	namespace: string,
+	callback: ( list: WallpaperDef[] ) => unknown,
+) => void;
 
 async function loadRegistry(): Promise<Registry> {
 	// Reset shared-store records first — the wallpaper registry's
@@ -79,7 +84,7 @@ describe( 'wallpapers/registry.ts', () => {
 		register( makeCssDef( { id: 'b' } ) );
 
 		// Filter that drops anything named 'b'.
-		const hooks = ( window as unknown as { wp: { hooks: { addFilter: Function } } } ).wp.hooks;
+		const hooks = ( window as unknown as { wp: { hooks: { addFilter: AddFilter } } } ).wp.hooks;
 		hooks.addFilter(
 			'os.wallpapers',
 			'vitest/filter',
@@ -122,7 +127,7 @@ describe( 'wallpapers/registry.ts', () => {
 	test( 'all() tolerates a filter callback returning a non-array', async () => {
 		const { register, all } = await loadRegistry();
 		register( makeCssDef() );
-		const hooks = ( window as unknown as { wp: { hooks: { addFilter: Function } } } ).wp.hooks;
+		const hooks = ( window as unknown as { wp: { hooks: { addFilter: AddFilter } } } ).wp.hooks;
 		hooks.addFilter(
 			'os.wallpapers',
 			'vitest/bad',

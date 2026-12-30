@@ -15,6 +15,8 @@ import { trackedFetch } from './tracked-fetch';
 import { joinRestUrl } from './rest-url';
 import { createSharedStore } from './shared-store';
 import { leaveForClassicAdmin, LEAVE_DELAY_MS } from './exit-openstation';
+import type { PageWindow } from './page-window';
+import type { DesktopConfig } from './types';
 
 /** Matches `OPENSTATION_NONCE_REFRESH_FIELD` in `includes/nonce-refresh.php`. */
 const NONCE_FIELD = 'desktop_mode_nonces';
@@ -61,16 +63,8 @@ const store = createSharedStore< PresenceState >(
 	} ),
 );
 
-interface ShellConfig {
-	adminUrl?: string;
-	restUrl?: string;
-}
-
-function readConfig(): ShellConfig {
-	return (
-		( window as unknown as { wp?: { os?: { config?: ShellConfig } } } ).wp
-			?.os?.config ?? {}
-	);
+function readConfig(): Partial< DesktopConfig > {
+	return window.wp?.os?.config ?? {};
 }
 
 /**
@@ -210,12 +204,6 @@ export function noteFrameLoaded( frame: HTMLIFrameElement ): void {
 	void confirmAbsence();
 }
 
-interface JQueryLike {
-	( selector: Document ): {
-		on: ( event: string, handler: ( ...args: unknown[] ) => void ) => void;
-	};
-}
-
 /**
  * Trigger: a Heartbeat tick without OpenStation's nonce field, which
  * catches deactivation from another tab or WP-CLI. Bound directly
@@ -227,7 +215,7 @@ export function bootPluginPresenceWatch(): void {
 		return;
 	}
 	store.state.booted = true;
-	const $ = ( window as unknown as { jQuery?: JQueryLike } ).jQuery;
+	const $ = ( window as PageWindow ).jQuery;
 	if ( ! $ ) {
 		return;
 	}

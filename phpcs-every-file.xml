@@ -1,0 +1,115 @@
+<?xml version="1.0"?>
+<ruleset name="Every PHP file">
+	<description>The rules that find mistakes, for every PHP file in the repository.</description>
+
+	<!--
+		`phpcs.xml.dist` holds the plugin's own code to the whole WordPress
+		standard, and leaves out the tests, the extensions and the house
+		sniffs. This one reads every PHP file, so a new one is covered
+		wherever it lands. `npm run lint:php` runs both.
+
+		There are no rules about formatting or docblocks here. The tests
+		break them in thousands of places, and reformatting 200 files would
+		conflict with every open branch that touches one, for no bug found.
+
+		Warnings fail this check too: many of the rules below only warn.
+	-->
+	<file>.</file>
+
+	<!--
+		Installed and built code, scratch files, and the other checkouts
+		that live inside this one. Relative to this folder, because a
+		checkout can itself live under one of these names.
+	-->
+	<exclude-pattern type="relative">^(.+/)?(node_modules|vendor)/</exclude-pattern>
+	<exclude-pattern type="relative">^(dist|\.scratch|\.claude/worktrees|factory/jobs|factory/worktrees)/</exclude-pattern>
+
+	<!-- PHPCS would read the stylesheets and the built JavaScript as well. -->
+	<arg name="extensions" value="php"/>
+
+	<arg name="basepath" value="."/>
+	<arg name="colors"/>
+	<arg name="parallel" value="8"/>
+	<arg value="sp"/>
+
+	<!-- The oldest WordPress the plugin supports, as in its header. -->
+	<config name="minimum_supported_wp_version" value="6.0"/>
+
+	<!-- Files that PHP can't read, or reads differently on another host. -->
+	<rule ref="Generic.PHP.Syntax"/>
+	<rule ref="Generic.PHP.DisallowShortOpenTag"/>
+	<rule ref="Generic.PHP.DisallowAlternativePHPTags"/>
+	<rule ref="Generic.PHP.DeprecatedFunctions"/>
+	<rule ref="Generic.Files.ByteOrderMark"/>
+	<rule ref="Generic.VersionControl.GitMergeConflict"/>
+
+	<!-- Code that does nothing, or something other than what it says. -->
+	<rule ref="Generic.CodeAnalysis">
+		<!-- A callback is given arguments it has no use for. -->
+		<exclude name="Generic.CodeAnalysis.UnusedFunctionParameter"/>
+	</rule>
+	<rule ref="Generic.CodeAnalysis.EmptyStatement.DetectedCatch">
+		<!--
+			The Ajax tests catch the exception that `wp_send_json_*()` ends
+			with, and have nothing to do with it. They say so in a comment,
+			which this sniff doesn't count.
+		-->
+		<exclude-pattern>/tests/</exclude-pattern>
+	</rule>
+	<rule ref="Squiz.Operators.ValidLogicalOperators"/>
+	<rule ref="Squiz.PHP.NonExecutableCode"/>
+	<rule ref="Squiz.Scope.StaticThisUsage"/>
+	<rule ref="Universal.Arrays.DuplicateArrayKey"/>
+	<rule ref="Universal.CodeAnalysis.ConstructorDestructorReturn"/>
+	<rule ref="Universal.CodeAnalysis.ForeachUniqueAssignment"/>
+	<rule ref="Universal.CodeAnalysis.NoDoubleNegative"/>
+	<rule ref="Universal.Operators.StrictComparisons"/>
+	<rule ref="WordPress.CodeAnalysis"/>
+	<rule ref="WordPress.PHP.DontExtract"/>
+	<rule ref="WordPress.PHP.PregQuoteDelimiter"/>
+	<rule ref="WordPress.PHP.RestrictedPHPFunctions"/>
+	<rule ref="WordPress.PHP.StrictInArray"/>
+
+	<!-- Debugging that was left in. -->
+	<rule ref="WordPress.PHP.DevelopmentFunctions">
+		<!-- It also writes PHP code and test messages, which is what we use it for. -->
+		<exclude name="WordPress.PHP.DevelopmentFunctions.error_log_var_export"/>
+	</rule>
+
+	<!-- WordPress functions, queries and hooks used in a way that fails. -->
+	<rule ref="WordPress.DateTime"/>
+	<rule ref="WordPress.DB.PreparedSQLPlaceholders"/>
+	<rule ref="WordPress.WP">
+		<!-- Advice about code that runs on a site, not mistakes. -->
+		<exclude name="WordPress.WP.AlternativeFunctions"/>
+		<exclude name="WordPress.WP.EnqueuedResourceParameters"/>
+		<exclude name="WordPress.WP.EnqueuedResources"/>
+		<exclude name="WordPress.WP.PostsPerPage"/>
+	</rule>
+	<rule ref="WordPress.WP.GlobalVariablesOverride">
+		<!-- Command line code, never loaded into WordPress. -->
+		<exclude-pattern>/bin/</exclude-pattern>
+		<exclude-pattern>/tools/</exclude-pattern>
+	</rule>
+
+	<!--
+		Security, for the extensions: they are plugins of their own, and
+		`phpcs.xml.dist` doesn't read them. Tests never answer a request.
+	-->
+	<rule ref="WordPress.Security">
+		<include-pattern>/extensions/</include-pattern>
+		<exclude-pattern>/tests/</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.DB.PreparedSQL">
+		<include-pattern>/extensions/</include-pattern>
+		<exclude-pattern>/tests/</exclude-pattern>
+	</rule>
+	<rule ref="Squiz.PHP.Eval">
+		<include-pattern>/extensions/</include-pattern>
+		<exclude-pattern>/tests/</exclude-pattern>
+	</rule>
+	<rule ref="Generic.PHP.BacktickOperator">
+		<include-pattern>/extensions/</include-pattern>
+		<exclude-pattern>/tests/</exclude-pattern>
+	</rule>
+</ruleset>

@@ -37,7 +37,7 @@ const POSTS_ITEM = {
 	multi: true,
 };
 
-type WindowWithGlobals = Window & {
+type WindowWithGlobals = {
 	wp?: unknown;
 	openStationConfig?: unknown;
 };

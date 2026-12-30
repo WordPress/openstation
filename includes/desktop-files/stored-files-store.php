@@ -97,12 +97,12 @@ function openstation_stored_files_ensure_dir( $user_id ) {
 			. "\tOrder deny,allow\n"
 			. "\tDeny from all\n"
 			. "</IfModule>\n";
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Writes in uploads directly, as `wp_upload_bits()` does.
 		file_put_contents( $htaccess, $rules );
 	}
 	foreach ( array( $base . '/index.php', $dir . '/index.php' ) as $index ) {
 		if ( ! file_exists( $index ) ) {
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Writes in uploads directly, as `wp_upload_bits()` does.
 			file_put_contents( $index, "<?php // Silence is golden.\n" );
 		}
 	}
@@ -594,6 +594,7 @@ function openstation_stored_file_user_can_read( $file_id, $user_id ) {
  *
  * @param int   $placement_id Removed placement id.
  * @param array $row          The removed row.
+ * @return void
  */
 function openstation_stored_files_handle_unplaced( $placement_id, $row ) {
 	global $wpdb;
@@ -632,6 +633,7 @@ add_action( 'openstation_file_unplaced', 'openstation_stored_files_handle_unplac
  * bytes, shares, recipient placements) and remove their directory.
  *
  * @param int $user_id Deleted user id.
+ * @return void
  */
 function openstation_stored_files_handle_deleted_user( $user_id ) {
 	global $wpdb;
@@ -652,7 +654,7 @@ function openstation_stored_files_handle_deleted_user( $user_id ) {
 		if ( file_exists( $index ) ) {
 			wp_delete_file( $index );
 		}
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- A folder of ours in uploads.
 		@rmdir( $dir ); // Only succeeds when empty — leftovers are the sweep's job.
 	}
 }

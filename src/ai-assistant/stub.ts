@@ -207,7 +207,7 @@ export class AiAssistantStub implements AiAssistantApi {
 				},
 				( err ) => {
 					this._runtime = 'idle';
-					// eslint-disable-next-line no-console -- a failed palette-runtime load would otherwise be silent; the palette still works with shell commands only.
+					// A failed palette-runtime load would otherwise be silent; the palette still works with shell commands only.
 					console.warn( '[openstation] command-palette runtime failed to load', err );
 				},
 			)
@@ -247,7 +247,7 @@ export class AiAssistantStub implements AiAssistantApi {
 				// that never came instead of trying again.
 				this._intendOpen = false;
 				hidePalettePlaceholder();
-				// eslint-disable-next-line no-console -- a failed impl load would otherwise leave ⌘K silently dead.
+				// A failed impl load would otherwise leave ⌘K silently dead.
 				console.warn( '[openstation] command palette failed to load', err );
 			} );
 	}

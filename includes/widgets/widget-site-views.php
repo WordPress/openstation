@@ -25,6 +25,8 @@ defined( 'ABSPATH' ) || exit;
  * Permission: edit_posts on both. The Jetpack route then applies
  * Jetpack's own stats gate per caller, see
  * {@see openstation_site_views_jetpack_callback()}.
+ *
+ * @return void
  */
 function openstation_register_site_views_rest_route() {
 	register_rest_route(
@@ -259,6 +261,8 @@ function openstation_site_views_meta_callback( $request ) {
 
 /**
  * Register the JS + CSS assets.
+ *
+ * @return void
  */
 function openstation_register_site_views_widget_assets() {
 	$suffix  = openstation_asset_suffix();
@@ -286,6 +290,8 @@ add_action( 'init', 'openstation_register_site_views_widget_assets', 5 );
 
 /**
  * Eagerly enqueue the CSS on shell pages.
+ *
+ * @return void
  */
 function openstation_enqueue_site_views_widget_styles() {
 	if ( function_exists( 'openstation_is_enabled' ) && ! openstation_is_enabled() ) {
@@ -300,6 +306,8 @@ add_action( 'admin_enqueue_scripts', 'openstation_enqueue_site_views_widget_styl
 
 /**
  * Register the widget definition.
+ *
+ * @return void
  */
 function openstation_register_site_views_widget() {
 	if ( ! function_exists( 'openstation_register_widget' ) ) {

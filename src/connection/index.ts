@@ -181,6 +181,13 @@ function nextId(): string {
 	return `os-conn-${ ++connectionStore.state.connSeq }`;
 }
 
+declare global {
+	interface Window {
+		/** The shell's bridge, for the code that receives an iframe's messages. */
+		__openStationConnectionBridge?: ReturnType< typeof createConnectionBridge >;
+	}
+}
+
 /**
  * Factory that binds the connect API to the live window manager.
  * Returns the public `connect` function plus an internal

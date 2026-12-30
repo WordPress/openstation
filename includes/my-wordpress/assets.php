@@ -13,6 +13,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Register My WordPress CSS and JS handles.
+ *
+ * @return void
  */
 function openstation_my_wordpress_register_assets() {
 	$version = OPENSTATION_VERSION;

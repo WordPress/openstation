@@ -147,15 +147,19 @@ export function skyForTime( hours: number ): SkyState {
 	};
 }
 
+declare global {
+	interface Window {
+		openStationLivingTreeHourOverride?: number;
+	}
+}
+
 /**
  * Local time of day in fractional hours. Honours a debug override global
  * (`window.openStationLivingTreeHourOverride`, a number) so a specific
  * hour can be previewed without waiting for the clock.
  */
 export function currentHour(): number {
-	const override = ( window as unknown as {
-		openStationLivingTreeHourOverride?: unknown;
-	} ).openStationLivingTreeHourOverride;
+	const override = window.openStationLivingTreeHourOverride;
 	if ( typeof override === 'number' && Number.isFinite( override ) ) {
 		return ( ( override % 24 ) + 24 ) % 24;
 	}

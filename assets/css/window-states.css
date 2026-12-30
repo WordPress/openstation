@@ -362,7 +362,8 @@
 		inset 0 0 0 1px rgba( 255, 255, 255, 0.08 );
 	pointer-events: none;
 	opacity: 1;
-	transition: opacity 0.26s ease;
+	/* The script sets the duration, and removes the caption after it. */
+	transition: opacity var( --_desktop-name-fade ) ease;
 }
 
 .os-desktop-name-hud--out {

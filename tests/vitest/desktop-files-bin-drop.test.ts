@@ -98,7 +98,7 @@ describe( 'recycle-bin dock icon drop (user regression)', () => {
 		store.__resetFilesStoreForTests();
 		rest.installRestDeps( { baseUrl: 'https://example.test/files', nonce: 'n' } );
 
-		const fetchSpy = vi.fn( async () =>
+		const fetchSpy = vi.fn< typeof fetch >( async () =>
 			new Response(
 				JSON.stringify( { deleted: true } ),
 				{ status: 200, headers: { 'Content-Type': 'application/json' } },
@@ -286,7 +286,7 @@ describe( 'recycle-bin dock icon drop (user regression)', () => {
 			nonce: 'n',
 		} );
 
-		const fetchSpy = vi.fn(
+		const fetchSpy = vi.fn< typeof fetch >(
 			async () =>
 				new Response( JSON.stringify( { deleted: true } ), {
 					status: 200,
@@ -431,7 +431,7 @@ describe( 'recycle-bin dock icon drop (user regression)', () => {
 		store.__resetFilesStoreForTests();
 		rest.installRestDeps( { baseUrl: 'https://example.test/files', nonce: 'n' } );
 
-		const fetchSpy = vi.fn( async () =>
+		const fetchSpy = vi.fn< typeof fetch >( async () =>
 			new Response(
 				JSON.stringify( { deleted: true } ),
 				{ status: 200, headers: { 'Content-Type': 'application/json' } },

@@ -147,7 +147,7 @@ function openstation_agents_enabled() {
  * framework on still shows the tile, and the section explains how to
  * switch it on instead of hiding the feature from the one person who
  * could enable it. Everything inside renders inert while the flag is
- * off — `openstation_agents_my_wordpress_window_args()` ships
+ * off: the section's payload (`apps/my-wordpress/parts/agents.php`) ships
  * `enabled => false`, and the renderer disables every control and skips
  * every fetch (the REST routes genuinely do not exist while off).
  *
@@ -162,6 +162,7 @@ require_once OPENSTATION_DIR . 'includes/agents/jobs.php';
  * Loads the agents module when the framework is enabled.
  *
  * @access private
+ * @return void
  */
 function openstation_agents_load() {
 	if ( ! openstation_agents_enabled() ) {

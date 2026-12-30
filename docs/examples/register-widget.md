@@ -100,11 +100,8 @@ const mount = (
     return () => undefined;
 };
 
-const w = window as unknown as {
-    openStationWidgets?: Record< string, typeof mount >;
-};
-w.openStationWidgets = w.openStationWidgets ?? {};
-w.openStationWidgets[ WIDGET_ID ] = mount;
+window.openStationWidgets = window.openStationWidgets ?? {};
+window.openStationWidgets[ WIDGET_ID ] = mount;
 ```
 
 Add a Vite target in `vite.config.js` inside the `TARGETS` object:
@@ -160,8 +157,7 @@ const mount = async (
     body.textContent = 'Loading\u2026';
     container.appendChild( body );
 
-    const root = ( window as unknown as { wpApiSettings?: { root?: string } } )
-        .wpApiSettings?.root ?? '/wp-json/';
+    const root = window.wpApiSettings?.root ?? '/wp-json/';
 
     const refresh = async () => {
         if ( destroyed ) return;
@@ -222,11 +218,8 @@ const mount = async (
     };
 };
 
-const w = window as unknown as {
-    openStationWidgets?: Record< string, typeof mount >;
-};
-w.openStationWidgets = w.openStationWidgets ?? {};
-w.openStationWidgets[ WIDGET_ID ] = mount;
+window.openStationWidgets = window.openStationWidgets ?? {};
+window.openStationWidgets[ WIDGET_ID ] = mount;
 ```
 
 ---

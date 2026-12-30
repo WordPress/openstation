@@ -42,9 +42,7 @@ export function createExtensionWindow< Config >(
 	const w = window as unknown as ExtensionWindow;
 	const bag: NativeWindowsBag = ( w.openStationNativeWindows ??= {} );
 	bag[ opts.id ] = ( container, ctx ) => {
-		const config = ( window as Record< string, unknown > )[
-			opts.configGlobal
-		] as Config | undefined;
+		const config = w[ opts.configGlobal ] as Config | undefined;
 		if ( ! config ) {
 			if ( typeof console !== 'undefined' ) {
 				console.error(

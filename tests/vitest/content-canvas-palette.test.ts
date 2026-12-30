@@ -78,7 +78,7 @@ describe( 'content explorer palette', () => {
 	it( 'paints tag labels, hover and focus with the current palette', () => {
 		const term = { id: 4, name: 'Design', count: 12 } as TermRow;
 		const chip = createTagChip( pixi, new Node() as unknown as PixiContainer, term, 18, dark );
-		const box = { ...term, chip, hue: 200, fontSize: 18 } as TagBox;
+		const box = { ...term, chip, hue: 200, fontSize: 18 } as unknown as TagBox;
 		layoutTagChip( box, false, dark );
 		expect( chip.nameText.style.fill ).toBe( dark.fg );
 		expect( ( chip.bg as unknown as Node ).fills[ 0 ] ).toBe( dark.surface );

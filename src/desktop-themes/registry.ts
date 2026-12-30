@@ -143,9 +143,7 @@ export function normalizeEntry( raw: unknown ): DesktopThemeEntry | null {
  * it.
  */
 function seed(): DesktopThemeState {
-	const globals = window as unknown as {
-		openStationConfig?: { serverDesktopThemes?: unknown };
-	};
+	const globals = window;
 	const raw = globals.openStationConfig?.serverDesktopThemes;
 
 	const themes: DesktopThemeEntry[] = [];
@@ -257,11 +255,7 @@ export function ensureFullDesktopThemes(): Promise< void > {
 	if ( fullLibraryFetch ) {
 		return fullLibraryFetch;
 	}
-	const url = (
-		window as unknown as {
-			openStationConfig?: { desktopThemesUrl?: string };
-		}
-	).openStationConfig?.desktopThemesUrl;
+	const url = window.openStationConfig?.desktopThemesUrl;
 	if ( ! url ) {
 		return Promise.resolve();
 	}

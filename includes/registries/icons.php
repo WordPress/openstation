@@ -214,6 +214,10 @@ function openstation_register_icon( $id, $args = array() ) {
  * the widget + native-window + wallpaper registries.
  *
  * @internal
+ *
+ * @param string            $id    Icon id to read or write.
+ * @param array|string|null $entry Entry to store, `__unset__` to remove it, or `null` to read.
+ * @return array|null When called with no args returns the full store.
  */
 function openstation_desktop_icon_registry( $id = '', $entry = null ) {
 	static $store = array();

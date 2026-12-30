@@ -141,78 +141,46 @@ describe( 'AiAssistant — entity search', () => {
 		vi.unstubAllGlobals();
 	} );
 
+	/** Type each text in turn, then let the pause a search waits for go by. */
+	async function typeAndPause( ...texts: string[] ): Promise< void > {
+		const input = document.querySelector< HTMLInputElement >(
+			'#desktop-mode-ai-assistant .os-ai__input',
+		)!;
+		vi.useFakeTimers();
+		for ( const text of texts ) {
+			input.value = text;
+			input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+		}
+		await vi.advanceTimersByTimeAsync( 250 );
+		vi.useRealTimers();
+	}
+
 	/**
 	 * _fetchRemoteCommands guard — Commands mode only.
 	 */
-	test( 'triggers REST search for plain text in Commands mode', async () => {
+	test( 'plain text in Commands mode is searched once, when the typing stops', async () => {
 		assistant = new AiAssistant( BASE_CONFIG );
 		assistant.open();
-
-		const input = document.querySelector< HTMLInputElement >(
-			'#desktop-mode-ai-assistant .os-ai__input',
-		)!;
-		expect( input ).toBeTruthy();
-		input.value = 'hello';
-		input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
-
-		/**
-		 * Wait for debounce (200 ms) + microtask.
-		 */
-		await vi.waitFor( () => {
-			expect( window.fetch ).toHaveBeenCalled();
-		}, { timeout: 500, interval: 50 } );
+		await typeAndPause( 'he', 'hell', 'hello & co' );
+		expect( window.fetch ).toHaveBeenCalledTimes( 1 );
+		expect( window.fetch ).toHaveBeenCalledWith(
+			expect.stringContaining( 'search=hello%20%26%20co&' ),
+			expect.anything(),
+		);
 	} );
 
-	test( 'skips REST search for slash-commands (parsed.isCommand)', async () => {
-		assistant = new AiAssistant( BASE_CONFIG );
+	test.each( [
+		[ 'a slash command', '/help', {} ],
+		[ 'an empty field', '', {} ],
+		[
+			'a question for the assistant',
+			'How do I create a post?',
+			{ isAiAvailable: () => true, isOverrideEnabled: () => true },
+		],
+	] )( 'does not search for %s', async ( _what, text, config ) => {
+		assistant = new AiAssistant( { ...BASE_CONFIG, ...config } );
 		assistant.open();
-
-		const input = document.querySelector< HTMLInputElement >(
-			'#desktop-mode-ai-assistant .os-ai__input',
-		)!;
-		input.value = '/help';
-		input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
-
-		/**
-		 * Small delay to let any pending async work complete.
-		 */
-		await new Promise( ( r ) => setTimeout( r, 50 ) );
-		expect( window.fetch ).not.toHaveBeenCalled();
-	} );
-
-	test( 'skips REST search for empty input', async () => {
-		assistant = new AiAssistant( BASE_CONFIG );
-		assistant.open();
-
-		const input = document.querySelector< HTMLInputElement >(
-			'#desktop-mode-ai-assistant .os-ai__input',
-		)!;
-		input.value = '';
-		input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
-
-		await new Promise( ( r ) => setTimeout( r, 50 ) );
-		expect( window.fetch ).not.toHaveBeenCalled();
-	} );
-
-	test( 'does NOT fire REST search in AI mode', async () => {
-		const config: AiAssistantConfig = {
-			...BASE_CONFIG,
-			isAiAvailable: () => true,
-			isOverrideEnabled: () => true,
-		};
-		assistant = new AiAssistant( config );
-		assistant.open();
-
-		/**
-		 * The palette defaults to AI mode when override is on.
-		 */
-		const input = document.querySelector< HTMLInputElement >(
-			'#desktop-mode-ai-assistant .os-ai__input',
-		)!;
-		input.value = 'How do I create a post?';
-		input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
-
-		await new Promise( ( r ) => setTimeout( r, 50 ) );
+		await typeAndPause( text );
 		expect( window.fetch ).not.toHaveBeenCalled();
 	} );
 

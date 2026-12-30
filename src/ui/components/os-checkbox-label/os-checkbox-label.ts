@@ -8,6 +8,10 @@ import { styles } from './os-checkbox-label.styles';
 
 export class OsCheckboxLabel extends Component {
 	static props = [ 'label', 'checked', 'disabled' ] as const;
+	declare label: string | null;
+	declare checked: string | null;
+	declare disabled: string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -48,11 +52,9 @@ export class OsCheckboxLabel extends Component {
 	} as const;
 
 	protected render() {
-		const label = ( this as unknown as { label: string | null } ).label || '';
-		const checked =
-			( this as unknown as { checked: string | null } ).checked !== null;
-		const disabled =
-			( this as unknown as { disabled: string | null } ).disabled !== null;
+		const label = this.label || '';
+		const checked = this.checked !== null;
+		const disabled = this.disabled !== null;
 		return html`
 			<label>
 				<input
@@ -69,7 +71,7 @@ export class OsCheckboxLabel extends Component {
 	private _onChange( e: Event ): void {
 		// Native `disabled` inputs don't fire change, but guard anyway in
 		// case the attribute is toggled between event dispatch and handling.
-		if ( ( this as unknown as { disabled: string | null } ).disabled !== null ) {
+		if ( this.disabled !== null ) {
 			return;
 		}
 		const next = ( e.target as HTMLInputElement ).checked;

@@ -1100,6 +1100,8 @@ function openstation_sanitize_os_settings( $raw ) {
 
 /**
  * Registers the REST routes for OS settings.
+ *
+ * @return void
  */
 function openstation_register_os_settings_rest_routes() {
 	register_rest_route(

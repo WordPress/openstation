@@ -1608,7 +1608,7 @@ def cmd_adopt(source):
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            raise Refused(f"a `job` process in {src} holds {j['id']}: wait for it, then adopt again")
+            raise Refused(f"a `job` process in {src} holds {j['id']}: wait for it, then adopt again") from None
         _locks[f"adopt:{j['id']}"] = lock
 
     here = {int(d.name[:3]): d.name for d in jobs_in(REPO)}

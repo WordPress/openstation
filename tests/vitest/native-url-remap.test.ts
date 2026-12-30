@@ -28,10 +28,10 @@ function snapshot( over: Partial< OsSettingsSnapshot > = {} ): OsSettingsSnapsho
 		dockSize: 'default',
 		desktopLayout: 'classic',
 		dockRailRenderer: 'default',
-		ai: { enabled: false, provider: 'openai', apiKey: '', transport: 'off' },
+		ai: { enabled: false },
 		nativePostsEnabled: false,
 		...over,
-	};
+	} as OsSettingsSnapshot;
 }
 
 afterEach( () => {
@@ -114,9 +114,7 @@ describe( 'registry registration semantics', () => {
 	test( 'malformed entries are silently dropped (defensive)', () => {
 		// @ts-expect-error — purposeful malformed entry
 		registerNativeUrlRemap( null );
-		// @ts-expect-error — purposeful malformed entry
 		registerNativeUrlRemap( { id: '', nativeWindowId: 'x', matches: () => true } );
-		// @ts-expect-error — purposeful malformed entry
 		registerNativeUrlRemap( { id: 'demo', nativeWindowId: '', matches: () => true } );
 		// @ts-expect-error — purposeful malformed entry
 		registerNativeUrlRemap( { id: 'demo', nativeWindowId: 'x' } );

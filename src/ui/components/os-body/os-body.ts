@@ -39,6 +39,9 @@ import { styles } from './os-body.styles';
 
 export class OsBody extends Component {
 	static props = [ 'gap', 'padding', 'scroll' ] as const;
+	declare gap: string | null;
+	declare padding: string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -85,8 +88,8 @@ export class OsBody extends Component {
 	} as const;
 
 	protected render() {
-		const gap = ( this as unknown as { gap: string | null } ).gap;
-		const padding = ( this as unknown as { padding: string | null } ).padding;
+		const gap = this.gap;
+		const padding = this.padding;
 		if ( gap && /^\d+$/.test( gap ) ) {
 			this.style.setProperty( '--os-ui-body-gap', `${ gap }px` );
 		}

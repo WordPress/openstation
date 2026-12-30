@@ -72,7 +72,7 @@ const WPORG_ICON_URL = /^https:\/\/(?:ps|s)\.w\.org\//;
 // Types
 // ---------------------------------------------------------------------------
 
-export type { AiAssistantApi, AiAssistantConfig } from './types';
+export type { AiAssistantConfig } from './types';
 import type { AiAssistantApi, AiAssistantConfig } from './types';
 import type { AskFn } from '../ai/ask';
 import { renderMarkdown } from '../markdown';
@@ -117,26 +117,6 @@ interface ContinueHint {
 	entity_type: string;
 	offset: number;
 	label: string;
-}
-
-// Minimal shape of the window manager we use — avoids pulling full types.
-interface WindowManagerLite {
-	open( cfg: {
-		id: string;
-		url: string;
-		title: string;
-		icon?: string;
-		native?: boolean;
-	} ): unknown;
-}
-
-// Subset of `wp.os.*` we read at runtime. Both `windowManager` and
-// `deriveWindowId` ship together (initialised by the shell bundle's
-// `setupOpenStation()`), so when one is present the other is too.
-interface DesktopShellLite {
-	windowManager?: WindowManagerLite;
-	deriveWindowId?: ( url: string, adminUrl?: string ) => string;
-	openOsSettings?: ( opts?: { tabId?: string } ) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -1030,7 +1010,7 @@ export class AiAssistant implements AiAssistantApi {
 	 * @param what What was refused, for the message.
 	 */
 	private _warnBusy( what: string ): void {
-		// eslint-disable-next-line no-console -- a dropped action is otherwise indistinguishable from a no-op; see the doc block.
+		// A dropped action is otherwise indistinguishable from a no-op; see the doc block.
 		console.warn(
 			`[openstation] command palette is busy — ignored: ${ what }. A search or command is still running.`,
 		);
@@ -1284,10 +1264,8 @@ export class AiAssistant implements AiAssistantApi {
 	// new browser tab, so the admin experience stays inside the desktop.
 	// ------------------------------------------------------------------
 
-	private _getDesktopShell(): DesktopShellLite | null {
-		const shell = ( window as unknown as {
-			wp?: { os?: DesktopShellLite };
-		} ).wp?.os;
+	private _getDesktopShell() {
+		const shell = window.wp?.os;
 		return shell ?? null;
 	}
 

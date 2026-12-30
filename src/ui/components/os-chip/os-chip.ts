@@ -48,6 +48,10 @@ export class OsChip extends Component {
 		'pending',
 		'selected',
 	] as const;
+	declare label: string | null;
+	declare dismissible: string | null;
+	declare disabled: string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -167,13 +171,9 @@ export class OsChip extends Component {
 	}
 
 	protected render() {
-		const label =
-			( this as unknown as { label: string | null } ).label ?? '';
-		const dismissible =
-			( this as unknown as { dismissible: string | null } ).dismissible !==
-			null;
-		const disabled =
-			( this as unknown as { disabled: string | null } ).disabled !== null;
+		const label = this.label ?? '';
+		const dismissible = this.dismissible !== null;
+		const disabled = this.disabled !== null;
 
 		return html`
 			<span part="chip" class="os-chip">
@@ -203,20 +203,16 @@ export class OsChip extends Component {
 
 	private _onDismiss( e: Event ): void {
 		e.stopPropagation();
-		const disabled =
-			( this as unknown as { disabled: string | null } ).disabled !== null;
+		const disabled = this.disabled !== null;
 		if ( disabled ) {
 			return;
 		}
-		const label =
-			( this as unknown as { label: string | null } ).label ?? '';
+		const label = this.label ?? '';
 		this.emit( 'os-chip-dismiss', { label } );
 	}
 
 	private _onHostKeyDown = ( e: KeyboardEvent ): void => {
-		const dismissible =
-			( this as unknown as { dismissible: string | null } ).dismissible !==
-			null;
+		const dismissible = this.dismissible !== null;
 		if ( ! dismissible ) {
 			return;
 		}
@@ -226,13 +222,11 @@ export class OsChip extends Component {
 		// muscle memory.
 		if ( e.key === 'Backspace' || e.key === 'Delete' ) {
 			e.preventDefault();
-			const disabled =
-				( this as unknown as { disabled: string | null } ).disabled !== null;
+			const disabled = this.disabled !== null;
 			if ( disabled ) {
 				return;
 			}
-			const label =
-				( this as unknown as { label: string | null } ).label ?? '';
+			const label = this.label ?? '';
 			this.emit( 'os-chip-dismiss', { label } );
 		}
 	};

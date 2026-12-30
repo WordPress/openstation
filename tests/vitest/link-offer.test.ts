@@ -31,7 +31,6 @@ describe( 'offerAccountLink', () => {
 		expect( await offerAccountLink( offer, { confirm: vi.fn().mockResolvedValue( false ), post, navigate } ) ).toBe( false );
 		expect( post ).toHaveBeenCalledWith( offer.url, false );
 
-		// eslint-disable-next-line no-script-url -- asserting the guard.
 		const hostile = vi.fn().mockResolvedValue( { url: 'javascript:alert(1)' } );
 		await offerAccountLink( offer, { confirm: vi.fn().mockResolvedValue( true ), post: hostile, navigate } );
 		expect( navigate ).not.toHaveBeenCalled();

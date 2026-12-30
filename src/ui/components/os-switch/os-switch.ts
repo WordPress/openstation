@@ -77,6 +77,12 @@ export class OsSwitch extends Component {
 		'block',
 		'labelPosition',
 	] as const;
+	declare checked: string | null;
+	declare value: string | null;
+	declare label: string | null;
+	declare description: string | null;
+	declare disabled: string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -371,8 +377,10 @@ export class OsSwitch extends Component {
 	}
 
 	/** Typed read of a declared prop. */
-	private _attr( name: string ): string | null {
-		return ( this as unknown as Record< string, string | null > )[ name ] ?? null;
+	private _attr(
+		name: 'checked' | 'value' | 'label' | 'description' | 'disabled',
+	): string | null {
+		return this[ name ] ?? null;
 	}
 }
 

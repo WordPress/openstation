@@ -297,6 +297,8 @@ function openstation_is_shell_request() {
  * is registered, routable and highlighted nowhere. The `read`
  * capability is the same floor the portal applies, so every user who
  * can enter the desktop can reach its screen.
+ *
+ * @return void
  */
 function openstation_register_shell_screen() {
 	$hook = add_submenu_page(
@@ -348,6 +350,8 @@ add_action( 'network_admin_menu', 'openstation_register_shell_screen' );
  * Set unconditionally: the screen wants its name whether or not the
  * shell paints on this request ({@see openstation_render_shell_screen()}
  * answers with a pointer at the portal when it does not).
+ *
+ * @return void
  */
 function openstation_shell_screen_set_title() {
 	$GLOBALS['title'] = __( 'OpenStation', 'desktop-mode' ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- naming an admin screen IS writing $title; every core screen does it (options-general.php, edit.php), and admin-header.php reads it moments later.
@@ -363,6 +367,8 @@ function openstation_shell_screen_set_title() {
  * points back at the portal, which comes straight back. So the screen
  * forwards to the `target` it was given, or the Dashboard, before
  * anything is printed.
+ *
+ * @return void
  */
 function openstation_shell_screen_leave_for_classic() {
 	if ( ! openstation_mode_keeps_classic() ) {
@@ -397,6 +403,8 @@ function openstation_shell_screen_leave_for_classic() {
  * when the screen is reached without the shell: a user with
  * OpenStation off, or a classic-flagged request. Then it points at the
  * portal, which is the opt-in surface.
+ *
+ * @return void
  */
 function openstation_render_shell_screen() {
 	if ( openstation_is_shell_request() ) {
@@ -590,6 +598,8 @@ function openstation_shell_url_match_key( $url ) {
  * the same closure rule the chromeless trim applies — dequeuing it
  * would strand the dependent. Dequeue, never deregister: a handle that
  * stays registered can still be resolved as a dependency.
+ *
+ * @return void
  */
 function openstation_shell_dequeue_assets() {
 	if ( ! openstation_is_shell_request() || ! openstation_is_shell_screen_request() ) {

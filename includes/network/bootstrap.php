@@ -68,6 +68,7 @@ function openstation_network_enabled() {
  * Loads the network module when the network is enabled.
  *
  * @access private
+ * @return void
  */
 function openstation_network_load() {
 	if ( ! openstation_network_enabled() ) {

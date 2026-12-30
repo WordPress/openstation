@@ -258,9 +258,7 @@ export async function shareScoreCard(
 /** Copy the PNG to the clipboard. Returns whether it worked. */
 export async function copyCardToClipboard( blob: Blob ): Promise< boolean > {
 	const nav = window.navigator as NavigatorWithShare;
-	const ClipboardItemCtor = (
-		window as unknown as { ClipboardItem?: typeof ClipboardItem }
-	).ClipboardItem;
+	const ClipboardItemCtor = window.ClipboardItem;
 	if ( ! nav.clipboard?.write || ! ClipboardItemCtor ) {
 		return false;
 	}

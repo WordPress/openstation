@@ -12,6 +12,7 @@
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { clearHooksStub, installHooksStub } from './helpers/hooks-stub';
+import type { RequestObservation } from '../../src/devtools';
 
 // The devtools module attaches a top-level `addAction` listener at
 // import time, so the hooks stub must be mounted first. We lazy-load
@@ -244,7 +245,7 @@ describe( 'devtools.onRequest', () => {
 	test( 'routes IFRAME_NETWORK_COMPLETED events by windowId', async () => {
 		const { dt, hk } = await freshDevtools();
 		mountFakeWindow( 'a' );
-		const seen: dt.RequestObservation[] = [];
+		const seen: RequestObservation[] = [];
 		dt.devtools.onRequest( 'a', ( obs ) => seen.push( obs ) );
 
 		hk.doAction( hk.HOOKS.IFRAME_NETWORK_COMPLETED, {

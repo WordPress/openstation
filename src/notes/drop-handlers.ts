@@ -63,7 +63,7 @@ function handleDraftDrop(
 	session: DragSession,
 	ev: { clientX: number; clientY: number },
 ): void {
-	const data = session.payload.data as unknown as NoteDraftDragData;
+	const data = session.payload.data as NoteDraftDragData;
 	const text = String( data.text ?? '' );
 	const { x, y } = normalizedDropPosition( layer, session, ev );
 	// Shared with the wallpaper context menu, which wants everything
@@ -84,7 +84,7 @@ function handleNoteDrop(
 	session: DragSession,
 	ev: { clientX: number; clientY: number },
 ): void {
-	const data = session.payload.data as unknown as NoteDragData;
+	const data = session.payload.data as NoteDragData;
 	const controller = layer.get( data.noteId );
 	if ( ! controller ) {
 		return;
@@ -121,7 +121,7 @@ export function installNoteDropHandlers( layer: NotesLayer ): () => void {
 		registerRecycleBinPayloadHandler( NOTE_PAYLOAD_TYPE, {
 			accept: ( data ) => data.canEdit === true,
 			onDrop: ( session, ev ) => {
-				const data = session.payload.data as unknown as NoteDragData;
+				const data = session.payload.data as NoteDragData;
 				const controller = layer.get( data.noteId );
 				if ( ! controller ) {
 					return;

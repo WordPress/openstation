@@ -148,7 +148,11 @@ contextBridge.exposeInMainWorld( 'openStationDesktopHost', {
 	getConnection: (): Promise< ConnectionState > =>
 		ipcRenderer.invoke( CHANNELS.INVOKE_CONNECTION ),
 
-	/** Forget the site and return to the connect screen. @return Result. */
+	/**
+	 * Forget the site and return to the connect screen.
+	 *
+	 * @return Result.
+	 */
 	disconnect: (): Promise< { ok: boolean } > =>
 		ipcRenderer.invoke( CHANNELS.INVOKE_DISCONNECT ),
 

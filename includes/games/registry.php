@@ -285,6 +285,10 @@ function openstation_games_sanitize_score_columns( $columns ) {
  * the widget + wallpaper + native-window registries.
  *
  * @internal
+ *
+ * @param string            $id    Game id to read or write.
+ * @param array|string|null $entry Entry to store, `__unset__` to remove it, or `null` to read.
+ * @return array|null When called with no args returns the full store.
  */
 function openstation_games_registry( $id = '', $entry = null ) {
 	static $store = array();

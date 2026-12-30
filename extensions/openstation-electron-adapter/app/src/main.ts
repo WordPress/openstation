@@ -87,7 +87,7 @@ app.setName( 'OpenStation' );
 /** Read from `package.json` at runtime so there is one version to bump. */
 const APP_VERSION: string = ( () => {
 	try {
-		// eslint-disable-next-line @typescript-eslint/no-var-requires
+		// eslint-disable-next-line @typescript-eslint/no-require-imports
 		return String( require( '../../package.json' ).version || '0.0.0' );
 	} catch {
 		return '0.0.0';

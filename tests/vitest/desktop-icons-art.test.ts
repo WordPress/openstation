@@ -49,12 +49,11 @@ function makeIcon(
 function mountGrid( icons: DesktopIconServerEntry[] ): HTMLElement {
 	const host = document.createElement( 'section' );
 	document.body.appendChild( host );
-	const stubManager = {} as ConstructorParameters<
-		typeof renderDesktopIcons
-	>[ 2 ][ 'manager' ];
+	const stubManager = {} as Parameters< typeof renderDesktopIcons >[ 2 ][ 'manager' ];
 	renderDesktopIcons( host, icons, {
 		openWindow: () => true,
 		manager: stubManager,
+		deriveWindowId: ( url ) => url,
 	} );
 	return host;
 }

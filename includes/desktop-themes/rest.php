@@ -44,6 +44,8 @@ function openstation_desktop_themes_rest_permission() {
 
 /**
  * Register the routes.
+ *
+ * @return void
  */
 function openstation_register_desktop_themes_rest_routes() {
 	register_rest_route(

@@ -114,7 +114,7 @@ if ! command -v msgmerge >/dev/null 2>&1; then
 fi
 
 shopt -s nullglob
-po_files=("$LANG_DIR"/${DOMAIN}-*.po)
+po_files=("$LANG_DIR/$DOMAIN"-*.po)
 shopt -u nullglob
 
 if [ "${#po_files[@]}" -eq 0 ]; then

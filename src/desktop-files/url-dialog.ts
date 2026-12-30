@@ -173,7 +173,6 @@ export function openUrlDialog( options: UrlDialogOptions ): void {
 		const finalUrl = /^[a-z][a-z0-9+\-.]*:/i.test( url ) ? url : `https://${ url }`;
 		try {
 			// Validate by parsing.
-			// eslint-disable-next-line no-new
 			new URL( finalUrl );
 		} catch {
 			showError( 'That doesn\'t look like a valid URL.' );

@@ -66,6 +66,8 @@ function openstation_living_tree_user_can_use() {
 
 /**
  * Register the snapshot route.
+ *
+ * @return void
  */
 function openstation_living_tree_register_routes() {
 	register_rest_route(
@@ -161,6 +163,8 @@ function openstation_living_tree_build_cache_entry() {
 /**
  * Invalidate the cached snapshot. Wired to the content-mutation hooks so
  * the tree re-DNAs on the next load after the site changes.
+ *
+ * @return void
  */
 function openstation_living_tree_flush_cache() {
 	delete_transient( OPENSTATION_LIVING_TREE_CACHE_KEY );

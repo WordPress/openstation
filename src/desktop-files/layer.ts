@@ -134,9 +134,7 @@ function buildBridgePayloadFromPlacement(
  * before the layer mounts).
  */
 function getDragManager(): DragManagerApi | null {
-	const api = (
-		window as { wp?: { os?: { dragManager?: DragManagerApi } } }
-	).wp?.os?.dragManager;
+	const api = window.wp?.os?.dragManager;
 	return api ?? null;
 }
 
@@ -249,9 +247,7 @@ function takeBootPlacements( folderId: number ): RestPlacementShape[] | null {
 	if ( folderId !== 0 ) {
 		return null;
 	}
-	const cfg = ( window as unknown as {
-		openStationConfig?: { filesBootPlacements?: RestPlacementShape[] };
-	} ).openStationConfig;
+	const cfg = window.openStationConfig;
 	const list = cfg?.filesBootPlacements;
 	if ( ! cfg || ! Array.isArray( list ) ) {
 		return null;
@@ -351,7 +347,6 @@ export function mountFilesLayer( host: HTMLElement, folderId = 0 ): FilesLayer {
 				try {
 					cb( single );
 				} catch ( err ) {
-					// eslint-disable-next-line no-console
 					console.error(
 						'[openstation] files: selection listener threw:',
 						err,
@@ -362,7 +357,6 @@ export function mountFilesLayer( host: HTMLElement, folderId = 0 ): FilesLayer {
 				try {
 					cb( placements );
 				} catch ( err ) {
-					// eslint-disable-next-line no-console
 					console.error(
 						'[openstation] files: selection listener threw:',
 						err,
@@ -738,7 +732,7 @@ export function mountFilesLayer( host: HTMLElement, folderId = 0 ): FilesLayer {
 		const ghost = session.payload.ghost;
 		const offsetX = ghost?.offsetX ?? 0;
 		const offsetY = ghost?.offsetY ?? 0;
-		const data = session.payload.data as unknown as DesktopFileDragData;
+		const data = session.payload.data as DesktopFileDragData;
 		const movingId = data?.placement?.id;
 
 		const updatePreview = ( clientX: number, clientY: number ): void => {
@@ -801,7 +795,7 @@ export function mountFilesLayer( host: HTMLElement, folderId = 0 ): FilesLayer {
 			// of the server-side check; the only difference here is
 			// instant snap-back vs. a 409 toast after the REST hit.
 			if ( folderId > 0 && payload.type === 'desktop-file' ) {
-				const data = payload.data as unknown as DesktopFileDragData;
+				const data = payload.data as DesktopFileDragData;
 				// Every member of the set has to be droppable, not just
 				// the grabbed one. Accepting a set and then silently
 				// moving four of five is worse than refusing: the user
@@ -863,7 +857,7 @@ export function mountFilesLayer( host: HTMLElement, folderId = 0 ): FilesLayer {
 				filesStoreApi.getState().placementsByFolder.get( folderId ) ?? [];
 
 			if ( session.payload.type === 'desktop-file' ) {
-				const data = session.payload.data as unknown as DesktopFileDragData;
+				const data = session.payload.data as DesktopFileDragData;
 				const moving = dragPlacements( data );
 				const movingIds = new Set( moving.map( ( p ) => p.id ) );
 				// Every tile in the set vacates its cell, so none of
@@ -949,7 +943,6 @@ export function mountFilesLayer( host: HTMLElement, folderId = 0 ): FilesLayer {
 							if ( isConflict( err ) ) {
 								showConflictToast( err );
 							} else {
-								// eslint-disable-next-line no-console
 								console.error(
 									'[openstation] files: drag persist failed',
 									err,
@@ -962,7 +955,7 @@ export function mountFilesLayer( host: HTMLElement, folderId = 0 ): FilesLayer {
 			}
 
 			if ( session.payload.type === 'shortcut' ) {
-				const data = session.payload.data as unknown as ShortcutDragData;
+				const data = session.payload.data as ShortcutDragData;
 				// New shortcuts — pack row-major (top-left, then across)
 				// so the new tiles land at visible cells regardless of
 				// where the user released the cursor. Cursor-position
@@ -1057,7 +1050,6 @@ export function mountFilesLayer( host: HTMLElement, folderId = 0 ): FilesLayer {
 				filesStoreApi.setFolderPlacements( folderId, res.placements );
 			} )
 			.catch( ( err ) => {
-				// eslint-disable-next-line no-console
 				console.error( '[openstation] files: failed to hydrate folder', folderId, err );
 			} )
 			.finally( () => {
@@ -1147,7 +1139,6 @@ export function mountFilesLayer( host: HTMLElement, folderId = 0 ): FilesLayer {
 			void rest
 				.updatePlacement( p.id, { x, y, sortOrder: i } )
 				.catch( ( err: unknown ) => {
-					// eslint-disable-next-line no-console
 					console.error(
 						'[openstation] files: sort persist failed',
 						err,
@@ -1468,7 +1459,6 @@ export function settleArrivedShortcuts(
 		void rest
 			.updatePlacement( placement.id, { x: cell.x, y: cell.y } )
 			.catch( ( err: unknown ) => {
-				// eslint-disable-next-line no-console
 				console.error(
 					'[openstation] files: placing a new desktop icon failed',
 					err,
@@ -1638,7 +1628,6 @@ function fileShortcutEntities(
 				} );
 			} )
 			.catch( ( err: unknown ) => {
-				// eslint-disable-next-line no-console
 				console.error( '[openstation] shortcut drop failed:', err );
 			} );
 	}
@@ -1735,26 +1724,7 @@ function persistDockPromotedPosition(
 	x: number,
 	y: number,
 ): void {
-	const api = (
-		window as unknown as {
-			wp?: {
-				os?: {
-					getOsSettings?: () => {
-						dockPromotedPositions?: Record<
-							string,
-							{ x: number; y: number }
-						>;
-					};
-					updateOsSettings?: ( patch: {
-						dockPromotedPositions?: Record<
-							string,
-							{ x: number; y: number }
-						>;
-					} ) => void;
-				};
-			};
-		}
-	).wp?.os;
+	const api = window.wp?.os;
 	if ( ! api?.getOsSettings || ! api?.updateOsSettings ) {
 		return;
 	}
@@ -1951,7 +1921,7 @@ function registerFolderDropTarget(
 				return false;
 			}
 			if ( payload.type === 'desktop-file' ) {
-				const data = payload.data as unknown as DesktopFileDragData;
+				const data = payload.data as DesktopFileDragData;
 				// Each of these gates is per-placement, and the whole
 				// set has to clear them. Accepting a mixed set and
 				// moving only the legal half would report success for
@@ -2008,7 +1978,7 @@ function registerFolderDropTarget(
 		onDrop: ( session ) => {
 			tile.classList.remove( `${ TILE_CLASS }--drop-target` );
 			if ( session.payload.type === 'desktop-file' ) {
-				const data = session.payload.data as unknown as DesktopFileDragData;
+				const data = session.payload.data as DesktopFileDragData;
 				// Re-pack into the destination folder rather than
 				// carrying the coordinates the tile had out here. A
 				// desktop is far taller than a folder window, so a
@@ -2054,7 +2024,6 @@ function registerFolderDropTarget(
 							if ( isConflict( err ) ) {
 								showConflictToast( err );
 							} else {
-								// eslint-disable-next-line no-console
 								console.error(
 									'[openstation] files: move-into-folder persist failed',
 									err,
@@ -2066,7 +2035,7 @@ function registerFolderDropTarget(
 				return;
 			}
 			if ( session.payload.type === 'shortcut' ) {
-				const data = session.payload.data as unknown as ShortcutDragData;
+				const data = session.payload.data as ShortcutDragData;
 				// No host: we can't read the destination folder
 				// window's box from here, so the pack falls back to
 				// the declared column count — sensible for any folder

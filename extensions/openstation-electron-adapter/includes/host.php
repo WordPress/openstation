@@ -165,8 +165,10 @@ function openstation_electron_os_label( $platform ) {
  *     appVersion: string,
  *     protocol: int,
  *     lastSeen: int,
- *     connectedAt: int
- * } Every key always present; `connected` is false when nothing is attached.
+ *     connectedAt: int,
+ *     agentUrl?: string,
+ *     agentToken?: string
+ * } `connected` is false when nothing is attached; only then are the two `agent*` keys missing.
  */
 function openstation_electron_get_host( $user_id = 0 ) {
 	$user_id = $user_id ? (int) $user_id : get_current_user_id();
@@ -329,11 +331,6 @@ function openstation_electron_clear_host( $user_id ) {
 }
 
 /**
- * The config blob handed to the adapter's shell bundle.
- *
- * @return array Config.
- */
-/**
  * The pairing a browser tab needs to reach the user's machine.
  *
  * Split out of the config blob because a page bakes this in once, at
@@ -364,6 +361,11 @@ function openstation_electron_agent_pairing( $user_id ) {
 	);
 }
 
+/**
+ * The config blob handed to the adapter's shell bundle.
+ *
+ * @return array Config.
+ */
 function openstation_electron_config() {
 	$user_id = get_current_user_id();
 	$record  = openstation_electron_get_host( $user_id );
@@ -425,6 +427,8 @@ function openstation_electron_rest_permission() {
 
 /**
  * Register the host routes.
+ *
+ * @return void
  */
 function openstation_electron_register_routes() {
 	register_rest_route(

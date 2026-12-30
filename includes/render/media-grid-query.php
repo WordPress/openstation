@@ -72,10 +72,7 @@ function openstation_strip_chromeless_flag_from_media_grid() {
 	// round-tripped through an array comes back out as `[]`, and the
 	// grid reads `queryVars` by key. Decoding to stdClass keeps every
 	// nested object an object, however many core grows.
-	//
-	// `queryVars` is core's key, so the snake_case property sniff has
-	// nothing to say about it that we can act on.
-	// phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+	// phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- `queryVars` is Core's own key.
 	$settings = json_decode( end( $matches[1] ) );
 	if ( ! $settings instanceof stdClass || ! isset( $settings->queryVars ) || ! $settings->queryVars instanceof stdClass ) {
 		return;

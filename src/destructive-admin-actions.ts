@@ -170,7 +170,6 @@ export function matchDestructiveAdminAction(
 			// One bad predicate shouldn't shadow the rest. The
 			// throw is the plugin author's bug; surface it but
 			// keep walking.
-			// eslint-disable-next-line no-console
 			console.warn(
 				`[openstation] destructive-action predicate threw for "${ entry.id }":`,
 				err,

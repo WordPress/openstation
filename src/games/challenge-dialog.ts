@@ -34,16 +34,12 @@ interface PickedUser {
 }
 
 function usersSearchUrl(): string {
-	const globals = window as unknown as {
-		openStationGamesConfig?: { usersSearchUrl?: string };
-	};
+	const globals = window;
 	const localized = globals.openStationGamesConfig?.usersSearchUrl;
 	if ( localized ) {
 		return localized;
 	}
-	const wpGlobal = window.wp as
-		| { os?: { config?: { restUrl?: string } } }
-		| undefined;
+	const wpGlobal = window.wp;
 	const restUrl = wpGlobal?.os?.config?.restUrl || '/wp-json/';
 	return joinRestUrl( restUrl, 'desktop-mode/v1/games/users/search' );
 }

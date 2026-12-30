@@ -7,8 +7,6 @@
  * Currently shipped alongside the window-chrome stylesheet because
  * historically the rules lived there; marked for a future move to its
  * own enqueue handle once the coupling to the shell CSS is removed.
- *
- * @since 0.5.0
  */
 /*
  * Body Small, straight off the brand guide: Geist 14 / Regular / 1.5.

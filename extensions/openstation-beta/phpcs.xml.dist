@@ -2,8 +2,8 @@
 <ruleset name="OpenStation — OpenStation Beta">
 	<description>Coding standards for the OpenStation Beta companion plugin.</description>
 
-	<file>openstation-beta.php</file>
-	<file>includes</file>
+	<file>.</file>
+	<arg name="extensions" value="php"/>
 
 	<rule ref="WordPress"/>
 

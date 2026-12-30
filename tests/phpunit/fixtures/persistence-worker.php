@@ -3,7 +3,7 @@
 $config = json_decode( stream_get_contents( STDIN ), true );
 require $config['bootstrap'];
 defined( 'ABSPATH' ) || exit;
-$wpdb = new wpdb( $config['user'], $config['password'], $config['database'], $config['host'] );
+$wpdb = new wpdb( $config['user'], $config['password'], $config['database'], $config['host'] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- This process needs a connection of its own.
 // A bare instance has none of the tables the plugin names on $wpdb.
 $wpdb->tables = array_merge( $wpdb->tables, array( 'desktop_mode_stored_files', 'openstation_presence' ) );
 $wpdb->set_prefix( $config['prefix'] );

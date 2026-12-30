@@ -94,18 +94,12 @@ export interface WallpaperPreviewManager {
 	dispose(): void;
 }
 
-/** Shape of the bits we need from the public `wp.os` API. */
-interface DesktopApiShape {
-	loadModules?: ( ids: string[] ) => Promise< void >;
-}
-
 function loadNeeds( def: WallpaperDef ): Promise< void > {
 	const needs = def.type === 'canvas' ? def.needs : undefined;
 	if ( ! needs || needs.length === 0 ) {
 		return Promise.resolve();
 	}
-	const api = ( window.wp as { os?: DesktopApiShape } | undefined )
-		?.os;
+	const api = window.wp?.os;
 	if ( ! api?.loadModules ) {
 		return Promise.reject(
 			new Error(
@@ -119,9 +113,7 @@ function loadNeeds( def: WallpaperDef ): Promise< void > {
 
 /** Plugin base URL — same source the shell hands to WallpaperLayer. */
 function pluginUrl(): string {
-	const config = (
-		window as unknown as { openStationConfig?: { pluginUrl?: string } }
-	).openStationConfig;
+	const config = window.openStationConfig;
 	return config?.pluginUrl ?? '';
 }
 

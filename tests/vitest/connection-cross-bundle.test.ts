@@ -26,11 +26,14 @@ import { loadTwoBundleCopies } from './helpers/bundle-seam';
 
 type Connection = typeof import( '../../src/connection' );
 
-/** The window-system copy and the shell copy, in that order. */
+/**
+ * The window-system copy and the shell copy, in that order. `as string`,
+ * because TypeScript cannot resolve a path with a query suffix.
+ */
 const loadCopies = (): Promise< [ Connection, Connection ] > =>
 	loadTwoBundleCopies< Connection >(
-		() => import( '../../src/connection?bundle-a' ) as Promise< Connection >,
-		() => import( '../../src/connection?bundle-b' ) as Promise< Connection >,
+		() => import( '../../src/connection?bundle-a' as string ) as Promise< Connection >,
+		() => import( '../../src/connection?bundle-b' as string ) as Promise< Connection >,
 	);
 
 describe( 'connection registries across a bundle seam', () => {

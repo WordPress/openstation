@@ -2,9 +2,12 @@
  * Hook-firing tests for the per-window lifecycle actions on
  * {@link Window}. Each state transition (minimize, maximize,
  * fullscreen, detach, title change) should fan the right action out
- * through the hook bus with a `{ windowId }` payload.
+ * through the hook bus with a `{ windowId }` payload. The last block
+ * covers the calls that point at a window: attention, highlight and
+ * shake, and the filters a plugin mutes them with.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { HOOKS } from '../../src/hooks';
 import { Window } from '../../src/window';
 import type { WindowConfig } from '../../src/types';
 import {
@@ -296,5 +299,111 @@ describe( 'Window — lifecycle hook firing', () => {
 		expect( openSpy ).not.toHaveBeenCalled();
 
 		openSpy.mockRestore();
+	} );
+} );
+
+describe( 'Window: pointing at a window from outside', () => {
+	const RING = 'wp-window--highlight-persistent';
+	let hooks: FakeWpHooks;
+	let win: Window;
+	let cleanup: () => void;
+
+	beforeEach( () => {
+		vi.useFakeTimers();
+		hooks = installHooksStub();
+		( { win, cleanup } = mountWindow( baseConfig() ) );
+	} );
+
+	afterEach( () => {
+		cleanup();
+		clearHooksStub();
+		vi.useRealTimers();
+	} );
+
+	test( 'attention goes to the tile in the dock, not to a ring on the window', () => {
+		const setAttention = vi.fn();
+		Object.assign( window.wp!, { os: { dock: { setAttention } } } );
+		win.requestAttention( 'bounce', { durationMs: 900, intensity: 'strong' } );
+		expect( setAttention.mock.calls ).toEqual( [
+			[ 'w1', 'bounce', { durationMs: 900, intensity: 'strong' } ],
+		] );
+		expect( win.element.classList ).not.toContain( RING );
+	} );
+
+	test( 'with no dock the window itself gets a ring, for as long as asked', () => {
+		win.requestAttention( 'pulse' );
+		vi.advanceTimersByTime( 3999 );
+		expect( win.element.classList ).toContain( RING );
+		vi.advanceTimersByTime( 1 );
+		expect( win.element.classList ).not.toContain( RING );
+
+		// 0 is "until I say so".
+		win.requestAttention( 'pulse', { durationMs: 0 } );
+		vi.advanceTimersByTime( 60_000 );
+		expect( win.element.classList ).toContain( RING );
+		win.requestAttention( null );
+		expect( win.element.classList ).not.toContain( RING );
+	} );
+
+	test( 'a plugin can turn a request down, mute it or soften it', () => {
+		const setAttention = vi.fn();
+		Object.assign( window.wp!, { os: { dock: { setAttention } } } );
+		const intent = 'os.activity.os.window-attention-requested';
+
+		hooks.addFilter( intent, 'test/dnd', ( v ) => ( { ...( v as object ), cancel: true } ) );
+		win.requestAttention( 'pulse' );
+		expect( setAttention ).not.toHaveBeenCalled();
+		hooks.removeFilter( intent, 'test/dnd' );
+
+		hooks.addFilter( intent, 'test/soften', ( v ) => ( {
+			...( v as object ),
+			mode: 'pulse',
+			durationMs: 500,
+			intensity: 'subtle',
+		} ) );
+		win.requestAttention( 'shake', { durationMs: 8000 } );
+		expect( setAttention ).toHaveBeenLastCalledWith( 'w1', 'pulse', {
+			durationMs: 500,
+			intensity: 'subtle',
+		} );
+
+		hooks.addFilter( 'os.window.attention', 'test/mute', () => null );
+		win.requestAttention( 'shake' );
+		expect( setAttention ).toHaveBeenLastCalledWith( 'w1', null, expect.anything() );
+	} );
+
+	test( 'a highlight takes a colour, and clearing it takes both away', () => {
+		const log = recordActions( hooks, [ HOOKS.WINDOW_HIGHLIGHT_CHANGED ] );
+		const look = () => [
+			Array.from( win.element.classList ).filter( ( c ) => c.includes( 'highlight' ) ),
+			win.element.style.getPropertyValue( '--wp-window-highlight-color' ),
+		];
+
+		win.setHighlight( 'preview', { color: '#f59e0b' } );
+		expect( look() ).toEqual( [ [ 'wp-window--highlight-preview' ], '#f59e0b' ] );
+		win.setHighlight( 'persistent' );
+		expect( look() ).toEqual( [ [ RING ], '#f59e0b' ] );
+		win.setHighlight( null );
+		expect( look() ).toEqual( [ [], '' ] );
+		expect( log.map( ( entry ) => entry.args[ 0 ] ) ).toEqual( [
+			{ windowId: 'w1', mode: 'preview', color: '#f59e0b' },
+			{ windowId: 'w1', mode: 'persistent', color: undefined },
+			{ windowId: 'w1', mode: null, color: undefined },
+		] );
+	} );
+
+	test( 'a shake ends with its animation, and a plugin can mute it', () => {
+		win.shake();
+		expect( win.element.classList ).toContain( 'os-window--shaking' );
+		win.element.dispatchEvent( new Event( 'animationend' ) );
+		expect( win.element.classList ).not.toContain( 'os-window--shaking' );
+
+		hooks.addFilter(
+			'os.window.shake',
+			'test/no-shake',
+			( allow, detail ) => ( detail as { windowId: string } ).windowId !== 'w1' && allow,
+		);
+		win.shake();
+		expect( win.element.classList ).not.toContain( 'os-window--shaking' );
 	} );
 } );

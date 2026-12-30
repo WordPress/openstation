@@ -8,7 +8,7 @@ Every PHP action and filter the plugin fires, with signatures, examples, and **i
 
 If something you need isn't here, open an issue. New hooks are welcome — our rule of thumb: *if a function decides something, wrap it in a filter; if it does something, fire an action around it.*
 
-> **Looking for JavaScript hooks?** The browser-side shell exposes WordPress-style filters and actions via `window.wp.hooks` under the `os.*` namespace — including hooks for wallpaper registration, window lifecycle, and the animated logo wallpaper's visibility events. See the [JavaScript Reference](./javascript-reference.md#4-hooks--openstation) for the full catalog.
+> **Looking for JavaScript hooks?** The browser-side shell exposes WordPress-style filters and actions via `window.wp.hooks` under the `os.*` namespace — including hooks for wallpaper registration, window lifecycle, and the animated logo wallpaper's visibility events. See the [JavaScript Reference](./javascript-reference.md#4-hooks--os) for the full catalog.
 
 ### PHP vs. JS hook parity
 
@@ -541,7 +541,7 @@ openstation_register_command( array(
 ) );
 ```
 
-**No `ai_callable` PHP-side flag — by design.** The [`aiCallable`](./javascript-reference.md#wpdesktopaiask-query-opts---experimental) opt-in lives on the JS-side `registerCommand` call only, because `wp.os.ai.ask()` harvests from the client registry (not server metadata). To gate further per-user once a command has opted in, use the `openstation_ai_command_allowed` filter below.
+**No `ai_callable` PHP-side flag — by design.** The [`aiCallable`](./javascript-reference.md#wposaiask-query-opts---experimental) opt-in lives on the JS-side `registerCommand` call only, because `wp.os.ai.ask()` harvests from the client registry (not server metadata). To gate further per-user once a command has opted in, use the `openstation_ai_command_allowed` filter below.
 
 ---
 
@@ -3249,11 +3249,24 @@ apply_filters( 'openstation_recycle_bin_comment_item', array $item, WP_Comment $
 
 ### `openstation_recycle_bin_user_can_view|restore|purge|use` — Experimental (filter)
 
+```php
+apply_filters( 'openstation_recycle_bin_user_can_use', bool $can ): bool
+apply_filters( 'openstation_recycle_bin_user_can_view', bool $can, WP_Post $post ): bool
+apply_filters( 'openstation_recycle_bin_user_can_restore', bool $can, WP_Post $post ): bool
+apply_filters( 'openstation_recycle_bin_user_can_purge', bool $can, WP_Post $post ): bool
+```
+
 Per-item capability gates. `_use` controls whether the bin window is registered at all for the current user; the others gate individual operations. Defaults: `_use` → `edit_posts`, `_view` → `edit_post`, `_restore`/`_purge` → `delete_post` (the same gate WP itself uses for trash/untrash).
 
 ### `openstation_recycle_bin_user_can_view|restore|purge_comment` — Experimental (filter)
 
-Per-comment capability gates — mirrors of the post gates above, each receiving `( bool $can, WP_Comment $comment )`. Unlike the post variants, all three default to `edit_comment` (the WP-native moderation check).
+```php
+apply_filters( 'openstation_recycle_bin_user_can_view_comment', bool $can, WP_Comment $comment ): bool
+apply_filters( 'openstation_recycle_bin_user_can_restore_comment', bool $can, WP_Comment $comment ): bool
+apply_filters( 'openstation_recycle_bin_user_can_purge_comment', bool $can, WP_Comment $comment ): bool
+```
+
+Per-comment capability gates — mirrors of the post gates above. Unlike the post variants, all three default to `edit_comment` (the WP-native moderation check).
 
 ### `openstation_recycle_bin_count` — Experimental (filter)
 
@@ -3706,7 +3719,7 @@ Server-injected enrichment fields. The JS reads them on every list paint:
 
 | Field | Shape | What it carries |
 |---|---|---|
-| `openstation_update_available` | `{ available: bool, new_version: string\|null, package: string, slug: string }` | Pending wp.org update for this row, derived from `get_site_transient( 'update_plugins' )`. The transient is lazily refreshed at REST-time (subject to Core's 12h throttle, and the `openstation_plugins_window_refresh_updates` filter) so the window stays in sync with the dock update badge. The in-window Refresh button can bypass the 12h throttle by adding `?openstation_force_refresh=1` to the REST request — Core's `wp_clean_plugins_cache( true )` then deletes the transient and fans out to api.wordpress.org, mirroring what classic `plugins.php` does on load. `package` carries the download URL (empty for plugins without a wp.org zip — the JS surfaces the same "Auto-update unavailable" fallback Core renders); `slug` is what `wp_ajax_update_plugin` echoes back in its event payload. |
+| `openstation_update_available` | `{ available: bool, new_version: string\|null, package: string, slug: string }` | Pending wp.org update for this row, derived from `get_site_transient( 'update_plugins' )`. The transient is lazily refreshed at REST-time (subject to Core's 12h throttle, and the `openstation_plugins_window_refresh_updates` filter) so the window stays in sync with the dock update badge. The in-window Refresh button bypasses the 12h throttle: Core's `wp_clean_plugins_cache( true )` deletes the transient and the next check asks api.wordpress.org, mirroring what classic `plugins.php` does on load. `package` carries the download URL (empty for plugins without a wp.org zip — the JS surfaces the same "Auto-update unavailable" fallback Core renders); `slug` is what `wp_ajax_update_plugin` echoes back in its event payload. |
 | `openstation_can_manage` | `{ activate, deactivate, delete: bool }` | Per-row capability flags so the JS doesn't re-derive caps. Server still re-validates every mutation. |
 | `openstation_wporg_slug` | `string\|null` | The plugin's slug on the WordPress.org directory or `null` if hosted elsewhere. |
 | `openstation_icon_url` | `string\|null` | Best-effort card icon URL. Prefers a local file under the plugin's folder (`assets/icon.svg` and a handful of variants — see [`openstation_plugins_window_local_icon_candidates`](#openstation_plugins_window_local_icon_candidates--experimental-filter)), then the `icons` map wp.org returned for the plugin (cached in the `update_plugins` transient, read `svg` → `2x` → `1x` exactly as core's Add Plugins cards do), and only then guesses `https://ps.w.org/<slug>/assets/icon.svg`. A non-null value is not a "listed on wp.org" signal — the last step is a guess that 404s to a placeholder for plugins that aren't on the directory; `openstation_wporg_slug` is that signal. Filterable via `openstation_plugins_window_icon_url`. |
@@ -3961,7 +3974,7 @@ apply_filters( 'openstation_my_wordpress_entities', array[] $entities ): array[]
 - `group` *(optional)* — id of the root-level folder this section nests under. Sections sharing a group id collapse into one folder tile at the root that drills into its members. Omit or pass `null` to render the section loose at the root next to Posts and Pages.
 - `groupLabel` / `groupIcon` / `groupOrder` *(optional)* — folder label, icon, and sort weight. Every member of a group should carry the same values; the first entry seen wins.
 
-Defaults ship `posts`, `pages`, `users`, and `media`, followed by one section per eligible custom post type (see [`openstation_my_wordpress_post_types`](#openstation_my_wordpress_post_types--experimental)). Plugins can pre-stage Comments / Tags / Categories without waiting for new code in this module — the bundle treats every entry uniformly.
+Defaults ship `posts`, `pages`, `users`, and `media`, followed by one section per eligible custom post type (see [`openstation_my_wordpress_post_types`](#openstation_my_wordpress_post_types--experimental-filter)). Plugins can pre-stage Comments / Tags / Categories without waiting for new code in this module — the bundle treats every entry uniformly.
 
 ### `openstation_my_wordpress_post_types` — Experimental (filter)
 
@@ -3973,13 +3986,13 @@ Post type slugs rendered as sections. The default set is every post type that is
 
 The capability check has already run by the time this filter fires, so anything still in the array is editable by the current user. Adding a slug that is neither `show_in_rest` nor bridged produces a folder with no working endpoint.
 
-### `openstation_my_wordpress_post_type_entity` — Experimental (filter)
+### `openstation_my_wordpress_post_type_entity` — Experimental (filter, inert)
 
 ```php
 apply_filters( 'openstation_my_wordpress_post_type_entity', array $entity, WP_Post_Type $post_type ): array
 ```
 
-The descriptor built for a single post type, before it is appended to `openstation_my_wordpress_entities`. Same field contract as an entry in that filter.
+The descriptor built for a single post type, before it is appended to `openstation_my_wordpress_entities`. Same field contract as an entry in that filter, and **inert** with it: change a section through [`openstation_my_wordpress_app_sections`](#openstation_my_wordpress_app_sections--experimental-filter).
 
 ### `openstation_my_wordpress_post_type_rest_enabled` — Experimental (filter)
 
@@ -4063,7 +4076,7 @@ apply_filters( 'openstation_my_wordpress_woo_summary', array $data, string $type
 The merchant summary rendered in the right pane. `$type` is one of
 `product`, `order`, `coupon`, `customer`. Add keys and the bundle
 ignores them — paint them yourself by also subscribing to
-[`os.my-wordpress.preview-extras`](./javascript-reference.md#action--openstationmy-wordpresspreview-extras).
+[`os.my-wordpress.preview-extras`](./javascript-reference.md#action--osmy-wordpresspreview-extras).
 
 ```php
 apply_filters( 'openstation_my_wordpress_woo_summary_type', array|null $data, string $type, int $id ): array|null
@@ -4570,7 +4583,7 @@ The content explorer app — `apps/my-wordpress/my-wordpress.os.php` + `my-wordp
 
 **What each caller sees.** The section gate (`edit_posts` on the type) admits every Contributor, so object-level reads are checked per item. Lists query with `perm => 'readable'`, and section counts use `wp_count_posts( …, 'readable' )`, so another author's private posts reach only a caller with the type's `read_private_posts`. A row the caller cannot read past the title (another author's draft, a published row of a type with no readable front end that they cannot edit, or a post sealed by a password they have not entered) lists by title, as on `edit.php`, without its excerpt, word count or meta. Dossiers, folders and relation panes require `read_post` — or `edit_post` when `is_post_type_viewable()` is false for the type, because `read_post` passes any published row of one (`openstation_my_wordpress_can_read_post()`, which the non-REST bridge route asks too) — and the rendered body is withheld while the post is password-sealed for a caller without `edit_post`. A relation row opens only when it belongs to the post (its author, a contributor, an attached media item, one of its revisions). Account facts (email, role, registration date, and an author's email in relation rows) need `list_users` or the person themselves. Comment rows follow Core's REST read rule: approved, or written by the caller, or editable by them. Revisions need `edit_post`. Quick edit treats `private` like `publish` (both need `publish_post`), reassigning the author needs the type's `edit_others_posts`, and stickiness needs both the type's `edit_others_posts` and `publish_posts`; categories and tags need their taxonomy's `assign_terms`; a sticky or term pick from anyone else is dropped while the rest of the edit still applies. Open, quick edit, trash and bulk trash act only on rows of the section's own post type, whatever id the client sends.
 
-It discovers custom post types through the **same helpers WP Explorer uses** — `openstation_my_wordpress_eligible_post_types()`, `openstation_my_wordpress_post_type_icon()`, `openstation_my_wordpress_post_type_group()`, `openstation_my_wordpress_collect_groups()` — so the `openstation_my_wordpress_post_types`, `openstation_my_wordpress_post_type_entity` (icon/group only) and `openstation_my_wordpress_post_type_groups` filters above shape both windows. **Preview actions are shared too**: descriptors collected by `openstation_my_wordpress_preview_actions` and refined by the `os.my-wordpress.preview-actions` JS filter appear in this window's pane and context menu exactly as they do in WP Explorer — one registration, two surfaces. It is a sibling of WP Explorer (`desktop-mode-my-wordpress`), not a replacement — WP Explorer keeps its id, icon and every filter.
+It discovers custom post types through the **same helpers WP Explorer uses** — `openstation_my_wordpress_eligible_post_types()`, `openstation_my_wordpress_post_type_icon()`, `openstation_my_wordpress_post_type_group()`, `openstation_my_wordpress_collect_groups()` — so the `openstation_my_wordpress_post_types` and `openstation_my_wordpress_post_type_groups` filters above shape both windows. **Preview actions are shared too**: descriptors collected by `openstation_my_wordpress_preview_actions` and refined by the `os.my-wordpress.preview-actions` JS filter appear in this window's pane and context menu exactly as they do in WP Explorer — one registration, two surfaces. It is a sibling of WP Explorer (`desktop-mode-my-wordpress`), not a replacement — WP Explorer keeps its id, icon and every filter.
 
 The app consumes WP Explorer's **JS extension seams** too, unchanged: `os.my-wordpress.preview-extras` fires over the preview article's `header` / `meta` / `footer` slots (post, media and user kinds; the navigate-into article carries a `meta` slot), `os.my-wordpress.list-tile` fires per rendered tile after it is in the DOM, and the `os.my-wordpress.list-bands` filter groups a section's grid into the same banded layout (declared order, tone tints, count chips, unlabelled tail band). List rows carry the REST-visible fields subscribers read — registered `show_in_rest` meta under `meta`, and one term-id array per REST-exposed taxonomy keyed by `rest_base` — so a band assigner or extras painter written for WP Explorer works here without edits.
 

@@ -17,23 +17,8 @@
 import { __ } from './i18n';
 import type { AgentChatAttachment } from './agents-chat-store';
 
-interface DesktopFacade {
-	config?: { adminUrl?: string };
-	deriveWindowId?: ( url: string, adminUrl?: string ) => string;
-	windowManager?: {
-		open?: ( config: {
-			id: string;
-			baseId?: string;
-			url: string;
-			title?: string;
-			icon?: string;
-		} ) => unknown;
-	};
-}
-
-function getDesktop(): DesktopFacade | undefined {
-	return ( window as unknown as { wp?: { os?: DesktopFacade } } ).wp
-		?.os;
+function getDesktop() {
+	return window.wp?.os;
 }
 
 function adminBase(): string {

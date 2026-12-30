@@ -199,7 +199,7 @@ function openstation_compat_divi_vb_iframe_signal() {
 	// forever. Bail before doing anything in this case.
 	if ( window.parent === window.top ) { return; }
 	<?php endif; ?>
-	try { window.top.__Cypress__ = window.top.__Cypress__ || true; } catch ( e ) {}
+	try { window.top.__Cypress__ = window.top.__Cypress__ || true; } catch ( e ) { /* Another site frames this page, so the top window is not the shell. */ }
 	<?php if ( ! $is_app_frame ) : ?>
 	/*
 	 * VB-top preloader bridge.
@@ -235,8 +235,7 @@ function openstation_compat_divi_vb_iframe_signal() {
 		} );
 	}
 	function bridgeAppFrame( appFrame ) {
-		var idoc = null;
-		try { idoc = appFrame.contentDocument; } catch ( e ) {}
+		var idoc = appFrame.contentDocument;
 		if ( ! idoc ) {
 			appFrame.addEventListener( 'load', function () { bridgeAppFrame( appFrame ); }, { once: true } );
 			return;
@@ -339,7 +338,7 @@ function openstation_compat_divi_eject_iframe_patch() {
 				{ type: 'os-divi-vb-handoff', url: String( currentUrl ) },
 				window.location.origin
 			);
-		} catch ( e ) {}
+		} catch ( e ) { /* This window is already closed, so there is no shell to ask. */ }
 	}
 	function onClick( e ) {
 		if ( e.defaultPrevented ) { return; }
@@ -359,11 +358,9 @@ function openstation_compat_divi_eject_iframe_patch() {
 		postHandoff( window.location.href );
 	}
 	function attachClickListener( doc ) {
-		try {
-			if ( doc.__openStationDiviHandoffAttached ) { return; }
-			doc.__openStationDiviHandoffAttached = true;
-			doc.addEventListener( 'click', onClick, true );
-		} catch ( e ) {}
+		if ( doc.__openStationDiviHandoffAttached ) { return; }
+		doc.__openStationDiviHandoffAttached = true;
+		doc.addEventListener( 'click', onClick, true );
 	}
 	function walkAndAttach( root ) {
 		attachClickListener( root );
@@ -371,13 +368,12 @@ function openstation_compat_divi_eject_iframe_patch() {
 		try { frames = root.querySelectorAll( 'iframe' ); }
 		catch ( e ) { return; }
 		frames.forEach( function ( iframe ) {
-			try {
-				if ( iframe.contentDocument ) { walkAndAttach( iframe.contentDocument ); }
-			} catch ( e ) {}
+			// `contentDocument` is null for a frame of another origin.
+			if ( iframe.contentDocument ) { walkAndAttach( iframe.contentDocument ); }
 			if ( iframe.__openStationDiviHandoffHooked ) { return; }
 			iframe.__openStationDiviHandoffHooked = true;
 			iframe.addEventListener( 'load', function () {
-				try { if ( iframe.contentDocument ) { walkAndAttach( iframe.contentDocument ); } } catch ( e ) {}
+				if ( iframe.contentDocument ) { walkAndAttach( iframe.contentDocument ); }
 			} );
 		} );
 	}

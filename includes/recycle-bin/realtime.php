@@ -75,6 +75,8 @@ function openstation_recycle_bin_request_dirty( $set = null ) {
  * Stored as autoload=false to keep the option out of the always-
  * loaded options query — recycle-bin polling is a "you opened the
  * window, you opted in" cost, not a per-pageload cost.
+ *
+ * @return void
  */
 function openstation_recycle_bin_signal_change() {
 	$ts = (int) round( microtime( true ) * 1000 );
@@ -103,6 +105,7 @@ function openstation_recycle_bin_signal_change() {
  *
  * @param int    $post_id Post id being mutated.
  * @param string $action  One of 'trashed', 'untrashed', 'deleted'.
+ * @return void
  */
 function openstation_recycle_bin_signal_change_for_post( $post_id, $action = 'trashed' ) {
 	$post = get_post( $post_id );
@@ -184,6 +187,8 @@ function openstation_recycle_bin_should_emit_footer_signal() {
  * script is ~14 lines uncompressed, doesn't import jQuery, and is
  * a no-op when `window.parent === window` (defensive — the same
  * gate the existing chromeless bridge uses).
+ *
+ * @return void
  */
 function openstation_recycle_bin_emit_footer_signal() {
 	if ( ! openstation_recycle_bin_should_emit_footer_signal() ) {
@@ -285,6 +290,8 @@ function openstation_recycle_bin_heartbeat_received( $response, $data ) {
  *
  * Hooked together inside one bootstrap to make the wiring auditable
  * — `grep openstation_recycle_bin_signal_change` finds every emitter.
+ *
+ * @return void
  */
 function openstation_recycle_bin_register_realtime_hooks() {
 	add_action(

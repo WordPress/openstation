@@ -26,8 +26,10 @@ import { deriveWindowId } from '../utils';
 import type { Window } from './index';
 import {
 	_resetWindowChannelsForTests,
+	addParentSubscriber,
 	markWindowContentLoading,
 } from '../window-channels';
+import { getWindowContent } from '../window-links/engine';
 import {
 	clearHooksStub,
 	installHooksStub,
@@ -519,7 +521,7 @@ describe( 'iframe-bridge: os-iframe-admin-link', () => {
 		expect( win.close ).not.toHaveBeenCalled();
 	} );
 
-	test( 'a new-context link to a native screen leaves the source open', () => {
+	test( 'a link to a native screen replaces the window, unless it asked for a new context', () => {
 		bindFakeDispatcher();
 		const opened: string[] = [];
 		bindNativeUrlRemap( {
@@ -536,19 +538,32 @@ describe( 'iframe-bridge: os-iframe-admin-link', () => {
 			matches: ( _url, parsed ) => parsed.pathname.endsWith( '/edit.php' ),
 		} );
 		const { win } = mockAdminWindow( { id: 'plugins-php' } );
+		const link = { type: 'os-iframe-admin-link', url: adminUrl + 'edit.php' };
 
 		try {
-			postToWindow( win, {
-				type: 'os-iframe-admin-link',
-				url: adminUrl + 'edit.php',
-				newContext: true,
-			} );
-
+			postToWindow( win, { ...link, newContext: true } );
 			expect( opened ).toEqual( [ 'test-posts' ] );
 			expect( win.close ).not.toHaveBeenCalled();
+
+			postToWindow( win, link );
+			expect( opened ).toEqual( [ 'test-posts', 'test-posts' ] );
+			expect( win.close ).toHaveBeenCalledTimes( 1 );
 		} finally {
 			_resetNativeUrlRemap();
 		}
+	} );
+
+	test( 'a link into another admin goes to the shell, never to a window here', () => {
+		const openOtherAdmin = vi.fn();
+		const { openWindow } = bindFakeDispatcher( { openOtherAdmin } );
+		const { win, assignSpy } = mockAdminWindow( { id: 'plugins-php' } );
+		const url = window.location.origin + '/site2/wp-admin/edit.php';
+
+		postToWindow( win, { type: 'os-iframe-other-admin-link', url } );
+
+		expect( openOtherAdmin ).toHaveBeenCalledWith( url );
+		expect( openWindow ).not.toHaveBeenCalled();
+		expect( assignSpy ).not.toHaveBeenCalled();
 	} );
 
 	test( 'different-slug click opens a fresh window and leaves the source intact', () => {
@@ -1312,6 +1327,31 @@ describe( 'iframe-bridge: finished-screen handoff', () => {
 		expect( win.close ).toHaveBeenCalledTimes( 1 );
 	} );
 
+	test( 'the notice WordPress takes out of the address before load is handed on', () => {
+		// By the time the shell hears about the page, Core has already
+		// dropped `message=5` from its address bar.
+		const { openWindow } = bindFakeDispatcher();
+		const editor = window.location.origin + '/wp-admin/post.php?post=4&action=edit';
+		const landOn = ( fetched: string ) => {
+			const win = mockScreenWindow(
+				window.location.origin + '/wp-admin/revision.php?revision=31',
+			);
+			Object.defineProperty( win.iframe as HTMLIFrameElement, 'contentWindow', {
+				value: {
+					performance: { getEntriesByType: () => [ { name: fetched } ] },
+				},
+			} );
+			handleFinishedScreenHandoff( win, editor );
+			return openWindow.mock.lastCall?.[ 0 ].url;
+		};
+
+		expect( landOn( editor + '&message=5' ) ).toContain( 'message=5' );
+		// A record of some other page must not send the user there.
+		expect( landOn( window.location.origin + '/wp-admin/index.php' ) ).toContain(
+			'post.php?post=4',
+		);
+	} );
+
 	test( 'an editor the shell cannot read hands off from its head report', () => {
 		// WordPress sends the block editor with `Document-Isolation-Policy`
 		// in Chromium, so reading the frame's location throws and the
@@ -1542,5 +1582,188 @@ describe( 'iframe-bridge: content-identity titles', () => {
 			identity: { type: 'shop_order', id: 9, label: 'Order 9' },
 		} );
 		expect( order.setTitle ).toHaveBeenLastCalledWith( 'Order #9' );
+	} );
+} );
+
+describe( 'iframe-bridge: Screen Options and Help', () => {
+	test( 'the page says which panels it has, and which one is open', () => {
+		const win = mockWindow();
+		win.element.innerHTML = '<div class="os-window__screen-meta"></div>';
+		document.body.append( win.iframe as HTMLIFrameElement );
+		const posted = vi
+			.spyOn( win.iframe!.contentWindow as globalThis.Window, 'postMessage' )
+			.mockImplementation( () => {} );
+		const buttons = () =>
+			Array.from( win.element.querySelectorAll( 'button' ) ).map( ( b ) => [
+				b.getAttribute( 'aria-label' ),
+				b.getAttribute( 'aria-pressed' ),
+			] );
+
+		postToWindow( win, {
+			type: 'os-screen-meta',
+			panels: [ 'screen-options', 'help', 'no-such-panel' ],
+		} );
+		win.element.querySelector< HTMLElement >( '[data-panel="help"]' )!.click();
+
+		// The page owns the panel, so a click only asks for it.
+		expect( posted ).toHaveBeenCalledWith(
+			{ type: 'os-toggle-panel', panel: 'help' },
+			window.location.origin,
+		);
+		expect( buttons() ).toEqual( [
+			[ 'Screen Options', 'false' ],
+			[ 'Help', 'false' ],
+		] );
+
+		postToWindow( win, { type: 'os-screen-meta-state', open: 'help' } );
+		expect( buttons() ).toEqual( [
+			[ 'Screen Options', 'false' ],
+			[ 'Help', 'true' ],
+		] );
+		postToWindow( win, { type: 'os-screen-meta-state', open: null } );
+		expect( buttons() ).toEqual( [
+			[ 'Screen Options', 'false' ],
+			[ 'Help', 'false' ],
+		] );
+
+		// The next page has no panels, so the buttons go.
+		postToWindow( win, { type: 'os-screen-meta', panels: [] } );
+		expect( buttons() ).toEqual( [] );
+		win.iframe!.remove();
+	} );
+} );
+
+describe( 'iframe-bridge: what a page says about itself', () => {
+	beforeEach( () => {
+		installHooksStub();
+	} );
+	afterEach( () => {
+		clearHooksStub();
+		_resetWindowChannelsForTests();
+	} );
+
+	test( 'a press inside the page focuses its window, except in the overview', () => {
+		// There a press picks a window, and the overview handles it.
+		const onFocusRequest = vi.fn();
+		const win = mockWindow( { onFocusRequest } );
+		win.element.className = 'os-window--overview';
+		postToWindow( win, { type: 'os-focus-request' } );
+		expect( onFocusRequest ).not.toHaveBeenCalled();
+
+		win.element.className = '';
+		postToWindow( win, { type: 'os-focus-request' } );
+		expect( onFocusRequest ).toHaveBeenCalledWith( win );
+	} );
+
+	test( 'the object it shows is the object of the window, until it moves on', () => {
+		const win = mockWindow();
+		postToWindow( win, {
+			type: 'os-content-identity',
+			identity: { type: 'post', id: 42 },
+		} );
+		expect( getWindowContent( win.id ) ).toMatchObject( { type: 'post', id: 42 } );
+
+		postToWindow( win, { type: 'os-content-identity', identity: null } );
+		expect( getWindowContent( win.id ) ).toBeUndefined();
+	} );
+
+	test( 'what it publishes reaches the subscribers of that channel', () => {
+		const heard = vi.fn();
+		addParentSubscriber( 'test-window', 'cart/updated', heard );
+		const win = mockWindow();
+
+		postToWindow( win, {
+			type: 'os-window-publish',
+			channel: 'cart/updated',
+			payload: { items: 3 },
+		} );
+		postToWindow( win, { type: 'os-window-publish', channel: 'cart/emptied' } );
+
+		expect( heard.mock.calls ).toEqual( [
+			[ { items: 3 }, { windowId: 'test-window', channel: 'cart/updated' } ],
+		] );
+	} );
+
+	test( 'a link out of the admin opens as a tab of the window', () => {
+		// jsdom has no scrollIntoView.
+		Element.prototype.scrollIntoView = vi.fn();
+		const win = mockWindow( {
+			_activeTabId: 'primary',
+			_externalTabSeq: 0,
+			_externalTabs: new Map(),
+			_emitChange: vi.fn(),
+		} );
+		win.element.innerHTML =
+			'<nav class="os-window__tabs"></nav><div class="os-window__body"></div>';
+		const url = window.location.origin + '/hello-world/';
+
+		postToWindow( win, { type: 'os-external-link', url, label: 'View Post' } );
+		postToWindow( win, { type: 'os-external-link', url, label: '' } );
+
+		expect(
+			Array.from( win.element.querySelectorAll( '.os-window__tab-label' ) ).map(
+				( label ) => label.textContent,
+			),
+		).toEqual( [ 'View Post', url ] );
+		expect(
+			win.element.querySelector< HTMLIFrameElement >( '.os-window__body iframe' )!.src,
+		).toBe( url );
+		win._externalTabs.forEach( ( tab ) => tab.cancelProbe() );
+		Reflect.deleteProperty( Element.prototype, 'scrollIntoView' );
+	} );
+} );
+
+describe( 'iframe-bridge: a page that redirects to another site', () => {
+	const realLocation = window.location;
+	const service = 'https://accounts.example.com/oauth/authorize?client=1';
+	let assign: ReturnType< typeof vi.fn >;
+
+	beforeEach( () => {
+		assign = vi.fn();
+		Object.defineProperty( window, 'location', {
+			value: { origin: realLocation.origin, assign },
+			configurable: true,
+		} );
+	} );
+	afterEach( () => {
+		Object.defineProperty( window, 'location', {
+			value: realLocation,
+			configurable: true,
+		} );
+		Reflect.deleteProperty( navigator, 'userActivation' );
+	} );
+
+	const userHasClicked = ( hasBeenActive: boolean ) =>
+		Object.defineProperty( navigator, 'userActivation', {
+			value: { hasBeenActive },
+			configurable: true,
+		} );
+
+	test( 'the tab follows it, and the window goes', () => {
+		userHasClicked( true );
+		const win = mockWindow();
+		postToWindow( win, { type: 'os-iframe-offsite-redirect', url: service } );
+		expect( win.destroy ).toHaveBeenCalledTimes( 1 );
+		expect( assign ).toHaveBeenCalledWith( service );
+	} );
+
+	test( 'a window restored on such a page is dropped, and the desktop stays', () => {
+		userHasClicked( false );
+		const win = mockWindow();
+		postToWindow( win, { type: 'os-iframe-offsite-redirect', url: service } );
+		expect( win.destroy ).toHaveBeenCalledTimes( 1 );
+		expect( assign ).not.toHaveBeenCalled();
+	} );
+
+	test.each( [
+		[ 'an address on this site', realLocation.origin + '/wp-admin/' ],
+		[ 'a script', 'javascript:alert(1)' ],
+		[ 'no address at all', 'not a url' ],
+	] )( '%s is not another site', ( _label, url ) => {
+		userHasClicked( true );
+		const win = mockWindow();
+		postToWindow( win, { type: 'os-iframe-offsite-redirect', url } );
+		expect( win.destroy ).not.toHaveBeenCalled();
+		expect( assign ).not.toHaveBeenCalled();
 	} );
 } );

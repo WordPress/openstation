@@ -75,6 +75,13 @@ interface WooConfig {
 	customerBands?: WooBand[];
 }
 
+declare global {
+	interface Window {
+		/** Printed by `includes/my-wordpress/integrations/woocommerce.php`. */
+		openStationWooConfig?: WooConfig;
+	}
+}
+
 /** A name paired with the screen that edits it. */
 interface LinkedRef {
 	label: string;
@@ -300,8 +307,7 @@ const SECTION_COUPONS = 'cpt-shop_coupon';
 const SECTION_CUSTOMERS = 'wc-customers';
 
 function getConfig(): WooConfig | null {
-	const cfg = ( window as unknown as { openStationWooConfig?: WooConfig } )
-		.openStationWooConfig;
+	const cfg = window.openStationWooConfig;
 	return cfg && typeof cfg.restRoot === 'string' ? cfg : null;
 }
 
@@ -342,7 +348,7 @@ async function fetchJson< T >(
 			{ source: 'desktop-mode/woocommerce' },
 		);
 		if ( ! response.ok ) {
-			// eslint-disable-next-line no-console -- surfaces a failure the user would otherwise see as a blank panel.
+			// Surfaces a failure the user would otherwise see as a blank panel.
 			console.warn(
 				`[openstation] WooCommerce request failed: ${ response.status } ${ url }`,
 			);
@@ -354,7 +360,6 @@ async function fetchJson< T >(
 		}
 		return { data: ( await response.json() ) as T };
 	} catch ( err ) {
-		// eslint-disable-next-line no-console -- ditto.
 		console.warn(
 			`[openstation] WooCommerce request errored: ${ url }`,
 			err,
@@ -617,7 +622,7 @@ function paintPanel(
 				return;
 			}
 			shell.removeAttribute( 'aria-busy' );
-			// eslint-disable-next-line no-console -- the panel shows a summary; the console carries the cause.
+			// The panel shows a summary; the console carries the cause.
 			console.warn( '[openstation] WooCommerce panel failed to render', err );
 			fail( __( 'Could not show WooCommerce details.', 'desktop-mode' ) );
 		} );
@@ -1613,23 +1618,7 @@ addFilter(
  * @param title Window title.
  */
 function openAdminWindow( url: string, title: string ): void {
-	const os = (
-		window.wp as
-			| {
-					os?: {
-						deriveWindowId?: ( target: string ) => string;
-						windowManager?: {
-							open: ( args: {
-								id: string;
-								url: string;
-								title: string;
-								icon?: string;
-							} ) => unknown;
-						};
-					};
-			}
-			| undefined
-	)?.os;
+	const os = window.wp?.os;
 	const manager = os?.windowManager;
 	if ( ! manager || typeof manager.open !== 'function' ) {
 		window.open( url, '_blank', 'noopener,noreferrer' );
@@ -1810,24 +1799,7 @@ function announceCustomerIdentity(
 		return;
 	}
 
-	const set = (
-		window.wp as
-			| {
-					os?: {
-						relations?: {
-							set?: (
-								id: string,
-								ref: {
-									type: string;
-									id: number | string;
-									label?: string;
-								} | null,
-							) => void;
-						};
-					};
-			}
-			| undefined
-	)?.os?.relations?.set;
+	const set = window.wp?.os?.relations?.set;
 	if ( typeof set !== 'function' ) {
 		return;
 	}
@@ -1851,24 +1823,7 @@ function openCustomerWindow( customerId: number, name: string ): boolean {
 	if ( ! Number.isFinite( customerId ) || customerId <= 0 ) {
 		return false;
 	}
-	const open = (
-		window.wp as
-			| {
-					os?: {
-						openWindow?: (
-							id: string,
-							opts?: {
-								source?: string;
-								params?: Record<
-									string,
-									string | number | boolean
-								>;
-							},
-						) => boolean;
-					};
-			}
-			| undefined
-	)?.os?.openWindow;
+	const open = window.wp?.os?.openWindow;
 	if ( typeof open !== 'function' ) {
 		return false;
 	}
@@ -2108,6 +2063,7 @@ function customerStats( data: CustomerSummary ): HTMLElement {
 		),
 		statCard(
 			String( orders ),
+			// eslint-disable-next-line @wordpress/i18n-plural-placeholder -- The card shows the number above this label.
 			_n( 'Order', 'Orders', orders ),
 			data.firstOrder
 				? sprintf(
@@ -2385,14 +2341,7 @@ async function renderCustomerWindow(
  * shell reads rather than through an import, because the shell owns
  * the window lifecycle and calls in.
  */
-type NativeWindowRenderer = (
-	body: HTMLElement,
-	ctx?: { params?: Record< string, string | number | boolean > },
-) => unknown;
-
-const nativeWindowRegistry = window as unknown as {
-	openStationNativeWindows?: Record< string, NativeWindowRenderer >;
-};
+const nativeWindowRegistry = window;
 nativeWindowRegistry.openStationNativeWindows =
 	nativeWindowRegistry.openStationNativeWindows ?? {};
 

@@ -29,6 +29,9 @@ import { styles } from './os-panel.styles';
 
 export class OsPanel extends Component {
 	static props = [ 'gap', 'padding' ] as const;
+	declare gap: string | null;
+	declare padding: string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -64,8 +67,8 @@ export class OsPanel extends Component {
 	} as const;
 
 	protected render() {
-		const gap = ( this as unknown as { gap: string | null } ).gap;
-		const padding = ( this as unknown as { padding: string | null } ).padding;
+		const gap = this.gap;
+		const padding = this.padding;
 		if ( gap && /^\d+$/.test( gap ) ) {
 			this.style.setProperty( '--os-ui-panel-gap', `${ gap }px` );
 		}

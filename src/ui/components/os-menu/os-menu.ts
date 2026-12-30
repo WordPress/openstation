@@ -60,6 +60,10 @@ defineComponent( 'os-menu', OsMenu );
 
 export class OsMenuItem extends Component {
 	static props = [ 'icon', 'value', 'checked' ] as const;
+	declare icon: string | null;
+	declare value: string | null;
+	declare checked: string | null;
+
 	static styles = [ menuItemStyles ];
 
 	static help = {
@@ -122,10 +126,9 @@ export class OsMenuItem extends Component {
 	}
 
 	protected render() {
-		const icon = ( this as unknown as { icon: string | null } ).icon || '';
+		const icon = this.icon || '';
 		const isCheckbox = this.getAttribute( 'role' ) === 'menuitemcheckbox';
-		const checked =
-			( this as unknown as { checked: string | null } ).checked !== null;
+		const checked = this.checked !== null;
 		// Sync aria-checked for checkbox variants — screen readers
 		// need the live value, not just the `checked` attribute.
 		if ( isCheckbox ) {
@@ -152,7 +155,7 @@ export class OsMenuItem extends Component {
 	private _onPick( e: Event ): void {
 		e.preventDefault();
 		this.emit( 'os-menu-item-click', {
-			value: ( this as unknown as { value: string | null } ).value,
+			value: this.value,
 		} );
 	}
 }

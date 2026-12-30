@@ -271,7 +271,8 @@ export class OsStep extends Component {
 	}
 
 	protected render() {
-		const title = ( this as unknown as { title: string | null } ).title || '';
+		// Null without the attribute, though the DOM types `title` as a string.
+		const title = this.title || '';
 		this.syncRoles();
 		return html`
 			<div class="os-step__body">

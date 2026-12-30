@@ -27,6 +27,7 @@ import {
 import { activity } from '../../src/activity';
 import { addAction, HOOKS, removeAction } from '../../src/hooks';
 import type { DesktopIconServerEntry } from '../../src/types';
+import type { WindowManager } from '../../src/window-manager';
 import { installHooksStub, clearHooksStub } from './helpers/hooks-stub';
 
 function makeIcon( overrides: Partial< DesktopIconServerEntry > = {} ): DesktopIconServerEntry {
@@ -44,10 +45,11 @@ function makeIcon( overrides: Partial< DesktopIconServerEntry > = {} ): DesktopI
 function mountGrid( icons: DesktopIconServerEntry[] ): HTMLElement {
 	const host = document.createElement( 'section' );
 	document.body.appendChild( host );
-	const stubManager = {} as ConstructorParameters< typeof renderDesktopIcons >[ 2 ][ 'manager' ];
+	const stubManager = {} as WindowManager;
 	renderDesktopIcons( host, icons, {
 		openWindow: () => true,
 		manager: stubManager,
+		deriveWindowId: ( url ) => url,
 	} );
 	return host;
 }
@@ -160,11 +162,11 @@ describe( 'wp.os.icons.setBadge', () => {
 		// fingerprint changes, the renderer rebuilds. Without the
 		// badge persistence baked into the renderer this would
 		// drop the badge to nothing.
-		const stubManager = {} as ConstructorParameters< typeof renderDesktopIcons >[ 2 ][ 'manager' ];
+		const stubManager = {} as WindowManager;
 		renderDesktopIcons(
 			host,
 			[ makeIcon(), makeIcon( { id: 'other-plugin', title: 'Other' } ) ],
-			{ openWindow: () => true, manager: stubManager },
+			{ openWindow: () => true, manager: stubManager, deriveWindowId: ( url ) => url },
 		);
 		const survived = badgeNode( host, 'os-messages' );
 		expect( survived ).not.toBeNull();
@@ -174,11 +176,11 @@ describe( 'wp.os.icons.setBadge', () => {
 	test( 'rebuild does not paint a badge for icons that never had one', () => {
 		const host = mountGrid( [ makeIcon() ] );
 		setIconBadge( 'os-messages', 2 );
-		const stubManager = {} as ConstructorParameters< typeof renderDesktopIcons >[ 2 ][ 'manager' ];
+		const stubManager = {} as WindowManager;
 		renderDesktopIcons(
 			host,
 			[ makeIcon(), makeIcon( { id: 'no-badge', title: 'No badge' } ) ],
-			{ openWindow: () => true, manager: stubManager },
+			{ openWindow: () => true, manager: stubManager, deriveWindowId: ( url ) => url },
 		);
 		expect( badgeNode( host, 'no-badge' ) ).toBeNull();
 		expect( badgeNode( host, 'os-messages' )?.textContent ).toBe( '2' );

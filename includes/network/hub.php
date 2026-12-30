@@ -109,6 +109,8 @@ function openstation_network_is_hub() {
 
 /**
  * Register the list route.
+ *
+ * @return void
  */
 function openstation_network_register_hub_route() {
 	register_rest_route(

@@ -149,7 +149,7 @@ export function queryUnsavedGuard(
 		timer = window.setTimeout(
 			() => finish( false ),
 			timeoutMs,
-		) as unknown as number;
+		);
 
 		try {
 			target.postMessage(

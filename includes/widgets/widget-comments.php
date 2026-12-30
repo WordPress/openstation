@@ -18,6 +18,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Register the JS + CSS assets.
+ *
+ * @return void
  */
 function openstation_register_comments_widget_assets() {
 	$suffix  = openstation_asset_suffix();
@@ -46,6 +48,8 @@ add_action( 'init', 'openstation_register_comments_widget_assets', 5 );
 /**
  * Eagerly enqueue the CSS on shell pages so there is no flash of
  * unstyled content while the lazy JS bundle loads.
+ *
+ * @return void
  */
 function openstation_enqueue_comments_widget_styles() {
 	if ( function_exists( 'openstation_is_enabled' ) && ! openstation_is_enabled() ) {
@@ -60,6 +64,8 @@ add_action( 'admin_enqueue_scripts', 'openstation_enqueue_comments_widget_styles
 
 /**
  * Register the widget definition.
+ *
+ * @return void
  */
 function openstation_register_comments_widget() {
 	if ( ! function_exists( 'openstation_register_widget' ) ) {

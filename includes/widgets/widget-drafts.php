@@ -21,6 +21,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Register the JS + CSS assets.
+ *
+ * @return void
  */
 function openstation_register_drafts_widget_assets() {
 	$suffix  = openstation_asset_suffix();
@@ -49,6 +51,8 @@ add_action( 'init', 'openstation_register_drafts_widget_assets', 5 );
 /**
  * Eagerly enqueue the CSS on shell pages so there is no flash of
  * unstyled content while the lazy JS bundle loads.
+ *
+ * @return void
  */
 function openstation_enqueue_drafts_widget_styles() {
 	if ( function_exists( 'openstation_is_enabled' ) && ! openstation_is_enabled() ) {
@@ -64,7 +68,7 @@ add_action( 'admin_enqueue_scripts', 'openstation_enqueue_drafts_widget_styles',
 /**
  * Register the widget definition.
  *
- * @return true|WP_Error True on success, `WP_Error` when the registry
+ * @return bool|WP_Error True on success, `WP_Error` when the registry
  *                       rejects the entry (e.g. the viewer lacks
  *                       `edit_posts`), false if the registry is absent.
  */

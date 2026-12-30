@@ -189,6 +189,8 @@ add_filter( 'openstation_track_type_registrants', 'openstation_apps_track_regist
 
 /**
  * Load every app file, then let plugins add apps built in code.
+ *
+ * @return void
  */
 function openstation_apps_load() {
 	$registry = openstation_apps_registry();
@@ -209,6 +211,8 @@ add_action( 'init', 'openstation_apps_load', 10 );
 /**
  * Register the shared runtime script. Never enqueued eagerly — the
  * native-window sync loads it the first time any app window opens.
+ *
+ * @return void
  */
 function openstation_apps_register_assets() {
 	$suffix  = openstation_asset_suffix();
@@ -438,6 +442,7 @@ function openstation_apps_menu_pages( App $app ) {
  *
  * @param string $id   App id.
  * @param string $view `main` or a tab slug.
+ * @return void
  */
 function openstation_apps_render_template( $id, $view = 'main' ) {
 	printf(
@@ -449,6 +454,8 @@ function openstation_apps_render_template( $id, $view = 'main' ) {
 
 /**
  * Turn every allowed app into a native window (+ desktop icon).
+ *
+ * @return void
  */
 function openstation_apps_register_windows() {
 	$os = openstation_apps_os();
@@ -543,7 +550,7 @@ function openstation_apps_register_windows() {
 
 		$registered = openstation_register_window( $id, $window_args );
 		if ( is_wp_error( $registered ) ) {
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The app will be missing; the log says why.
 			error_log( sprintf( '[openstation] App "%s" failed to register: %s', $id, $registered->get_error_message() ) );
 			continue;
 		}
@@ -755,6 +762,8 @@ function openstation_app_rest_page_is_out_of_range( array $envelope ) {
 
 /**
  * Register the dispatch route.
+ *
+ * @return void
  */
 function openstation_apps_register_routes() {
 	register_rest_route(

@@ -188,73 +188,74 @@ import { registerNativeUrlRemap } from '../native-url-remap';
 import type { NativeWindowDef, DesktopConfig } from '../types';
 
 /**
- * Built-in keys on `wp.os` that `registerNamespace()` refuses
- * to overwrite. The runtime check inside `registerNamespace`
- * consults this allowlist; keep it in sync with
- * {@link OpenStationPublicApi}.
- *
- * Lives here (not in `desktop.ts`) because the facade is the one
- * place that owns the assembly of `wp.os.*`. A new public
- * key SHOULD be added here in the same change that adds the
- * field to the interface.
+ * Every built-in key on `wp.os`. The type keeps the list complete:
+ * `npm run typecheck` fails when a member of
+ * {@link OpenStationPublicApi} is missing here, or when a name here
+ * is no longer a member.
+ */
+const BUILT_IN_KEYS: Record< keyof OpenStationPublicApi, true > = {
+	windowManager: true, dock: true, sideDock: true, desktopLayout: true,
+	dockPlacement: true, icons: true, iconSet: true, files: true,
+	confirm: true, saveSession: true, hooks: true, HOOKS: true, isActive: true,
+	registerWallpaper: true, registerWidget: true, widgetLayer: true,
+	widgets: true, registerSystemTile: true, registerWindow: true,
+	openWindow: true, openNewWindow: true, embedAdminPage: true,
+	loadWindowScript: true, prewarmWindow: true, loadComponents: true,
+	cloneTemplate: true, onWindow: true, createInfiniteList: true,
+	startOAuth: true, repaintLoadingOverlays: true, loadVendorScript: true,
+	getWallpaperSurfaces: true, wallpaper: true, mio: true, games: true,
+	mode: true, deactivationFeedback: true, registerModule: true,
+	loadModules: true, whenReady: true, ready: true, isReady: true,
+	setDefaultWindow: true, refreshMenu: true, config: true, ai: true,
+	dragBridge: true, dragManager: true, registerCommand: true,
+	unregisterCommand: true, listCommands: true,
+	registerDestructiveAdminAction: true,
+	unregisterDestructiveAdminAction: true, listDestructiveAdminActions: true,
+	registerSettingsTab: true, unregisterSettingsTab: true,
+	listSettingsTabs: true, registerDockRailRenderer: true,
+	unregisterDockRailRenderer: true, listDockRailRenderers: true,
+	openOsSettings: true, getOsSettings: true, subscribeOsSettings: true,
+	updateOsSettings: true, resetOsSettings: true, deriveWindowId: true,
+	listSystemTiles: true, getSystemTile: true, getMenuItems: true,
+	getNavItems: true, getNav: true, renderIcon: true, applyTileClasses: true,
+	applyTileElement: true, applyTileTooltip: true, dispatchTileRendered: true,
+	isDockElement: true, registerDockSelector: true,
+	registerTitleBarButton: true, unregisterTitleBarButton: true,
+	listTitleBarButtons: true, registerWindowAction: true,
+	unregisterWindowAction: true, listWindowActions: true,
+	registerUnfocusEffect: true, unregisterUnfocusEffect: true,
+	listUnfocusEffects: true, registerWindowReveal: true,
+	unregisterWindowReveal: true, listWindowReveals: true, relations: true,
+	registerWindowLinkRenderer: true, unregisterWindowLinkRenderer: true,
+	listWindowLinkRenderers: true, registerWindowTheme: true,
+	unregisterWindowTheme: true, listWindowThemes: true,
+	applyWindowTheme: true, desktopThemes: true, registerWindowControl: true,
+	unregisterWindowControl: true, listWindowControls: true,
+	applyWindowControls: true, registerWindowSlot: true,
+	unregisterWindowSlot: true, listWindowSlots: true, applyWindowSlot: true,
+	registerWindowNotice: true, unregisterWindowNotice: true,
+	listWindowNotices: true, dismissWindowNotice: true,
+	undismissWindowNotice: true, registerWindowChrome: true,
+	unregisterWindowChrome: true, listWindowChromes: true,
+	applyWindowChrome: true, connect: true, getConnection: true,
+	broadcast: true, subscribe: true, announceContentChange: true,
+	registerPalette: true, unregisterPalette: true, listPalettes: true,
+	openPalette: true, devtools: true, createSharedStore: true, presence: true,
+	workArea: true, workspaces: true, selection: true, activity: true,
+	heartbeat: true, showToast: true, renderKeyedList: true,
+	clearKeyedList: true, registerNamespace: true, notify: true, pwa: true,
+	getWindowConfig: true, getWindowParams: true, debug: true,
+	registerNativeUrlRemap: true, fetch: true,
+};
+
+/**
+ * Names that `registerNamespace()` refuses, so a plugin can't replace
+ * a built-in by accident. `taskbar` isn't a member, but the shell
+ * still looks for a rail under that name, so it stays taken.
  */
 export const RESERVED_NAMESPACE_KEYS: ReadonlySet< string > = new Set( [
-	'windowManager', 'dock', 'sideDock', 'taskbar', 'desktopLayout',
-	'dockPlacement', 'icons', 'iconSet',
-	'files', 'confirm', 'saveSession', 'hooks', 'HOOKS',
-	'isActive', 'registerWallpaper', 'registerWidget', 'widgetLayer', 'widgets',
-	'registerSystemTile', 'registerWindow', 'openWindow', 'openNewWindow',
-	'cloneTemplate', 'onWindow', 'createInfiniteList', 'startOAuth',
-	'repaintLoadingOverlays',
-	'loadVendorScript', 'getWallpaperSurfaces', 'wallpaper', 'games', 'mode',
-	'deactivationFeedback',
-	'registerModule',
-	'loadModules', 'whenReady', 'ready', 'isReady', 'setDefaultWindow',
-	'refreshMenu', 'config', 'ai', 'dragBridge', 'dragManager', 'registerCommand',
-	'unregisterCommand', 'listCommands',
-	'registerDestructiveAdminAction', 'unregisterDestructiveAdminAction',
-	'listDestructiveAdminActions',
-	'registerSettingsTab',
-	'unregisterSettingsTab', 'listSettingsTabs',
-	'registerDockRailRenderer', 'unregisterDockRailRenderer', 'listDockRailRenderers',
-	'openOsSettings', 'getOsSettings', 'subscribeOsSettings', 'updateOsSettings',
-	'resetOsSettings',
-	'deriveWindowId',
-	'listSystemTiles', 'getSystemTile', 'getMenuItems',
-	'getNavItems', 'getNav',
-	'renderIcon',
-	'applyTileClasses', 'applyTileElement', 'applyTileTooltip',
-	'dispatchTileRendered',
-	'isDockElement', 'registerDockSelector',
-	'registerTitleBarButton',
-	'unregisterTitleBarButton', 'listTitleBarButtons',
-	'registerWindowAction', 'unregisterWindowAction', 'listWindowActions',
-	'registerUnfocusEffect', 'unregisterUnfocusEffect', 'listUnfocusEffects',
-	'registerWindowReveal', 'unregisterWindowReveal', 'listWindowReveals',
-	'relations',
-	'registerWindowLinkRenderer', 'unregisterWindowLinkRenderer',
-	'listWindowLinkRenderers',
-	'registerWindowTheme', 'unregisterWindowTheme', 'listWindowThemes',
-	'applyWindowTheme', 'desktopThemes',
-	'registerWindowControl', 'unregisterWindowControl', 'listWindowControls',
-	'applyWindowControls',
-	'registerWindowSlot', 'unregisterWindowSlot', 'listWindowSlots',
-	'applyWindowSlot',
-	'registerWindowNotice', 'unregisterWindowNotice', 'listWindowNotices',
-	'dismissWindowNotice', 'undismissWindowNotice',
-	'registerWindowChrome', 'unregisterWindowChrome', 'listWindowChromes',
-	'applyWindowChrome',
-	'connect', 'getConnection',
-	'broadcast', 'subscribe', 'announceContentChange',
-	'registerPalette', 'unregisterPalette',
-	'listPalettes', 'openPalette', 'devtools', 'createSharedStore',
-	'presence', 'workArea', 'selection', 'activity', 'heartbeat', 'showToast',
-	'renderKeyedList',
-	'clearKeyedList', 'registerNamespace',
-	'notify', 'pwa',
-	'getWindowConfig', 'getWindowParams', 'debug',
-	'registerNativeUrlRemap',
-	'fetch',
+	...Object.keys( BUILT_IN_KEYS ),
+	'taskbar',
 ] );
 
 /**
@@ -603,32 +604,31 @@ export function buildPublicApi( deps: BuildPublicApiDeps ): OpenStationPublicApi
 		clearKeyedList,
 		registerNamespace: ( name: string, api: object ) => {
 			if ( typeof name !== 'string' || name === '' ) {
-				// eslint-disable-next-line no-console
 				console.warn(
 					'[openstation] registerNamespace: name must be a non-empty string',
 				);
 				return;
 			}
 			if ( ! api || typeof api !== 'object' ) {
-				// eslint-disable-next-line no-console
 				console.warn(
 					`[openstation] registerNamespace("${ name }"): api must be an object`,
 				);
 				return;
 			}
 			if ( RESERVED_NAMESPACE_KEYS.has( name ) ) {
-				// eslint-disable-next-line no-console
 				console.warn(
 					`[openstation] registerNamespace("${ name }"): name is reserved by the shell — pick a plugin-specific key`,
 				);
 				return;
 			}
-			( desktopApi as unknown as Record< string, unknown > )[ name ] = api;
+			( desktopApi as OpenStationPublicApi & Record< string, unknown > )[ name ] = api;
 			// `wp.os` is the boot shim with this literal's members COPIED
 			// onto it (`installPublicApi`), not this object — so a write
 			// here alone never reached the page. The app runtime's
 			// `wp.os.apps` was the namespace that showed it.
-			const live = window.wp?.os as unknown as Record< string, unknown > | undefined;
+			const live = window.wp?.os as
+				| ( OpenStationPublicApi & Record< string, unknown > )
+				| undefined;
 			if ( live && live !== ( desktopApi as unknown ) ) {
 				live[ name ] = api;
 			}
@@ -764,7 +764,7 @@ export function installPublicApi( api: OpenStationPublicApi ): void {
 		return;
 	}
 	Object.assign(
-		window.wp.os as unknown as Record< string, unknown >,
-		api as unknown as Record< string, unknown >,
+		window.wp.os,
+		api,
 	);
 }

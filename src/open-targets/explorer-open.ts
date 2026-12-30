@@ -9,9 +9,8 @@
  * object is threaded through a shared store — the same contract
  * `footprint-target.ts` uses for people:
  *
- *   1. A caller invokes {@link openExplorerDetail} /
- *      {@link openExplorerMedia}, which stashes the target here and
- *      opens (or focuses) the app window.
+ *   1. A caller invokes {@link openExplorerDetail}, which stashes the
+ *      target here and opens (or focuses) the app window.
  *   2. The app's client view consumes the pending target on mount
  *      (cold open) or on the subscription (warm, already-open
  *      window), navigates, and clears it. See
@@ -74,18 +73,7 @@ function stash( target: Omit< ExplorerOpenTarget, 'requestedAt' > ): void {
 }
 
 function openApp( source: string ): void {
-	const open = (
-		window.wp as
-			| {
-					os?: {
-						openWindow?: (
-							id: string,
-							opts?: { source?: string },
-						) => boolean | undefined;
-					};
-			}
-			| undefined
-	)?.os?.openWindow;
+	const open = window.wp?.os?.openWindow;
 	open?.( WINDOW_ID, { source } );
 }
 
@@ -115,29 +103,4 @@ export function openExplorerDetail( args: {
 		title: args.postTitle ?? '',
 	} );
 	openApp( 'my-wordpress/open-detail' );
-}
-
-/**
- * Open a media item — the Media section with the item's pane (its
- * facts and the "used in" scan) — in the explorer.
- *
- * @param args            Target descriptor.
- * @param args.mediaId    The attachment.
- * @param args.mediaTitle Optional breadcrumb placeholder title.
- */
-export function openExplorerMedia( args: {
-	mediaId: number;
-	mediaTitle?: string;
-} ): void {
-	const id = Number( args.mediaId );
-	if ( ! Number.isFinite( id ) || id <= 0 ) {
-		return;
-	}
-	stash( {
-		kind: 'media',
-		entityId: 'media',
-		id,
-		title: args.mediaTitle ?? '',
-	} );
-	openApp( 'my-wordpress/open-media' );
 }

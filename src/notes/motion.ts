@@ -7,8 +7,6 @@
  *     the paper takes a one-frame squash on impact, spring-settles
  *     with a decaying paper shiver, and a ripple ring expands from
  *     the pin anchor.
- *   - `playPinPullOut()` — pin tilts back out and lifts as its
- *     shadow diverges; the paper sags, held by one point.
  *   - `startPendulum()` — while a note is carried by its pin, the
  *     paper swings from the needle tip driven by the drag's
  *     horizontal velocity (under-damped spring, ~one visible swing).
@@ -46,7 +44,10 @@ function animate(
 	return el
 		.animate( keyframes, options )
 		.finished.then( () => undefined )
-		.catch( () => undefined );
+		.catch( () => {
+			// A cancelled animation rejects. The sequence goes on as if
+			// this step had ended.
+		} );
 }
 
 export interface PinInsertionParts {
@@ -127,26 +128,6 @@ export async function playPinInsertion( parts: PinInsertionParts ): Promise< voi
 		{ duration: 370 * tempo, easing: EASE_GLIDE, fill: 'forwards' },
 	);
 	await Promise.all( [ paperSettle, pinSettle ] );
-}
-
-/**
- * Pull the pin out (played on the REAL note just before the ghost
- * takes over; the note then drops to its "imprint" look via CSS).
- */
-export function playPinPullOut( pin: Element, restRotation = 0 ): Promise< void > {
-	if ( prefersReducedMotion() ) {
-		return Promise.resolve();
-	}
-	return animate(
-		pin,
-		[
-			{ transform: `translate(0, 0) rotate(${ restRotation }deg) scale(1)` },
-			{
-				transform: `translate(4px, -12px) rotate(${ restRotation - 18 }deg) scale(1.12)`,
-			},
-		],
-		{ duration: 200, easing: EASE_GLIDE, fill: 'forwards' },
-	);
 }
 
 /** One-shot expanding "thunk" ripple at the pin anchor. */

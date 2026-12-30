@@ -106,6 +106,8 @@ function openstation_stored_files_max_upload_bytes( $user_id ) {
 
 /**
  * Permission: base files gate + the upload capability.
+ *
+ * @return true|WP_Error
  */
 function openstation_files_rest_uploads_permission() {
 	$base = openstation_files_rest_permission();
@@ -124,6 +126,8 @@ function openstation_files_rest_uploads_permission() {
 
 /**
  * Register the upload route.
+ *
+ * @return void
  */
 function openstation_files_register_upload_rest_routes() {
 	register_rest_route(

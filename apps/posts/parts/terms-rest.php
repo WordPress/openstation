@@ -134,6 +134,8 @@ function openstation_posts_window_readable_status_clause( array $object_types ) 
  * REST view context. The per-term query is one cheap COUNT(*) on a
  * pre-indexed join, so 50 terms = 50 light queries — acceptable for
  * an admin UI.
+ *
+ * @return void
  */
 function openstation_posts_window_register_count_field() {
 	foreach ( array( 'category', 'post_tag' ) as $taxonomy ) {
@@ -183,6 +185,8 @@ add_action( 'rest_api_init', 'openstation_posts_window_register_count_field' );
  * in one stroke — no enumerating keys, no race window where an
  * old entry might still be served. Stale entries fall out of the
  * DB naturally via the transient TTL.
+ *
+ * @return int
  */
 function openstation_posts_window_terms_cache_version() {
 	$v = (int) get_option( 'desktop_mode_terms_cache_version', 0 );
@@ -204,6 +208,8 @@ function openstation_posts_window_terms_cache_version() {
  * The signature is intentionally argument-tolerant — each hook
  * passes different positional args (object_id, term_id, taxonomy,
  * …) and PHP just ignores extras for a no-param target.
+ *
+ * @return void
  */
 function openstation_posts_window_terms_cache_invalidate() {
 	$v = openstation_posts_window_terms_cache_version();
@@ -255,6 +261,8 @@ add_action( 'before_delete_post', 'openstation_posts_window_terms_cache_invalida
  * for.
  *
  * GET `/desktop-mode/v1/term-counts?taxonomy=category&ids=1,4,7`
+ *
+ * @return void
  */
 function openstation_posts_window_register_term_counts_route() {
 	register_rest_route(
@@ -419,6 +427,8 @@ function openstation_posts_window_term_counts_callback( $request ) {
  * trash, auto-draft and inherit never are. Post type is bounded to
  * the taxonomy's declared `object_type` so e.g. page-attached terms
  * don't bleed into the post-tag graph.
+ *
+ * @return void
  */
 function openstation_posts_window_register_tag_cooccurrence_route() {
 	register_rest_route(
@@ -552,8 +562,10 @@ function openstation_posts_window_tag_cooccurrence_callback( $request ) {
 	// Group term ids per post, then emit pair counts. Sort each
 	// post's term list so we can walk i<j and double-write into the
 	// symmetric pair map (a→b and b→a both get incremented).
-	$pairs       = array(); // term_id => array( neighbor_id => shared_count )
-	$current_id  = 0;
+	/** @var array<int, array<int, int>> $pairs Term id => ( neighbor id => shared count ). */
+	$pairs      = array();
+	$current_id = 0;
+	/** @var int[] $current_set */
 	$current_set = array();
 	$flush       = function () use ( &$current_set, &$pairs ) {
 		$ids = array_values( array_unique( $current_set ) );

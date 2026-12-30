@@ -269,7 +269,8 @@
    experience at any width (a wide browser previewing it, a phone
    turned sideways), which no size query can express. A container
    query and a stamp selector cannot share one rule list, so the
-   block is repeated on purpose — keep the two in step. */
+   block is repeated on purpose. `mobile-lists.test.ts` compares
+   the two. */
 html[data-os-mode="mobile"] .os-app-list__toolbar {
 	gap: 8px;
 	padding: 8px 10px;

@@ -12,6 +12,9 @@
  *
  * Load-bearing for the admin-bar relocation: Mio → Overview → System →
  * Trash has to hold whenever each of them happens to arrive.
+ *
+ * Then the user has the last word: a tile dragged along the rail stays
+ * where it was dropped, and the new order is saved.
  */
 
 import { beforeEach, afterEach, describe, expect, test, vi } from 'vitest';
@@ -220,6 +223,161 @@ describe( 'system tile order', () => {
 		expect(
 			container.querySelector( '.os-dock__separator' ),
 		).not.toBeNull();
+	} );
+} );
+
+describe( 'dragging a tile to a new place', () => {
+	let container: HTMLElement;
+	let dock: Dock;
+	let saved: string[][];
+	let opened: string[];
+
+	const tiles = () => Array.from( container.querySelectorAll< HTMLElement >( '.os-dock__item' ) );
+	const order = () => idsIn( container, '.os-dock__scroll' );
+	const move = ( x: number, y = 20 ) =>
+		document.dispatchEvent( pointerEvent( 'pointermove', x, y ) );
+	const drop = ( x: number, y = 20 ) =>
+		document.dispatchEvent( pointerEvent( 'pointerup', x, y ) );
+
+	/** A rail of 40px tiles a, b, c, laid out in the order they are painted. */
+	function mountRail( orientation: 'left' | 'bottom' = 'bottom' ): void {
+		container = document.createElement( 'nav' );
+		container.className = 'os-dock';
+		document.body.appendChild( container );
+		dock = new Dock( container, makeManagerStub(), [], '/wp-admin/', orientation );
+		for ( const id of [ 'a', 'b', 'c' ] ) {
+			dock.appendSystemItem( tile( id, { onOpen: () => opened.push( id ) } ) );
+		}
+		const slot = ( el: HTMLElement ) => {
+			const start = tiles().indexOf( el ) * 40;
+			const [ left, top ] = orientation === 'bottom' ? [ start, 0 ] : [ 0, start ];
+			return { left, top, width: 40, height: 40 } as DOMRect;
+		};
+		for ( const el of tiles() ) {
+			el.getBoundingClientRect = () => slot( el );
+		}
+		// The stylesheet takes the dragged tile out of hit testing.
+		document.elementFromPoint = ( x, y ) =>
+			tiles().find( ( el ) => {
+				const { left, top } = slot( el );
+				return (
+					! el.classList.contains( 'os-dock__item--dragging' ) &&
+					x >= left && x < left + 40 && y >= top && y < top + 40
+				);
+			} ) ?? null;
+	}
+
+	function press( id: string, x: number, y = 20 ): HTMLElement {
+		const el = tiles().find( ( each ) => each.dataset.systemId === id )!;
+		el.dispatchEvent( pointerEvent( 'pointerdown', x, y, el ) );
+		return el;
+	}
+
+	beforeEach( () => {
+		vi.useFakeTimers();
+		installHooksStub();
+		saved = [];
+		opened = [];
+		Object.assign( window.wp!, {
+			os: {
+				getOsSettings: () => ( { navOrder: [] } ),
+				updateOsSettings: ( patch: { navOrder: string[] } ) => saved.push( patch.navOrder ),
+			},
+		} );
+	} );
+
+	afterEach( () => {
+		dock.destroy();
+		clearHooksStub();
+		vi.useRealTimers();
+		Reflect.deleteProperty( document, 'elementFromPoint' );
+		document.body.innerHTML = '';
+	} );
+
+	test( 'the order is saved once, and letting go does not open the tile', () => {
+		mountRail();
+		const c = press( 'c', 100 );
+		move( 50 );
+		expect( order() ).toEqual( [ 'a', 'c', 'b' ] );
+		move( 10 );
+		expect( order() ).toEqual( [ 'c', 'a', 'b' ] );
+		expect( saved ).toEqual( [] );
+		drop( 10 );
+		expect( saved ).toEqual( [ [ 'c', 'a', 'b' ] ] );
+
+		// The browser sends a click right after the release.
+		const button = c.querySelector< HTMLElement >( '.os-dock__item-primary' )!;
+		button.click();
+		expect( opened ).toEqual( [] );
+		vi.advanceTimersByTime( 250 );
+		button.click();
+		expect( opened ).toEqual( [ 'c' ] );
+
+		// Nothing keeps a half-played slide.
+		tiles().forEach( ( el ) => el.dispatchEvent( new Event( 'transitionend' ) ) );
+		expect( tiles().map( ( el ) => el.style.transform + el.style.transition ) ).toEqual( [ '', '', '' ] );
+	} );
+
+	test( 'a side rail goes by height, and past the middle of a tile means after it', () => {
+		mountRail( 'left' );
+		press( 'a', 20, 20 );
+		move( 20, 90 );
+		expect( order() ).toEqual( [ 'b', 'a', 'c' ] );
+		move( 20, 110 );
+		drop( 20, 110 );
+		expect( saved ).toEqual( [ [ 'b', 'c', 'a' ] ] );
+	} );
+
+	test( 'a click that shakes a little is still a click', () => {
+		mountRail();
+		const b = press( 'b', 60 );
+		move( 63 );
+		drop( 63 );
+		b.querySelector< HTMLElement >( '.os-dock__item-primary' )!.click();
+		expect( opened ).toEqual( [ 'b' ] );
+		expect( saved ).toEqual( [] );
+	} );
+
+	test.each( [
+		[ 'Escape', () => document.dispatchEvent( new KeyboardEvent( 'keydown', { key: 'Escape' } ) ) ],
+		[ 'another window taking the focus', () => window.dispatchEvent( new Event( 'blur' ) ) ],
+		[ 'the browser taking the pointer', () => document.dispatchEvent( pointerEvent( 'pointercancel', 10, 20 ) ) ],
+		[ 'the tab going to the background', () => {
+			vi.spyOn( document, 'visibilityState', 'get' ).mockReturnValue( 'hidden' );
+			document.dispatchEvent( new Event( 'visibilitychange' ) );
+			vi.restoreAllMocks();
+		} ],
+	] )( '%s puts the tile back and saves nothing', ( _what, interrupt ) => {
+		mountRail();
+		press( 'c', 100 );
+		move( 10 );
+		expect( order() ).toEqual( [ 'c', 'a', 'b' ] );
+		interrupt();
+		expect( order() ).toEqual( [ 'a', 'b', 'c' ] );
+		move( 10 );
+		drop( 10 );
+		expect( order() ).toEqual( [ 'a', 'b', 'c' ] );
+		expect( saved ).toEqual( [] );
+	} );
+
+	test.each( [
+		[ 'whose release never came', () => {} ],
+		[ 'whose rail was rebuilt under it', () => {
+			dock.destroy();
+			container.remove();
+			mountRail();
+		} ],
+	] )( 'a drag %s does not follow the next one', ( _what, lose ) => {
+		mountRail();
+		const lost = press( 'c', 100 );
+		move( 90 );
+		lose();
+
+		press( 'a', 20 );
+		move( 110 );
+		expect( lost.style.transform ).toBe( '' );
+		drop( 110 );
+		expect( saved ).toEqual( [ [ 'b', 'c', 'a' ] ] );
 	} );
 } );
 

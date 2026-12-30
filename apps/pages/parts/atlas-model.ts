@@ -20,7 +20,6 @@ export const SHEET_WIDTH = 300;
 export const SHEET_HEIGHT = 258;
 export const PREVIEW_WIDTH = 1440;
 export const PREVIEW_HEIGHT = 900;
-export const PREVIEW_SCALE = 0.2;
 
 export const pageTitle = ( page: AtlasPage ): string => decodeHTML( page.title.rendered ) || __( '(no title)' );
 

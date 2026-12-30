@@ -1,4 +1,4 @@
-# Keep the commit-SHA pins in .github/workflows/ up to date via PRs.
+# Keep the commit-SHA pins in .github/workflows/ and the packages up to date via PRs.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -11,3 +11,66 @@ updates:
     # updates only; security updates are never delayed.
     cooldown:
       default-days: 7
+  # One PR a month for everything that promises not to break. New major versions
+  # are ours to do by hand, and `npm outdated` lists them: they need changes in
+  # our code, or only install together with others (ESLint and its plugins). Left
+  # to Dependabot, each becomes a PR of its own that cannot pass, and that
+  # package's smaller updates drop out of the monthly one.
+  - package-ecosystem: npm
+    directories:
+      - /
+      - /extensions/desktop-mode-popup-siege
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+  # The same for the desktop app, except for Electron: each of its major
+  # versions gets security fixes for about six months, so Dependabot offers the
+  # next one. CI never starts the app, so try it before you merge that PR (see
+  # the README in the folder). `ignore` can't say "all but one": a package that
+  # is added there needs its line here.
+  - package-ecosystem: npm
+    directory: /extensions/openstation-electron-adapter
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@wordpress/eslint-plugin'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'electron-builder'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'eslint'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'globals'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'jsdom'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'typescript-eslint'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'vite'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'vitest'
+        update-types: ['version-update:semver-major']
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]

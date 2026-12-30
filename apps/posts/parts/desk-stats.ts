@@ -10,7 +10,7 @@ export function countWords( markup: string ): number {
 	doc.querySelectorAll( 'script, style' ).forEach( ( node ) => node.remove() );
 	doc.querySelectorAll( 'p, div, li, h1, h2, h3, h4, h5, h6, br' ).forEach( ( node ) => node.append( doc.createTextNode( ' ' ) ) );
 	const text = doc.body.textContent || '';
-	const Segmenter = ( Intl as unknown as { Segmenter?: new ( locale: undefined, options: { granularity: 'word' } ) => { segment( input: string ): Iterable< { isWordLike: boolean } > } } ).Segmenter;
+	const Segmenter = ( Intl as typeof Intl & { Segmenter?: new ( locale: undefined, options: { granularity: 'word' } ) => { segment( input: string ): Iterable< { isWordLike: boolean } > } } ).Segmenter;
 	return Segmenter ? Array.from( new Segmenter( undefined, { granularity: 'word' } ).segment( text ) ).filter( ( part ) => part.isWordLike ).length : ( text.match( /[\p{L}\p{N}]+/gu ) || [] ).length;
 }
 

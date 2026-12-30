@@ -14,6 +14,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Register the route.
+ *
+ * @return void
  */
 function openstation_register_deactivation_feedback_route() {
 	register_rest_route(

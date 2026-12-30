@@ -19,6 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @param State $state State.
  * @param Os    $os    Host handle.
+ * @return void
  */
 function mount_plugins( State $state, Os $os ) {
 	$view = $os->stored( 'installed-view', 'cards' );
@@ -33,6 +34,7 @@ function mount_plugins( State $state, Os $os ) {
  * @param Os    $os    Host handle.
  * @param array $args  Action arguments.
  * @throws \InvalidArgumentException When the requested view is unsupported.
+ * @return void
  */
 function save_installed_view( State $state, Os $os, array $args ) {
 	$view = $args['view'] ?? '';

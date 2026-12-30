@@ -208,16 +208,7 @@ export function handleWindowMessage( win: Window, event: MessageEvent ): void {
 	// instances don't need to know about it; null-check guards
 	// startup ordering (the listener runs before `init()` in tests).
 	if ( typeof data.type === 'string' && data.type.startsWith( 'os-bridge-' ) ) {
-		const bridge = (
-			window as unknown as {
-				__openStationConnectionBridge?: {
-					routeIncomingFromIframe(
-						msg: unknown,
-						fromWindowId?: string,
-					): void;
-				};
-			}
-		).__openStationConnectionBridge;
+		const bridge = window.__openStationConnectionBridge;
 		bridge?.routeIncomingFromIframe( data, win.id );
 	}
 

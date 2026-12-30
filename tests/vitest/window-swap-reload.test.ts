@@ -13,6 +13,8 @@
  *   - post-swap overlay contract: a later classic `reload()` still
  *     clears the loading overlay via the re-wired `load` handler
  *   - `WINDOW_RELOADED` fires with `silent: true` on completion
+ *   - on a page open as a tab of the window: that page reloads the
+ *     ordinary way, and the one behind it stays as it was
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { WindowManager } from '../../src/window-manager';
@@ -276,6 +278,31 @@ describe( 'Window.swapReload', () => {
 			windowId: 'sw5',
 			silent: true,
 		} );
+	} );
+
+	test( 'with a page open as a tab, only that page reloads', async () => {
+		Element.prototype.scrollIntoView = vi.fn();
+		const win = await manager.open( openConfig( 'sw8' ) );
+		win.iframe!.dispatchEvent( new Event( 'load' ) );
+		const list = { location: { reload: vi.fn() } };
+		Object.defineProperty( win.iframe!, 'contentWindow', { value: list } );
+		win.addExternalTab( 'https://shop.example/hello/', 'View' );
+		const page = { location: { reload: vi.fn() } };
+		Object.defineProperty(
+			win.element.querySelector( '.os-window__iframe--external' )!,
+			'contentWindow',
+			{ value: page },
+		);
+		const log = recordActions( hooks, [ HOOKS.WINDOW_RELOADED ] );
+
+		win.swapReload();
+
+		expect( page.location.reload ).toHaveBeenCalledTimes( 1 );
+		expect( list.location.reload ).not.toHaveBeenCalled();
+		expect( win.element.querySelector( BUFFER_SELECTOR ) ).toBeNull();
+		expect( log.map( ( entry ) => entry.args[ 0 ] ) ).toEqual( [
+			{ windowId: 'sw8', url: 'https://shop.example/hello/' },
+		] );
 	} );
 
 	test( 'a cross-origin URL is rejected — no buffer created', async () => {

@@ -88,7 +88,7 @@ describe( 'File Associations OS Settings tab', () => {
 			handler: { kind: 'url', url: () => '' },
 		} );
 		rest.installRestDeps( { baseUrl: 'https://example.test/files', nonce: 'n' } );
-		const fetchSpy = vi.fn( async () =>
+		const fetchSpy = vi.fn< typeof fetch >( async () =>
 			new Response( JSON.stringify( { associations: { post: 'classic' } } ), {
 				status: 200,
 				headers: { 'Content-Type': 'application/json' },

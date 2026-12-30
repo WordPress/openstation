@@ -39,15 +39,12 @@ import type { Window } from './index';
  * The strip's own DOM behaviour lives in `tab-strip.ts`, which imports
  * nothing — so a feature bundle can declare a window's tabs without
  * dragging in the toast layer and the iframe helpers this module
- * needs. Re-exported here because `positionTabPlate` was part of this
- * module's public surface before the split.
+ * needs. The shell reaches it through here.
  */
 export {
 	activatePanelTab,
 	handleTabStripKeydown,
-	positionTabPlate,
 	setPanelTabs,
-	syncTabRoving,
 } from './tab-strip';
 export type { PanelTabEntry } from './tab-strip';
 // Pre-registered globally by the lazy shell-overlays bundle — see src/shell-overlays/entry.ts.
@@ -439,7 +436,7 @@ export function addExternalTab(
 		}
 		iframe.removeEventListener( 'load', onLoad );
 		fallbackToBrowserTab( win, tabId );
-	}, EXTERNAL_IFRAME_READY_TIMEOUT_MS ) as unknown as number;
+	}, EXTERNAL_IFRAME_READY_TIMEOUT_MS );
 
 	const cancelProbe = (): void => {
 		iframe.removeEventListener( 'load', onLoad );

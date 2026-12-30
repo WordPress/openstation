@@ -174,7 +174,11 @@ function openstation_window_theme_script_registry( $handle = '', $value = null )
 	return isset( $store[ (string) $handle ] ) ? $store[ (string) $handle ] : false;
 }
 
-/** Flush the theme-script registry. Tests only. */
+/**
+ * Flush the theme-script registry. Tests only.
+ *
+ * @return void
+ */
 function openstation_flush_window_theme_script_registry() {
 	openstation_window_theme_script_registry( '__flush__' );
 }
@@ -204,7 +208,11 @@ function openstation_window_theme_registry( $id = '', $entry = null ) {
 	return isset( $store[ (string) $id ] ) ? $store[ (string) $id ] : null;
 }
 
-/** Flush the theme registry. Tests only. */
+/**
+ * Flush the theme registry. Tests only.
+ *
+ * @return void
+ */
 function openstation_flush_window_theme_registry() {
 	openstation_window_theme_registry( '__flush__' );
 }
@@ -404,7 +412,13 @@ function openstation_register_window_control( $args = array() ) {
 	return true;
 }
 
-/** @internal */
+/**
+ * @internal
+ *
+ * @param string    $handle Script handle to read or write.
+ * @param bool|null $value  Pass `true` to register; `null` to read only.
+ * @return array|bool When called with no args returns the full store.
+ */
 function openstation_window_control_script_registry( $handle = '', $value = null ) {
 	static $store = array();
 
@@ -421,12 +435,22 @@ function openstation_window_control_script_registry( $handle = '', $value = null
 	return isset( $store[ (string) $handle ] ) ? $store[ (string) $handle ] : false;
 }
 
-/** Tests only. */
+/**
+ * Tests only.
+ *
+ * @return void
+ */
 function openstation_flush_window_control_script_registry() {
 	openstation_window_control_script_registry( '__flush__' );
 }
 
-/** @internal */
+/**
+ * @internal
+ *
+ * @param string     $id    Control id to read or write.
+ * @param array|null $entry Entry to store, or `null` to read.
+ * @return array|null When called with no args returns the full store.
+ */
 function openstation_window_control_registry( $id = '', $entry = null ) {
 	static $store = array();
 
@@ -443,7 +467,11 @@ function openstation_window_control_registry( $id = '', $entry = null ) {
 	return isset( $store[ (string) $id ] ) ? $store[ (string) $id ] : null;
 }
 
-/** Tests only. */
+/**
+ * Tests only.
+ *
+ * @return void
+ */
 function openstation_flush_window_control_registry() {
 	openstation_window_control_registry( '__flush__' );
 }
@@ -640,7 +668,13 @@ function openstation_register_window_slot( $args = array() ) {
 	return true;
 }
 
-/** @internal */
+/**
+ * @internal
+ *
+ * @param string    $handle Script handle to read or write.
+ * @param bool|null $value  Pass `true` to register; `null` to read only.
+ * @return array|bool When called with no args returns the full store.
+ */
 function openstation_window_slot_script_registry( $handle = '', $value = null ) {
 	static $store = array();
 
@@ -657,12 +691,22 @@ function openstation_window_slot_script_registry( $handle = '', $value = null ) 
 	return isset( $store[ (string) $handle ] ) ? $store[ (string) $handle ] : false;
 }
 
-/** Tests only. */
+/**
+ * Tests only.
+ *
+ * @return void
+ */
 function openstation_flush_window_slot_script_registry() {
 	openstation_window_slot_script_registry( '__flush__' );
 }
 
-/** @internal */
+/**
+ * @internal
+ *
+ * @param string     $id    Slot id to read or write.
+ * @param array|null $entry Entry to store, or `null` to read.
+ * @return array|null When called with no args returns the full store.
+ */
 function openstation_window_slot_registry( $id = '', $entry = null ) {
 	static $store = array();
 
@@ -679,7 +723,11 @@ function openstation_window_slot_registry( $id = '', $entry = null ) {
 	return isset( $store[ (string) $id ] ) ? $store[ (string) $id ] : null;
 }
 
-/** Tests only. */
+/**
+ * Tests only.
+ *
+ * @return void
+ */
 function openstation_flush_window_slot_registry() {
 	openstation_window_slot_registry( '__flush__' );
 }
@@ -847,7 +895,13 @@ function openstation_register_window_chrome( $args = array() ) {
 	return true;
 }
 
-/** @internal */
+/**
+ * @internal
+ *
+ * @param string    $handle Script handle to read or write.
+ * @param bool|null $value  Pass `true` to register; `null` to read only.
+ * @return array|bool When called with no args returns the full store.
+ */
 function openstation_window_chrome_script_registry( $handle = '', $value = null ) {
 	static $store = array();
 
@@ -864,12 +918,22 @@ function openstation_window_chrome_script_registry( $handle = '', $value = null 
 	return isset( $store[ (string) $handle ] ) ? $store[ (string) $handle ] : false;
 }
 
-/** Tests only. */
+/**
+ * Tests only.
+ *
+ * @return void
+ */
 function openstation_flush_window_chrome_script_registry() {
 	openstation_window_chrome_script_registry( '__flush__' );
 }
 
-/** @internal */
+/**
+ * @internal
+ *
+ * @param string     $id    Chrome id to read or write.
+ * @param array|null $entry Entry to store, or `null` to read.
+ * @return array|null When called with no args returns the full store.
+ */
 function openstation_window_chrome_registry( $id = '', $entry = null ) {
 	static $store = array();
 
@@ -886,7 +950,11 @@ function openstation_window_chrome_registry( $id = '', $entry = null ) {
 	return isset( $store[ (string) $id ] ) ? $store[ (string) $id ] : null;
 }
 
-/** Tests only. */
+/**
+ * Tests only.
+ *
+ * @return void
+ */
 function openstation_flush_window_chrome_registry() {
 	openstation_window_chrome_registry( '__flush__' );
 }

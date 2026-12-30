@@ -129,7 +129,6 @@ export function bootNonceRefresh(): void {
 				} catch ( err ) {
 					// One bad updater shouldn't strand peers. Log
 					// loudly so plugin authors notice.
-					// eslint-disable-next-line no-console
 					console.error(
 						`[desktop-mode/nonce-refresh] updater for "${ action }" threw:`,
 						err,
@@ -236,18 +235,14 @@ function readShellConfig(): { restNonce?: unknown } | undefined {
 	if ( typeof window === 'undefined' ) {
 		return undefined;
 	}
-	return ( window as unknown as {
-		openStationConfig?: { restNonce?: unknown };
-	} ).openStationConfig;
+	return window.openStationConfig;
 }
 
 function readWindowConfigs(): Record< string, unknown > | undefined {
 	if ( typeof window === 'undefined' ) {
 		return undefined;
 	}
-	return ( window as unknown as {
-		openStationWindowConfig?: Record< string, unknown >;
-	} ).openStationWindowConfig;
+	return window.openStationWindowConfig;
 }
 
 /**

@@ -82,11 +82,7 @@ export interface CrossFrameDropContext {
 
 /** Read the shell's bridge, if it has booted. */
 function bridgePayload(): DragBridgePayload | null {
-	const bridge = (
-		window as {
-			wp?: { os?: { dragBridge?: { getPayload(): DragBridgePayload | null } } };
-		}
-	).wp?.os?.dragBridge;
+	const bridge = window.wp?.os?.dragBridge;
 	if ( ! bridge ) {
 		return null;
 	}

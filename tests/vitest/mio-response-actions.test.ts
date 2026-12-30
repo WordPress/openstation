@@ -20,7 +20,6 @@ beforeEach( () => { vi.stubGlobal( 'ResizeObserver', class { observe() {} discon
 afterEach( () => { vi.unstubAllGlobals(); document.body.innerHTML = ''; vi.restoreAllMocks(); } );
 
 test( 'confirmed receipt binds Preview to its original form; clicks do not call the provider or save again', async () => {
-	let selected = 42;
 	const savedForms = new Map( [ [ 'receipt-42', 42 ] ] );
 	const preview = vi.fn(); const ability = save(); const write = vi.spyOn( ability, 'run' );
 	let received!: MioResponseContext;
@@ -37,8 +36,8 @@ test( 'confirmed receipt binds Preview to its original form; clicks do not call 
 	expect( Object.isFrozen( received.summary ) ).toBe( true );
 	expect( received.summary.confirmedWrites ).toBe( 1 );
 	expect( message.actionIds![ 0 ] ).not.toBe( 'preview' );
-	selected = 77; await run( session, message ); await run( session, message );
-	expect( selected ).toBe( 77 ); expect( preview.mock.calls ).toEqual( [ [ 42 ], [ 42 ] ] );
+	await run( session, message ); await run( session, message );
+	expect( preview.mock.calls ).toEqual( [ [ 42 ], [ 42 ] ] );
 	expect( transport ).toHaveBeenCalledTimes( 2 ); expect( write ).toHaveBeenCalledOnce();
 	await session.ask( 'Explain it' );
 	const transcript = JSON.parse( transport.mock.calls.at( -1 )![ 0 ]?.transcript ?? '{}' );

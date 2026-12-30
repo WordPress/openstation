@@ -5,7 +5,7 @@
  * matching CustomEvents) and the visual side (overlay element, body
  * `--loading` modifier, sync vs. Promise-returning native render).
  */
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { WindowManager } from '../../src/window-manager';
 import { HOOKS } from '../../src/hooks';
 import {
@@ -13,6 +13,7 @@ import {
 	installHooksStub,
 	type FakeWpHooks,
 } from './helpers/hooks-stub';
+import { addStylesheet, transitionEnd } from './helpers/stylesheets';
 import {
 	_resetWindowChannelsForTests,
 	isWindowContentLoading,
@@ -39,6 +40,14 @@ import {
 const tick = (): Promise< void > => Promise.resolve();
 const raf = (): Promise< void > =>
 	new Promise( ( r ) => requestAnimationFrame( () => r() ) );
+
+/** jsdom waits for its own frame timer, so one left on the fake clock would stop every later frame. */
+function useRealTimersAgain(): void {
+	if ( vi.isFakeTimers() ) {
+		vi.runOnlyPendingTimers();
+	}
+	vi.useRealTimers();
+}
 
 function makeDesktop(): HTMLElement {
 	const desktop = document.createElement( 'div' );
@@ -81,6 +90,8 @@ describe( 'createWindowElement — loading overlay', async () => {
 			y: 0,
 			width: 800,
 			height: 600,
+			minWidth: 320,
+			minHeight: 200,
 		} );
 		const body = el.querySelector( '.os-window__body' );
 		expect( body ).not.toBeNull();
@@ -101,6 +112,8 @@ describe( 'createWindowElement — loading overlay', async () => {
 			y: 0,
 			width: 400,
 			height: 320,
+			minWidth: 320,
+			minHeight: 200,
 		} );
 		const body = el.querySelector( '.os-window__body' );
 		expect( body ).not.toBeNull();
@@ -119,6 +132,8 @@ describe( 'createWindowElement — loading overlay', async () => {
 			y: 0,
 			width: 400,
 			height: 320,
+			minWidth: 320,
+			minHeight: 200,
 		} );
 		expect( isWindowContentLoading( 'probe-loading' ) ).toBe( true );
 	} );
@@ -133,6 +148,8 @@ describe( 'createWindowElement — loading overlay', async () => {
 			y: 0,
 			width: 400,
 			height: 320,
+			minWidth: 320,
+			minHeight: 200,
 		} );
 		const spinner = el.querySelector( 'os-spinner' );
 		expect( spinner!.getAttribute( 'size' ) ).toBe( 'clamp(96px, 14vw, 192px)' );
@@ -150,6 +167,8 @@ describe( 'createWindowElement — loading overlay', async () => {
 				y: 0,
 				width: 400,
 				height: 320,
+				minWidth: 320,
+				minHeight: 200,
 			} );
 			document.body.appendChild( el );
 			const overlay = el.querySelector( '.os-window__loading' )!;
@@ -174,7 +193,7 @@ describe( 'createWindowElement — loading overlay', async () => {
 
 			el.remove();
 		} finally {
-			vi.useRealTimers();
+			useRealTimersAgain();
 		}
 	} );
 
@@ -188,6 +207,8 @@ describe( 'createWindowElement — loading overlay', async () => {
 			y: 0,
 			width: 400,
 			height: 320,
+			minWidth: 320,
+			minHeight: 200,
 		} );
 		const body = el.querySelector< HTMLElement >( '.os-window__body' )!;
 		expect( Number( body.getAttribute( LOADING_STARTED_ATTR ) ) ).toBeGreaterThan(
@@ -327,7 +348,7 @@ describe( 'installWindowLoadingTransitions — visual side', async () => {
 		clearHooksStub();
 		_resetWindowChannelsForTests();
 		_resetWindowLoadingTransitionsForTests();
-		vi.useRealTimers();
+		useRealTimersAgain();
 	} );
 
 	test( 'WINDOW_CONTENT_LOADED removes the body --loading modifier', async () => {
@@ -416,7 +437,7 @@ describe( 'loading → ready hand-off — the spinner never overlaps content', a
 		installWindowLoadingTransitions();
 	} );
 	afterEach( async () => {
-		vi.useRealTimers();
+		useRealTimersAgain();
 		for ( const win of manager.getAll() ) {
 			win.destroy();
 		}
@@ -460,16 +481,19 @@ describe( 'loading → ready hand-off — the spinner never overlaps content', a
 	} );
 
 	test( 'a painted spinner keeps the content back for its fade-out', async () => {
+		onTestFinished( addStylesheet( 'window-chrome.css' ) );
 		await manager.open( {
 			id: 'slow',
 			url: '#slow',
 			title: 'Slow',
 		} );
-		paintSpinner( 'slow' );
+		const spinner = paintSpinner( 'slow' );
 		const body = bodyOf( 'slow' );
 
 		vi.useFakeTimers();
 		markWindowContentReady( 'slow' );
+		const fadeOut = transitionEnd( spinner );
+		const fadeIn = transitionEnd( body.querySelector( 'iframe' )! ) - fadeOut;
 
 		// The loading modifier is off, but the content is still held
 		// transparent by the hand-off while the spinner fades.
@@ -483,7 +507,7 @@ describe( 'loading → ready hand-off — the spinner never overlaps content', a
 
 		// One tick short of the fade-out: the overlay is still there,
 		// so the content must still be held.
-		vi.advanceTimersByTime( LOADING_OVERLAY_FADE_OUT_MS - 1 );
+		vi.advanceTimersByTime( fadeOut - 1 );
 		expect( body.querySelector( '.os-window__loading' ) ).not.toBeNull();
 		expect( body.classList.contains( LOADING_HANDOFF_BODY_CLASS ) ).toBe(
 			true,
@@ -498,7 +522,11 @@ describe( 'loading → ready hand-off — the spinner never overlaps content', a
 
 		// Content fade-in done — the hand-off modifier retires with it
 		// rather than leaving a delayed transition on the body.
-		vi.advanceTimersByTime( LOADING_CONTENT_FADE_IN_MS );
+		vi.advanceTimersByTime( fadeIn - 1 );
+		expect( body.classList.contains( LOADING_HANDOFF_BODY_CLASS ) ).toBe(
+			true,
+		);
+		vi.advanceTimersByTime( 1 );
 		expect( body.classList.contains( LOADING_HANDOFF_BODY_CLASS ) ).toBe(
 			false,
 		);

@@ -52,6 +52,18 @@ export class OsNumberField extends Component {
 		'step',
 		'invalid',
 	] as const;
+	declare label: string | null;
+	declare value: string | null;
+	declare placeholder: string | null;
+	declare disabled: string | null;
+	declare readonly: string | null;
+	declare name: string | null;
+	declare suffix: string | null;
+	declare min: string | null;
+	declare max: string | null;
+	declare step: string | null;
+	declare invalid: string | null;
+
 	static styles = [ textFieldStyles ];
 
 	static help = {
@@ -118,24 +130,17 @@ export class OsNumberField extends Component {
 	}
 
 	protected render() {
-		const label = ( this as unknown as { label: string | null } ).label || '';
-		const value = ( this as unknown as { value: string | null } ).value ?? '';
-		const placeholder =
-			( this as unknown as { placeholder: string | null } ).placeholder ||
-			'';
-		const disabled =
-			( this as unknown as { disabled: string | null } ).disabled !== null;
-		const readonly =
-			( this as unknown as { readonly: string | null } ).readonly !== null;
-		const name = ( this as unknown as { name: string | null } ).name || '';
-		const suffix =
-			( this as unknown as { suffix: string | null } ).suffix || '';
-		const min = ( this as unknown as { min: string | null } ).min;
-		const max = ( this as unknown as { max: string | null } ).max;
-		const step =
-			( this as unknown as { step: string | null } ).step || 'any';
-		const invalid =
-			( this as unknown as { invalid: string | null } ).invalid !== null;
+		const label = this.label || '';
+		const value = this.value ?? '';
+		const placeholder = this.placeholder || '';
+		const disabled = this.disabled !== null;
+		const readonly = this.readonly !== null;
+		const name = this.name || '';
+		const suffix = this.suffix || '';
+		const min = this.min;
+		const max = this.max;
+		const step = this.step || 'any';
+		const invalid = this.invalid !== null;
 
 		const hostId = this.id || 'os-unnamed';
 		const inputId = `${ hostId }__input`;
@@ -175,8 +180,8 @@ export class OsNumberField extends Component {
 	}
 
 	private _readRange(): { min: number; max: number } {
-		const rawMin = ( this as unknown as { min: string | null } ).min;
-		const rawMax = ( this as unknown as { max: string | null } ).max;
+		const rawMin = this.min;
+		const rawMax = this.max;
 		const min = rawMin !== null ? parseFloat( rawMin ) : -Infinity;
 		const max = rawMax !== null ? parseFloat( rawMax ) : Infinity;
 		return {
@@ -205,7 +210,7 @@ export class OsNumberField extends Component {
 		// Don't clamp mid-typing — "0.0" typed en route to "0.05"
 		// would snap back if we clamped below `min=1`. Commit-time
 		// clamp handles final-value bounds.
-		( this as unknown as { value: string } ).value = String( n );
+		this.value = String( n );
 		this.emit( 'os-input-change', { value: n } );
 	}
 
@@ -221,7 +226,7 @@ export class OsNumberField extends Component {
 		// `max=100` — snap to 100 on commit).
 		if ( clamped !== n ) {
 			input.value = String( clamped );
-			( this as unknown as { value: string } ).value = String( clamped );
+			this.value = String( clamped );
 		}
 		this.emit( 'os-input-commit', { value: clamped } );
 	}
@@ -236,8 +241,7 @@ export class OsNumberField extends Component {
 			const clamped = this._clamp( n );
 			if ( clamped !== n ) {
 				input.value = String( clamped );
-				( this as unknown as { value: string } ).value =
-					String( clamped );
+				this.value = String( clamped );
 			}
 			this.emit( 'os-submit', { value: clamped } );
 		}

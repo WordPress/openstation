@@ -17,6 +17,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Register Content Graph CSS and JS handles.
+ *
+ * @return void
  */
 function openstation_content_graph_register_assets() {
 	$version = OPENSTATION_VERSION;

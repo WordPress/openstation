@@ -34,6 +34,8 @@ function mockHost( over: Partial< PluginsHost > = {} ): PluginsHost & { toasts: 
 		autoUpdatesEnabled: true,
 		selfPluginFile: 'desktop-mode/desktop-mode',
 		adminUrl: 'http://example.test/wp-admin/',
+		deactivationFeedback: null,
+		editorUrl: '',
 	};
 	const row = mockPluginRow();
 	return {
@@ -44,6 +46,7 @@ function mockHost( over: Partial< PluginsHost > = {} ): PluginsHost & { toasts: 
 			fetchPluginInfo: vi.fn(),
 			fetchPluginReviews: vi.fn(),
 			fetchFeaturedPlugins: vi.fn(),
+			fetchActionLinks: vi.fn(),
 			installPluginBySlug: vi.fn(),
 			updateInstalledPlugin: vi.fn(),
 			toggleAutoUpdate: vi.fn(),
@@ -53,6 +56,8 @@ function mockHost( over: Partial< PluginsHost > = {} ): PluginsHost & { toasts: 
 		root: document.body,
 		busy: freshBusy(),
 		caches: { info: new Map(), reviews: new Map() },
+		actionLinks: new Map(),
+		openLink: vi.fn(),
 		dispatch: vi.fn( async () => true ),
 		refresh: vi.fn( async () => true ),
 		repaint: () => {

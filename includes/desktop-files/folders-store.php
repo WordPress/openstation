@@ -24,7 +24,11 @@ defined( 'ABSPATH' ) || exit;
  */
 const OPENSTATION_FILES_SHARE_META_MAX_BYTES = 4096;
 
-/** Allowed share-mode values. */
+/**
+ * Allowed share-mode values.
+ *
+ * @return string[]
+ */
 function openstation_files_share_modes() {
 	$modes = array( 'private', 'users', 'roles', 'all' );
 	/**

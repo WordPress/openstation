@@ -192,7 +192,7 @@ export function classifyAdminAssetRequest(
  * Three conditions, all required: it is an admin page, it is the
  * chromeless variant a window actually loads, and it does nothing —
  * neither through an acting query key nor merely by being rendered
- * ({@see urlActs}) — the same test the dock's hover prewarming uses,
+ * ({@link urlActs}) — the same test the dock's hover prewarming uses,
  * because both fetch a page ahead of a click and carry the same
  * obligation not to act.
  *

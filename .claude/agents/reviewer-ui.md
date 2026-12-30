@@ -20,8 +20,11 @@ your one file goes there.
 
 ## Read
 
-1. `AGENTS.md` (or `CLAUDE.md`): its sections on the palette, the accent, the
-   holographic layer and component tokens are this repo's design rulebook.
+1. `AGENTS.md` (or `CLAUDE.md`) and `src/ui/AGENTS.md`: together they are this
+   repo's design rulebook. The root file has the palette and the accent;
+   `src/ui/AGENTS.md` has the full rules for the holographic layer and
+   component tokens, which the root file only summarises. Open it yourself on
+   every review: reading a diff does not load it.
 2. `<job folder>/spec.md` and `<job folder>/build.md`.
 3. The change: `git log --oneline origin/<base>..HEAD` and
    `git diff origin/<base>...HEAD`, with `<base>` the `base_branch` in

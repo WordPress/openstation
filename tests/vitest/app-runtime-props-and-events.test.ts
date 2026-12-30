@@ -14,8 +14,10 @@ import {
 	LISTENED_EVENTS,
 	applyProps,
 	eventArgs,
+	eventFor,
 	propName,
 } from '../../src/app-runtime/bindings';
+import { OS_COMPONENT_TAGS } from '../../src/ui/components/tags';
 
 function walk( dir: string, out: string[] = [] ): string[] {
 	for ( const name of readdirSync( dir ) ) {
@@ -37,15 +39,33 @@ describe( 'component events', () => {
 			for ( const match of source.matchAll( /this\.emit\(\s*'([a-z-]+)'/g ) ) {
 				emitted.add( match[ 1 ] );
 			}
-			for ( const match of source.matchAll( /new CustomEvent\(\s*'(os-[a-z-]+)'/g ) ) {
+			for ( const match of source.matchAll( /new CustomEvent(?:<[^>]*>)?\(\s*'(os-[a-z-]+)'/g ) ) {
 				emitted.add( match[ 1 ] );
 			}
 		}
 		expect( emitted.size ).toBeGreaterThan( 40 );
 		const missing = Array.from( emitted ).filter( ( name ) => ! COMPONENT_EVENTS.includes( name ) );
 		expect( missing, 'add these to COMPONENT_EVENTS in src/app-runtime/bindings.ts' ).toEqual( [] );
+		const unused = COMPONENT_EVENTS.filter( ( name ) => ! emitted.has( name ) );
+		expect( unused, 'no component emits these any more' ).toEqual( [] );
 		for ( const name of COMPONENT_EVENTS ) {
 			expect( LISTENED_EVENTS ).toContain( name );
+		}
+	} );
+
+	it( 'documents the natural event of every tag', () => {
+		const docs = readFileSync( join( __dirname, '../../docs/app-framework.md' ), 'utf8' );
+		const sentence = docs.match( /^The \*\*natural event\*\* per tag: .*$/m )?.[ 0 ] ?? '';
+		const documented = new Map< string, string >();
+		for ( const part of sentence.split( ';' ) ) {
+			const [ tags, events = [] ] = part
+				.split( '→' )
+				.map( ( side ) => Array.from( side.matchAll( /`([\w-]+)`/g ), ( match ) => match[ 1 ] ) );
+			tags.forEach( ( tag ) => documented.set( tag, events[ 0 ] ) );
+		}
+		expect( documented.size ).toBeGreaterThan( 40 );
+		for ( const tag of [ ...OS_COMPONENT_TAGS, ...documented.keys() ] ) {
+			expect( documented.get( tag ) ?? 'click', tag ).toBe( eventFor( document.createElement( tag ) ) );
 		}
 	} );
 } );

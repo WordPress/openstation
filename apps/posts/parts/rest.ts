@@ -157,7 +157,7 @@ export function createPostsRestClient( restFetch: RestFetch ): PostsRestClient {
 			}
 			throw new Error( message );
 		}
-		const data = init.expectJson === false ? ( null as unknown as T ) : ( ( await response.json() ) as T );
+		const data = init.expectJson === false ? ( null as T ) : ( ( await response.json() ) as T );
 		return { data, headers: response.headers };
 	};
 

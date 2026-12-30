@@ -105,7 +105,7 @@ describe( 'desktop-files registry', () => {
 		stub.addFilter(
 			'os.files.types',
 			'test/hide-b',
-			( list ) => ( list as Array< { type: string } > ).filter( ( e ) => e.type !== 'b' ),
+			( list: unknown ) => ( list as Array< { type: string } > ).filter( ( e ) => e.type !== 'b' ),
 		);
 		const types = registry.getTypes();
 		expect( types.map( ( t ) => t.type ) ).toEqual( [ 'a' ] );

@@ -31,6 +31,10 @@ import { styles } from './os-empty-state.styles';
 
 export class OsEmptyState extends Component {
 	static props = [ 'icon', 'heading', 'description' ] as const;
+	declare icon: string | null;
+	declare heading: string | null;
+	declare description: string | null;
+
 	static styles = [ styles ];
 
 	static help = {
@@ -77,10 +81,9 @@ export class OsEmptyState extends Component {
 	} as const;
 
 	protected render() {
-		const icon = ( this as unknown as { icon: string | null } ).icon || '';
-		const heading = ( this as unknown as { heading: string | null } ).heading || '';
-		const description =
-			( this as unknown as { description: string | null } ).description || '';
+		const icon = this.icon || '';
+		const heading = this.heading || '';
+		const description = this.description || '';
 
 		return html`
 			${ icon

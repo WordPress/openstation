@@ -167,8 +167,7 @@ const mount = async (
 	// Pass source: 'yourplugin/widget-name' so the devtools activity panel
 	// can attribute requests to your widget by name.
 	//
-	const rootUrl = ( window as unknown as { wpApiSettings?: { root?: string } } )
-		.wpApiSettings?.root ?? '/wp-json/';
+	const rootUrl = window.wpApiSettings?.root ?? '/wp-json/';
 
 	const loadData = async (): Promise< void > => {
 		if ( destroyed ) {
@@ -299,9 +298,7 @@ const mount = async (
 // This must happen at module evaluation time (top level, not inside mount).
 // The key must exactly match WIDGET_ID and your PHP registration id.
 //
-const w = window as unknown as {
-	openStationWidgets?: Record< string, typeof mount >;
-};
+const w = window;
 w.openStationWidgets = w.openStationWidgets ?? {};
 w.openStationWidgets[ WIDGET_ID ] = mount;
 

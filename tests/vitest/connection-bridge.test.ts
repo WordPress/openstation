@@ -45,10 +45,7 @@ function makeIframe(): FakeIframe {
 }
 
 describe( 'connection bridge', () => {
-	let postedMessages: unknown[];
-
 	beforeEach( () => {
-		postedMessages = [];
 		// `connect()` calls `doAction(HOOKS.CONNECTION_*)` which
 		// reaches `window.wp.hooks`; install a fresh stub per test
 		// so didAction counters don't leak.

@@ -1361,8 +1361,9 @@ The message field is always a friendly sentence or two shown directly to the use
 		return $turn;
 	}
 
-	$last_tool     = $initial_tool ?? 'search_posts';
-	$last_offset   = $start_offset;
+	$last_tool   = $initial_tool ?? 'search_posts';
+	$last_offset = $start_offset;
+	/** @var bool $last_has_more */
 	$last_has_more = true;
 	$iterations    = 0;
 
@@ -2171,6 +2172,8 @@ Rules:
 
 /**
  * Registers the AI search REST route.
+ *
+ * @return void
  */
 function openstation_register_ai_search_rest_route() {
 	register_rest_route(
@@ -2311,7 +2314,8 @@ function openstation_rest_ai_search( WP_REST_Request $request ) {
 	// round-trips, each with a tool call, which overruns a default 30s
 	// max_execution_time. The streaming endpoint used to raise this; it is
 	// the only path now, so it carries the limit.
-	@set_time_limit( 120 ); // phpcs:ignore
+	// phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged, WordPress.PHP.NoSilencedErrors.Discouraged -- Silenced because PHP 7.4 warns when a host has disabled it.
+	@set_time_limit( 120 );
 
 	$user_id      = get_current_user_id();
 	$query        = $request->get_param( 'query' );

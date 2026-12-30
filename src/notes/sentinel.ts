@@ -81,7 +81,7 @@ export function installNotesSentinel( args: SentinelArgs ): () => void {
 				} )
 				.catch( ( err ) => {
 					loading = null;
-					// eslint-disable-next-line no-console -- silently missing notes would read as data loss.
+					// Silently missing notes would read as data loss.
 					console.warn(
 						'[openstation] notes bundle failed to load',
 						err,

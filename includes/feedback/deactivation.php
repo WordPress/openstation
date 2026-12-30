@@ -86,6 +86,7 @@ function openstation_deactivation_feedback_app_config() {
  * drops the admin-bar family only), so it survives inside a window.
  *
  * @param string $hook_suffix Current admin page.
+ * @return void
  */
 function openstation_feedback_enqueue_deactivation_dialog( $hook_suffix ) {
 	if ( 'plugins.php' !== $hook_suffix || ! current_user_can( 'activate_plugins' ) ) {

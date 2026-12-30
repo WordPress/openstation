@@ -17,6 +17,7 @@
  */
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { renderDesktopIcons } from '../../src/desktop-icons';
+import type { DesktopIconRenderDeps } from '../../src/desktop-icons';
 import { HOOKS } from '../../src/hooks';
 import {
 	clearHooksStub,
@@ -58,7 +59,7 @@ describe( 'desktop-icons render — data URI handling', () => {
 					pinned:   false,
 				},
 			],
-			{ openWindow: () => true },
+			{ openWindow: () => true } as unknown as DesktopIconRenderDeps,
 		);
 
 		const tile = host.querySelector< HTMLElement >( '[data-icon-id="svg-icon"]' );
@@ -88,7 +89,7 @@ describe( 'desktop-icons render — data URI handling', () => {
 					pinned:   false,
 				},
 			],
-			{ openWindow: () => true },
+			{ openWindow: () => true } as unknown as DesktopIconRenderDeps,
 		);
 		const tile = host.querySelector< HTMLElement >( '[data-icon-id="url-icon"]' );
 		const img = tile!.querySelector< HTMLImageElement >( 'img.os-icon__image' );
@@ -110,7 +111,7 @@ describe( 'desktop-icons render — data URI handling', () => {
 					pinned:   false,
 				},
 			],
-			{ openWindow: () => true },
+			{ openWindow: () => true } as unknown as DesktopIconRenderDeps,
 		);
 		const tile = host.querySelector< HTMLElement >( '[data-icon-id="dashicon"]' );
 		const iconEl = tile!.querySelector< HTMLElement >( '.os-icon__image' );
@@ -131,7 +132,7 @@ describe( 'desktop-icons render — data URI handling', () => {
 				{ id: 'a', title: 'A', icon: 'dashicons-admin-home', window: 'jorvy', url: '', position: 0, pinned: false },
 				{ id: 'b', title: 'B', icon: 'dashicons-admin-home', window: 'jorvy', url: '', position: 1, pinned: false },
 			],
-			{ openWindow: () => true },
+			{ openWindow: () => true } as unknown as DesktopIconRenderDeps,
 		);
 
 		// One emit, one payload — and shape is the new
@@ -167,7 +168,7 @@ describe( 'desktop-icons render — data URI handling', () => {
 					pinned:   false,
 				},
 			],
-			{ openWindow: () => true },
+			{ openWindow: () => true } as unknown as DesktopIconRenderDeps,
 		);
 		const tile = host.querySelector< HTMLElement >( '[data-icon-id="bogus"]' );
 		const iconEl = tile!.querySelector< HTMLElement >( '.os-icon__image' );

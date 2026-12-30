@@ -457,6 +457,8 @@ function openstation_content_graph_extract_internal_links( $content ) {
  * carrying the `openstation_cg_` prefix. We don't have a per-type
  * index so we wipe globally, the cost is one extra build on next
  * open which dominates the time-savings on subsequent opens.
+ *
+ * @return void
  */
 function openstation_content_graph_flush_cache() {
 	global $wpdb;

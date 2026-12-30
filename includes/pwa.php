@@ -402,6 +402,7 @@ function openstation_pwa_endpoint_kind() {
  * surfaced by the front-end (site name, blog icon, plugin version).
  *
  * @param WP $wp Current WordPress environment instance (unused).
+ * @return void
  */
 function openstation_pwa_handle_request( $wp ) {
 	unset( $wp );
@@ -426,6 +427,8 @@ add_action( 'parse_request', 'openstation_pwa_handle_request' );
 /**
  * Builds the manifest array, applies the `openstation_pwa_manifest`
  * filter, encodes as JSON and prints it.
+ *
+ * @return void
  */
 function openstation_pwa_serve_manifest() {
 	$manifest = openstation_pwa_build_manifest();
@@ -675,6 +678,8 @@ function openstation_pwa_bundled_icon_url( $size, $purpose = 'any' ) {
  * that didn't run `npm run build`). Logging gives the operator a
  * concrete pointer; 503 (vs. 404) tells the browser the SW genuinely
  * isn't available right now and it should retry later.
+ *
+ * @return void
  */
 function openstation_pwa_serve_service_worker() {
 	$suffix = openstation_asset_suffix();
@@ -684,14 +689,14 @@ function openstation_pwa_serve_service_worker() {
 		// Guard against hosts that disable error_log() via the
 		// `disable_functions` ini directive.
 		if ( function_exists( 'error_log' ) ) {
-			error_log( '[openstation] service worker bundle missing at ' . $path . ' — run `npm run build` to generate it.' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			error_log( '[openstation] service worker bundle missing at ' . $path . ' — run `npm run build` to generate it.' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- The browser only sees a 503; the log says why.
 		}
 		status_header( 503 );
 		header( 'Cache-Control: no-cache, must-revalidate' );
 		return;
 	}
 
-	$body = file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+	$body = file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A file of this plugin, not a URL.
 	if ( false === $body ) {
 		status_header( 503 );
 		return;
@@ -791,6 +796,8 @@ function openstation_pwa_status_bar_style() {
  * "install" criterion silently fails. Putting them in `<head>` (rather
  * than via `wp_localize_script`'s inline script tag) is what the
  * spec requires.
+ *
+ * @return void
  */
 function openstation_pwa_render_head_tags() {
 	if ( ! is_admin() || ! is_user_logged_in() ) {
@@ -884,6 +891,7 @@ function openstation_pwa_get_user_state( $user_id = 0 ) {
  *
  * @param array $patch   Partial state to merge.
  * @param int   $user_id Defaults to current user.
+ * @return void
  */
 function openstation_pwa_update_user_state( array $patch, $user_id = 0 ) {
 	if ( 0 === $user_id ) {
@@ -896,6 +904,8 @@ function openstation_pwa_update_user_state( array $patch, $user_id = 0 ) {
 
 /**
  * Registers the `/desktop-mode/v1/pwa-state` REST routes.
+ *
+ * @return void
  */
 function openstation_pwa_register_rest_routes() {
 	register_rest_route(
@@ -944,6 +954,8 @@ function openstation_pwa_rest_permission() {
 
 /**
  * GET handler — returns the current user's PWA state.
+ *
+ * @return WP_REST_Response
  */
 function openstation_pwa_rest_get_state() {
 	return rest_ensure_response( openstation_pwa_get_user_state() );
@@ -953,6 +965,7 @@ function openstation_pwa_rest_get_state() {
  * POST handler — merges the supplied keys into the user's state.
  *
  * @param WP_REST_Request $request REST request.
+ * @return WP_REST_Response
  */
 function openstation_pwa_rest_post_state( $request ) {
 	$patch = array();
