@@ -10,7 +10,8 @@
  *   - every GET route of the plugin, and WordPress's own lists that the
  *     plugin adds fields to;
  *   - every ability marked `readonly`;
- *   - every app, with every id and name in its state.
+ *   - every app, with every id and name in its state, and with what it
+ *     leads to: a section, a post in it, its comments, one of those.
  *
  * The fixture has one of each thing WordPress hides from a Subscriber,
  * with a marker in every text of it. Every parameter gets the id 0 and
@@ -47,7 +48,11 @@ class Tests_OpenStation_SecurityReadGates extends WP_UnitTestCase {
 	const COUNTS_EVERYTHING = array(
 		'GET /desktop-mode/v1/living-tree/snapshot' => 'Totals for the whole site: includes/rest/README.md.',
 		'ability desktop-mode/search-comments'      => 'Rows are gated after the query, so `total` covers more: AGENTS.md.',
+		'app desktop-mode-dashboard'                => 'Published posts and pages. A sealed one is published: WordPress lists it for everyone.',
 	);
+
+	/** The tabs of the comments. The app takes their names without listing them. */
+	const TABS = array( 'all', 'mine', 'spam', 'trash' );
 
 	const TAXONOMIES = array( 'category', 'post_tag', 'os_rg_label' );
 
@@ -195,7 +200,9 @@ class Tests_OpenStation_SecurityReadGates extends WP_UnitTestCase {
 	/**
 	 * A count that moves when a hidden object appears says that it exists.
 	 *
-	 * Not asked as a Contributor: wp-admin counts drafts for them.
+	 * Not asked as a Contributor: edit.php and edit-comments.php count
+	 * drafts, held comments and spam for them, and so do the windows that
+	 * replace those.
 	 */
 	public function test_no_count_covers_what_the_caller_may_not_read() {
 		$before = array();
@@ -236,6 +243,21 @@ class Tests_OpenStation_SecurityReadGates extends WP_UnitTestCase {
 		$unanswered = array_keys( $asked, false, true );
 		$this->assertSame( array(), array_values( array_diff( $unanswered, array_keys( self::NOT_ASKED ) ) ), 'These give their owner no answer. Add what they need to the fixture, or list them in NOT_ASKED with the reason.' );
 		$this->assertSame( array(), array_values( array_diff( array_keys( self::NOT_ASKED ), $unanswered ) ), 'These are gone: take them off the list.' );
+	}
+
+	/**
+	 * The same for the apps, which open one thing after another.
+	 */
+	public function test_the_owner_opens_an_app_down_to_a_held_comment() {
+		$this->hide_everything();
+		wp_set_current_user( $this->users['owner'] );
+		foreach ( $this->open_app( openstation_apps_registry()->get( 'my-wordpress' ) ) as $question => $answer ) {
+			if ( in_array( 'the email on the held comment', $this->told( $question, $answer ), true ) ) {
+				$this->assertMatchesRegularExpression( '/"section":"posts","into":\d+,"relation":"comments","item":\d+/', $question );
+				return;
+			}
+		}
+		$this->fail( 'No state of WP Explorer shows a held comment to its owner, so nothing tells whether it is gated.' );
 	}
 
 	/*
@@ -509,10 +531,19 @@ class Tests_OpenStation_SecurityReadGates extends WP_UnitTestCase {
 			}
 		}
 
+		yield from $this->ask_apps( $caller );
+	}
+
+	/**
+	 * Every answer of the apps.
+	 *
+	 * @param string $caller Who asks.
+	 * @return Generator
+	 */
+	private function ask_apps( $caller ) {
 		foreach ( openstation_apps_registry()->all() as $app ) {
-			$of  = "app {$app->id()}";
-			$ask = function ( $state ) use ( $app, $of ) {
-				return $this->ask( $of, "/desktop-mode/v1/apps/{$app->id()}/dispatch", array( 'action' => 'refresh', 'state' => $state ), 'POST' );
+			$ask = function ( $state ) use ( $app ) {
+				return $this->ask_app( $app, $state );
 			};
 			// A string in the state is a search, a tab or a filter.
 			$strings = array( 'enum' => array_merge( array( self::WORD ), self::POST_TYPES, self::TAXONOMIES ) );
@@ -522,7 +553,83 @@ class Tests_OpenStation_SecurityReadGates extends WP_UnitTestCase {
 				},
 				$app->defaults()
 			);
-			yield from $this->ask_with_every_value( $of, $ask, $args );
+			yield from $this->ask_with_every_value( "app {$app->id()}", $ask, $args );
+			// Everything opens for the owner, and that takes too long.
+			if ( 'owner' !== $caller ) {
+				yield from $this->open_app( $app );
+			}
+		}
+	}
+
+	private function ask_app( $app, array $state ) {
+		return $this->ask( "app {$app->id()}", "/desktop-mode/v1/apps/{$app->id()}/dispatch", array( 'action' => 'refresh', 'state' => $state ), 'POST' );
+	}
+
+	/**
+	 * The same without the state, which is the question, and without the
+	 * lists of WP Explorer: see the top of this file.
+	 *
+	 * @param OpenStation\App\App $app   App.
+	 * @param array               $state State.
+	 * @return array{of:string,ok:bool,text:string}
+	 */
+	private function look_into_app( $app, array $state ) {
+		$answer = $this->ask_app( $app, $state );
+		$shown  = json_decode( $answer['text'], true );
+		unset( $shown['state'] );
+		if ( 'my-wordpress' === $app->id() ) {
+			unset( $shown['data']['list'] );
+		}
+		return array( 'text' => wp_json_encode( $shown ) ) + $answer;
+	}
+
+	/**
+	 * What an app leads to in four steps: a section, a post in it, its
+	 * comments, one of those. A name and an id take turns. The names are
+	 * the ones the app lists, under the name of the field or as an `id`.
+	 * What shows nothing new leads nowhere.
+	 *
+	 * @param OpenStation\App\App $app    App.
+	 * @param array               $state  What is open.
+	 * @param string[]            $known  The ids it listed on the way.
+	 * @param string              $before What it showed one step before.
+	 * @return Generator
+	 */
+	private function open_app( $app, array $state = array(), array $known = array(), $before = '' ) {
+		$answer = $this->look_into_app( $app, $state );
+		yield "app {$app->id()} " . wp_json_encode( $state ) => $answer;
+		if ( $answer['text'] === $before || count( $state ) > 3 ) {
+			return;
+		}
+		if ( 3 === count( $state ) ) {
+			// The comments of one post opened. Those of a post that shows nothing itself may too.
+			foreach ( $this->ids as $id ) {
+				$other = array_replace( $state, array( array_keys( $state )[1] => $id ) );
+				yield "app {$app->id()} " . wp_json_encode( $other ) => $this->look_into_app( $app, $other );
+			}
+		}
+
+		$shown = json_decode( $answer['text'], true );
+		$names = array( 'id' => array(), 'tab' => array_merge( self::TABS, array_column( $app->menu_tabs(), 'id' ) ) );
+		array_walk_recursive(
+			$shown,
+			static function ( $value, $key ) use ( &$names ) {
+				if ( is_string( $value ) ) {
+					$names[ $key ][ $value ] = $value;
+				}
+			}
+		);
+		$takes_id = count( $state ) % 2;
+		foreach ( array_diff_key( $app->defaults(), $state, self::VALUES ) as $field => $default ) {
+			$values = array();
+			if ( $takes_id && is_int( $default ) ) {
+				$values = $this->ids;
+			} elseif ( ! $takes_id && is_string( $default ) ) {
+				$values = array_diff( $names[ $field ] ?? $names['id'], $known );
+			}
+			foreach ( $values as $value ) {
+				yield from $this->open_app( $app, $state + array( $field => $value ), array_merge( $known, $names['id'] ), $answer['text'] );
+			}
 		}
 	}
 
@@ -724,12 +831,14 @@ class Tests_OpenStation_SecurityReadGates extends WP_UnitTestCase {
 
 	/**
 	 * @param string $caller Who asks.
-	 * @return array<string,array<string,string>> Route or ability => question => answer, without the times in it.
+	 * @return array<string,array<string,string>> Route, ability or app => question => answer, without the times in it.
 	 */
 	private function told_without_the_clock( $caller ) {
 		$told = array();
-		foreach ( $this->ask_routes_and_abilities( $caller ) as $question => $answer ) {
-			$told[ $answer['of'] ][ $question ] = preg_replace( '/\d{10,}|\d\d:\d\d:\d\d/', '', $answer['text'] );
+		foreach ( array( $this->ask_routes_and_abilities( $caller ), $this->ask_apps( $caller ) ) as $answers ) {
+			foreach ( $answers as $question => $answer ) {
+				$told[ $answer['of'] ][ $question ] = preg_replace( '/\d{10,}|\d\d:\d\d:\d\d/', '', $answer['text'] );
+			}
 		}
 		return $told;
 	}
