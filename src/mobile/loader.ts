@@ -58,12 +58,6 @@ function injectScript( scriptUrl: string ): Promise< MobileApi > {
 	} );
 }
 
-/** The bundle URL the config blob carries; `''` when absent. */
-export function mobileBundleUrl(): string {
-	const cfg = window.openStationConfig;
-	return cfg?.mobileBundleUrl ?? '';
-}
-
 /**
  * Await the phone layer's factory. Resolves at once when the bundle
  * is already present (a unit test that imported the entry, a second
