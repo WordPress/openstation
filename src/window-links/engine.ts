@@ -320,9 +320,9 @@ function relatedSignature( ref: WindowContentRef | null ): string {
 	return ref.related
 		.map(
 			( item ) =>
-				`${ item.id } ${ item.group } ${ item.label } ${
+				`${ item.id }\0${ item.group }\0${ item.label }\0${
 					item.url
-				} ${ item.groupLabel ?? '' } ${ item.icon ?? '' } ${
+				}\0${ item.groupLabel ?? '' }\0${ item.icon ?? '' }\0${
 					item.count ?? ''
 				}`,
 		)
