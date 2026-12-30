@@ -504,7 +504,7 @@ class Tests_OpenStation_AiSearchLoop extends WP_UnitTestCase {
 	/**
 	 * @covers ::openstation_rest_ai_search
 	 */
-	public function test_an_answer_nobody_can_read_is_an_error() {
+	public function test_an_answer_that_is_not_json_is_an_error() {
 		$this->script_model(
 			static function () {
 				return array( 'text' => 'Here is your post' ) + self::answer( '' );
