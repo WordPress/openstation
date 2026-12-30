@@ -43,9 +43,9 @@ const HTML_BINDING = /\.(innerHTML|outerHTML|srcdoc)=["']?$/;
 /**
  * The functions whose result is safe to parse, and the file that holds
  * each: the renderer, the icon builder, the sanitizers for SVG and HTML
- * that arrive as such, an escaper, and translations, which
- * `@wordpress/i18n-no-variables` keeps to literals. Another function
- * under one of these names is not one of them.
+ * that arrive as such, an escaper, and translations, which are as safe
+ * as the text that goes in. Another function under one of these names is
+ * not one of them.
  */
 const SHARED = {
 	renderMarkdown: 'src/markdown',
@@ -248,9 +248,9 @@ module.exports = {
 					const { callee, arguments: args } = node;
 					const shared = sharedOf( callee );
 					const fn = functionOf( callee );
-					if ( shared === 'sprintf' ) {
-						// As safe as what it puts in.
-						return among( args );
+					if ( SHARED[ shared ] === 'src/i18n' ) {
+						// `_n( one, many, number )`: the number only chooses.
+						return among( shared === 'sprintf' ? args : args.slice( 0, 2 ) );
 					}
 					if ( shared || givesNumber( callee ) || escapesHtml( node ) || seen.includes( fn ) ) {
 						return [];

@@ -23,6 +23,7 @@ new RuleTester().run( 'os-untrusted-html', rule, {
 		`import { renderMarkdown as md } from '../markdown'; box.innerHTML = md( note.text );`,
 		`import { osIconSvg } from '../ui/icons'; box.innerHTML = osIconSvg( note.icon );`,
 		`import { __, sprintf } from '../i18n'; box.innerHTML = sprintf( __( '%d notes' ), notes.length );`,
+		`import { _n } from '../i18n'; box.innerHTML = _n( 'One note', 'Many notes', total );`,
 		`const esc = ( s ) => ${ escaped( QUOTE ) }; box.innerHTML = '<b>' + esc( note.text ) + '</b>';`,
 		`const attr = ( s ) => s.replace( /[^a-z0-9 _-]/gi, '' ); box.innerHTML = '<i class="' + attr( note.icon ) + '">';`,
 		`box.innerHTML = size.toFixed( 1 ) + Number( note.text );`,
@@ -36,6 +37,7 @@ new RuleTester().run( 'os-untrusted-html', rule, {
 		`box.innerHTML = helpers.sanitizeHtml( note.text );`,
 		`function show( renderMarkdown ) { box.innerHTML = renderMarkdown( note.text ); }`,
 		`import { __, sprintf } from '../i18n'; box.innerHTML = sprintf( __( 'By %s' ), note.author );`,
+		`import { __ } from '../i18n'; box.innerHTML = __( note.text );`,
 		// An escaper that leaves a way through.
 		`const esc = ( s ) => /* &lt; */ s; box.innerHTML = esc( note.text );`,
 		`const esc = ( s ) => ${ escaped( '' ) }; box.innerHTML = esc( note.text );`,
