@@ -240,7 +240,7 @@ module.exports = {
 	},
 
 	create( context ) {
-		const filename = context.getFilename();
+		const { filename, sourceCode } = context;
 		// Test files have their own jsdom + customElements setup;
 		// registration there isn't gated on bundle wiring.
 		if ( /\.test\.tsx?$/.test( filename ) ) {
@@ -307,14 +307,13 @@ module.exports = {
 				// Mixed / value imports: defer to `Program:exit` so
 				// every binding's value-vs-type usage is known.
 				node._wpdResolved = resolved;
-				node._wpdScope = context.getScope();
 			},
 
 			'Program:exit': function ( program ) {
 				for ( const decl of program.body ) {
 					if ( decl.type !== 'ImportDeclaration' ) continue;
 					if ( ! decl._wpdResolved ) continue;
-					const scope = decl._wpdScope || context.getScope();
+					const scope = sourceCode.getScope( decl );
 					let referenced = false;
 					for ( const spec of decl.specifiers ) {
 						if ( spec.importKind === 'type' ) continue;

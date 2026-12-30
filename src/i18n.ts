@@ -3,7 +3,7 @@
  *
  * Thin wrapper around `window.wp.i18n` (the `@wordpress/i18n` package
  * shipped by core under the `wp-i18n` script handle). We depend on
- * the handle explicitly in {@see includes/assets.php} and use
+ * the handle explicitly in `includes/assets.php` and use
  * `wp_set_script_translations()` to associate our bundle with the
  * plugin's translation JSON — so callers here never need to know
  * about script handles, JED format, or hash-based filenames.

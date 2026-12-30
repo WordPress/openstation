@@ -45,7 +45,7 @@
     "phpcs.xml.dist",
     "tests/phpunit/phpunit.xml.dist",
     ".wp-env.tests.json",
-    ".eslintrc.cjs",
+    "eslint.config.mjs",
     "vitest.config.ts",
     "assets/desktop-themes/legacy/theme.json",
     "tests/vitest/brand-palette.test.ts",

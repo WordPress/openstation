@@ -1,9 +1,9 @@
 /**
  * Local ESLint rules for the openstation codebase.
  *
- * Wired into `.eslintrc.cjs` via `eslint-plugin-local-rules`. Add new
- * rules by exporting them from this object — the plugin exposes them
- * under the `local-rules/<key>` namespace.
+ * `eslint.config.mjs` loads this object as the `local-rules` plugin. Add
+ * new rules by exporting them from it: each one is then available as
+ * `local-rules/<key>`.
  */
 module.exports = {
 	'os-component-registration': require('./os-component-registration.cjs'),

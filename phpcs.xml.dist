@@ -242,7 +242,7 @@
 		1,000 lines a file gets one encouraging nudge to split toward
 		the 300–600-line comfort zone. `phpcs -n` (the default gate)
 		hides it; `npm run lint:php:all` and editors show it. Twin rule
-		for TypeScript: `local-rules/os-file-length` in `.eslintrc.cjs`.
+		for TypeScript: `local-rules/os-file-length` in `eslint.config.mjs`.
 	-->
 	<!--
 		`installed_paths` here REPLACES the value Composer's phpcs

@@ -23,7 +23,7 @@
  *
  * **Still to do: convert this to TypeScript.** It is the only
  * first-class bundle in the repo whose source is plain JS, so ESLint
- * covers it (see the override in `.eslintrc.cjs`) but `tsc` does not —
+ * covers it (see the override in `eslint.config.mjs`) but `tsc` does not —
  * the "silent class of bug" AGENTS.md warns about. The nowdoc it
  * replaced had the same blind spot and worse (PHPCS cannot see inside
  * a JS-in-PHP string), so this is not a regression, but it is a gap.

@@ -2107,6 +2107,7 @@ function customerStats( data: CustomerSummary ): HTMLElement {
 		),
 		statCard(
 			String( orders ),
+			// eslint-disable-next-line @wordpress/i18n-plural-placeholder -- The card shows the number above this label.
 			_n( 'Order', 'Orders', orders ),
 			data.firstOrder
 				? sprintf(
