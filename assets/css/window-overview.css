@@ -207,10 +207,10 @@
  * Layout: one line, icon + title (+ optional meta). Horizontal
  * center-of-thumbnail alignment is handled via the label's
  * own flex + width set in JS to match the scaled thumbnail.
+ * JS sets the height too: the grid leaves room for exactly that.
  * --------------------------------------------------------------- */
 .os-overview-label {
 	position: absolute;
-	height: 28px;
 	display: flex;
 	align-items: center;
 	justify-content: center;

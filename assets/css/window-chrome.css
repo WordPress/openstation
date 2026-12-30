@@ -1713,8 +1713,12 @@ os-tab-chip + os-tab-chip {
 	pointer-events: none;
 	background: var(--os-window-bg);
 	opacity: 0;
-	/* Default (loaded → loading-removed) — fade out immediately. */
-	transition: opacity 0.25s ease;
+	/*
+	 * Default (loaded → loading-removed): fade out immediately.
+	 * `createWindowElement()` sets the duration on the body, because
+	 * the script removes the overlay once it has passed.
+	 */
+	transition: opacity var( --_overlay-fade-out ) ease;
 	/*
 	 * Above both reveal layers (z-index 2 and 3), so the spinner stays
 	 * readable for the whole load and the surface it is sitting on only
@@ -1741,7 +1745,7 @@ os-tab-chip + os-tab-chip {
 
 /*
  * Content hand-off. `--loading` drops as soon as the content is ready,
- * but the overlay above it still needs 250ms to fade out. Without this
+ * but the overlay above it still needs a moment to fade out. Without this
  * both layers are on screen at once, which reads as a flash.
  *
  * This modifier holds the content transparent for the length of that
@@ -1759,7 +1763,7 @@ os-tab-chip + os-tab-chip {
 .os-window__body--loading-out
 	> :not(.os-window__loading):not(.os-window__reveal) {
 	opacity: 1;
-	transition: opacity 0.25s ease 0.25s;
+	transition: opacity var( --_content-fade-in ) ease var( --_overlay-fade-out );
 }
 
 @media ( prefers-reduced-motion: reduce ) {

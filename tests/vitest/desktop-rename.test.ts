@@ -4,9 +4,10 @@
  *
  * @group desktops
  */
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { Dock, type SystemDockItem } from '../../src/dock';
 import { WindowManager } from '../../src/window-manager';
+import { showDesktopNameHud } from '../../src/window-manager/desktop-name-hud';
 import {
 	DESKTOP_LABEL_MAX_LENGTH,
 	renameDesktop,
@@ -14,6 +15,7 @@ import {
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { clearHooksStub, installHooksStub } from './helpers/hooks-stub';
+import { addStylesheet, transitionEnd } from './helpers/stylesheets';
 
 const tokens = readFileSync(
 	resolve( __dirname, '../..', 'assets/css/variables.css' ),
@@ -218,6 +220,21 @@ describe( 'virtual desktops — overview tiles', () => {
 		manager.switchDesktop( 'desktop-1' );
 		// The top bar already labels every desktop there.
 		expect( hud() ).toBeNull();
+	} );
+
+	test( 'the caption leaves when its fade is over', () => {
+		onTestFinished( addStylesheet( 'window-states.css' ) );
+		onTestFinished( () => void vi.useRealTimers() );
+		vi.useFakeTimers();
+		showDesktopNameHud( desktopArea, 'Writing' );
+		const hud = desktopArea.querySelector( '.os-desktop-name-hud' )!;
+
+		vi.advanceTimersToNextTimer();
+		expect( hud.classList.contains( 'os-desktop-name-hud--out' ) ).toBe( true );
+		vi.advanceTimersByTime( transitionEnd( hud ) - 1 );
+		expect( hud.isConnected ).toBe( true );
+		vi.advanceTimersByTime( 1 );
+		expect( hud.isConnected ).toBe( false );
 	} );
 
 	// The dock only repaints system-tile predicates when told to, and

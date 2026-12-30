@@ -248,8 +248,11 @@
 		`installed_paths` here REPLACES the value Composer's phpcs
 		installer wrote into vendor (it does not append), so the
 		vendor standards must be restated alongside our own directory.
-		Keep this list in step with `CodeSniffer.conf`'s when a new
-		standards package lands via Composer.
+		It can also be the only list: that installer is a Composer
+		plugin, and in a script that runs as root outside Docker
+		Composer turns plugins off. When a new standards package lands
+		via Composer, add its path here.
+		`Tests_OpenStation_TypescriptCopies` fails until it is.
 	-->
 	<config name="installed_paths" value="tools/phpcs,vendor/phpcompatibility/php-compatibility,vendor/phpcompatibility/phpcompatibility-paragonie,vendor/phpcompatibility/phpcompatibility-wp,vendor/phpcsstandards/phpcsextra,vendor/phpcsstandards/phpcsutils,vendor/wp-coding-standards/wpcs"/>
 	<rule ref="OpenStation.Files.FileLength"/>

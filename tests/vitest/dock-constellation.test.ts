@@ -28,6 +28,7 @@ import {
 	beforeEach,
 	describe,
 	expect,
+	onTestFinished,
 	test,
 	vi,
 } from 'vitest';
@@ -41,6 +42,7 @@ import {
 	registerNativeUrlRemap,
 } from '../../src/native-url-remap';
 import { installHooksStub, clearHooksStub } from './helpers/hooks-stub';
+import { addStylesheet, transitionEnd } from './helpers/stylesheets';
 
 const appearance: DockItem = {
 	id: 'themes.php',
@@ -524,6 +526,7 @@ describe( 'dock constellation', () => {
 
 	describe( 'leaving', () => {
 		test( 'plays an exit before the node leaves the document', () => {
+			onTestFinished( addStylesheet( 'openstation-layout.css' ) );
 			const tile = setupShell( 'openstation' );
 			mount();
 			hover( tile );
@@ -543,7 +546,9 @@ describe( 'dock constellation', () => {
 				document.body.classList.contains( 'os-constellation-open' ),
 			).toBe( true );
 
-			flushExit();
+			vi.advanceTimersByTime( transitionEnd( ghost()! ) - 1 );
+			expect( ghost() ).not.toBeNull();
+			vi.advanceTimersByTime( 1 );
 			expect( ghost() ).toBeNull();
 			expect(
 				document.body.classList.contains( 'os-constellation-open' ),

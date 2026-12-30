@@ -182,7 +182,7 @@ function _installSubscriptions(): void {
 			// dropped. `playWindowReveal` adds the `--revealing` class,
 			// whose rule pins the content to full opacity with no
 			// transition — deferring it by even a frame would let the
-			// body's normal 250 ms content fade start first and show a
+			// body's normal content fade start first and show a
 			// half-transparent strip along the reveal's leading edge.
 			playWindowReveal( el );
 			// Defer the overlay removal until the CSS fade-out has
