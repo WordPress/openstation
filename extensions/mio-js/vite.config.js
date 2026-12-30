@@ -163,7 +163,7 @@ function matchUnused( source, importer ) {
  * entry names one, to a stand-in that keeps a binding alive.
  *
  * `@xmldom/xmldom` needs the second kind: it is imported for a named
- * binding (`DOMParser`), and rollup rightly refuses to resolve that
+ * binding (`DOMParser`), and the bundler rightly refuses to resolve that
  * against a module which exports nothing.
  */
 function trimPixi() {
@@ -268,7 +268,7 @@ export default defineConfig( ( { mode } ) => {
 			// must not delete what the first one produced.
 			emptyOutDir: false,
 			target: 'es2020',
-			minify: isProd ? 'esbuild' : false,
+			minify: isProd,
 			sourcemap: false,
 			lib: {
 				entry: resolve( here, 'src/entry.ts' ),
@@ -285,6 +285,11 @@ export default defineConfig( ( { mode } ) => {
 				// name is just the wrapper's variable.
 				name: 'MioBundle',
 				fileName: () => ( isProd ? 'mio.min.js' : 'mio.js' ),
+			},
+			rolldownOptions: {
+				// Rolldown writes no "use strict" into an IIFE. The sources
+				// are modules, which are always strict, so say it here.
+				output: { intro: '"use strict";' },
 			},
 		},
 	};

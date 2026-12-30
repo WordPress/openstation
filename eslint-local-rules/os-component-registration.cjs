@@ -21,7 +21,7 @@
  *
  * look like they pull the class in, but if every named binding is
  * only used in a type position (`const c: OsFooColumn<...>`,
- * `querySelector< OsFoo< … > >( … )`, …) esbuild / TS elide the
+ * `querySelector< OsFoo< … > >( … )`, …) Vite and TS elide the
  * whole import. The side effect — and therefore the registration —
  * never reaches the bundle. `createElement( 'os-foo' )` then
  * returns an inert custom element with no upgrade, and the UI
@@ -46,7 +46,7 @@
  *         side-effect import counts unconditionally; a named-
  *         specifier import counts only if at least one of its
  *         non-`type`-modifier bindings is referenced in a value
- *         position (so we don't trust an import esbuild will
+ *         position (so we don't trust an import Vite will
  *         elide).
  *   3. Any tag from step 1 that is not in the registered set from
  *      step 2 is reported on the `createElement` call site.
