@@ -59,9 +59,9 @@ const ALWAYS_KEEP: readonly string[] = [
  * same kind of thing to every consumer.
  *
  * The ids must equal those in `openstation_workspace_presets()`
- * (`includes/workspaces.php`). Each side has its own test and none
- * compares the two. An id that drifts turns a site's "drop the Commerce
- * desk" filter into one that removes nothing.
+ * (`includes/workspaces.php`); `typescriptCopies.php` compares them. An id
+ * that drifts turns a site's "drop the Commerce desk" filter into one that
+ * removes nothing.
  */
 function builtInPresets(): WorkspacePreset[] {
 	return [
