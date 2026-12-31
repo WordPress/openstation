@@ -17,6 +17,7 @@ import {
 	listWindowThemes,
 	registerWindowTheme,
 	subscribeWindowThemes,
+	unregisterWindowTheme,
 	_resetWindowThemeRegistryForTests,
 } from '../../src/window-chrome/themes/registry';
 import {
@@ -47,20 +48,14 @@ const HANDLE = 'acme-script';
 const SCRIPT = { handle: HANDLE, scriptUrl: 'https://example.test/acme.js?ver=1' };
 const everyWindow = (): boolean => true;
 
-/**
- * Stand in for the loader. The document runs a file once, so `run` is
- * called for the first request only.
- */
+/** Stand in for the loader: a document runs a file once. */
 function onScriptRun( run: () => void ): void {
-	vi.spyOn( loader, 'loadVendorScript' ).mockImplementation( ( url ) => {
-		if ( ! document.head.querySelector( 'script' ) ) {
-			const tag = document.createElement( 'script' );
-			tag.type = 'text/plain';
-			tag.src = url;
-			document.head.append( tag );
+	let ran = false;
+	vi.spyOn( loader, 'loadVendorScript' ).mockImplementation( async () => {
+		if ( ! ran ) {
+			ran = true;
 			run();
 		}
-		return Promise.resolve();
 	} );
 }
 
@@ -76,7 +71,6 @@ beforeEach( () => {
 afterEach( () => {
 	clearHooksStub();
 	vi.restoreAllMocks();
-	document.head.innerHTML = '';
 } );
 
 describe.each( [
@@ -168,10 +162,6 @@ describe.each( [
 			let finish = (): void => {};
 			const loaded = new Promise< void >( ( resolve ) => {
 				finish = () => {
-					const tag = document.createElement( 'script' );
-					tag.type = 'text/plain';
-					tag.src = url;
-					document.head.append( tag );
 					runScript();
 					resolve();
 				};
@@ -197,6 +187,37 @@ describe.each( [
 		expect( ids( list() ) ).toEqual( [ 'acme/declared', 'acme/first', 'acme/owned' ] );
 	} );
 
+	test.each( [ 'after its script is in', 'while its script still loads' ] )(
+		'all come back %s, also those that were there before the script',
+		async ( when ) => {
+			let finish = (): void => {};
+			vi.spyOn( loader, 'loadVendorScript' ).mockReturnValue(
+				new Promise( ( resolve ) => {
+					finish = () => {
+						add( 'acme/owned', HANDLE );
+						resolve();
+					};
+				} ),
+			);
+			const run = sync();
+			const payloads = [ run( [ SCRIPT ], [ entry ] ) ];
+			// What the inline code before a script registers, for one.
+			add( 'acme/declared' );
+			const early = list().find( ( def ) => def.id === 'acme/declared' );
+			payloads.push( run( [], [] ) );
+			if ( when === 'after its script is in' ) {
+				finish();
+				await Promise.all( payloads );
+				expect( list() ).toEqual( [] );
+			}
+			payloads.push( run( [ SCRIPT ], [ entry ] ) );
+			finish();
+			await Promise.all( payloads );
+			expect( ids( list() ) ).toEqual( [ 'acme/declared', 'acme/owned' ] );
+			expect( list() ).toContainEqual( early );
+		},
+	);
+
 	describe( 'when a script ran as a dependency of another', () => {
 		const other = { handle: 'other-script', scriptUrl: 'https://example.test/other.js' };
 		const slow = { handle: 'slow-script', scriptUrl: 'https://example.test/slow.js' };
@@ -205,12 +226,6 @@ describe.each( [
 		// `other-script` ran before `acme-script`, and registered the id
 		// that PHP declares with `acme-script`.
 		beforeEach( () => {
-			for ( const { scriptUrl } of [ SCRIPT, other ] ) {
-				const tag = document.createElement( 'script' );
-				tag.type = 'text/plain';
-				tag.src = scriptUrl;
-				document.head.append( tag );
-			}
 			const slowLoaded = new Promise< void >( ( resolve ) => {
 				finish = resolve;
 			} );
@@ -259,6 +274,17 @@ describe.each( [
 			await run( [ other ], [] );
 			expect( ids( list() ) ).toEqual( [ 'acme/declared' ] );
 		} );
+	} );
+
+	test( 'come with the next refresh when their script could not load', async () => {
+		vi.spyOn( loader, 'loadVendorScript' )
+			.mockRejectedValueOnce( new Error( 'offline' ) )
+			.mockImplementation( async () => add( 'acme/owned', HANDLE ) );
+		const run = sync();
+		await run( [ SCRIPT ], [] );
+		expect( list() ).toEqual( [] );
+		await run( [ SCRIPT ], [] );
+		expect( ids( list() ) ).toEqual( [ 'acme/owned' ] );
 	} );
 
 	test( 'stay as they are when a refresh brings nothing new', async () => {
@@ -330,6 +356,26 @@ describe( 'a window theme declared in PHP alone', () => {
 		await Promise.all( [ run( [ SCRIPT ], [ red ] ), run( [], [ red ] ) ] );
 		expect( listWindowThemes().map( ( def ) => def.tokens ) ).toEqual( [ red.tokens ] );
 	} );
+} );
+
+test( 'what a script registers now wins over what was set aside', async () => {
+	// A plugin that is updated while it is off comes back with a new file.
+	const file = ( scriptUrl: string ) => [ { handle: HANDLE, scriptUrl } ];
+	const load = vi.spyOn( loader, 'loadVendorScript' ).mockImplementation( async ( url ) =>
+		registerWindowTheme( { id: 'acme/look', owner: HANDLE, tokens: { '--x': url }, match: everyWindow } ),
+	);
+	const run = createWindowThemeRegistrySync();
+	await run( file( 'one.js' ) );
+	await run( [] );
+	await run( file( 'two.js' ) );
+	expect( listWindowThemes().map( ( def ) => def.tokens ) ).toEqual( [ { '--x': 'two.js' } ] );
+
+	// And what it gave up itself does not return with it.
+	load.mockResolvedValue( undefined );
+	unregisterWindowTheme( 'acme/look' );
+	await run( [] );
+	await run( file( 'two.js' ) );
+	expect( listWindowThemes() ).toEqual( [] );
 } );
 
 test( 'a plugin that replaced the close button gives the built-in back', async () => {

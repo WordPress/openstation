@@ -15,13 +15,16 @@
  *     follows its owner alone. Every other entry stays, so what a script
  *     registered without either lasts until the next reload.
  *   - A script that comes back gets its entries back. The document
- *     never runs a file twice, so they are set aside when it leaves.
+ *     never runs a file twice, so they are set aside when they go.
+ *
+ * Payloads overlap: one can arrive while the scripts of another are
+ * still loading. So a script is settled by the newest payload each time
+ * something about it happens, not by the one that asked for it.
  *
  * A list that did not change touches no registry, so nothing repaints.
  */
 
 import { doAction, HOOKS } from '../hooks';
-import { isScriptInDocument } from '../script-presence';
 import { loadVendorScript } from '../wallpapers/vendor-loader';
 import type { DesktopWindowThemeScriptServerEntry } from '../types';
 
@@ -74,8 +77,8 @@ export function createWindowRegistrySync<
 	/** The scripts of the newest payload. */
 	let wanted = new Set< string >();
 	const active = new Set< string >();
-	/** Script handle => what it had registered when it last left. */
-	const setAside = new Map< string, Def[] >();
+	/** Script handle => the entries it lost, by id, until it comes back. */
+	const setAside = new Map< string, Map< string, Def > >();
 	/** The PHP entries of the newest payload. */
 	let phpEntries: Declared[] = [];
 	/** Entry id => the script handle it was declared with. */
@@ -87,58 +90,65 @@ export function createWindowRegistrySync<
 	 * another script.
 	 */
 	const leave = ( handle: string, declared: Map< string, string > ): void => {
-		const entries = registry.list().filter( ( { id, owner } ) =>
-			owner && known.has( owner )
-				? owner === handle
-				: ( declaredWith.get( id ) ?? declared.get( id ) ) === handle,
-		);
-		for ( const def of entries ) {
-			registry.unregister( def.id );
+		const saved = setAside.get( handle ) ?? new Map< string, Def >();
+		for ( const def of registry.list() ) {
+			const { id, owner } = def;
+			const script =
+				owner && known.has( owner )
+					? owner
+					: declaredWith.get( id ) ?? declared.get( id );
+			if ( script === handle ) {
+				registry.unregister( id );
+				saved.set( id, def );
+			}
 		}
-		// Nothing left to take out is no reason to forget what was.
-		if ( entries.length > 0 ) {
-			setAside.set( handle, entries );
-		}
+		setAside.set( handle, saved );
 		active.delete( handle );
 	};
 
-	const arrive = async ( entry: ScriptEntry ): Promise< void > => {
-		if ( entry.scriptUrl ) {
-			const ranBefore = isScriptInDocument( {
-				url: entry.scriptUrl,
-				handle: entry.handle,
-			} );
-			try {
-				await loadVendorScript( entry.scriptUrl, {
-					translations: entry.scriptTranslations,
-					// The packages the bundle declares, brought in first; the
-					// document skips what it already ran.
-					deps: entry.scriptDeps,
-					l10n: entry.scriptL10n,
-					before: entry.scriptBefore,
-					after: entry.scriptAfter,
-				} );
-			} catch ( err ) {
-				doAction( HOOKS.SHELL_ERROR, {
-					scope: `${ registry.surface }-script-load`,
-					handle: entry.handle,
-					url: entry.scriptUrl,
-					error: err,
-				} );
-				return;
+	/** Put back what a script lost, except what it has registered anew. */
+	const comeBack = ( handle: string ): void => {
+		const present = new Set( registry.list().map( ( def ) => def.id ) );
+		setAside.get( handle )?.forEach( ( def, id ) => {
+			if ( ! present.has( id ) ) {
+				registry.register( def );
 			}
-			if ( ranBefore ) {
-				setAside.get( entry.handle )?.forEach( registry.register );
-			}
+		} );
+		setAside.delete( handle );
+		active.add( handle );
+	};
+
+	/** Run a script, unless the document already did. False if it can't. */
+	const load = async ( entry: ScriptEntry ): Promise< boolean > => {
+		if ( ! entry.scriptUrl ) {
+			return true;
 		}
-		active.add( entry.handle );
+		try {
+			await loadVendorScript( entry.scriptUrl, {
+				translations: entry.scriptTranslations,
+				// The packages the bundle declares, brought in first; the
+				// document skips what it already ran.
+				deps: entry.scriptDeps,
+				l10n: entry.scriptL10n,
+				before: entry.scriptBefore,
+				after: entry.scriptAfter,
+			} );
+			return true;
+		} catch ( err ) {
+			doAction( HOOKS.SHELL_ERROR, {
+				scope: `${ registry.surface }-script-load`,
+				handle: entry.handle,
+				url: entry.scriptUrl,
+				error: err,
+			} );
+			return false;
+		}
 	};
 
 	return async ( scripts, declared ) => {
-		const previous = wanted;
 		wanted = new Set( scripts.map( ( entry ) => entry.handle ) );
 		wanted.forEach( ( handle ) => known.add( handle ) );
-		for ( const handle of previous ) {
+		for ( const handle of known ) {
 			if ( ! wanted.has( handle ) ) {
 				leave( handle, declaredWith );
 			}
@@ -160,14 +170,14 @@ export function createWindowRegistrySync<
 			if ( ! handle || active.has( handle ) ) {
 				continue;
 			}
-			if ( wanted.has( handle ) ) {
-				await arrive( entry );
-			}
+			const loaded = wanted.has( handle ) && ( await load( entry ) );
 			if ( ! wanted.has( handle ) ) {
 				// The plugin was deactivated during this loop. Its script may
 				// have run even so, on its own or as a dependency of another.
 				leave( handle, declaredHere );
 				registry.applyDeclared?.( phpEntries );
+			} else if ( loaded ) {
+				comeBack( handle );
 			}
 		}
 	};
