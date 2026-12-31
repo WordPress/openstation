@@ -95,28 +95,6 @@ export function unregister( id: string ): void {
 	}
 }
 
-/**
- * Remove every renderer whose `owner` tag matches. Used by the
- * server-sync module on plugin deactivation. Returns the count
- * removed.
- */
-export function unregisterByOwner( owner: string ): number {
-	if ( ! owner ) {
-		return 0;
-	}
-	let removed = 0;
-	for ( const [ id, renderer ] of Array.from( registry.entries() ) ) {
-		if ( renderer.owner === owner ) {
-			registry.delete( id );
-			removed++;
-		}
-	}
-	if ( removed > 0 ) {
-		notify();
-	}
-	return removed;
-}
-
 /** Fetch a renderer by id; returns `undefined` if missing. */
 export function get( id: string ): DockRailRenderer | undefined {
 	return registry.get( id );

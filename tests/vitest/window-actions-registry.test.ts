@@ -18,7 +18,6 @@ import {
 	resolveActionLabel,
 	subscribeWindowActions,
 	unregisterWindowAction,
-	unregisterWindowActionsByOwner,
 } from '../../src/window-actions/registry';
 import type { WindowActionDef } from '../../src/window-actions/registry';
 import type { Window as DesktopWindow } from '../../src/window';
@@ -76,22 +75,6 @@ describe( 'registration', () => {
 		registerWindowAction( def() );
 		unregisterWindowAction( 'test/action' );
 		expect( listWindowActions() ).toHaveLength( 0 );
-	} );
-
-	test( 'unregisters everything a departing plugin owned', () => {
-		registerWindowAction( def( { id: 'mine/one', owner: 'my-plugin' } ) );
-		registerWindowAction( def( { id: 'mine/two', owner: 'my-plugin' } ) );
-		registerWindowAction( def( { id: 'theirs/one', owner: 'other-plugin' } ) );
-
-		expect( unregisterWindowActionsByOwner( 'my-plugin' ) ).toBe( 2 );
-		expect( listWindowActions().map( ( a ) => a.id ) ).toEqual( [ 'theirs/one' ] );
-	} );
-
-	test( 'unregistering an unknown owner removes nothing', () => {
-		registerWindowAction( def() );
-		expect( unregisterWindowActionsByOwner( 'nobody' ) ).toBe( 0 );
-		expect( unregisterWindowActionsByOwner( '' ) ).toBe( 0 );
-		expect( listWindowActions() ).toHaveLength( 1 );
 	} );
 } );
 

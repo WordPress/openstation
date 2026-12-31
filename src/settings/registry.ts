@@ -186,27 +186,6 @@ export function unregisterSettingsTab( id: string ): void {
 }
 
 /**
- * Remove every tab whose `owner` tag matches. Used by the settings
- * server-sync on plugin deactivation.
- */
-export function unregisterSettingsTabsByOwner( owner: string ): number {
-	if ( ! owner ) {
-		return 0;
-	}
-	let removed = 0;
-	for ( const [ id, tab ] of Array.from( registry.entries() ) ) {
-		if ( tab.owner === owner ) {
-			registry.delete( id );
-			removed++;
-		}
-	}
-	if ( removed > 0 ) {
-		notify();
-	}
-	return removed;
-}
-
-/**
  * Return every registered tab, sorted by `order` (default 100) then
  * by insertion order for ties.
  */

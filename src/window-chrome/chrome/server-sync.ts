@@ -1,6 +1,6 @@
 /**
  * Server-driven custom-chrome sync. The lifecycle is in
- * `src/window-chrome/server-sync.ts`.
+ * `src/script-registry-sync.ts`.
  *
  * Marked Experimental: the chrome render contract may change.
  *
@@ -9,7 +9,7 @@
  * script an id belongs to.
  */
 
-import { createWindowRegistrySync } from '../server-sync';
+import { createScriptRegistrySync } from '../../script-registry-sync';
 import {
 	listWindowChromes,
 	registerWindowChrome,
@@ -24,7 +24,7 @@ export function createWindowChromeRegistrySync(): (
 	scripts: DesktopWindowChromeScriptServerEntry[],
 	chromes?: DesktopWindowChromeServerEntry[],
 ) => Promise< void > {
-	return createWindowRegistrySync( {
+	return createScriptRegistrySync( {
 		surface: 'window-chrome',
 		list: listWindowChromes,
 		register: registerWindowChrome,

@@ -110,26 +110,9 @@ export function unregisterUnfocusEffect( id: string ): void {
 	}
 }
 
-/**
- * Remove every effect registered by a given owner (script handle).
- * Used by the server-sync module on plugin deactivation. Returns the
- * number removed.
- */
-export function unregisterUnfocusEffectsByOwner( owner: string ): number {
-	if ( ! owner ) {
-		return 0;
-	}
-	let removed = 0;
-	for ( const [ id, def ] of Array.from( registry.entries() ) ) {
-		if ( def.owner === owner ) {
-			registry.delete( id );
-			removed++;
-		}
-	}
-	if ( removed > 0 ) {
-		notify();
-	}
-	return removed;
+/** The effects as they were registered, before the filter. @internal */
+export function registeredUnfocusEffects(): UnfocusEffectDef[] {
+	return Array.from( registry.values() );
 }
 
 /**
@@ -139,7 +122,7 @@ export function unregisterUnfocusEffectsByOwner( owner: string ): number {
  * falls back to the unfiltered list.
  */
 export function listUnfocusEffects(): UnfocusEffectDef[] {
-	const copy = Array.from( registry.values() );
+	const copy = registeredUnfocusEffects();
 	const filtered = applyFilters< UnfocusEffectDef[] >(
 		HOOKS.UNFOCUS_EFFECTS,
 		copy,

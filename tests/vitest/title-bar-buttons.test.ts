@@ -10,10 +10,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
 	registerTitleBarButton,
 	unregisterTitleBarButton,
-	unregisterTitleBarButtonsByOwner,
 	listTitleBarButtons,
 	buttonsForWindow,
-	subscribeTitleBarButtons,
 } from '../../src/title-bar-buttons/registry';
 import { Window as RealWindow } from '../../src/window';
 import type { Window as DesktopWindow } from '../../src/window';
@@ -145,42 +143,6 @@ describe( 'title-bar-buttons registry', () => {
 		expect( right.map( ( b ) => b.id ) ).toEqual( [ 'r1' ] );
 	} );
 
-	test( 'unregisterTitleBarButtonsByOwner drops owned + notifies once', () => {
-		const cb = vi.fn();
-		const off = subscribeTitleBarButtons( cb );
-
-		registerTitleBarButton( {
-			id: 'a',
-			label: 'A',
-			icon: 'i',
-			match: () => true,
-			onClick: () => void 0,
-			owner: 'plugin-x',
-		} );
-		registerTitleBarButton( {
-			id: 'b',
-			label: 'B',
-			icon: 'i',
-			match: () => true,
-			onClick: () => void 0,
-			owner: 'plugin-x',
-		} );
-		registerTitleBarButton( {
-			id: 'c',
-			label: 'C',
-			icon: 'i',
-			match: () => true,
-			onClick: () => void 0,
-			owner: 'plugin-y',
-		} );
-		const before = cb.mock.calls.length;
-		const removed = unregisterTitleBarButtonsByOwner( 'plugin-x' );
-		expect( removed ).toBe( 2 );
-		expect( cb.mock.calls.length ).toBe( before + 1 );
-		expect( listTitleBarButtons().map( ( b ) => b.id ) ).toEqual( [ 'c' ] );
-		off();
-	} );
-
 	test( 'predicate that throws is treated as not-matching', () => {
 		registerTitleBarButton( {
 			id: 'broken',
@@ -265,7 +227,8 @@ describe( 'title-bar buttons on an open window', () => {
 		const event = activate( 'acme/pin' );
 		expect( onClick.mock.calls ).toEqual( [ [ win, event ] ] );
 
-		unregisterTitleBarButtonsByOwner( 'acme' );
+		unregisterTitleBarButton( 'acme/pin' );
+		unregisterTitleBarButton( 'acme/word-count' );
 		expect( [ ...painted( 'left' ), ...painted( 'right' ) ] ).toEqual( [] );
 	} );
 

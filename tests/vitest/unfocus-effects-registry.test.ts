@@ -119,30 +119,6 @@ describe( 'effects/registry.ts', () => {
 		expect( getUnfocusEffect( 'temp' ) ).toBeUndefined();
 	} );
 
-	test( 'unregisterByOwner removes only the matching owner', async () => {
-		const {
-			registerUnfocusEffect,
-			unregisterUnfocusEffectsByOwner,
-			getUnfocusEffect,
-		} = await loadRegistry();
-		registerUnfocusEffect( {
-			id: 'a',
-			label: 'A',
-			className: 'x',
-			owner: 'plugin-a',
-		} );
-		registerUnfocusEffect( {
-			id: 'b',
-			label: 'B',
-			className: 'y',
-			owner: 'plugin-b',
-		} );
-		const removed = unregisterUnfocusEffectsByOwner( 'plugin-a' );
-		expect( removed ).toBe( 1 );
-		expect( getUnfocusEffect( 'a' ) ).toBeUndefined();
-		expect( getUnfocusEffect( 'b' ) ).toBeDefined();
-	} );
-
 	test( 'subscribe fires on register and unregister', async () => {
 		const { registerUnfocusEffect, unregisterUnfocusEffect, subscribeUnfocusEffects } =
 			await loadRegistry();

@@ -526,6 +526,8 @@ openstation_register_command_script( 'home-assistant-commands' );
 
 For live *unregistration* on deactivation, the plugin's JS should set `owner: 'home-assistant-commands'` on each `registerCommand` call — see `docs/javascript-reference.md`. Untagged commands stay until the next page reload.
 
+The page runs your script once. When the plugin is activated again in the same session, the shell brings back the commands it had dropped, and the script does not run a second time. The same goes for Preferences tabs, title-bar buttons, window actions, unfocus effects, window link renderers and dock rail renderers.
+
 ### `openstation_register_command( $args )` — Stable (PHP function)
 
 Optional companion that also declares command metadata server-side. Advisory today — reserved for future pre-registration shims (showing a greyed-out command before the plugin's JS loads). Implicitly registers `$args['script']` in the command-script registry when `script` is provided (routing through `openstation_register_command_script()`, so `openstation_command_script_registered` fires on this path too).

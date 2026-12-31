@@ -385,11 +385,12 @@ wp.os.ready( () => {
 
 When the plugin is deactivated mid-session, the chromeless bridge
 emits a fresh payload without the handle; the shell's renderer
-sync calls `unregisterDockRailRenderersByOwner( 'my-rail-renderer' )`
-so every renderer the plugin contributed disappears from the
-picker. If the user had it active, the dispatcher's subscription
-to the registry resolves to `'default'` and rebuilds the rails
-with the shipped baseline. No reload required either way.
+sync takes out every renderer with `owner: 'my-rail-renderer'`,
+so they disappear from the picker. If the user had one active, the
+dispatcher's subscription to the registry resolves to `'default'`
+and rebuilds the rails with the shipped baseline. When the plugin is
+activated again, its renderers and the user's pick come back, and the
+script does not run a second time. No reload required either way.
 
 > **Why `owner` matters.** Plugins that ship a renderer without
 > setting `owner: '<script-handle>'` keep their renderer until the

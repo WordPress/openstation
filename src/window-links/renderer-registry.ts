@@ -105,26 +105,9 @@ export function unregisterWindowLinkRenderer( id: string ): void {
 	}
 }
 
-/**
- * Remove every renderer registered by a given owner (script handle).
- * Used by the server-sync module on plugin deactivation. Returns the
- * number removed.
- */
-export function unregisterWindowLinkRenderersByOwner( owner: string ): number {
-	if ( ! owner ) {
-		return 0;
-	}
-	let removed = 0;
-	for ( const [ id, def ] of Array.from( registry.entries() ) ) {
-		if ( def.owner === owner ) {
-			registry.delete( id );
-			removed++;
-		}
-	}
-	if ( removed > 0 ) {
-		notify();
-	}
-	return removed;
+/** The renderers as they were registered, before the filter. @internal */
+export function registeredWindowLinkRenderers(): WindowLinkRendererDef[] {
+	return Array.from( registry.values() );
 }
 
 /**
@@ -134,7 +117,7 @@ export function unregisterWindowLinkRenderersByOwner( owner: string ): number {
  * non-array falls back to the unfiltered list.
  */
 export function listWindowLinkRenderers(): WindowLinkRendererDef[] {
-	const copy = Array.from( registry.values() );
+	const copy = registeredWindowLinkRenderers();
 	const filtered = applyFilters< WindowLinkRendererDef[] >(
 		HOOKS.WINDOW_LINK_RENDERERS,
 		copy,

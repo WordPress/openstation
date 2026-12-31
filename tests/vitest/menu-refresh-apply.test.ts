@@ -617,9 +617,7 @@ describe( 'menu-refresh-apply.createApplyPayload', () => {
 	test( 'serverWindowActionScripts: live-refresh contract', () => {
 		// `WindowActionDef.owner` promises the ⋯ row disappears when
 		// the plugin that registered it is deactivated. That promise
-		// is only kept if this key reaches the sync — without it,
-		// `unregisterWindowActionsByOwner()` has no caller and the
-		// documentation describes something no code does.
+		// is only kept if this key reaches the sync.
 		const { deps, syncs, config } = makeDeps();
 		const apply = createApplyPayload( deps );
 

@@ -12,11 +12,9 @@
  * it just as promptly.
  *
  * That second half is the reason this file exists. `WindowActionDef`
- * has always documented an `owner` field as the handle to unregister
- * by on deactivation, and the registry has always implemented
- * `unregisterWindowActionsByOwner()`. Nothing called it: without a
- * server-side opt-in there was no payload key to diff, so the promise
- * in the docs described behaviour no code performed.
+ * documents an `owner` field as the handle to unregister by on
+ * deactivation, and without a server-side opt-in there is no payload
+ * key to compare.
  *
  * Actions themselves are declared JS-side via
  * `wp.os.registerWindowAction( … )` — label, icon, predicate and

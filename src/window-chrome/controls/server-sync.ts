@@ -1,13 +1,13 @@
 /**
  * Server-driven window-control sync. The lifecycle is in
- * `src/window-chrome/server-sync.ts`.
+ * `src/script-registry-sync.ts`.
  *
  * A control always comes from a script. What
  * `openstation_register_window_control()` declares only says which
  * script an id belongs to.
  */
 
-import { createWindowRegistrySync } from '../server-sync';
+import { createScriptRegistrySync } from '../../script-registry-sync';
 import { restoreBuiltInControl } from './built-ins';
 import {
 	listWindowControls,
@@ -23,7 +23,7 @@ export function createWindowControlRegistrySync(): (
 	scripts: DesktopWindowControlScriptServerEntry[],
 	controls?: DesktopWindowControlServerEntry[],
 ) => Promise< void > {
-	return createWindowRegistrySync( {
+	return createScriptRegistrySync( {
 		surface: 'window-control',
 		// A built-in belongs to no script, even one that names its id.
 		list: () => listWindowControls().filter( ( def ) => ! def.core ),

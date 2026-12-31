@@ -202,23 +202,6 @@ export function unregisterTitleBarButton( id: string ): void {
 	}
 }
 
-export function unregisterTitleBarButtonsByOwner( owner: string ): number {
-	if ( ! owner ) {
-		return 0;
-	}
-	let removed = 0;
-	for ( const [ id, def ] of Array.from( registry.entries() ) ) {
-		if ( def.owner === owner ) {
-			registry.delete( id );
-			removed++;
-		}
-	}
-	if ( removed > 0 ) {
-		notify();
-	}
-	return removed;
-}
-
 export function listTitleBarButtons(): TitleBarButtonDef[] {
 	return Array.from( registry.values() ).sort(
 		( a, b ) => ( a.order ?? 100 ) - ( b.order ?? 100 ),
