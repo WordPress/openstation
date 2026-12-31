@@ -522,7 +522,7 @@ function edit_action( State $state, Os $os, array $args ) {
 		throw new \RuntimeException( esc_html( '' !== $result['error'] ? $result['error'] : __( 'Edit failed.', 'desktop-mode' ) ) );
 	}
 	$os->announce( 'comment', 'updated', array( $id ) );
-	if ( '' !== trim( (string) $state->get( 'search' ) ) ) {
+	if ( ! empty( rail_query( $state )['search'] ) ) {
 		restart( $state );
 		auto_select( $state );
 	}

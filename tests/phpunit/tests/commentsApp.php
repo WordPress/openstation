@@ -633,6 +633,15 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 
 		$searched = $this->dispatch( 'edit', array( 'search' => 'Rewritten' ) + $state, array( 'id' => $id, 'content' => 'Rewritten again' ) )['state'];
 		$this->assertSame( array( 1, 4, $id ), array( $searched['page'], $searched['gen'], $searched['selected'] ) );
+
+		// A plugin's default search is one, too.
+		$default = static function ( array $args ) {
+			return array( 'search' => 'Rewritten' ) + $args;
+		};
+		add_filter( 'openstation_comments_window_query_args', $default );
+		$searched = $this->dispatch( 'edit', $state, array( 'id' => $id, 'content' => 'Rewritten once more' ) )['state'];
+		remove_filter( 'openstation_comments_window_query_args', $default );
+		$this->assertSame( array( 1, 4, $id ), array( $searched['page'], $searched['gen'], $searched['selected'] ) );
 	}
 
 	/**
