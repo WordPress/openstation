@@ -99,6 +99,7 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 	// The rows from before the change. Until every page is up to date, a
 	// row may be on its way from one page to another, and in neither.
 	let before: T[] = [];
+	let reloading = 0;
 	let unanswered = false;
 	let total = 0;
 	let pageCount = 1;
@@ -142,7 +143,8 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 		}
 		unanswered = false;
 		// With the same total, one row may have come and another one gone.
-		const otherRows = held && ! outdated.has( list.page ) &&
+		// Only the page that is loaded again is expected to have other rows.
+		const otherRows = held && list.page !== reloading &&
 			held.map( ( row ) => row.id ).join() !== list.items.map( ( row ) => row.id ).join();
 		if ( reload && pages.size > 0 && ( list.total !== total || otherRows ) ) {
 			before = items();
@@ -172,8 +174,10 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 		}
 		const page = Math.max( ...outdated );
 		loading = true;
+		reloading = page;
 		void Promise.resolve( page ).then( reload ).finally( () => {
 			loading = false;
+			reloading = 0;
 			// Without an answer, wait for the next one that arrives instead
 			// of asking again and again.
 			unanswered = outdated.has( page );

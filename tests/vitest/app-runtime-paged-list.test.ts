@@ -277,6 +277,19 @@ describe( 'createPagedList', () => {
 				await h.settled();
 				expect( h.shown() ).toEqual( [ 1, 2, 3, 4, 5, 6 ] );
 			} );
+
+			it( 'notices rows that moved while a page was waiting to be loaded again', async () => {
+				const h = loaded( 2, 3, 4, 5, 6 );
+				h.server.rows = [ 2, 3, 4, 5 ];
+				h.server.offline = true;
+				h.refresh( 3 );
+				await h.settled();
+				h.server.offline = false;
+				h.server.rows = [ 1, 2, 3, 5 ];
+				h.refresh( 1 );
+				await h.settled();
+				expect( h.shown() ).toEqual( [ 1, 2, 3, 5 ] );
+			} );
 		} );
 
 		it( 'sizes ghosts to the incoming page while it is absent', () => {
