@@ -110,9 +110,12 @@ export function unregisterUnfocusEffect( id: string ): void {
 	}
 }
 
-/** The effects as they were registered, before the filter. @internal */
+/**
+ * The effects before the filter, under the ids they were registered
+ * with: a filter may have written to the objects. @internal
+ */
 export function registeredUnfocusEffects(): UnfocusEffectDef[] {
-	return Array.from( registry.values() );
+	return Array.from( registry, ( [ id, def ] ) => ( { ...def, id } ) );
 }
 
 /**
@@ -122,7 +125,7 @@ export function registeredUnfocusEffects(): UnfocusEffectDef[] {
  * falls back to the unfiltered list.
  */
 export function listUnfocusEffects(): UnfocusEffectDef[] {
-	const copy = registeredUnfocusEffects();
+	const copy = Array.from( registry.values() );
 	const filtered = applyFilters< UnfocusEffectDef[] >(
 		HOOKS.UNFOCUS_EFFECTS,
 		copy,

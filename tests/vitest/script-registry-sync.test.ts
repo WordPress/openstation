@@ -624,17 +624,19 @@ describe.each( scriptOnly )( 'what a script adds as $surface', ( { surface, sync
 test.each( scriptOnly.filter( ( { filter } ) => filter ) )(
 	'a filter on the list does not reach what is kept of a $surface',
 	async ( { sync, list, add, filter } ) => {
+		const own = [ 'acme-hidden', 'acme-renamed', 'acme-shown' ];
 		addFilter( filter!, 'test', ( entries ) =>
-			( entries as Array< { id: string; label: string } > )
-				.filter( ( { id } ) => id !== 'acme-hidden' )
-				.map( ( entry ) => ( { ...entry, label: `${ entry.label }!` } ) ),
+			( entries as Array< { id: string; label: string } > ).flatMap( ( entry ) => {
+				if ( entry.id === 'acme-renamed' ) {
+					entry.id = 'acme-other';
+				}
+				return entry.id === 'acme-hidden' ? [] : { ...entry, label: `${ entry.label }!` };
+			} ),
 		);
-		onScriptRun( () => {
-			add( 'acme-shown', HANDLE );
-			add( 'acme-hidden', HANDLE );
-		} );
+		onScriptRun( () => own.forEach( ( id ) => add( id, HANDLE ) ) );
 		const run = sync();
 		await run( [ SCRIPT ] );
+		expect( ids( list() ) ).toContain( 'acme-other' );
 		await run( [] );
 		await run( [ SCRIPT ] );
 		expect( list().find( ( { id } ) => id === 'acme-shown' )?.label ).toBe( 'acme-shown!' );
@@ -642,6 +644,6 @@ test.each( scriptOnly.filter( ( { filter } ) => filter ) )(
 		// Gone from the registry too, not only from the filtered list.
 		await run( [] );
 		removeFilter( filter!, 'test' );
-		expect( ids( list() ) ).not.toContain( 'acme-hidden' );
+		expect( ids( list() ).filter( ( id ) => [ ...own, 'acme-other' ].includes( id ) ) ).toEqual( [] );
 	},
 );

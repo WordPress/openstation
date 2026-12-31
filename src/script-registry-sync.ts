@@ -49,7 +49,7 @@ interface SyncedRegistry<
 > {
 	/** First part of the `SHELL_ERROR` scope, e.g. `window-theme`. */
 	surface: string;
-	/** The entries that scripts registered, as they registered them. */
+	/** The entries that scripts registered, before any public filter. */
 	list: () => Def[];
 	register: ( def: Def ) => void;
 	unregister: ( id: string ) => void;

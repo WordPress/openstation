@@ -105,9 +105,12 @@ export function unregisterWindowLinkRenderer( id: string ): void {
 	}
 }
 
-/** The renderers as they were registered, before the filter. @internal */
+/**
+ * The renderers before the filter, under the ids they were registered
+ * with: a filter may have written to the objects. @internal
+ */
 export function registeredWindowLinkRenderers(): WindowLinkRendererDef[] {
-	return Array.from( registry.values() );
+	return Array.from( registry, ( [ id, def ] ) => ( { ...def, id } ) );
 }
 
 /**
@@ -117,7 +120,7 @@ export function registeredWindowLinkRenderers(): WindowLinkRendererDef[] {
  * non-array falls back to the unfiltered list.
  */
 export function listWindowLinkRenderers(): WindowLinkRendererDef[] {
-	const copy = registeredWindowLinkRenderers();
+	const copy = Array.from( registry.values() );
 	const filtered = applyFilters< WindowLinkRendererDef[] >(
 		HOOKS.WINDOW_LINK_RENDERERS,
 		copy,
