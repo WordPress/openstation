@@ -197,6 +197,24 @@ export function buildTree( rows: CommentRow[] ): Map< number, CommentRow[] > {
 }
 
 /**
+ * The first comment of the conversation around one, as far up as the
+ * thread goes. None when the comment is not in the thread, or when its
+ * parents go round in a circle: such a tree has no top to draw from.
+ */
+export function topOf( rows: CommentRow[], id: number ): CommentRow | undefined {
+	const byId = new Map( rows.map( ( r ) => [ r.id, r ] ) );
+	let top = byId.get( id );
+	for ( let steps = 0; top && steps < rows.length; steps++ ) {
+		const above = byId.get( Number( top.parent ) );
+		if ( ! above ) {
+			return top;
+		}
+		top = above;
+	}
+	return undefined;
+}
+
+/**
  * The tree for the thread on screen, rebuilt only when the rows
  * array itself changed — a live-region or busy repaint reuses it.
  */
@@ -226,12 +244,15 @@ export function bodyNode( ui: UiState, row: CommentRow ): HTMLElement {
 	return el;
 }
 
-/** Forget the bodies of comments no longer in the thread on screen. */
+/**
+ * Forget the bodies when the thread on screen has another shape: a comment
+ * came, left or moved. The renderer goes by the place in the tree, so a
+ * node that is kept for another place would be removed with its old one.
+ */
 export function pruneBodies( ui: UiState, rows: CommentRow[] ): void {
-	const keep = new Set( rows.map( ( r ) => r.id ) );
-	for ( const id of Array.from( ui.bodies.keys() ) ) {
-		if ( ! keep.has( id ) ) {
-			ui.bodies.delete( id );
-		}
+	const shape = rows.map( ( r ) => `${ r.id }<${ r.parent }` ).join();
+	if ( ui.shape !== shape ) {
+		ui.shape = shape;
+		ui.bodies.clear();
 	}
 }

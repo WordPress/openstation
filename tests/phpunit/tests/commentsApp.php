@@ -166,13 +166,12 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 		$this->assertSame( '', $response['data']['rail']['error'] );
 		$this->assertSame( '', $response['data']['rail']['code'] );
 		$this->assertSame( 'pending', $response['state']['tab'] );
-		// The rail auto-selects its first conversation.
+		// The rail auto-selects its first row.
 		$this->assertSame( $ids[0], $response['state']['selected'] );
 
 		$row = $response['data']['rail']['items'][ array_search( $pending, $ids, true ) ];
 		$this->assertSame( 'Scoped post', $row['openstation_post_title'] );
 		$this->assertTrue( $row['openstation_can_edit'] );
-		$this->assertSame( 0, $row['openstation_replies_count'] );
 		$this->assertSame( 0, $row['parent'] );
 		// Viewer-wide facts ride the config, not every row.
 		$this->assertArrayNotHasKey( 'openstation_can_moderate', $row );
@@ -344,6 +343,131 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 		$this->assertContains( $mine, $ids );
 		$this->assertContains( $theirs, $ids );
 		$this->assertNotContains( $other, $ids );
+	}
+
+	/**
+	 * A tab lists what it counts: a held, spam or trashed reply has its own
+	 * row, and the conversation opens around it.
+	 *
+	 * @covers \OpenStation\Apps\Comments\rail_query
+	 * @covers \OpenStation\Apps\Comments\thread
+	 */
+	public function test_a_reply_has_its_own_row_until_it_leaves_the_tab() {
+		$root = $this->comment( self::$post_id, '1' );
+		$deep = $this->comment( self::$post_id, '1', $root );
+		$held = array(
+			$this->comment( self::$post_id, '0', $root ),
+			$this->comment( self::$post_id, '0', $deep, array( 'comment_content' => 'Needle' ) ),
+			$this->comment( self::$post_id, '0', 999999 ),
+		);
+
+		$mounted = $this->dispatch( 'mount' );
+		$this->assertEqualSets( $held, $this->rail_ids( $mounted ) );
+		$this->assertSame( count( $held ), $mounted['data']['counts']['pending'] );
+		$this->assertArrayNotHasKey( 'openstation_replies_count', $mounted['data']['rail']['items'][0] );
+		$found = $this->dispatch( 'filter', array( 'tab' => 'pending', 'search' => 'Needle' ) );
+		$this->assertSame( array( $held[1] ), $this->rail_ids( $found ) );
+		$this->assertSame( array( $root ), $this->rail_ids( $this->dispatch( 'filter', array( 'tab' => 'all' ) ) ) );
+
+		// What the confirmation promises: the tab offers the reply, in its
+		// conversation, and lets go of it when it is restored.
+		foreach ( array( 'spam' => 'unspam', 'trash' => 'untrash' ) as $tab => $restore ) {
+			$reply = $this->comment( self::$post_id, '1', $deep );
+			$this->dispatch( 'moderate', array( 'tab' => 'all' ), array( 'ids' => array( $reply ), 'action' => $tab ) );
+
+			$listed = $this->dispatch( 'filter', array( 'tab' => $tab ) );
+			$this->assertSame( array( $reply ), $this->rail_ids( $listed ) );
+			$this->assertSame( $reply, $listed['state']['selected'] );
+			$this->assertSame( array(), array_diff( array( $root, $deep, $reply ), wp_list_pluck( $listed['data']['thread']['rows'], 'id' ) ) );
+			$restored = $this->dispatch( 'moderate', $listed['state'], array( 'ids' => array( $reply ), 'action' => $restore ) );
+			$this->assertSame( array(), $this->rail_ids( $restored ) );
+			$this->assertSame( 0, $restored['data']['counts'][ $tab ] );
+		}
+	}
+
+	/**
+	 * A row outside All needs its post to be readable, unless the comment is
+	 * the viewer's own, and the conversation around one needs it always.
+	 *
+	 * @covers \OpenStation\Apps\Comments\readable_rows
+	 * @covers \OpenStation\Apps\Comments\thread
+	 */
+	public function test_rows_and_threads_ask_for_the_post_too() {
+		register_post_type( 'desk_note', array( 'public' => false, 'show_in_rest' => true ) );
+		$internal = self::factory()->post->create( array( 'post_type' => 'desk_note', 'post_author' => self::$admin_id ) );
+
+		$mine  = array( 'user_id' => self::$contributor_id );
+		$note  = $this->comment( $internal, '1' );
+		$other = $this->comment( 999999, '0', $this->comment( 999999, '1' ) );
+		$this->comment( self::$post_id, '0', $this->comment( self::$post_id, '1' ), array( 'comment_content' => 'Needle' ) );
+		$own = array(
+			$this->comment( $internal, '0', $note, $mine ),
+			$this->comment( 999999, '0', $other, $mine ),
+		);
+		$this->assertContains( $other, $this->rail_ids( $this->dispatch( 'mount' ) ), 'a moderator reads it' );
+
+		wp_set_current_user( self::$contributor_id );
+		foreach ( array( 'pending', 'mine' ) as $tab ) {
+			$this->assertEqualSets( $own, $this->rail_ids( $this->dispatch( 'filter', array( 'tab' => $tab ) ) ) );
+		}
+		$found = $this->dispatch( 'filter', array( 'tab' => 'pending', 'search' => 'Needle' ) )['data']['rail'];
+		$this->assertSame( array( array(), 0 ), array( $found['items'], $found['total'] ) );
+		foreach ( array_merge( $own, array( $note, $other ) ) as $id ) {
+			$this->assertNull( $this->dispatch( 'select', array( 'tab' => 'mine' ), array( 'id' => $id ) )['data']['thread'] );
+		}
+		_unregister_post_type( 'desk_note' );
+	}
+
+	/**
+	 * The thread stops at its page limit. The comment that was picked is in
+	 * it all the same, with the ones it answers.
+	 *
+	 * @covers \OpenStation\Apps\Comments\left_out
+	 */
+	public function test_a_cut_thread_keeps_the_picked_reply_and_what_it_answers() {
+		global $wpdb;
+		$row = $wpdb->prepare( '(%d,%s,%s,%s,%s)', self::$post_id, '1', '2021-01-01 00:00:00', '2021-01-01 00:00:00', 'One of many' );
+		$wpdb->query( "INSERT INTO {$wpdb->comments} (comment_post_ID,comment_approved,comment_date,comment_date_gmt,comment_content) VALUES " . implode( ',', array_fill( 0, 1001, $row ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL -- Prepared above; one query, because a thousand factory comments take seconds.
+		$root   = $this->comment( self::$post_id, '1' );
+		$answer = $this->comment( self::$post_id, '1', $root );
+		$held   = $this->comment( self::$post_id, '0', $answer );
+		$this->comment( self::$post_id, '1' );
+
+		$thread = $this->dispatch( 'select', array( 'tab' => 'pending' ), array( 'id' => $held ) )['data']['thread'];
+		$this->assertTrue( $thread['truncated'] );
+		$this->assertCount( 1003, $thread['rows'] );
+		$this->assertEqualSets( array( $root, $answer, $held ), array_slice( wp_list_pluck( $thread['rows'], 'id' ), -3 ) );
+
+		// What a plugin leaves out of the conversations stays out.
+		$without = static function ( array $args ) use ( $answer ) {
+			return array( 'exclude' => array( $answer ) ) + $args;
+		};
+		add_filter( 'openstation_comments_window_query_args', $without );
+		$thread = $this->dispatch( 'select', array( 'tab' => 'pending' ), array( 'id' => $held ) )['data']['thread'];
+		remove_filter( 'openstation_comments_window_query_args', $without );
+		$this->assertNotContains( $answer, wp_list_pluck( $thread['rows'], 'id' ) );
+		$this->assertContains( $held, wp_list_pluck( $thread['rows'], 'id' ) );
+
+		$allowed = array( 'include' => array( $answer, $held ), 'status' => 'any', '_fields' => 'id,parent' );
+		$added   = OpenStation\Apps\Comments\left_out( get_comment( $held ), array(), $allowed );
+		$this->assertEqualSets( array( $answer, $held ), wp_list_pluck( $added, 'id' ) );
+
+		// One of the first thousand, moved under a comment that is not.
+		$first = (int) get_comments( array( 'post_id' => self::$post_id, 'order' => 'ASC', 'number' => 1, 'fields' => 'ids' ) )[0];
+		wp_update_comment( array( 'comment_ID' => $first, 'comment_parent' => $root ) );
+		$thread = $this->dispatch( 'select', array( 'tab' => 'mine' ), array( 'id' => $first ) )['data']['thread'];
+		$this->assertContains( $root, wp_list_pluck( $thread['rows'], 'id' ) );
+
+		// The way up ends at a comment that the viewer may not read: the picked one, the one above it, or one further up.
+		$mine  = array( 'user_id' => self::$contributor_id );
+		$own   = $this->comment( self::$post_id, '0', $held, $mine );
+		$below = $this->comment( self::$post_id, '0', $own, $mine );
+		$query = array( 'status' => 'any', '_fields' => 'id,parent' );
+		wp_set_current_user( self::$contributor_id );
+		foreach ( array( $held => array(), $own => array( $own ), $below => array( $own, $below ) ) as $id => $shown ) {
+			$added = OpenStation\Apps\Comments\left_out( get_comment( $id ), array(), $query );
+			$this->assertEqualSets( $shown, wp_list_pluck( $added, 'id' ) );
+		}
 	}
 
 	/**

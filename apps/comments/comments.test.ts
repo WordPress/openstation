@@ -201,6 +201,12 @@ describe( 'rail', () => {
 		expect( open.ctx.dispatch ).not.toHaveBeenCalled();
 	} );
 
+	it( 'marks a reply, which the tabs other than All list on its own', () => {
+		const { root } = mount( {}, data( {}, [ row( { id: 2, parent: 1 } ), row() ] ) );
+		const marks = Array.from( root.querySelectorAll( '.os-comments__thread' ) ).map( ( r ) => r.querySelector( '.os-comments__reply-mark' )?.textContent );
+		expect( marks ).toEqual( [ 'Reply', undefined ] );
+	} );
+
 	it( 'shows the empty states: none, none on this post, could not load', () => {
 		const heading = ( root: HTMLElement ): string =>
 			root.querySelector( '.os-comments__list os-empty-state' )?.getAttribute( 'heading' ) ?? '';
@@ -229,6 +235,21 @@ describe( 'rail', () => {
 		respond( ctx, data( { rail: envelope( [ row( { id: 2 } ) ], { total: 2, pages: 2, page: 2, perPage: 1 } ) } ), { page: 2 } );
 		expect( root.querySelectorAll( '.os-comments__thread' ) ).toHaveLength( 2 );
 		expect( root.querySelector( '.os-comments__load-more' ) ).toBeNull();
+	} );
+
+	it( 'offers Load more on an empty page too, and says that there is nothing only at the end', () => {
+		const empty = ( page: number ): AppData => data( { rail: envelope( [], { pages: 2, page } ) } );
+		const { root, ctx } = mount( {}, empty( 1 ) );
+		const heading = (): string => root.querySelector( '.os-comments__list os-empty-state' )?.getAttribute( 'heading' ) ?? '';
+		expect( heading() ).toBe( 'Nothing to show yet' );
+		( root.querySelector( '.os-comments__load-more os-button' ) as HTMLElement ).click();
+		expect( ctx.dispatch ).toHaveBeenCalledWith( 'page', { page: 2 } );
+		respond( ctx, empty( 2 ), { page: 2 } );
+		expect( heading() ).toBe( 'No conversations yet' );
+		expect( root.querySelector( '.os-comments__load-more' ) ).toBeNull();
+
+		const all = mount( { tab: 'all' }, empty( 1 ) ).root;
+		expect( all.querySelector( '.os-comments__load-more' ) ).toBeNull();
 	} );
 
 	it( 'a response without a rail keeps the accumulated rows on screen', () => {
@@ -267,6 +288,56 @@ describe( 'conversation', () => {
 		expect( actions ).toEqual( [ 'Unapprove', 'Reply', 'Edit', 'Spam', 'Trash' ] );
 		expect( renderedText( root.querySelector( '.os-comments__composer-to' )! ) ).toContain( 'Alice' );
 		expect( root.querySelector( '.os-comments__truncated' ) ).toBeNull();
+	} );
+
+	it( 'a reply picked on the rail opens in its conversation: marked, scrolled to once, and what the composer answers', async () => {
+		vi.spyOn( HTMLElement.prototype, 'clientHeight', 'get' ).mockReturnValue( 400 );
+		vi.spyOn( Element.prototype, 'getBoundingClientRect' ).mockImplementation( function( this: Element ) {
+			// Comment 3 is 90,000 px down, in a window that is still opening.
+			const pane = this.closest( '.os-comments__msg[data-id="3"]' )?.closest( '.os-comments__thread-scroll' );
+			return { top: pane ? ( 90_000 - pane.scrollTop ) * 0.92 : 0 } as DOMRect;
+		} );
+		const held = row( { id: 3, parent: 2, author_name: 'Visitor' } );
+		const rows = [ row( { id: 1 } ), row( { id: 2, parent: 1 } ), held, row( { id: 9 } ) ];
+		const { root, ctx } = mount( { selected: 3 }, data( { thread: thread( rows ) }, [ held ] ) );
+		const shown = Array.from( root.querySelectorAll( '.os-comments__msg' ) );
+		expect( shown.map( ( m ) => m.getAttribute( 'data-id' ) ) ).toEqual( [ '1', '2', '3' ] );
+		expect( shown.map( ( m ) => m.getAttribute( 'aria-current' ) ) ).toEqual( [ null, null, 'true' ] );
+		expect( renderedText( root.querySelector( '.os-comments__composer-to' )! ) ).toContain( 'Visitor' );
+		const scrolled = async (): Promise< number > => {
+			await Promise.resolve();
+			return root.querySelector( '.os-comments__thread-scroll' )?.scrollTop ?? -1;
+		};
+		expect( await scrolled() ).toBeCloseTo( 89_890, -1 );
+		root.querySelector( '.os-comments__thread-scroll' )!.scrollTop = 500; // Reading on somewhere else.
+		ctx.repaint();
+		expect( await scrolled() ).toBe( 500 );
+
+		// The tab ran empty, and the next one opens on the same reply.
+		respond( ctx, data( { thread: null }, [] ), { selected: 0 } );
+		expect( await scrolled() ).toBe( -1 );
+		respond( ctx, data( { thread: thread( rows ) }, [ held ] ), { selected: 3 } );
+		expect( await scrolled() ).toBeCloseTo( 89_890, -1 );
+	} );
+
+	it( 'keeps the text of a reply that moves: its parent is gone, or it has another one', () => {
+		const text = ( id: number ): Partial< CommentRow > => ( { id, content: { rendered: `<p>Text ${ id }</p>` } } );
+		const picked = row( { ...text( 2 ), parent: 1 } );
+		const answer = row( { ...text( 3 ), parent: 2 } );
+		const moved = row( text( 2 ) );
+		for ( const after of [ [ moved, answer ], [ row( text( 1 ) ), moved, answer ] ] ) {
+			const { root, ctx } = mount( { selected: 2 }, data( { thread: thread( [ row( text( 1 ) ), picked, answer ] ) }, [ picked ] ) );
+			respond( ctx, data( { railKey: 'next', thread: thread( after ) }, [ moved ] ) );
+			expect( Array.from( root.querySelectorAll( '.os-comments__msg-text' ) ).map( ( t ) => t.textContent ) ).toEqual( [ 'Text 2', 'Text 3' ] );
+		}
+	} );
+
+	it( 'a picked comment is painted alone when the thread left it out, or when its parents go round in a circle', () => {
+		const held = row( { id: 3, parent: 2 } );
+		for ( const rows of [ [ row( { id: 1 } ) ], [ row( { id: 2, parent: 3 } ), held ], [ row( { id: 3, parent: 3 } ) ] ] ) {
+			const { root } = mount( { selected: 3 }, data( { thread: thread( rows ) }, [ held ] ) );
+			expect( Array.from( root.querySelectorAll( '.os-comments__msg' ) ).map( ( m ) => m.getAttribute( 'data-id' ) ) ).toEqual( [ '3' ] );
+		}
 	} );
 
 	it( 'a thread the server cut off says so', () => {
