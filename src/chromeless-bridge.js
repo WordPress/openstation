@@ -3278,7 +3278,27 @@
 		live.replaceChildren.apply( live, Array.prototype.slice.call( fresh.childNodes ) );
 	}
 
+	/*
+	 * Whether core's updates.js is at work in the rows that a refresh
+	 * would replace: a live search, or a job that shows "Updating...".
+	 * The refresh then follows when that request is done.
+	 */
+	function _openstationWaitForUpdates() {
+		var search = window.wp && window.wp.updates && window.wp.updates.searchRequest;
+		if (
+			! ( search && search.state() === 'pending' ) &&
+			! document.querySelector( '#bulk-action-form .updating-message' )
+		) {
+			return false;
+		}
+		window.jQuery( document ).one( 'ajaxComplete', _openstationSoftReload );
+		return true;
+	}
+
 	function _openstationSoftReload() {
+		if ( _openstationWaitForUpdates() ) {
+			return;
+		}
 		if ( _openstationSoftReloadInFlight ) {
 			_openstationSoftReloadQueued = true;
 			return;
@@ -3312,14 +3332,10 @@
 				 * and this form (for "update now", "Delete" and the
 				 * bulk actions) once per page, so only the rows and
 				 * the filter links change, as in core's own live
-				 * search. While that search runs, the form is empty
-				 * and waits for its answer, so this comes after it.
-				 * When it ran since the fetch began, its rows are the
-				 * newer ones.
+				 * search. When that search ran since the fetch began,
+				 * its rows are the newer ones.
 				 */
-				var search = window.wp && window.wp.updates && window.wp.updates.searchRequest;
-				if ( search && search.state() === 'pending' ) {
-					search.always( _openstationSoftReload );
+				if ( _openstationWaitForUpdates() ) {
 					return;
 				}
 				if ( location.href !== url ) {
@@ -3465,27 +3481,17 @@
 	 * calls `wp_update_plugins()` up front, which can mutate the
 	 * update transient even when the upgrade itself fails.
 	 *
-	 * updates.js runs a queue of jobs one by one (bulk-selected shiny
-	 * updates). The one nudge goes out when it is done with them all.
-	 * That is read from its lock after each request, and not from the
-	 * events, because a job that gets no proper answer (an HTTP 502),
-	 * or whose credentials dialog is cancelled, ends without one.
+	 * Every job of a queue (bulk-selected shiny updates) sends its own
+	 * nudge, and the shell collapses them. Waiting for the last job
+	 * would lose them all when that one ends without an event, as it
+	 * does on an HTTP 502, or when core's error handler throws.
 	 *
 	 * If jQuery never loads on this page this block is a no-op — and
 	 * so is updates.js, which requires it.
 	 * ----------------------------------------------------------------- */
 	( function _wpdInstallShinyUpdateWatcher() {
 		var attached = false;
-		var owed = false;
-		function owe() {
-			owed = true;
-		}
 		function notify() {
-			var updates = window.wp && window.wp.updates;
-			if ( ! owed || ( updates && updates.ajaxLocked ) ) {
-				return;
-			}
-			owed = false;
 			try {
 				var shell = window.top || window.parent;
 				if ( shell && shell !== window ) {
@@ -3537,12 +3543,8 @@
 					'wp-theme-delete-success.osUpdates',
 					'wp-theme-delete-error.osUpdates'
 				].join( ' ' ),
-				owe
+				notify
 			);
-			// In a timeout, because core opens its lock after the second one.
-			window.jQuery( document ).on( 'ajaxComplete.osUpdates credential-modal-cancel.osUpdates', function () {
-				setTimeout( notify );
-			} );
 			window.jQuery( document ).on( 'wp-plugin-install-success.osUpdates', notifyPluginInstall );
 		}
 		attach();
