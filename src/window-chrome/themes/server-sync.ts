@@ -2,7 +2,7 @@
  * Server-driven window-theme sync.
  *
  * `openstation_register_window_theme_script()` names a script that
- * registers themes; `src/window-chrome/server-sync.ts` loads it and
+ * registers themes; `src/script-registry-sync.ts` loads it and
  * takes its themes out again when the plugin is deactivated.
  *
  * `openstation_register_window_theme()` declares a theme in PHP alone,
@@ -11,7 +11,7 @@
  */
 
 import { doAction, HOOKS } from '../../hooks';
-import { createWindowRegistrySync, registryId } from '../server-sync';
+import { createScriptRegistrySync, registryId } from '../../script-registry-sync';
 import {
 	registerWindowTheme,
 	unregisterWindowTheme,
@@ -75,7 +75,7 @@ export function createWindowThemeRegistrySync(): (
 		}
 	};
 
-	return createWindowRegistrySync( {
+	return createScriptRegistrySync( {
 		surface: 'window-theme',
 		list: () => listWindowThemes().filter( ( def ) => ! isDeclared( def ) ),
 		register: registerWindowTheme,

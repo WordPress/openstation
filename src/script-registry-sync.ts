@@ -1,14 +1,16 @@
 /**
- * How the four window-chrome registries (themes, controls, slots,
- * chromes) follow the plugins that are active on the server.
+ * How the registries that a plugin fills from a script follow the
+ * plugins that are active on the server: commands, Preferences tabs,
+ * title-bar buttons, window actions, unfocus effects, window links,
+ * dock rails, and window themes, controls, slots and chromes.
  *
  * A plugin names a script in PHP and the script registers its entries
  * in JavaScript. The payload lists the scripts of every active plugin,
  * at boot and again on each live refresh, and each call here compares
  * that list with the previous one:
  *
- *   - A new script is loaded. The registry's subscribers repaint the
- *     open windows when it registers something.
+ *   - A new script is loaded. The registry's subscribers repaint when
+ *     it registers something.
  *   - A script that left takes its entries with it: those that carry
  *     its handle as `owner`, and those whose id the plugin declared in
  *     PHP together with that script, also if an update has dropped the
@@ -26,12 +28,12 @@
  * A list that did not change touches no registry, so nothing repaints.
  */
 
-import { doAction, HOOKS } from '../hooks';
-import { scriptIdentity } from '../script-presence';
-import { loadVendorScript } from '../wallpapers/vendor-loader';
-import type { DesktopWindowThemeScriptServerEntry } from '../types';
+import { doAction, HOOKS } from './hooks';
+import { scriptIdentity } from './script-presence';
+import { loadVendorScript } from './wallpapers/vendor-loader';
+import type { DesktopWindowThemeScriptServerEntry } from './types';
 
-/** The script entries of the four surfaces share one shape. */
+/** The script entries of every surface share one shape. */
 type ScriptEntry = DesktopWindowThemeScriptServerEntry;
 
 /** What an entry declared in PHP says about the script behind it. */
@@ -47,7 +49,7 @@ interface SyncedRegistry<
 > {
 	/** First part of the `SHELL_ERROR` scope, e.g. `window-theme`. */
 	surface: string;
-	/** The entries that scripts registered. */
+	/** The entries that scripts registered, before any public filter. */
 	list: () => Def[];
 	register: ( def: Def ) => void;
 	unregister: ( id: string ) => void;
@@ -69,7 +71,7 @@ export function registryId( id: string ): string {
  * live-refresh applier have to share the one it returns, because it
  * remembers which scripts it has seen.
  */
-export function createWindowRegistrySync<
+export function createScriptRegistrySync<
 	Def extends { id: string; owner?: string },
 	Declared extends DeclaredEntry,
 >(
@@ -123,7 +125,8 @@ export function createWindowRegistrySync<
 		setAside.get( file )?.forEach( ( def, id ) => {
 			if ( ! present.has( id ) ) {
 				registry.register( def );
-				if ( ! declaredWith.has( id ) ) {
+				// An `owner` says it already. The rest was known by its id.
+				if ( def.owner !== handle && ! declaredWith.has( id ) ) {
 					declaredWith.set( id, handle );
 				}
 			}

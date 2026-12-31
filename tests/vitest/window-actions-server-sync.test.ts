@@ -8,11 +8,9 @@
  * idempotent, and a departing handle unregisters owner-tagged actions
  * while untagged ones survive.
  *
- * The last of those is the point of the whole module.
- * `WindowActionDef.owner` documented live unregistration on
- * deactivation while `unregisterWindowActionsByOwner()` had no caller
- * anywhere — the docs described behaviour nothing performed. These
- * tests are what keeps that from being true again.
+ * The last of those is the point of the whole module:
+ * `WindowActionDef.owner` documents live unregistration on
+ * deactivation.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { clearHooksStub, installHooksStub } from './helpers/hooks-stub';

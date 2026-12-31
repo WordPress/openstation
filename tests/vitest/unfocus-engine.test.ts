@@ -306,7 +306,7 @@ describe( 'effects/unfocus-engine.ts', () => {
 		// the engine's registry subscriber → recompute. The class must
 		// be removed even though the registry can no longer map the id
 		// back to its class.
-		registry.unregisterUnfocusEffectsByOwner( 'plugin-a' );
+		registry.unregisterUnfocusEffect( 'plugin/glow' );
 
 		expect( unfocused.element.classList.contains( pluginClass ) ).toBe(
 			false,

@@ -1,7 +1,7 @@
 /**
- * How window themes, controls, slots and chromes follow the plugins that
- * are active on the server: `src/window-chrome/server-sync.ts` and the
- * four modules built on it.
+ * How the registries that a plugin fills from a script follow the
+ * plugins that are active on the server: `src/script-registry-sync.ts`
+ * and the modules built on it.
  *
  * Each call of a sync function stands for one payload, from the boot
  * config or from a live refresh.
@@ -13,6 +13,24 @@ import { createWindowThemeRegistrySync } from '../../src/window-chrome/themes/se
 import { createWindowControlRegistrySync } from '../../src/window-chrome/controls/server-sync';
 import { createWindowSlotRegistrySync } from '../../src/window-chrome/slots/server-sync';
 import { createWindowChromeRegistrySync } from '../../src/window-chrome/chrome/server-sync';
+import { createCommandRegistrySync } from '../../src/commands/server-sync';
+import { createSettingsTabRegistrySync } from '../../src/settings/server-sync';
+import { createTitleBarButtonRegistrySync } from '../../src/title-bar-buttons/server-sync';
+import { createWindowActionRegistrySync } from '../../src/window-actions/server-sync';
+import { createUnfocusEffectRegistrySync } from '../../src/effects/server-sync';
+import { createWindowLinkRendererRegistrySync } from '../../src/window-links/server-sync';
+import { createDockRailRendererSync } from '../../src/dock-rail/server-sync';
+import { listCommands, registerCommand } from '../../src/commands';
+import { listSettingsTabs, registerSettingsTab } from '../../src/settings/registry';
+import { listTitleBarButtons, registerTitleBarButton } from '../../src/title-bar-buttons/registry';
+import { listWindowActions, registerWindowAction } from '../../src/window-actions/registry';
+import { listUnfocusEffects, registerUnfocusEffect } from '../../src/effects/registry';
+import {
+	listWindowLinkRenderers,
+	registerWindowLinkRenderer,
+} from '../../src/window-links/renderer-registry';
+import { listDockRailRenderers, registerDockRailRenderer } from '../../src/dock-rail';
+import { addAction, addFilter, HOOKS, removeFilter } from '../../src/hooks';
 import {
 	listWindowThemes,
 	registerWindowTheme,
@@ -495,3 +513,137 @@ test( 'a plugin that replaced the close button gives the built-in back', async (
 	await run( [], [] );
 	expect( close() ).toMatchObject( { label: 'Close', core: true } );
 } );
+
+/** The registries that only a script can fill. PHP may say whose an entry is. */
+const scriptOnly = [
+	{
+		surface: 'command',
+		sync: createCommandRegistrySync,
+		list: () => listCommands().map( ( { slug, label } ) => ( { id: slug, label } ) ),
+		add: ( id: string, owner?: string ) =>
+			registerCommand( { slug: id, owner, label: id, run: () => {} } ),
+		declared: { slug: 'Acme-declared', scriptHandle: HANDLE },
+	},
+	{
+		surface: 'settings-tab',
+		sync: createSettingsTabRegistrySync,
+		list: listSettingsTabs,
+		add: ( id: string, owner?: string ) =>
+			registerSettingsTab( { id, owner, label: id, render: () => {} } ),
+		declared: { id: 'Acme-declared', scriptHandle: HANDLE },
+	},
+	{
+		surface: 'titlebar-button',
+		sync: createTitleBarButtonRegistrySync,
+		list: listTitleBarButtons,
+		add: ( id: string, owner?: string ) =>
+			registerTitleBarButton( {
+				id, owner, label: id, icon: 'close', match: everyWindow, onClick: () => {},
+			} ),
+	},
+	{
+		surface: 'window-action',
+		sync: createWindowActionRegistrySync,
+		list: listWindowActions,
+		add: ( id: string, owner?: string ) =>
+			registerWindowAction( { id, owner, label: id, onSelect: () => {} } ),
+	},
+	{
+		surface: 'unfocus-effect',
+		sync: createUnfocusEffectRegistrySync,
+		list: listUnfocusEffects,
+		add: ( id: string, owner?: string ) =>
+			registerUnfocusEffect( { id, owner, label: id, className: id } ),
+		filter: HOOKS.UNFOCUS_EFFECTS,
+	},
+	{
+		surface: 'window-link-renderer',
+		sync: createWindowLinkRendererRegistrySync,
+		list: listWindowLinkRenderers,
+		add: ( id: string, owner?: string ) =>
+			registerWindowLinkRenderer( { id, owner, label: id, mount: () => {} } ),
+		filter: HOOKS.WINDOW_LINK_RENDERERS,
+	},
+	{
+		surface: 'dock-rail-renderer',
+		sync: createDockRailRendererSync,
+		list: listDockRailRenderers,
+		add: ( id: string, owner?: string ) =>
+			registerDockRailRenderer( { id, owner, label: id, mount: () => ( {} as never ) } ),
+	},
+];
+
+describe.each( scriptOnly )( 'what a script adds as $surface', ( { surface, sync, list, add, declared } ) => {
+	const create = () => sync() as ( scripts: unknown[], entries?: unknown[] ) => Promise< void >;
+	const acme = () => ids( list() ).filter( ( id ) => id.startsWith( 'acme-' ) );
+
+	test( 'goes and comes back with its plugin, every time', async () => {
+		onScriptRun( () => {
+			add( 'acme-owned', HANDLE );
+			add( 'acme-neither' );
+			if ( declared ) {
+				add( 'acme-declared' );
+			}
+		} );
+		const run = create();
+		const entries = declared ? [ declared ] : undefined;
+
+		await run( [ SCRIPT ], entries );
+		const all = acme();
+		expect( all ).toHaveLength( declared ? 3 : 2 );
+		for ( let i = 0; i < 2; i++ ) {
+			await run( [], declared && [] );
+			expect( acme() ).toEqual( [ 'acme-neither' ] );
+			await run( [ SCRIPT ], entries );
+			expect( acme() ).toEqual( all );
+		}
+	} );
+
+	test( 'does not take away what somebody else put in its place', async () => {
+		onScriptRun( () => add( 'acme-owned', HANDLE ) );
+		const run = create();
+		await run( [ SCRIPT ] );
+		await run( [] );
+		await run( [ SCRIPT ] );
+		add( 'acme-owned' );
+		await run( [] );
+		expect( acme() ).toContain( 'acme-owned' );
+	} );
+
+	test( 'reports a script that could not load', async () => {
+		vi.spyOn( loader, 'loadVendorScript' ).mockRejectedValue( new Error( 'offline' ) );
+		const errors: unknown[] = [];
+		addAction( HOOKS.SHELL_ERROR, 'test', ( error ) => errors.push( error ) );
+		await create()( [ SCRIPT ] );
+		expect( errors ).toEqual( [
+			expect.objectContaining( { scope: `${ surface }-script-load`, handle: HANDLE } ),
+		] );
+	} );
+} );
+
+test.each( scriptOnly.filter( ( { filter } ) => filter ) )(
+	'a filter on the list does not reach what is kept of a $surface',
+	async ( { sync, list, add, filter } ) => {
+		const own = [ 'acme-hidden', 'acme-renamed', 'acme-shown' ];
+		addFilter( filter!, 'test', ( entries ) =>
+			( entries as Array< { id: string; label: string } > ).flatMap( ( entry ) => {
+				if ( entry.id === 'acme-renamed' ) {
+					entry.id = 'acme-other';
+				}
+				return entry.id === 'acme-hidden' ? [] : { ...entry, label: `${ entry.label }!` };
+			} ),
+		);
+		onScriptRun( () => own.forEach( ( id ) => add( id, HANDLE ) ) );
+		const run = sync();
+		await run( [ SCRIPT ] );
+		expect( ids( list() ) ).toContain( 'acme-other' );
+		await run( [] );
+		await run( [ SCRIPT ] );
+		expect( list().find( ( { id } ) => id === 'acme-shown' )?.label ).toBe( 'acme-shown!' );
+
+		// Gone from the registry too, not only from the filtered list.
+		await run( [] );
+		removeFilter( filter!, 'test' );
+		expect( ids( list() ).filter( ( id ) => [ ...own, 'acme-other' ].includes( id ) ) ).toEqual( [] );
+	},
+);

@@ -211,29 +211,6 @@ export function unregisterWindowAction( id: string ): void {
 	}
 }
 
-/**
- * Drop every action a departing plugin registered.
- *
- * @param owner Script handle passed as `owner` at registration.
- * @return How many actions were removed.
- */
-export function unregisterWindowActionsByOwner( owner: string ): number {
-	if ( ! owner ) {
-		return 0;
-	}
-	let removed = 0;
-	for ( const [ id, def ] of Array.from( registry.entries() ) ) {
-		if ( def.owner === owner ) {
-			registry.delete( id );
-			removed++;
-		}
-	}
-	if ( removed > 0 ) {
-		notify();
-	}
-	return removed;
-}
-
 /** @return Every registered action, in `order`. */
 export function listWindowActions(): WindowActionDef[] {
 	return Array.from( registry.values() ).sort(

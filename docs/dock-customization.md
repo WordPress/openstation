@@ -250,10 +250,10 @@ wp.os.ready( () => {
 
 The chromeless bridge re-emits the payload whenever the user
 activates / deactivates a plugin in the Plugins admin window. The
-shell loads new scripts via the registry sync, runs
-`unregisterByOwner( handle )` for handles that disappeared, and
-the dispatcher's subscription rebuilds the rails if the user's
-active id resolved to a now-departed renderer.
+shell loads new scripts via the registry sync, takes out the
+renderers whose `owner` is a handle that disappeared, and puts them
+back when it returns. The dispatcher's subscription rebuilds the
+rails when the user's active id resolves to another renderer.
 
 ---
 

@@ -327,7 +327,7 @@ export function unregisterCommand( slug: string ): void {
 /**
  * Remove every command whose `owner` tag matches. Used by the iframe
  * command-bridge to evict a focused window's commands when focus moves
- * elsewhere, and by the command server-sync on plugin deactivation.
+ * elsewhere, and by the shell harvester.
  */
 export function unregisterByOwner( owner: string ): number {
 	if ( ! owner ) {

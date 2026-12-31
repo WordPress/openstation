@@ -241,7 +241,7 @@ Robustness guarantees:
 
 - Every rail-renderer `mount()` runs inside try/catch. A throwing renderer logs via `HOOKS.SHELL_ERROR` and the dispatcher falls back to the built-in `'default'` for that rail.
 - `apiVersion: 1` is enforced at registration so an out-of-date plugin can't stand on a load-bearing bug; an unsupported version throws.
-- Owner-tagged registrations sweep on plugin deactivation: `unregisterDockRailRenderersByOwner( 'plugin-script-handle' )` removes every renderer the plugin contributed; if the user had one of them active, the dispatcher rebuilds with the shipped baseline. No reload required.
+- Owner-tagged registrations sweep on plugin deactivation: every renderer whose `owner` is the plugin's script handle leaves the registry; if the user had one of them active, the dispatcher rebuilds with the shipped baseline. When the plugin is activated again, its renderers and the user's pick come back. No reload required.
 - `wp.os.dock` and `wp.os.sideDock` continue to return the underlying `Dock` instance when the default renderer is active (Symbol-keyed escape hatch). With a custom renderer active, both return `null` — plugin authors who need renderer-agnostic access reach for `windowManager` / `activity` / hooks instead.
 
 Persistence:

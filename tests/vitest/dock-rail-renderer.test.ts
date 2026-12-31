@@ -32,7 +32,6 @@ import {
 	setActiveDockRailRenderer,
 	taskbarDockRailRenderer,
 	unregisterDockRailRenderer,
-	unregisterDockRailRenderersByOwner,
 	unwrapDefaultDock,
 	type DockRailController,
 	type DockRailMountDeps,
@@ -172,36 +171,6 @@ describe( 'dock-rail registry', () => {
 
 		setActiveDockRailRenderer( 'plugin-uninstalled' );
 		expect( resolveActiveDockRailRenderer()?.id ).toBe( 'default' );
-	} );
-
-	test( 'unregisterByOwner sweeps every renderer with a matching tag', () => {
-		registerDockRailRenderer( {
-			id: 'ring',
-			label: 'Ring',
-			owner: 'my-plugin',
-			mount: () => ( {
-				replaceItems: () => {},
-				appendSystemItem: () => {},
-				removeSystemItem: () => {},
-				destroy: () => {},
-			} ),
-		} );
-		registerDockRailRenderer( {
-			id: 'fan',
-			label: 'Fan',
-			owner: 'my-plugin',
-			mount: () => ( {
-				replaceItems: () => {},
-				appendSystemItem: () => {},
-				removeSystemItem: () => {},
-				destroy: () => {},
-			} ),
-		} );
-		expect( unregisterDockRailRenderersByOwner( 'my-plugin' ) ).toBe( 2 );
-		expect( listDockRailRenderers().map( ( r ) => r.id ) ).toEqual( [
-			'default',
-			'taskbar',
-		] );
 	} );
 } );
 

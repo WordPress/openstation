@@ -7,7 +7,6 @@
 export {
 	register as registerDockRailRenderer,
 	unregister as unregisterDockRailRenderer,
-	unregisterByOwner as unregisterDockRailRenderersByOwner,
 	get as getDockRailRenderer,
 	list as listDockRailRenderers,
 	subscribe as subscribeDockRailRenderers,

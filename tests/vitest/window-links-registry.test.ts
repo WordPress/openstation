@@ -100,25 +100,6 @@ describe( 'unregistration', () => {
 
 		expect( mod.listWindowLinkRenderers() ).toEqual( [] );
 	} );
-
-	test( 'unregisterWindowLinkRenderersByOwner sweeps by owner tag', async () => {
-		const mod = await load();
-		mod.registerWindowLinkRenderer(
-			def( { id: 'a', owner: 'my-plugin' } ) as never,
-		);
-		mod.registerWindowLinkRenderer(
-			def( { id: 'b', owner: 'my-plugin' } ) as never,
-		);
-		mod.registerWindowLinkRenderer(
-			def( { id: 'c', owner: 'other' } ) as never,
-		);
-
-		expect( mod.unregisterWindowLinkRenderersByOwner( 'my-plugin' ) ).toBe( 2 );
-		expect(
-			mod.listWindowLinkRenderers().map( ( r ) => r.id ),
-		).toEqual( [ 'c' ] );
-		expect( mod.unregisterWindowLinkRenderersByOwner( '' ) ).toBe( 0 );
-	} );
 } );
 
 describe( 'list filter + subscription', () => {

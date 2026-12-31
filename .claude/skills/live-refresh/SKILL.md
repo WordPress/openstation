@@ -40,7 +40,7 @@ description: How the OpenStation shell updates without F5 when plugins or settin
 | Commands | `openstation_register_command_script()` | `src/commands/server-sync.ts` | on sync | a `registerCommand()` call |
 | Preferences tabs | `openstation_register_settings_tab_script()` | `src/settings/server-sync.ts` | on sync | a `registerSettingsTab()` call |
 | Dock rails, title-bar buttons, window actions, unfocus effects, window links | `openstation_register_*_script()` | the `server-sync.ts` of each | on sync | a `register*()` call |
-| Window themes, controls, slots and chromes | `openstation_register_window_*_script()` | `src/window-chrome/server-sync.ts`, through a small module per surface | on sync | a `registerWindow*()` call |
+| Window themes, controls, slots and chromes | `openstation_register_window_*_script()` | `src/window-chrome/*/server-sync.ts` | on sync | a `registerWindow*()` call |
 | Window themes declared in PHP | `openstation_register_window_theme()` | `src/window-chrome/themes/server-sync.ts` | never, unless it names a `script` | nothing |
 | Desktop themes | `openstation_register_desktop_theme()` | `src/desktop-themes/server-sync.ts` | never: a theme has no script | nothing |
 
@@ -61,7 +61,7 @@ Window themes, controls, slots and chromes follow the same two rules, with `open
 
 ## Expect a script to run once per page
 
-**When a plugin is activated again in the same session, its script does not run a second time**, because `loadVendorScript()` skips a file that the document already has. An entry that only the script can register comes back if the sync module kept it. `src/window-chrome/server-sync.ts` does. Commands, Preferences tabs, title-bar buttons, window actions, unfocus effects, window links and dock rails don't, so theirs return with the next reload.
+**When a plugin is activated again in the same session, its script does not run a second time**, because `loadVendorScript()` skips a file that the document already has. An entry that only the script can register comes back if the sync module kept it. `createScriptRegistrySync()` in `src/script-registry-sync.ts` does, for every registry above whose script loads on sync. Build the sync of a new one on it.
 
 ## Never save when the active theme disappears
 
