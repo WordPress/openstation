@@ -127,7 +127,8 @@ export function watchExplorerTrash( ctx: Ctx ): () => void {
 	const unsubscribe = ctx.host.onBroadcast?.( '*', ( topic, payload ) => {
 		const { action, source } = ( payload ?? {} ) as { action?: string; source?: string };
 		const type = sectionOf( ctx.data, ctx.state.section )?.post_type;
-		if ( type && topic === `os.${ type }.changed` && action !== 'updated' && source !== 'heartbeat' ) {
+		if ( type && topic === `os.${ type }.changed` && source !== 'heartbeat' &&
+			[ 'created', 'trashed', 'untrashed', 'deleted' ].includes( action ?? '' ) ) {
 			uiOf( ctx ).list.invalidate();
 		}
 	} );
