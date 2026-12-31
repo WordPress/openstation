@@ -29,8 +29,8 @@
  * so while the canvas has no scrollbar the sentinel stays armed and
  * the list fills until it overflows; then gestures take over.
  *
- * A refresh fetches one page again. When it reports another total, or
- * starts with another row, the rows of the other pages may have moved from
+ * A refresh fetches one page again. When it reports another total, or has
+ * other rows than before, the rows of the other pages may have moved from
  * one page to the next. With `reload`, the list then asks for those pages
  * again, one after the other.
  *
@@ -148,16 +148,17 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 		unanswered = false;
 		const since = loadedAt.get( list.page ) ?? changes;
 		const startsAsBefore = held?.[ 0 ]?.id === list.items[ 0 ]?.id;
-		// Another total: a row came or went. Another start of a page that
-		// was up to date: one came and one went.
-		if ( reload && pages.size > 0 && ( list.total !== total || ( held && since === changes && ! startsAsBefore ) ) ) {
+		// Another total is one change: a row came or went. Other rows with
+		// the same total are two: one came and one went.
+		const otherRows = held && since === changes &&
+			held.map( ( row ) => row.id ).join() !== list.items.map( ( row ) => row.id ).join();
+		if ( reload && pages.size > 0 && ( list.total !== total || otherRows ) ) {
 			before = items();
-			changes++;
+			changes += list.total !== total ? 1 : 2;
 		}
 		if ( held && startsAsBefore && changes - since < 2 ) {
 			// Nothing in front of it has moved since the old copy arrived.
-			// After two changes that proves nothing: one row may have left
-			// and another one joined.
+			// After two changes that proves nothing: they may cancel out.
 			for ( const [ page, at ] of loadedAt ) {
 				if ( page < list.page && at >= since ) {
 					loadedAt.set( page, changes );

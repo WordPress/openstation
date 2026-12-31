@@ -271,6 +271,11 @@ describe( 'createPagedList', () => {
 				h.refresh( 3 );
 				await h.settled();
 				expect( h.asked ).toEqual( [ 2, 1 ] );
+				// Behind the first row of the page that is refreshed.
+				h.server.rows = [ 2, 9, 3, 5, 6, 7 ];
+				h.refresh( 1 );
+				await h.settled();
+				expect( h.shown() ).toEqual( [ 2, 9, 3, 5, 6, 7 ] );
 			} );
 
 			it( 'asks once while there is no answer, and goes on after the next refresh', async () => {
