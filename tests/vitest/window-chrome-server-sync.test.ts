@@ -197,15 +197,46 @@ describe.each( [
 		expect( ids( list() ) ).toEqual( [ 'acme/declared', 'acme/first', 'acme/owned' ] );
 	} );
 
-	test( 'stay when another active plugin took over the id that it declared', async () => {
-		onScriptRun( () => {} );
-		const run = sync();
-		const other = { handle: 'other-script', scriptUrl: '' };
-		await run( [ SCRIPT, other ], [ entry ] );
-		add( 'acme/declared', 'other-script' );
+	describe( 'when another script declared their id', () => {
+		const other = { handle: 'other-script', scriptUrl: 'https://example.test/other.js' };
+		const slow = { handle: 'slow-script', scriptUrl: 'https://example.test/slow.js' };
+		let finish = (): void => {};
 
-		await run( [ other ], [] );
-		expect( ids( list() ) ).toEqual( [ 'acme/declared' ] );
+		// `other-script` has run as a dependency of `acme-script`.
+		beforeEach( () => {
+			for ( const { scriptUrl } of [ SCRIPT, other ] ) {
+				const tag = document.createElement( 'script' );
+				tag.type = 'text/plain';
+				tag.src = scriptUrl;
+				document.head.append( tag );
+			}
+			const slowLoaded = new Promise< void >( ( resolve ) => {
+				finish = resolve;
+			} );
+			vi.spyOn( loader, 'loadVendorScript' ).mockImplementation( ( url ) =>
+				url === slow.scriptUrl ? slowLoaded : Promise.resolve(),
+			);
+			add( 'acme/declared', other.handle );
+		} );
+
+		test( 'stay with their owner, also before the sync got to it', async () => {
+			const run = sync();
+			const arriving = run( [ SCRIPT, slow, other ], [ entry ] );
+			await new Promise( ( resolve ) => setTimeout( resolve ) );
+			const leaving = run( [ slow, other ], [] );
+			finish();
+			await Promise.all( [ arriving, leaving ] );
+			expect( ids( list() ) ).toEqual( [ 'acme/declared' ] );
+		} );
+
+		test( 'come back with their owner after both left at once', async () => {
+			const run = sync();
+			await run( [ SCRIPT, other ], [ entry ] );
+			await run( [], [] );
+			expect( list() ).toEqual( [] );
+			await run( [ other ], [] );
+			expect( ids( list() ) ).toEqual( [ 'acme/declared' ] );
+		} );
 	} );
 
 	test( 'stay as they are when a refresh brings nothing new', async () => {

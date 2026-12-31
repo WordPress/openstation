@@ -11,9 +11,9 @@
  *     open windows when it registers something.
  *   - A script that left takes its entries with it: those that carry
  *     its handle as `owner`, and those whose id the plugin declared in
- *     PHP together with that script, unless another active script owns
- *     them by now. Every other entry stays, so what a script registered
- *     without either lasts until the next reload.
+ *     PHP together with that script. An entry that another script owns
+ *     follows its owner alone. Every other entry stays, so what a script
+ *     registered without either lasts until the next reload.
  *   - A script that comes back gets its entries back. The document
  *     never runs a file twice, so they are set aside when it leaves.
  *
@@ -68,6 +68,8 @@ export function createWindowRegistrySync<
 >(
 	registry: SyncedRegistry< Def, Declared >,
 ): ( scripts: ScriptEntry[], declared?: Declared[] ) => Promise< void > {
+	/** Every script that a payload has named. */
+	const known = new Set< string >();
 	/** The scripts of the newest payload. */
 	let wanted = new Set< string >();
 	const active = new Set< string >();
@@ -82,8 +84,7 @@ export function createWindowRegistrySync<
 			.filter(
 				( { id, owner } ) =>
 					owner === handle ||
-					( declared.get( id ) === handle &&
-						! ( owner && active.has( owner ) ) ),
+					( declared.get( id ) === handle && ! ( owner && known.has( owner ) ) ),
 			);
 		for ( const def of entries ) {
 			registry.unregister( def.id );
@@ -129,6 +130,7 @@ export function createWindowRegistrySync<
 
 	return async ( scripts, declared ) => {
 		wanted = new Set( scripts.map( ( entry ) => entry.handle ) );
+		wanted.forEach( ( handle ) => known.add( handle ) );
 		for ( const handle of Array.from( active ) ) {
 			if ( ! wanted.has( handle ) ) {
 				leave( handle, declaredWith );
