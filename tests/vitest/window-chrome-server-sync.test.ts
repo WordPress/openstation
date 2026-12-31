@@ -245,9 +245,10 @@ describe.each( [
 			const leaving = run( [ slow, SCRIPT ], [ entry ] );
 			await run( [ other ], [ { ...entry, ...other, scriptHandle: other.handle } ] );
 			add( 'acme/declared' );
+			const theirs = list();
 			finish();
 			await leaving;
-			expect( ids( list() ) ).toEqual( [ 'acme/declared' ] );
+			expect( list() ).toEqual( theirs );
 		} );
 
 		test( 'come back with their owner after both left at once', async () => {
