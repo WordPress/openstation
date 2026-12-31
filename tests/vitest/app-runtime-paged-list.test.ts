@@ -205,7 +205,7 @@ describe( 'createPagedList', () => {
 					sync();
 				};
 				const settled = () => new Promise( ( r ) => setTimeout( r, 0 ) );
-				return { server, asked, shown, refresh, settled };
+				return { server, asked, shown, refresh, settled, invalidate: list.invalidate };
 			}
 
 			it( 'loads the other pages again, and leaves no row out meanwhile', async () => {
@@ -276,6 +276,18 @@ describe( 'createPagedList', () => {
 				h.refresh( 3 );
 				await h.settled();
 				expect( h.shown() ).toEqual( [ 1, 2, 3, 4, 5, 6 ] );
+			} );
+
+			it( 'loads all pages again when it is told of a change that the refresh does not show', async () => {
+				const h = loaded( 2, 3, 4, 5, 6 );
+				h.server.rows = [ 1, 3, 4, 5, 6 ];
+				h.invalidate();
+				await h.settled();
+				expect( h.asked ).toEqual( [] );
+				h.refresh( 3 );
+				await h.settled();
+				expect( h.asked ).toEqual( [ 2, 1 ] );
+				expect( h.shown() ).toEqual( [ 1, 3, 4, 5, 6 ] );
 			} );
 
 			it( 'notices rows that moved while a page was waiting to be loaded again', async () => {

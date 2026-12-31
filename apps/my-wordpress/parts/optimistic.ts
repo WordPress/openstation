@@ -122,7 +122,16 @@ export function explorerItemTrashing( section: SectionDef, id: number ): boolean
 /** Keep overlays until fresh pages arrive, including previously accumulated pages. */
 export function watchExplorerTrash( ctx: Ctx ): () => void {
 	let refreshing: Promise< unknown > | null = null;
-	return watchTrashChanges( () => ctx.repaint(), () => {
+	// Not the echo of the heartbeat: it repeats every change of this desktop
+	// up to a minute later, and would load all pages a second time.
+	const unsubscribe = ctx.host.onBroadcast?.( '*', ( topic, payload ) => {
+		const { action, source } = ( payload ?? {} ) as { action?: string; source?: string };
+		const type = sectionOf( ctx.data, ctx.state.section )?.post_type;
+		if ( type && topic === `os.${ type }.changed` && action !== 'updated' && source !== 'heartbeat' ) {
+			uiOf( ctx ).list.invalidate();
+		}
+	} );
+	const unwatch = watchTrashChanges( () => ctx.repaint(), () => {
 		refreshing ??= Promise.resolve().then( async () => {
 			refreshing = null;
 			const ok = await ctx.dispatch( 'refresh' );
@@ -147,6 +156,10 @@ export function watchExplorerTrash( ctx: Ctx ): () => void {
 		} );
 		return refreshing;
 	} );
+	return () => {
+		unsubscribe?.();
+		unwatch();
+	};
 }
 
 /** Menu and preview button share the same confirmation and optimistic removal. */

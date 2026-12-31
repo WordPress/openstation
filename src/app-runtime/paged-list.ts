@@ -32,7 +32,8 @@
  * A refresh fetches one page again. When it reports another total, or has
  * other rows than before, the rows of the other pages may have moved from
  * one page to the next. With `reload`, the list then asks for those pages
- * again, one after the other.
+ * again, one after the other. An app that hears of such a change calls
+ * `invalidate()`, for the changes that the one page does not show.
  *
  * @public
  */
@@ -67,6 +68,12 @@ export interface PagedList< T > {
 	readonly nextPage: number;
 	/** Whether the server has a page that is not loaded. */
 	hasMore(): boolean;
+	/**
+	 * Say that rows came or went. The refresh that follows can't always
+	 * tell: when one row came and another one went, the total is the
+	 * same, and so may be the page that is fetched. Needs `reload`.
+	 */
+	invalidate(): void;
 	/**
 	 * How many skeleton placeholders to render for the incoming page —
 	 * keyed on the page rather than an in-flight flag, so the paint
@@ -136,6 +143,16 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 		return next;
 	};
 
+	const outdate = (): void => {
+		if ( ! reload ) {
+			return;
+		}
+		before = items();
+		for ( const page of pages.keys() ) {
+			outdated.add( page );
+		}
+	};
+
 	const store = ( list: PageEnvelope< T > ): void => {
 		const held = pages.get( list.page );
 		if ( held === list.items ) {
@@ -146,11 +163,8 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 		// Only the page that is loaded again is expected to have other rows.
 		const otherRows = held && list.page !== reloading &&
 			held.map( ( row ) => row.id ).join() !== list.items.map( ( row ) => row.id ).join();
-		if ( reload && pages.size > 0 && ( list.total !== total || otherRows ) ) {
-			before = items();
-			for ( const page of pages.keys() ) {
-				outdated.add( page );
-			}
+		if ( list.total !== total || otherRows ) {
+			outdate();
 		}
 		pages.set( list.page, list.items );
 		outdated.delete( list.page );
@@ -240,6 +254,11 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 			return nextPage();
 		},
 		hasMore,
+		invalidate() {
+			outdate();
+			// The refresh comes first. It brings one of the pages.
+			unanswered = true;
+		},
 		ghosts( perPage ) {
 			if ( loadingPage === 0 || pages.has( loadingPage ) || ! hasMore() ) {
 				return 0;
