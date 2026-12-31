@@ -63,6 +63,7 @@ declare -a HANDLE_MAP=(
 	"apps/user-edit/=openstation-app-desktop-mode-user-edit-client"
 	"apps/plugins/=openstation-app-desktop-mode-plugins-client"
 	"apps/comments/=openstation-app-desktop-mode-comments-client"
+	"apps/os-settings/=openstation-app-desktop-mode-os-settings-client"
 	"src/plugins/my-wordpress-woocommerce/=os-my-wordpress-woocommerce"
 	"src/=openstation"
 )

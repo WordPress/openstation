@@ -51,14 +51,15 @@ trap 'rm -rf "$tmp_dir"' EXIT
 js_pot="$tmp_dir/os-js.pot"
 js_segments="$tmp_dir/js-segments"
 
-# 1. Extract JS/TS strings via Automattic's Babel-based extractor.
+# 1. Extract JS/TS strings via Automattic's Babel-based extractor, from
+#    the shell (src/) and from the app windows' client views (apps/).
 #    Run from inside PLUGIN_DIR so source-line `#:` references in the
 #    POT are written relative to the plugin root, matching the layout
 #    of the PHP refs we'll merge with in step 2.
 (
 	cd "$PLUGIN_DIR"
 	npx --no-install @automattic/wp-babel-makepot \
-		"src/**/*.{js,jsx,ts,tsx}" \
+		"{src,apps}/**/*.{js,jsx,ts,tsx}" \
 		--ignore "**/*.d.ts,**/*.test.ts,**/*.test.tsx,**/node_modules/**" \
 		--base "$PLUGIN_DIR" \
 		--dir "$js_segments" \
