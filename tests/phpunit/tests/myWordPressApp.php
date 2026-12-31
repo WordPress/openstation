@@ -567,6 +567,27 @@ class Tests_OpenStation_MyWordPressApp extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Trashing the only item of the last page leaves the window on a page
+	 * that no longer exists.
+	 *
+	 * @covers \OpenStation\Apps\MyWordPress\fetch
+	 */
+	public function test_a_page_past_the_end_answers_with_the_last_one() {
+		self::factory()->post->create_many( 30 );
+		$first = $this->dispatch( 'refresh', array( 'section' => 'posts' ) )['data']['list'];
+		$list  = $this->dispatch(
+			'refresh',
+			array(
+				'section' => 'posts',
+				'page'    => 3,
+			)
+		)['data']['list'];
+		$this->assertSame( 2, $list['page'] );
+		$this->assertSame( $first['total'], $list['total'] );
+		$this->assertCount( $first['total'] - 24, $list['items'] );
+	}
+
+	/**
 	 * @covers \OpenStation\Apps\MyWordPress\fetch
 	 */
 	public function test_search_narrows_the_list_and_resets_the_page() {
@@ -590,6 +611,7 @@ class Tests_OpenStation_MyWordPressApp extends WP_UnitTestCase {
 	 * @covers \OpenStation\Apps\MyWordPress\fetch
 	 */
 	public function test_more_advances_the_page_for_infinite_scroll() {
+		self::factory()->post->create_many( 24 );
 		$response = $this->dispatch( 'more', array( 'section' => 'posts' ) );
 		$this->assertSame( 2, $response['state']['page'] );
 		$this->assertSame( 2, $response['data']['list']['page'] );

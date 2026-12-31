@@ -590,6 +590,15 @@ export function afterRender( ctx: Ctx ): void {
 		sentinel: ctx.root.querySelector( '[data-mywp-sentinel]' ),
 		canvas,
 		load: () => ctx.dispatch( 'more', { list: listKey( ctx.state ), page: ui.list.nextPage } ),
+		reload: async ( page ) => {
+			const list = listKey( ctx.state );
+			const last = ctx.state.page;
+			await ctx.dispatch( 'more', { list, page } );
+			// A refresh still asks for the page that was scrolled to.
+			if ( listKey( ctx.state ) === list ) {
+				ctx.local( 'page', { page: last } );
+			}
+		},
 		repaint: () => ctx.repaint(),
 	} );
 	// A view switch or another order keeps the item; bring it into

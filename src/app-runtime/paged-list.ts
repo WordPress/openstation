@@ -17,6 +17,7 @@
  *   //     sentinel: ctx.root.querySelector( '[data-my-sentinel]' ),
  *   //     canvas, // the scrolling element
  *   //     load: () => ctx.dispatch( 'more', { page: ui.list.nextPage } ),
+ *   //     reload: ( page ) => ctx.dispatch( 'more', { page } ), // optional
  *   //     repaint: () => ctx.repaint(),
  *   // } );
  *   // in mounted()'s teardown:  ui.list.dispose();
@@ -27,6 +28,11 @@
  * remaining page. A list shorter than its viewport can never scroll,
  * so while the canvas has no scrollbar the sentinel stays armed and
  * the list fills until it overflows; then gestures take over.
+ *
+ * A refresh fetches one page again. When it reports another total, a row
+ * came or went, and the rows of the other pages may have moved from one
+ * page to the next. With `reload`, the list then asks for those pages
+ * again, one after the other.
  *
  * @public
  */
@@ -72,12 +78,14 @@ export interface PagedList< T > {
 	 * freshly rendered sentinel (the render may have replaced it),
 	 * keep a scroll listener on the current canvas (scroll does not
 	 * bubble, so delegation cannot hear it), and apply the short-list
-	 * deadlock guard.
+	 * deadlock guard. `load` asks the server for `nextPage`, and
+	 * `reload` for a loaded page whose rows may have moved.
 	 */
 	sync( opts: {
 		sentinel: Element | null;
 		canvas: HTMLElement | null;
 		load: () => Promise< unknown >;
+		reload?: ( page: number ) => Promise< unknown >;
 		repaint: () => void;
 	} ): void;
 	dispose(): void;
@@ -86,6 +94,8 @@ export interface PagedList< T > {
 export function createPagedList< T extends { id: number } >(): PagedList< T > {
 	let cacheKey = '';
 	const pages = new Map< number, T[] >();
+	// The loaded pages whose rows may have moved: the total has changed since.
+	const moved = new Set< number >();
 	let total = 0;
 	let pageCount = 1;
 	let loadingPage = 0;
@@ -94,6 +104,7 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 	let scrollEl: HTMLElement | null = null;
 	let observer: IntersectionObserver | undefined;
 	let load: () => Promise< unknown > = async () => undefined;
+	let reload: ( ( page: number ) => Promise< unknown > ) | undefined;
 	let repaint: () => void = () => undefined;
 
 	const items = (): T[] => {
@@ -120,6 +131,52 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 		return next;
 	};
 
+	/** Note which of the other pages this answer leaves outdated. */
+	const trackMoves = ( list: PageEnvelope< T > ): void => {
+		const held = pages.get( list.page );
+		if ( ! reload || held === list.items ) {
+			return;
+		}
+		if ( pages.size > 0 && list.total !== total ) {
+			for ( const page of pages.keys() ) {
+				moved.add( page );
+			}
+		}
+		if ( ! held || ! moved.delete( list.page ) ) {
+			return;
+		}
+		const start = held.findIndex( ( row ) => row.id === list.items[ 0 ]?.id );
+		const before = pages.get( list.page - 1 );
+		if ( start === 0 ) {
+			// Starts where it did, so nothing moved in the pages before it.
+			for ( const page of moved ) {
+				if ( page < list.page ) {
+					moved.delete( page );
+				}
+			}
+		} else if ( start > 0 && before ) {
+			// The rows it no longer starts with belong to the page before
+			// it now. They stay in sight there until that page is back.
+			pages.set( list.page - 1, [ ...before, ...held.slice( 0, start ) ] );
+		}
+	};
+
+	const reloadMoved = (): void => {
+		if ( ! reload || loading || moved.size === 0 ) {
+			return;
+		}
+		const page = Math.max( ...moved );
+		loading = true;
+		void Promise.resolve( page ).then( reload ).finally( () => {
+			loading = false;
+			// No answer: keep what is there instead of asking forever.
+			if ( moved.has( page ) ) {
+				moved.clear();
+			}
+			repaint();
+		} );
+	};
+
 	const hasMore = (): boolean => pages.size > 0 && pageCount >= nextPage();
 
 	const onIntersect = ( entries: IntersectionObserverEntry[] ): void => {
@@ -143,6 +200,7 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 			if ( ! list ) {
 				cacheKey = '';
 				pages.clear();
+				moved.clear();
 				total = 0;
 				pageCount = 1;
 				return [];
@@ -150,13 +208,21 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 			if ( cacheKey !== key ) {
 				cacheKey = key;
 				pages.clear();
+				moved.clear();
 				// Armed as on the first open. The scroll that re-arms may
 				// never come when the first page barely fills the canvas.
 				armed = true;
 			}
+			trackMoves( list );
 			pages.set( list.page, list.items );
 			total = list.total;
 			pageCount = list.pages;
+			for ( const page of moved ) {
+				if ( page > pageCount ) {
+					moved.delete( page );
+					pages.delete( page );
+				}
+			}
 			return items();
 		},
 		items,
@@ -181,6 +247,7 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 		},
 		sync( opts ) {
 			load = opts.load;
+			reload = opts.reload;
 			repaint = opts.repaint;
 			if ( ! observer && typeof IntersectionObserver !== 'undefined' ) {
 				observer = new IntersectionObserver( onIntersect );
@@ -204,6 +271,7 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 			if ( scrollEl && scrollEl.scrollHeight <= scrollEl.clientHeight + 4 ) {
 				armed = true;
 			}
+			reloadMoved();
 		},
 		dispose() {
 			observer?.disconnect();

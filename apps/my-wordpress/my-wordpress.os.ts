@@ -207,6 +207,9 @@ export default defineApp< AppState, AppData >( 'my-wordpress', {
 		'clear-select': ( state ) => {
 			state.selected = [];
 		},
+		page: ( state, args ) => {
+			state.page = Number( args.page ) || 1;
+		},
 		'set-sort': ( state, args ) => {
 			state.sort = String( args.sort ?? '' );
 		},
