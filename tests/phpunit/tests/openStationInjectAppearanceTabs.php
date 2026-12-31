@@ -249,30 +249,99 @@ class Tests_OpenStation_InjectAppearanceTabs extends WP_UnitTestCase {
 
 	/**
 	 * Tests that openstation_theme_install_active_tab_script() registers on
-	 * `admin_footer` at priority 100 and outputs the inline active tab script.
+	 * `admin_enqueue_scripts` and attaches the inline `Installer.prototype.sort`
+	 * normalizer after the `theme` script handle.
 	 *
 	 * @covers ::openstation_theme_install_active_tab_script
 	 */
-	public function test_theme_install_active_tab_script_registered_and_emits_dynamic_browse_param() {
+	public function test_theme_install_active_tab_script_registered_and_sanitizes_sort() {
 		$priority = has_action(
-			'admin_footer',
+			'admin_enqueue_scripts',
 			'openstation_theme_install_active_tab_script'
 		);
-		$this->assertSame( 100, $priority );
+		$this->assertNotFalse( $priority );
 
 		$_GET['openstation_chromeless'] = '1';
 		$GLOBALS['pagenow']              = 'theme-install.php';
 		update_user_meta( self::$admin_id, 'desktop_mode_mode', '1' );
 
-		ob_start();
+		wp_register_script( 'theme', 'https://example.test/wp-admin/js/theme.js', array(), '1.0', true );
+		wp_enqueue_script( 'theme' );
+
 		openstation_theme_install_active_tab_script();
-		$output = ob_get_clean();
 
-		$this->assertStringContainsString( 'function getBrowseParam()', $output );
+		$after = wp_scripts()->get_data( 'theme', 'after' );
+		$this->assertIsArray( $after );
+		$inline = implode( "\n", $after );
 
-		unset( $_GET['openstation_chromeless'] );
-		unset( $GLOBALS['pagenow'] );
-		delete_user_meta( self::$admin_id, 'desktop_mode_mode' );
+		$this->assertStringContainsString( 'wp.themes.view.Installer.prototype.sort', $inline );
+		$this->assertStringContainsString( "split( '&' )", $inline );
+		$this->assertStringContainsString( "'popular'", $inline );
+
+		wp_dequeue_script( 'theme' );
+		wp_deregister_script( 'theme' );
+	}
+
+	/**
+	 * Tests that openstation_theme_install_active_tab_script() does not attach
+	 * any inline script on non-chromeless requests.
+	 *
+	 * @covers ::openstation_theme_install_active_tab_script
+	 */
+	public function test_theme_install_active_tab_script_skips_non_chromeless_requests() {
+		$GLOBALS['pagenow'] = 'theme-install.php';
+		update_user_meta( self::$admin_id, 'desktop_mode_mode', '1' );
+
+		wp_register_script( 'theme', 'https://example.test/wp-admin/js/theme.js', array(), '1.0', true );
+		wp_enqueue_script( 'theme' );
+
+		openstation_theme_install_active_tab_script();
+
+		$this->assertEmpty( wp_scripts()->get_data( 'theme', 'after' ) );
+
+		wp_dequeue_script( 'theme' );
+		wp_deregister_script( 'theme' );
+	}
+
+	/**
+	 * Tests that openstation_theme_install_active_tab_script() does not attach
+	 * any inline script on admin pages other than `theme-install.php`.
+	 *
+	 * @covers ::openstation_theme_install_active_tab_script
+	 */
+	public function test_theme_install_active_tab_script_skips_other_pages() {
+		$_GET['openstation_chromeless'] = '1';
+		$GLOBALS['pagenow']              = 'themes.php';
+		update_user_meta( self::$admin_id, 'desktop_mode_mode', '1' );
+
+		wp_register_script( 'theme', 'https://example.test/wp-admin/js/theme.js', array(), '1.0', true );
+		wp_enqueue_script( 'theme' );
+
+		openstation_theme_install_active_tab_script();
+
+		$this->assertEmpty( wp_scripts()->get_data( 'theme', 'after' ) );
+
+		wp_dequeue_script( 'theme' );
+		wp_deregister_script( 'theme' );
+	}
+
+	/**
+	 * Tests that openstation_theme_install_active_tab_script() safely no-ops
+	 * when the `theme` script handle is not enqueued.
+	 *
+	 * @covers ::openstation_theme_install_active_tab_script
+	 */
+	public function test_theme_install_active_tab_script_skips_when_theme_script_not_enqueued() {
+		$_GET['openstation_chromeless'] = '1';
+		$GLOBALS['pagenow']              = 'theme-install.php';
+		update_user_meta( self::$admin_id, 'desktop_mode_mode', '1' );
+
+		wp_dequeue_script( 'theme' );
+		wp_deregister_script( 'theme' );
+
+		openstation_theme_install_active_tab_script();
+
+		$this->assertEmpty( wp_scripts()->get_data( 'theme', 'after' ) );
 	}
 
 	/**
