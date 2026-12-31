@@ -99,6 +99,8 @@ return App::define( 'my-wordpress' )
 			'fpName'      => '',
 			'query'       => '',
 			'page'        => 1,
+			// Which list `page` is a page of, set by `payload()`.
+			'listKey'     => '',
 			'sort'        => '',
 			'selected'    => array(),
 			// How a section lists: the tile canvas (`icons`) or the
@@ -150,12 +152,7 @@ return App::define( 'my-wordpress' )
 			$state->set( 'page', 1 )->set( 'item', 0 )->reset( 'selected' );
 		}
 	)
-	->action(
-		'more',
-		static function ( State $state ) {
-			$state->set( 'page', (int) $state->get( 'page' ) + 1 );
-		}
-	)
+	->action( 'more', __NAMESPACE__ . '\more_action' )
 	->action(
 		'sort',
 		static function ( State $state ) {

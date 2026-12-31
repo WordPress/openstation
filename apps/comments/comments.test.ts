@@ -225,16 +225,17 @@ describe( 'rail', () => {
 		expect( ctx.dispatch ).toHaveBeenCalledWith( 'filter', { post: 0 } );
 	} );
 
-	it( 'offers Load more only while the server reports another page, asks for the page after the state’s, and accumulates', () => {
-		const page1 = data( { rail: envelope( [ row( { id: 1 } ) ], { total: 2, pages: 2, perPage: 1 } ) } );
-		const { root, ctx } = mount( {}, page1 );
-		const more = root.querySelector( '.os-comments__load-more os-button' ) as HTMLElement;
-		expect( more ).not.toBeNull();
-		more.click();
+	it( 'offers Load more only while a page is missing, asks for the first one that is, and accumulates', () => {
+		const at = ( page: number ): AppData => data( { rail: envelope( [ row( { id: page } ) ], { total: 3, pages: 3, page, perPage: 1 } ) } );
+		const { root, ctx } = mount( {}, at( 1 ) );
+		const more = (): HTMLElement | null => root.querySelector( '.os-comments__load-more os-button' );
+		// Page 3 is what a click on the list before this one had asked for.
+		respond( ctx, at( 3 ), { page: 3 } );
+		more()!.click();
 		expect( ctx.dispatch ).toHaveBeenCalledWith( 'page', { page: 2 } );
-		respond( ctx, data( { rail: envelope( [ row( { id: 2 } ) ], { total: 2, pages: 2, page: 2, perPage: 1 } ) } ), { page: 2 } );
-		expect( root.querySelectorAll( '.os-comments__thread' ) ).toHaveLength( 2 );
-		expect( root.querySelector( '.os-comments__load-more' ) ).toBeNull();
+		respond( ctx, at( 2 ), { page: 2 } );
+		expect( root.querySelectorAll( '.os-comments__thread' ) ).toHaveLength( 3 );
+		expect( more() ).toBeNull();
 	} );
 
 	it( 'offers Load more on an empty page too, and says that there is nothing only at the end', () => {

@@ -90,6 +90,7 @@ function state( over: Partial< AppState > = {} ): AppState {
 		fpName: '',
 		query: '',
 		page: 1,
+		listKey: '',
 		sort: '',
 		selected: [],
 		view: 'list',

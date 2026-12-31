@@ -94,6 +94,24 @@ function open_footprint( State $state, $user, $name ) {
 }
 
 /**
+ * `more`: the next page of the list. The window says which one it needs,
+ * because the page in the state may be an earlier one, fetched again.
+ * When a search or another order has replaced the list that was
+ * scrolled, the new one stays where it is.
+ *
+ * @param State               $state State.
+ * @param Os                  $os    Host handle.
+ * @param array<string,mixed> $args  Trigger args: `list`, the `listKey` that was scrolled, and `page`.
+ * @return void
+ */
+function more_action( State $state, Os $os, array $args ) {
+	if ( isset( $args['list'] ) && $state->get( 'listKey' ) !== $args['list'] ) {
+		return;
+	}
+	$state->set( 'page', (int) ( $args['page'] ?? (int) $state->get( 'page' ) + 1 ) );
+}
+
+/**
  * `view`: the mode switch. The bound value already arrived with the
  * state (the client flips locally first, so the switch is instant);
  * this validates it and remembers it for the next window.

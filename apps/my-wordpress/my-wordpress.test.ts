@@ -11,6 +11,7 @@ import { _resetAllSharedStoresForTests } from '../../src/shared-store';
 import { beginTrashChange, trashItem } from '../../src/desktop-files/trash-optimistic';
 import { closePreview, openPreview, trashExplorerItems, watchExplorerTrash } from './parts/optimistic';
 import { uiOf } from './parts/types';
+import { afterRender } from './parts/wire';
 import app, {
 	buildMenuOptions,
 	resolveActions,
@@ -69,6 +70,7 @@ function state( over: Partial< AppState > = {} ): AppState {
 		fpName: '',
 		query: '',
 		page: 1,
+		listKey: '',
 		sort: '',
 		selected: [],
 		view: 'icons',
@@ -951,7 +953,7 @@ describe( 'optimistic Explorer interactions', () => {
 		const root = document.createElement( 'div' );
 		document.body.appendChild( root );
 		const ctx = mockViewContext( {
-			root, state: state( { section: 'posts' } ),
+			root, state: state( { section: 'posts', listKey: 'posts||' } ),
 			data: data( { list: page( [ item( { id: 1 } ), item( { id: 2, title: 'Beta' } ) ] ) } ),
 		} );
 		ctx.repaint = () => app.render( ctx );
@@ -1077,6 +1079,28 @@ describe( 'optimistic Explorer interactions', () => {
 		} );
 		expect( ctx.host.announce ).toHaveBeenCalledWith( 'post', 'trashed', [ 1 ] );
 		stop();
+	} );
+
+	it( 'keeps the pages and the place of the old list out of a search', () => {
+		const ctx = setup();
+		const shown = () => Array.from( ctx.root.querySelectorAll( '[data-item-id]' ), ( tile ) => tile.getAttribute( 'data-item-id' ) );
+		ctx.state.page = 2;
+		ctx.data.list = page( [ item( { id: 3 } ) ], { page: 2, pages: 2, total: 3 } );
+		ctx.repaint();
+		afterRender( ctx );
+		const canvas = ctx.root.querySelector( '.os-mywp__canvas' )!;
+		canvas.scrollTop = 500;
+		// The browser knows the search before the server has answered it.
+		ctx.root.querySelector( 'os-text-field' )!.dispatchEvent( new CustomEvent( 'os-input-change', { detail: { value: 'Beta' }, bubbles: true } ) );
+		afterRender( ctx );
+		expect( shown() ).toEqual( [ '1', '2', '3' ] );
+		expect( canvas.scrollTop ).toBe( 500 );
+		ctx.state.listKey = 'posts|Beta|';
+		ctx.data.list = page( [ item( { id: 2, title: 'Beta' } ) ] );
+		ctx.repaint();
+		afterRender( ctx );
+		expect( shown() ).toEqual( [ '2' ] );
+		expect( canvas.scrollTop ).toBe( 0 );
 	} );
 
 	it( 'keeps a trashed row on an older accumulated page hidden after reconciliation', async () => {

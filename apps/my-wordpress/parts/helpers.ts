@@ -47,9 +47,14 @@ export function opensOnTap( root: Element | null = null ): boolean {
 	);
 }
 
-/** The identity of a list: new key, new accumulation. */
+/**
+ * The identity of the list on screen: new key, new accumulation. It is
+ * the server's, never made from `state` here: a search or a sort changes
+ * the state before the new list arrives, and the old page would be kept
+ * as one of the new list.
+ */
 export function listKey( state: AppState ): string {
-	return [ state.section, state.query, state.sort ].join( '|' );
+	return state.listKey;
 }
 
 /**
