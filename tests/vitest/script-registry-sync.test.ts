@@ -599,6 +599,17 @@ describe.each( scriptOnly )( 'what a script adds as $surface', ( { surface, sync
 		}
 	} );
 
+	test( 'does not take away what somebody else put in its place', async () => {
+		onScriptRun( () => add( 'acme-owned', HANDLE ) );
+		const run = create();
+		await run( [ SCRIPT ] );
+		await run( [] );
+		await run( [ SCRIPT ] );
+		add( 'acme-owned' );
+		await run( [] );
+		expect( acme() ).toContain( 'acme-owned' );
+	} );
+
 	test( 'reports a script that could not load', async () => {
 		vi.spyOn( loader, 'loadVendorScript' ).mockRejectedValue( new Error( 'offline' ) );
 		const errors: unknown[] = [];

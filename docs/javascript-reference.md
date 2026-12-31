@@ -3141,7 +3141,7 @@ window.wp.os.registerCommand( {
 } );
 ```
 
-Commands without `owner` still register live on activation; they only persist past a deactivation until the next page reload (graceful backwards-compat).
+Commands without `owner` still register live on activation. Unless `openstation_register_command()` declares them with a `script`, they persist past a deactivation until the next page reload (graceful backwards-compat).
 
 ---
 

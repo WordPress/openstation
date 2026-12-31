@@ -125,7 +125,8 @@ export function createScriptRegistrySync<
 		setAside.get( file )?.forEach( ( def, id ) => {
 			if ( ! present.has( id ) ) {
 				registry.register( def );
-				if ( ! declaredWith.has( id ) ) {
+				// An `owner` says it already. The rest was known by its id.
+				if ( def.owner !== handle && ! declaredWith.has( id ) ) {
 					declaredWith.set( id, handle );
 				}
 			}
