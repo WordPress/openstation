@@ -1104,6 +1104,43 @@ describe( 'iframe-bridge: os-iframe-admin-link', () => {
 			} );
 		} ).not.toThrow();
 	} );
+
+	test( 'link pointing to the shell screen closes the window instead of opening a blank one', () => {
+		const { openWindow } = bindFakeDispatcher();
+		const { win } = mockAdminWindow( { id: 'theme-editor-php' } );
+		const closeSpy = vi.fn();
+		( win as unknown as { close: () => void } ).close = closeSpy;
+
+		postToWindow( win, {
+			type: 'os-iframe-admin-link',
+			url:
+				window.location.origin +
+				'/wp-admin/admin.php?page=openstation&openstation_chromeless=1',
+			label: 'Go back',
+		} );
+
+		expect( closeSpy ).toHaveBeenCalledTimes( 1 );
+		expect( openWindow ).not.toHaveBeenCalled();
+	} );
+
+	test( 'new-context link pointing to the shell screen neither closes nor opens a window', () => {
+		const { openWindow } = bindFakeDispatcher();
+		const { win } = mockAdminWindow( { id: 'theme-editor-php' } );
+		const closeSpy = vi.fn();
+		( win as unknown as { close: () => void } ).close = closeSpy;
+
+		postToWindow( win, {
+			type: 'os-iframe-admin-link',
+			url:
+				window.location.origin +
+				'/wp-admin/admin.php?page=openstation&openstation_chromeless=1',
+			label: 'Open desktop',
+			newContext: true,
+		} );
+
+		expect( closeSpy ).not.toHaveBeenCalled();
+		expect( openWindow ).not.toHaveBeenCalled();
+	} );
 } );
 
 describe( 'iframe-bridge: foreign events', () => {

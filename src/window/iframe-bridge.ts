@@ -20,6 +20,7 @@ import { matchDestructiveAdminAction } from '../destructive-admin-actions';
 import { setWindowContent } from '../window-links/engine';
 import { relayIframeReport } from './iframe-reports';
 import { openUserFootprintWindow } from '../open-targets/footprint-target';
+import { isShellDocumentUrl } from '../shell-url';
 
 /**
  * Origin snapshot taken once at module load. Any subsequent mutation
@@ -927,6 +928,18 @@ function handleCrossPageAdminLink(
 		return;
 	}
 	if ( url.origin !== INITIAL_ORIGIN ) {
+		return;
+	}
+	// The shell screen is never a window target (`dom.ts` refuses to
+	// load it inside an iframe). Links pointing back to it — most
+	// commonly from `wp_get_referer()`, like the plugin/theme file
+	// editor's "Go back" button — mean "return to the desktop", so
+	// close the window instead of opening a blank one titled with
+	// the link text.
+	if ( isShellDocumentUrl( url ) ) {
+		if ( ! newContext ) {
+			win.close();
+		}
 		return;
 	}
 	// The link named another browsing context (`target="_blank"`), so
