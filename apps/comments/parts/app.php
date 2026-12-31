@@ -31,8 +31,8 @@ const THREAD_FIELDS = 'id,post,parent,author,author_name,author_avatar_urls,date
 
 /**
  * The most thread pages fetched for one conversation (100 rows each).
- * One with more replies than that is a forum, not a comment thread;
- * the pane says that it is cut off rather than paging forever.
+ * A post with more replies than that is a forum, not a comment thread;
+ * the pane says "showing the first N" rather than paging forever.
  */
 const THREAD_MAX_PAGES = 10;
 
@@ -66,11 +66,10 @@ function status_for_tab( $tab ) {
 /**
  * The rail's query: the filtered default args (`per_page` included —
  * `openstation_comments_window_query_args` is where the page size is
- * set), then the tab, page, search, viewer (Mine) and post scope.
- *
- * All asks for the conversations themselves, `parent=0`, in the order
- * they started. Every other tab asks for comments, replies included,
- * and {@see conversations_page()} lists the conversations they are in.
+ * set), then the tab, page, search, viewer (Mine) and post scope. All
+ * lists conversations, so it asks for `parent=0`. The other tabs list
+ * the comments themselves, replies included: those are what they count,
+ * and what a moderator acts on.
  *
  * @param State $state State.
  * @return array<string,mixed>
@@ -99,6 +98,40 @@ function rail_query( State $state ) {
 		$query['parent'] = array( 0 );
 	}
 	return $query;
+}
+
+/**
+ * Whether the viewer may read the discussion a comment is in: the gate
+ * that the comment dossier asks for the post.
+ *
+ * @param \WP_Comment $comment Comment.
+ * @return bool
+ */
+function can_read_discussion( \WP_Comment $comment ) {
+	$post_id = (int) $comment->comment_post_ID;
+	return \openstation_my_wordpress_can_read_comment_post( $post_id > 0 ? get_post( $post_id ) : null );
+}
+
+/**
+ * The rows whose discussion the viewer may read, and the viewer's own
+ * comments wherever they are. It depends on the viewer, so it is asked
+ * after the query: a page can come out short, or empty.
+ *
+ * @param array<int,mixed> $rows Rows of the collection.
+ * @return array<int,mixed>
+ */
+function readable_rows( array $rows ) {
+	return array_values(
+		array_filter(
+			$rows,
+			static function ( $row ) {
+				$id      = (int) ( $row['id'] ?? 0 );
+				$comment = $id > 0 ? get_comment( $id ) : null;
+				return $comment instanceof \WP_Comment
+					&& ( get_current_user_id() === (int) $comment->user_id || can_read_discussion( $comment ) );
+			}
+		)
+	);
 }
 
 /**
@@ -157,8 +190,8 @@ function reply_counts( array $ids ) {
  * The rail page for a state, memoised per dispatch so an action that
  * needs the rows (to auto-select) and `data()` share one query (the
  * memo is dropped when `data()` has read it — a later dispatch in the
- * same process, as in a test, starts clean). The reply counts ride
- * each row as `openstation_replies_count`, from one grouped query
+ * same process, as in a test, starts clean). In All, the reply counts
+ * ride each row as `openstation_replies_count`, from one grouped query
  * rather than the per-row REST field.
  *
  * @param State|null $state State; null forgets the memo.
@@ -173,19 +206,14 @@ function rail( ?State $state ) {
 	$query = rail_query( $state );
 	$key   = (string) wp_json_encode( $query );
 	if ( ! isset( $memo[ $key ] ) ) {
-		$page   = isset( $query['parent'] ) ? \openstation_app_rest_page( 'wp/v2/comments', $query ) : conversations_page( $query );
-		// A reply that stands alone goes without a count: what names it as
-		// its parent can be on another post.
-		$starts = array_filter(
-			array_map( 'intval', wp_list_pluck( $page['items'], 'id' ) ),
-			static function ( $id ) {
-				$comment = get_comment( $id );
-				return $comment instanceof \WP_Comment && 0 === (int) $comment->comment_parent;
+		$page = \openstation_app_rest_page( 'wp/v2/comments', $query );
+		if ( isset( $query['parent'] ) ) {
+			$counts = reply_counts( array_map( 'intval', wp_list_pluck( $page['items'], 'id' ) ) );
+			foreach ( $page['items'] as $i => $row ) {
+				$page['items'][ $i ]['openstation_replies_count'] = $counts[ (int) ( $row['id'] ?? 0 ) ] ?? 0;
 			}
-		);
-		$counts = reply_counts( $starts );
-		foreach ( $page['items'] as $i => $row ) {
-			$page['items'][ $i ]['openstation_replies_count'] = $counts[ (int) ( $row['id'] ?? 0 ) ] ?? 0;
+		} else {
+			$page['items'] = readable_rows( $page['items'] );
 		}
 		$memo[ $key ] = $page;
 	}
@@ -193,78 +221,98 @@ function rail( ?State $state ) {
 }
 
 /**
- * The selected conversation, all depths, all statuses: its first comment
- * and, level by level, the replies under it. The conversation pane builds
- * the nested tree from it. A long conversation is cut, and keeps what the
- * tab lists it for ({@see listed_for()}).
+ * Every comment on the selected comment's post (all depths, all
+ * statuses), paged in 100s — the conversation pane builds the nested
+ * tree from it, around the selected one. `status=any` is the
+ * vocabulary for "no status clause at all", so a spam or trashed reply
+ * still renders in context; it is a protected collection param requiring
+ * `edit_posts`, the cap the app is gated on. Null when nothing is
+ * selected, the read failed or the viewer may not read the discussion
+ * (the client then paints the selected comment alone).
  *
- * `status=any` is the vocabulary for "no status clause at all", so a
- * spam or trashed reply still renders in context; it is a protected
- * collection param requiring `edit_posts`, the cap the app is gated on.
- * The post is compared here and not asked for: the collection refuses a
- * `post` whose type is not in REST, even to somebody who moderates it.
- * Null when nothing is selected or the read failed (the client then
- * paints the root alone).
- *
- * @param State $state State.
+ * @param int $selected Selected comment id.
  * @return array{rows:array<int,mixed>,truncated:bool}|null
  */
-function thread( State $state ) {
-	$selected = (int) $state->get( 'selected' );
-	$rows     = $selected > 0 ? comments_by_id( array( $selected ), array( '_fields' => THREAD_FIELDS ) )['items'] : array();
-	if ( array() === $rows ) {
+function thread( $selected ) {
+	$selected = (int) $selected;
+	if ( $selected <= 0 ) {
 		return null;
 	}
-	$post  = $rows[0]['post'];
-	$query = array(
-		'per_page' => 100,
-		'orderby'  => 'date',
-		'order'    => 'desc',
-		'_fields'  => THREAD_FIELDS,
-	);
+	$comment = get_comment( $selected );
+	if ( ! $comment instanceof \WP_Comment || ! can_read_discussion( $comment ) ) {
+		return null;
+	}
+	$query = \openstation_comments_window_default_query_args();
+	unset( $query['status'], $query['parent'], $query['_fields'] );
+	$query['post']     = array( (int) $comment->comment_post_ID );
+	$query['per_page'] = 100;
+	$query['orderby']  = 'date';
+	$query['order']    = 'asc';
+	$query['status']   = 'any';
+	$query['_fields']  = THREAD_FIELDS;
 
-	$truncated = false;
-	$level     = array( $selected );
-	for ( $depth = 0; array() !== $level && ! $truncated; $depth++ ) {
-		$query['parent'] = $level;
-		$level           = array();
-		$pages           = 1;
-		for ( $page = 1; $page <= $pages; $page++ ) {
-			if ( $depth > MAX_DEPTH || $page > THREAD_MAX_PAGES || count( $rows ) >= 100 * THREAD_MAX_PAGES ) {
-				$truncated = true;
-				break;
-			}
-			$query['page'] = $page;
-			$replies       = read_comments( $query );
-			$truncated     = $truncated || '' !== $replies['error'];
-			$pages         = $replies['pages'];
-			foreach ( $replies['items'] as $reply ) {
-				if ( $reply['post'] === $post ) {
-					$rows[]  = $reply;
-					$level[] = (int) $reply['id'];
-				}
-			}
+	$rows  = array();
+	$pages = 1;
+	for ( $page = 1; $page <= $pages && $page <= THREAD_MAX_PAGES; $page++ ) {
+		$query['page'] = $page;
+		$result        = \openstation_app_rest( 'GET', 'wp/v2/comments', $query );
+		if ( ! $result['ok'] || ! is_array( $result['data'] ) ) {
+			return 1 === $page
+				? null
+				: array(
+					'rows'      => $rows,
+					'truncated' => true,
+				);
 		}
+		$rows  = array_merge( $rows, array_values( $result['data'] ) );
+		$pages = max( 1, (int) $result['pages'] );
 	}
-	if ( $truncated && 'all' !== $state->get( 'tab' ) ) {
-		$missing = array_diff( listed_for( rail_query( $state ), $selected ), array_column( $rows, 'id' ) );
-		foreach ( array_chunk( $missing, 100 ) as $ids ) {
-			$rows = array_merge( $rows, comments_by_id( $ids, array( '_fields' => THREAD_FIELDS ) )['items'] );
-		}
-	}
+	$rows = array_merge( $rows, left_out( $comment, $rows, $query ) );
 	// The tree build relies on sibling order being chronological —
 	// make that a property of this function rather than of the query.
 	usort(
 		$rows,
 		static function ( $a, $b ) {
-			return array( (string) ( $a['date_gmt'] ?? '' ), (int) $a['id'] ) <=> array( (string) ( $b['date_gmt'] ?? '' ), (int) $b['id'] );
+			return strcmp( (string) ( $a['date_gmt'] ?? '' ), (string) ( $b['date_gmt'] ?? '' ) );
 		}
 	);
 	return array(
 		'rows'      => $rows,
-		// The notice sends people to the post for the rest.
-		'truncated' => $truncated && can_read_discussion( $selected ),
+		'truncated' => $pages > THREAD_MAX_PAGES,
 	);
+}
+
+/**
+ * The selected comment and the ones above it, as far as the thread left
+ * them out: it stops at its page limit, and what was picked shows with
+ * what it answers. The way up ends at a parent that is gone or on
+ * another post, and at the 100 comments that one request brings.
+ *
+ * @param \WP_Comment         $comment The selected comment.
+ * @param array<int,mixed>    $rows    The thread.
+ * @param array<string,mixed> $query   The query that read it.
+ * @return array<int,mixed>
+ */
+function left_out( \WP_Comment $comment, array $rows, array $query ) {
+	$seen = array_column( $rows, 'id', 'id' );
+	$post = $comment->comment_post_ID;
+	$ids  = array();
+	for ( $left = 100; $left > 0; $left-- ) {
+		if ( ! $comment instanceof \WP_Comment || $post !== $comment->comment_post_ID || isset( $seen[ $comment->comment_ID ] ) ) {
+			break;
+		}
+		$ids[]                        = (int) $comment->comment_ID;
+		$seen[ $comment->comment_ID ] = true;
+
+		$comment = $comment->comment_parent > 0 ? get_comment( (int) $comment->comment_parent ) : null;
+	}
+	if ( array() === $ids ) {
+		return array();
+	}
+	// What a row looks like is the thread's; which rows, the ids say.
+	$args            = array_intersect_key( $query, array_flip( array( 'status', 'context', 'type', '_fields', 'per_page' ) ) );
+	$args['include'] = $ids;
+	return \openstation_app_rest_page( 'wp/v2/comments', $args )['items'];
 }
 
 /**
@@ -304,7 +352,7 @@ function data( State $state ) {
 		$out['railKey'] = rail_key( $state );
 	}
 	if ( empty( $skip['thread'] ) ) {
-		$out['thread'] = thread( $state );
+		$out['thread'] = thread( (int) $state->get( 'selected' ) );
 	}
 	rail( null );
 	return $out;
@@ -499,8 +547,7 @@ function reply_action( State $state, Os $os, array $args ) {
  * rows keep their places (a rewrite moves nothing between views), so
  * the accumulation is left alone: the thread and the current rail
  * page come back fresh, the pages before it keep their text until the
- * next reload. Under a search the new text can match or not, and the
- * conversation move, so the list starts again.
+ * next reload.
  *
  * @param State               $state State.
  * @param Os                  $os    Host handle.
@@ -522,8 +569,4 @@ function edit_action( State $state, Os $os, array $args ) {
 		throw new \RuntimeException( esc_html( '' !== $result['error'] ? $result['error'] : __( 'Edit failed.', 'desktop-mode' ) ) );
 	}
 	$os->announce( 'comment', 'updated', array( $id ) );
-	if ( '' !== (string) ( rail_query( $state )['search'] ?? '' ) ) {
-		restart( $state );
-		auto_select( $state );
-	}
 }

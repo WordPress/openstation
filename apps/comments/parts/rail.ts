@@ -5,12 +5,13 @@
  * entry. The strip is `<os-tabs>` on a desk and an `<os-select>`
  * picker beside it for a narrow window (the stylesheet shows one or
  * the other); the rail is the search field, the "scoped to one post"
- * banner, one button per conversation, and a Load more footer.
+ * banner, one button per row (a conversation in All, a comment in the
+ * other tabs), and a Load more footer.
  *
  * @public
  */
 
-import { __, html, sprintf, type TemplateResult } from '@openstation/app';
+import { __, _x, html, sprintf, type TemplateResult } from '@openstation/app';
 import { decodeHTML } from '../../../src/utils';
 import {
 	NS,
@@ -170,6 +171,9 @@ function threadItem( ctx: Ctx, ui: UiState, row: CommentRow ): TemplateResult {
 						replies,
 					) }</span></os-badge>`
 					: '' }
+				${ row.parent > 0
+					? html`<os-badge class="${ NS }__reply-mark" tone="neutral" no-dot>${ _x( 'Reply', 'noun' ) }</os-badge>`
+					: '' }
 			</div>
 		</button>
 	</div>`;
@@ -214,8 +218,8 @@ function loadMoreRow( ctx: Ctx, ui: UiState ): TemplateResult {
 export function rail( ctx: Ctx, ui: UiState, rows: CommentRow[], error: string ): TemplateResult {
 	const { state } = ctx;
 	const scoped = state.post > 0;
-	// The tabs that look for conversations can stop at an empty page and
-	// go on after it (`conversations_page()` on the server).
+	// Outside All, a page leaves out the comments the viewer may not read
+	// (`readable_rows()` on the server), so an empty one is not the end.
 	const more = ! error && ui.list.hasMore() && ( rows.length > 0 || state.tab !== 'all' );
 	let body: TemplateResult | TemplateResult[];
 	if ( error ) {

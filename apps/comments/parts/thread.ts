@@ -26,6 +26,7 @@ import {
 	plainText,
 	statusBadge,
 	timestamp,
+	topOf,
 	treeFor,
 } from './helpers';
 import type { AppExtra, BulkAction, CommentRow, Ctx, UiState } from './types';
@@ -274,9 +275,11 @@ function message( ctx: Ctx, ui: UiState, row: CommentRow, byParent: Map< number,
 	const children = byParent.get( row.id ) ?? [];
 	const status = normalizeStatus( row );
 	const editing = ui.editing === row.id;
+	// The reply picked on the rail, inside its conversation.
+	const picked = row.parent > 0 && row.id === ctx.state.selected;
 	const body = bodyNode( ui, row );
 	body.hidden = editing;
-	return html`<div class="${ NS }__msg" data-id=${ row.id } data-status=${ status }>
+	return html`<div class="${ NS }__msg${ picked ? ' is-selected' : '' }" data-id=${ row.id } data-status=${ status } aria-current=${ picked ? 'true' : null }>
 		<div class="${ NS }__msg-rail">
 			${ avatar( row, 34 ) }
 			${ children.length > 0 ? html`<div class="${ NS }__msg-line"></div>` : '' }
@@ -380,28 +383,31 @@ function composer( ctx: Ctx, ui: UiState, root: CommentRow, rows: CommentRow[] )
 /**
  * The conversation pane: the placeholder when nothing is selected,
  * otherwise the head, the scrolling thread and the composer. The
- * thread rows are the last ones received (`ui.thread`); when that
- * read failed the root alone is painted.
+ * picked comment can be a reply: the thread is drawn from the top of
+ * its conversation, and the composer answers the picked one. The rows
+ * are the last ones received (`ui.thread`); when that read failed, or
+ * left the picked comment out, it is painted alone.
  */
-export function conversation( ctx: Ctx, ui: UiState, root: CommentRow | undefined ): TemplateResult {
-	if ( ! root ) {
+export function conversation( ctx: Ctx, ui: UiState, picked: CommentRow | undefined ): TemplateResult {
+	if ( ! picked ) {
 		return html`<section slot="end" class="${ NS }__convo" data-os-comments-convo>${ emptyState(
 			'format-chat',
 			__( 'No conversation selected' ),
 			__( 'Pick one from the list to read and reply.' ),
 		) }</section>`;
 	}
-	const rows = ui.thread?.rows ?? [ root ];
-	const byParent = treeFor( ui, rows );
-	const rootRow = rows.find( ( r ) => r.id === root.id ) ?? root;
+	const rows = ui.thread?.rows ?? [];
+	const top = topOf( rows, picked.id );
+	const byParent = top ? treeFor( ui, rows ) : new Map< number, CommentRow[] >();
+	const target = rows.find( ( r ) => r.id === picked.id ) ?? picked;
 	return html`<section slot="end" class="${ NS }__convo" data-os-comments-convo>
-		${ convoHead( ctx, ui, rootRow ) }
+		${ convoHead( ctx, ui, target ) }
 		<div class="${ NS }__thread-scroll">
-			${ message( ctx, ui, rootRow, byParent ) }
+			${ message( ctx, ui, top ?? picked, byParent ) }
 			${ ui.thread?.truncated
 				? html`<os-notice class="${ NS }__truncated" tone="info">${ __( 'This conversation is longer than shown; open the post to read the rest.' ) }</os-notice>`
 				: '' }
 		</div>
-		${ composer( ctx, ui, rootRow, rows ) }
+		${ composer( ctx, ui, target, rows ) }
 	</section>`;
 }

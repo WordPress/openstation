@@ -47,6 +47,7 @@ export const freshUi = (): UiState => ( {
 	tree: { rows: null, byParent: new Map() },
 	announcedPost: -1,
 	draftFor: -1,
+	revealed: 0,
 	bodies: new Map(),
 } );
 
@@ -162,6 +163,15 @@ export default defineApp< AppState, AppData >( APP_ID, {
 		if ( composerFor && composerFor.getAttribute( 'data-composer-for' ) !== String( ui.draftFor ) ) {
 			composerFor.setAttribute( 'data-composer-for', String( ui.draftFor ) );
 			composerFor.querySelector< Textarea >( `.${ NS }__reply-input` )?.clear?.();
+		}
+		// A reply opens inside its conversation, maybe far down: bring the
+		// picked comment into view, once, when the pane is on screen. Only
+		// the pane scrolls; `scrollIntoView()` would move the desktop too.
+		const pane = ctx.root.querySelector< HTMLElement >( `.${ NS }__thread-scroll` );
+		const picked = pane?.querySelector( `.${ NS }__msg[data-id="${ ctx.state.selected }"] .${ NS }__msg-head` );
+		if ( pane && picked && pane.clientHeight > 0 && ui.revealed !== ctx.state.selected ) {
+			ui.revealed = ctx.state.selected;
+			pane.scrollTop += picked.getBoundingClientRect().top - pane.getBoundingClientRect().top - pane.clientHeight / 4;
 		}
 		// Bodies of comments that left the thread are kept by nothing.
 		pruneBodies( ui, ui.thread?.rows ?? [] );

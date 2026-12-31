@@ -201,6 +201,12 @@ describe( 'rail', () => {
 		expect( open.ctx.dispatch ).not.toHaveBeenCalled();
 	} );
 
+	it( 'marks a reply, which the tabs other than All list on its own', () => {
+		const { root } = mount( {}, data( {}, [ row( { id: 2, parent: 1 } ), row() ] ) );
+		const marks = Array.from( root.querySelectorAll( '.os-comments__thread' ) ).map( ( r ) => r.querySelector( '.os-comments__reply-mark' )?.textContent );
+		expect( marks ).toEqual( [ 'Reply', undefined ] );
+	} );
+
 	it( 'shows the empty states: none, none on this post, could not load', () => {
 		const heading = ( root: HTMLElement ): string =>
 			root.querySelector( '.os-comments__list os-empty-state' )?.getAttribute( 'heading' ) ?? '';
@@ -282,6 +288,32 @@ describe( 'conversation', () => {
 		expect( actions ).toEqual( [ 'Unapprove', 'Reply', 'Edit', 'Spam', 'Trash' ] );
 		expect( renderedText( root.querySelector( '.os-comments__composer-to' )! ) ).toContain( 'Alice' );
 		expect( root.querySelector( '.os-comments__truncated' ) ).toBeNull();
+	} );
+
+	it( 'a reply picked on the rail opens in its conversation: marked, scrolled to once, and what the composer answers', () => {
+		vi.spyOn( HTMLElement.prototype, 'clientHeight', 'get' ).mockReturnValue( 400 );
+		vi.spyOn( Element.prototype, 'getBoundingClientRect' ).mockImplementation( function( this: Element ) {
+			return { top: this.closest( '.os-comments__msg' )?.getAttribute( 'data-id' ) === '3' ? 900 : 0 } as DOMRect;
+		} );
+		const held = row( { id: 3, parent: 2, author_name: 'Visitor' } );
+		const rows = [ row( { id: 1 } ), row( { id: 2, parent: 1 } ), held, row( { id: 9 } ) ];
+		const { root, ctx } = mount( { selected: 3 }, data( { thread: thread( rows ) }, [ held ] ) );
+		const shown = Array.from( root.querySelectorAll( '.os-comments__msg' ) );
+		expect( shown.map( ( m ) => m.getAttribute( 'data-id' ) ) ).toEqual( [ '1', '2', '3' ] );
+		expect( shown.map( ( m ) => m.getAttribute( 'aria-current' ) ) ).toEqual( [ null, null, 'true' ] );
+		expect( renderedText( root.querySelector( '.os-comments__composer-to' )! ) ).toContain( 'Visitor' );
+		const pane = root.querySelector( '.os-comments__thread-scroll' )!;
+		expect( pane.scrollTop ).toBe( 800 );
+		ctx.repaint();
+		expect( pane.scrollTop ).toBe( 800 );
+	} );
+
+	it( 'a picked comment is painted alone when the thread left it out, or when its parents go round in a circle', () => {
+		const held = row( { id: 3, parent: 2 } );
+		for ( const rows of [ [ row( { id: 1 } ) ], [ row( { id: 2, parent: 3 } ), held ], [ row( { id: 3, parent: 3 } ) ] ] ) {
+			const { root } = mount( { selected: 3 }, data( { thread: thread( rows ) }, [ held ] ) );
+			expect( Array.from( root.querySelectorAll( '.os-comments__msg' ) ).map( ( m ) => m.getAttribute( 'data-id' ) ) ).toEqual( [ '3' ] );
+		}
 	} );
 
 	it( 'a thread the server cut off says so', () => {

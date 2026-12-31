@@ -296,7 +296,8 @@
 	position: relative;
 }
 
-.os-comments__reply-count {
+.os-comments__reply-count,
+.os-comments__reply-mark {
 	--os-ui-badge-padding: 1px 6px;
 	--os-ui-badge-font: 500 10.5px/1.4 var( --os-font, system-ui );
 	font-variant-numeric: tabular-nums;
@@ -429,6 +430,14 @@ a.os-comments__convo-post--editable:focus-visible {
 	display: grid;
 	grid-template-columns: 34px 1fr;
 	gap: 12px;
+}
+
+/* The reply picked on the rail, lifted out of its conversation. */
+.os-comments__msg.is-selected {
+	margin: -8px -8px 0;
+	padding: 8px 8px 0;
+	background: color-mix( in srgb, currentColor 6%, transparent );
+	border-radius: 8px;
 }
 .os-comments__msg-rail {
 	display: flex;
