@@ -119,6 +119,8 @@ export interface UiState {
 	draftFor: number;
 	/** The selection the pane was last scrolled to. */
 	revealed: number;
+	/** The ids and parents of the thread that `bodies` was built for. */
+	shape: string;
 	/** Rendered comment bodies, by id — kept as nodes so the renderer keeps them. */
 	bodies: Map< number, { html: string; el: HTMLElement } >;
 }

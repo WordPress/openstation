@@ -317,13 +317,16 @@ describe( 'conversation', () => {
 		expect( await scrolled() ).toBe( 800 );
 	} );
 
-	it( 'keeps the text of a reply that takes the place of a comment that is gone', () => {
+	it( 'keeps the text of a reply that moves: its parent is gone, or it has another one', () => {
 		const text = ( id: number ): Partial< CommentRow > => ( { id, content: { rendered: `<p>Text ${ id }</p>` } } );
 		const picked = row( { ...text( 2 ), parent: 1 } );
-		const { root, ctx } = mount( { selected: 2 }, data( { thread: thread( [ row( text( 1 ) ), picked, row( { ...text( 3 ), parent: 2 } ) ] ) }, [ picked ] ) );
+		const answer = row( { ...text( 3 ), parent: 2 } );
 		const moved = row( text( 2 ) );
-		respond( ctx, data( { railKey: 'next', thread: thread( [ moved, row( { ...text( 3 ), parent: 2 } ) ] ) }, [ moved ] ) );
-		expect( Array.from( root.querySelectorAll( '.os-comments__msg-text' ) ).map( ( t ) => t.textContent ) ).toEqual( [ 'Text 2', 'Text 3' ] );
+		for ( const after of [ [ moved, answer ], [ row( text( 1 ) ), moved, answer ] ] ) {
+			const { root, ctx } = mount( { selected: 2 }, data( { thread: thread( [ row( text( 1 ) ), picked, answer ] ) }, [ picked ] ) );
+			respond( ctx, data( { railKey: 'next', thread: thread( after ) }, [ moved ] ) );
+			expect( Array.from( root.querySelectorAll( '.os-comments__msg-text' ) ).map( ( t ) => t.textContent ) ).toEqual( [ 'Text 2', 'Text 3' ] );
+		}
 	} );
 
 	it( 'a picked comment is painted alone when the thread left it out, or when its parents go round in a circle', () => {

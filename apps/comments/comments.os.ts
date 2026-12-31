@@ -48,6 +48,7 @@ export const freshUi = (): UiState => ( {
 	announcedPost: -1,
 	draftFor: -1,
 	revealed: 0,
+	shape: '',
 	bodies: new Map(),
 } );
 

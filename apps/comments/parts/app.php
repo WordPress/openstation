@@ -296,22 +296,20 @@ function thread( $selected ) {
  * @return array<int,mixed>
  */
 function left_out( \WP_Comment $comment, array $rows, array $query ) {
-	$seen = array_column( $rows, 'id', 'id' );
 	$post = $comment->comment_post_ID;
-	$ids  = array();
+	$path = array();
 	for ( $left = 100; $left > 0; $left-- ) {
-		if ( ! $comment instanceof \WP_Comment || $post !== $comment->comment_post_ID || isset( $seen[ $comment->comment_ID ] ) ) {
+		if ( ! $comment instanceof \WP_Comment || $post !== $comment->comment_post_ID ) {
 			break;
 		}
-		$ids[]                        = (int) $comment->comment_ID;
-		$seen[ $comment->comment_ID ] = true;
-
+		$path[]  = (int) $comment->comment_ID;
 		$comment = $comment->comment_parent > 0 ? get_comment( (int) $comment->comment_parent ) : null;
 	}
+	$ids = array_diff( $path, array_column( $rows, 'id' ) );
 	if ( array() === $ids ) {
 		return array(); // An empty `include` is no filter at all.
 	}
-	$query['include'] = $ids;
+	$query['include'] = array_values( $ids );
 	$query['page']    = 1;
 	return \openstation_app_rest_page( 'wp/v2/comments', $query )['items'];
 }

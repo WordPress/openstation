@@ -445,6 +445,12 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 		remove_filter( 'openstation_comments_window_query_args', $without );
 		$this->assertNotContains( $answer, wp_list_pluck( $thread['rows'], 'id' ) );
 		$this->assertContains( $held, wp_list_pluck( $thread['rows'], 'id' ) );
+
+		// One of the first thousand, moved under a comment that is not.
+		$first = (int) get_comments( array( 'post_id' => self::$post_id, 'order' => 'ASC', 'number' => 1, 'fields' => 'ids' ) )[0];
+		wp_update_comment( array( 'comment_ID' => $first, 'comment_parent' => $root ) );
+		$thread = $this->dispatch( 'select', array( 'tab' => 'mine' ), array( 'id' => $first ) )['data']['thread'];
+		$this->assertContains( $root, wp_list_pluck( $thread['rows'], 'id' ) );
 	}
 
 	/**
