@@ -157,8 +157,13 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 			changes += list.total !== total ? 1 : 2;
 		}
 		if ( held && startsAsBefore && changes - since < 2 ) {
-			// Nothing in front of it has moved since the old copy arrived.
-			// After two changes that proves nothing: they may cancel out.
+			// It starts where it did, so no row is lost between it and the
+			// pages in front of it. Without this, trashing old rows one by
+			// one at the end of a long list would load every page each time.
+			// A row that came and one that went in front of it between two
+			// refreshes cancel out and stay unnoticed, as they do whenever
+			// the page that is refreshed has not changed. After two changes
+			// that were seen, the pages are loaded again to be sure.
 			for ( const [ page, at ] of loadedAt ) {
 				if ( page < list.page && at >= since ) {
 					loadedAt.set( page, changes );
