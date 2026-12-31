@@ -4924,7 +4924,7 @@ The bridge posts this message (and `os-menu-signature`) to the **top** window ra
 
 #### `os-updates-changed` — Stable
 
-A payload-less nudge emitted by the chromeless bridge when Core's shiny updater (`wp-admin/js/updates.js`) ends an AJAX request that updates or deletes a plugin or theme inside the iframe, whether it worked or not. Those requests mutate the update transients server-side without any navigation, so no full payload is coming on its own; on receipt the shell debounces briefly and spends one [`wp.os.refreshMenu()`](#windowwpos-members) probe, whose payload carries the fresh dock badge and `updateCounts` (GH#296). Each request sends its own nudge, so a bulk run can send several. The shell never runs two probes at once: the nudges that arrive during one share the probe after it.
+A payload-less nudge emitted by the chromeless bridge when Core's shiny updater (`wp-admin/js/updates.js`) finishes an AJAX plugin/theme update or delete run inside the iframe — the jQuery events `wp-plugin-update-success` / `-error`, `wp-plugin-delete-success`, and their theme counterparts. Those runs mutate the update transients server-side without any navigation, so no full payload is coming on its own; on receipt the shell debounces briefly and spends one [`wp.os.refreshMenu()`](#windowwpos-members) probe, whose payload carries the fresh dock badge and `updateCounts` (GH#296). While updates.js is still draining a bulk queue the bridge stays quiet and lets the final job send the single nudge.
 
 ```typescript
 { type: 'os-updates-changed' }
@@ -7666,10 +7666,9 @@ any user-visible reaction.
 
 One case still hard-reloads the shell: the re-login authenticated a
 **different user** (detected via the `desktop_mode_auth` heartbeat
-field, `{ uid }`, which the server leaves out for an account that does
-not use OpenStation). In-place recovery would leave the previous user's
+field, `{ uid }`). In-place recovery would leave the previous user's
 desktop issuing the new user's requests, so the shell reloads and
-re-renders for the new account, and `os-auth-restored` does not fire.
+re-renders for the new account.
 
 ---
 

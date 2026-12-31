@@ -1,9 +1,9 @@
 /**
  * A page in a window gets `wp.os.iframe` from one of two scripts, and both must
  * do the same: the first tests take the same steps with each one, in a page of
- * its own. The last ones load both in one page, as a window does.
+ * its own. The last one loads both in one page, as a window does.
  */
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -276,70 +276,41 @@ describe( 'the two copies of the iframe bridge', () => {
 		}
 	} ) );
 
-	describe( 'in a window, which loads both and the standalone one first', () => {
-		/** A real frame, because some messages go to `window.top`, which no test can replace. */
-		function windowPage() {
-			const dom = new JSDOM( '<iframe></iframe>', { url: 'http://localhost/wp-admin/', runScripts: 'outside-only' } );
-			documents.push( dom );
-			const sent: unknown[] = [];
-			dom.window.postMessage = ( message: { type: string; topic?: string } ) => {
-				sent.push( message.topic ?? message.type );
-			};
-			const w = dom.window.document.querySelector( 'iframe' )!.contentWindow as unknown as JSDOM[ 'window' ];
-			w.document.body.innerHTML = SCREEN_META;
-			const handlers: Record< string, ( event: object, data?: object ) => void > = {};
-			const jQuery = () => ( {
-				on: ( names: string, handler: () => void ) => {
-					for ( const name of names.split( ' ' ) ) {
-						handlers[ name.split( '.' )[ 0 ] ] = handler;
-					}
-				},
-			} );
-			type Prefilter = ( options: object, original: object, request: { always: ( done: () => void ) => void } ) => void;
-			let prefilter: Prefilter;
-			Object.assign( jQuery, { ajaxPrefilter: ( filter: Prefilter ) => { prefilter = filter; } } );
-			Object.assign( w, { jQuery } );
-			w.eval( script( 'src/iframe-bridge-standalone.ts' ) );
-			w.eval( script( 'src/chromeless-bridge.js' ) );
-			/** What the shell gets when core fires this event in the page. */
-			const after = ( name: string, data?: object ) => {
-				sent.length = 0;
-				handlers[ name ]?.( {}, data );
-				return [ ...sent ];
-			};
-			/** What the shell gets when a request of core's ends, before core's own handlers. */
-			const afterRequest = ( action: string ) => {
-				sent.length = 0;
-				prefilter( {}, { data: { action } }, { always: ( done ) => done() } );
-				return [ ...sent ];
-			};
-			return { sent, after, afterRequest };
+	test( 'in a window, which loads the standalone one first, the other still follows updates and the login', () => {
+		// jsdom can't reload a page, and says so here.
+		const reloads = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
+		// A real frame, because no test can replace `window.top`.
+		const dom = new JSDOM( '<iframe></iframe>', { url: 'http://localhost/wp-admin/', runScripts: 'outside-only' } );
+		documents.push( dom );
+		const sent: unknown[] = [];
+		dom.window.postMessage = ( message: { type: string; topic?: string } ) => {
+			sent.push( message.topic ?? message.type );
+		};
+		const w = dom.window.document.querySelector( 'iframe' )!.contentWindow as unknown as JSDOM[ 'window' ];
+		const handlers: Record< string, ( event: object, data?: object ) => void > = {};
+		const jQuery = () => ( {
+			on: ( names: string, handler: () => void ) => {
+				for ( const name of names.split( ' ' ) ) {
+					handlers[ name.split( '.' )[ 0 ] ] = handler;
+				}
+			},
+		} );
+		Object.assign( w, { jQuery } );
+		w.eval( script( 'src/iframe-bridge-standalone.ts' ) );
+		w.eval( script( 'src/chromeless-bridge.js' ) );
+		sent.length = 0;
+
+		handlers[ 'wp-plugin-update-success' ]( {} );
+		handlers[ 'wp-plugin-install-success' ]( {} );
+		expect( sent ).toEqual( [ 'os-updates-changed', 'os.plugin.changed' ] );
+
+		for ( const alive of [ true, false ] ) {
+			handlers[ 'heartbeat-tick' ]( {}, { 'wp-auth-check': alive } );
 		}
-
-		test( 'installs what both have only once', () => {
-			const { sent } = windowPage();
-
-			for ( const type of [ 'os-ready', 'os-screen-meta', 'os-screen-meta-state' ] ) {
-				expect( sent.filter( ( message ) => message === type ), type ).toHaveLength( 1 );
-			}
-		} );
-
-		test( 'tells the shell when core has updated or installed a plugin', () => {
-			const { after, afterRequest } = windowPage();
-
-			expect( afterRequest( 'update-plugin' ) ).toEqual( [ 'os-updates-changed' ] );
-			expect( afterRequest( 'update-themes' ) ).toEqual( [ 'os-updates-changed' ] );
-			expect( afterRequest( 'search-plugins' ) ).toEqual( [] );
-			expect( after( 'wp-plugin-install-success' ) ).toEqual( [ 'os.plugin.changed' ] );
-		} );
-
-		test( 'tells the shell about a new login, and not about a session that never ended', () => {
-			const { after } = windowPage();
-			const tick = ( alive: boolean ) => after( 'heartbeat-tick', { 'wp-auth-check': alive } );
-
-			expect( tick( true ) ).toEqual( [] );
-			expect( tick( false ) ).toEqual( [] );
-			expect( tick( true ) ).toEqual( [ 'os-reauth-detected' ] );
-		} );
+		expect( reloads ).not.toHaveBeenCalled();
+		handlers[ 'heartbeat-tick' ]( {}, { 'wp-auth-check': true } );
+		expect( reloads ).toHaveBeenCalledTimes( 1 );
+		expect( String( reloads.mock.calls[ 0 ] ) ).toContain( 'navigation' );
+		reloads.mockRestore();
 	} );
 } );

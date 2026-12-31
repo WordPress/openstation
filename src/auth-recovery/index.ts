@@ -24,10 +24,9 @@
  *     or a chromeless iframe's bridge posts
  *     `os-reauth-detected` (its heartbeat noticed first),
  *     or core's modal hides (the user just re-authed inside it).
- *     The last two only *accelerate* the next tick — the heartbeat
- *     stays the single source of truth, so closing the modal without
- *     logging in never triggers recovery, and neither does an iframe
- *     that reports a login the shell has already recovered from.
+ *     The modal-hide path only *accelerates* the next tick — the
+ *     heartbeat flag stays the single source of truth, so closing
+ *     the modal without logging in never triggers recovery.
  *   - **Recover in place** — force a tick (fresh nonces ride it,
  *     `includes/nonce-refresh.php` attaches them to the
  *     `nonces_expired` short-circuit response too), reload the
@@ -50,6 +49,7 @@
  * pop the login modal for a live session.
  */
 
+import { heartbeat } from '../heartbeat';
 import { doAction, HOOKS } from '../hooks';
 import type { PageWindow } from '../page-window';
 
@@ -84,22 +84,6 @@ let booted = false;
 let sawLoggedOut = false;
 let authLostAnnounced = false;
 let bootUid = 0;
-/**
- * The iframes that reported a new login the shell has not recovered
- * from yet. Each one reloads itself, so the sweep leaves it out.
- */
-const reporters = new Set< MessageEventSource | null >();
-/**
- * A tick replaced the shell's nonces and no recovery followed: they
- * had aged, or the shell missed a short outage.
- */
-let noncesReplaced = false;
-/**
- * Recovered, and no functional tick since. Until then `nonces_expired`
- * is about the same login: heartbeat can send its next request before
- * it has stored the nonce that the last answer brought.
- */
-let settling = false;
 let failureCooldownUntil = 0;
 let tickCooldownUntil = 0;
 let tickTimer: number | null = null;
@@ -189,8 +173,8 @@ function reloadChromelessIframes(): void {
 
 /**
  * The iframes a recovery sweep targets. Split out so the exclusion
- * rules (never touch core's mid-handshake login iframe, nor one that
- * is reloading itself) are testable without stubbing `Location#reload`.
+ * rule (never touch core's mid-handshake login iframe) is testable
+ * without stubbing `Location#reload`.
  *
  * @internal
  */
@@ -204,8 +188,7 @@ export function _reloadableIframes(): HTMLIFrameElement[] {
 	return Array.from( frames ).filter(
 		( frame ) =>
 			frame.id !== 'wp-auth-check-frame' &&
-			! frame.closest( '#wp-auth-check-wrap' ) &&
-			! reporters.has( frame.contentWindow ),
+			! frame.closest( '#wp-auth-check-wrap' ),
 	);
 }
 
@@ -239,86 +222,33 @@ function runRecovery(): void {
 	forceTickSoon();
 
 	reloadChromelessIframes();
-	reporters.clear();
-	noncesReplaced = false;
-	settling = true;
 
 	doAction( HOOKS.AUTH_RESTORED );
 	document.dispatchEvent( new CustomEvent( 'os-auth-restored' ) );
 }
 
 /**
- * One heartbeat answer decides everything here: that the session is
- * gone, that it is back, and whose it is.
- *
- * It is read whole, and not field by field from the heartbeat bus,
- * because the fields depend on each other. The bus listens before us,
- * so by now it has handed out the fresh nonces.
+ * User-switch guard. In-place recovery assumes the same account
+ * came back; when the interim login authenticated a different
+ * user, the rendered desktop (dock, capabilities, content) belongs
+ * to someone else — reload and let the server build the right one.
  */
-function onTick( response: Record< string, unknown > ): void {
-	// Core attaches `wp-auth-check` to every functional tick —
-	// `false` while the session is expired, `true` otherwise.
-	if ( response[ 'wp-auth-check' ] === false ) {
-		settling = false;
-		// An iframe that reported a login may be on the login page now.
-		reporters.clear();
-		announceAuthLost();
+function checkUid( value: unknown ): void {
+	const uid =
+		value && typeof value === 'object'
+			? Number( ( value as { uid?: unknown } ).uid )
+			: NaN;
+	if ( ! Number.isFinite( uid ) || uid <= 0 ) {
 		return;
 	}
-
-	// A tick bounced off a stale `heartbeat-nonce` (first tick after
-	// a re-login, or plain 24 h nonce expiry). The response already
-	// healed heartbeat's own nonce AND carried `desktop_mode_nonces`
-	// (see `openstation_nonce_refresh_on_expired()`).
-	//
-	// Only core's LOGGED-IN heartbeat handler ever sends this field —
-	// a logged-out request routes to `wp_ajax_nopriv_heartbeat`,
-	// which has no nonce check at all. So seeing `nonces_expired`
-	// while we know the session was down (we saw it, or an iframe
-	// reported it) IS the re-auth signal, one round-trip before the
-	// `wp-auth-check` flag flips back.
-	const expired = response.nonces_expired !== undefined;
-	const recovering =
-		sawLoggedOut || ( reporters.size > 0 && ( expired || noncesReplaced ) );
-
-	// User-switch guard. In-place recovery assumes the same account
-	// came back; when the login authenticated a different user, the
-	// rendered desktop (dock, capabilities, content) belongs to
-	// someone else — reload and let the server build the right one.
-	// It sends no id for an account that does not use OpenStation.
-	// That counts only with a sign of a new login: on an ordinary tick
-	// it could be a site that denies OpenStation in AJAX requests, and
-	// the shell would reload on every tick.
-	const uid = Number( ( response[ AUTH_FIELD ] as { uid?: unknown } | undefined )?.uid ) || 0;
 	if ( bootUid <= 0 ) {
 		// Shell config didn't carry a viewer id — adopt the first
 		// authenticated tick as the baseline.
 		bootUid = uid;
-	}
-	if ( uid !== bootUid && ( uid || expired || recovering ) ) {
-		// The user can cancel the reload and log in as before. That is
-		// a login to recover from, in the iframes that reported this
-		// one too: they show the other account by then.
-		sawLoggedOut = true;
-		reporters.clear();
-		reloadShell();
 		return;
 	}
-
-	if ( ! expired ) {
-		settling = false;
-	}
-	if ( recovering && ! settling ) {
-		runRecovery();
-	} else if ( expired ) {
-		// Outside an outage it's plain nonce aging: just pull the next
-		// functional tick forward so the fresh map lands now.
-		noncesReplaced = ! settling;
-		forceTickSoon();
-	} else {
-		// The nonces were still good, so whatever an iframe reported is
-		// a login the shell has recovered from already.
-		reporters.clear();
+	if ( uid !== bootUid ) {
+		reloadShell();
 	}
 }
 
@@ -431,17 +361,47 @@ export function bootAuthRecovery( opts: AuthRecoveryOpts = {} ): void {
 		reloadShell = opts.reloadShell;
 	}
 
-	const $ = ( window as PageWindow ).jQuery;
-	$?.( document ).on( 'heartbeat-tick', ( ...args: unknown[] ) => {
-		onTick( ( args[ 1 ] ?? {} ) as Record< string, unknown > );
+	// Core attaches `wp-auth-check` to every functional tick —
+	// `false` while the session is expired, `true` otherwise. This
+	// flag is the single decision point for both edges.
+	heartbeat.subscribe< boolean >( 'wp-auth-check', ( value ) => {
+		if ( value === false ) {
+			announceAuthLost();
+			return;
+		}
+		if ( value === true && sawLoggedOut ) {
+			runRecovery();
+		}
 	} );
 
-	// A chromeless iframe's heartbeat saw the re-auth, perhaps before
-	// ours did (each iframe ticks on its own schedule). Ask for a tick
-	// and let its answer decide: it brings the fresh nonces that
-	// `os-auth-restored` promises, and it tells a login we missed from
-	// one we have recovered from. The block editor often reports the
-	// second kind: Chrome isolates it, so our sweep can't reach it.
+	// A tick bounced off a stale `heartbeat-nonce` (first tick after
+	// a re-login, or plain 24 h nonce expiry). The response already
+	// healed heartbeat's own nonce AND carried `desktop_mode_nonces`
+	// (see `openstation_nonce_refresh_on_expired()`).
+	//
+	// Only core's LOGGED-IN heartbeat handler ever sends this field —
+	// a logged-out request routes to `wp_ajax_nopriv_heartbeat`,
+	// which has no nonce check at all. So seeing `nonces_expired`
+	// while we know the session was down IS the re-auth signal,
+	// one round-trip before the `wp-auth-check` flag flips back.
+	// Outside an outage it's plain nonce aging: just pull the next
+	// functional tick forward so the fresh map lands now.
+	heartbeat.subscribe( 'nonces_expired', () => {
+		if ( sawLoggedOut ) {
+			runRecovery();
+			return;
+		}
+		forceTickSoon();
+	} );
+
+	heartbeat.subscribe( AUTH_FIELD, checkUid );
+
+	// A chromeless iframe's heartbeat saw the re-auth before ours
+	// did (each iframe ticks on its own schedule). Trust it enough
+	// to start recovery even if we never observed the outage — the
+	// stale-nonce gap is real even when the parent dodged the
+	// expired window entirely. `runRecovery`'s own cooldown absorbs
+	// the one-message-per-open-window fan-in.
 	messageListener = ( ev: MessageEvent ) => {
 		if ( ev.origin !== window.location.origin ) {
 			return;
@@ -451,8 +411,7 @@ export function bootAuthRecovery( opts: AuthRecoveryOpts = {} ): void {
 			return;
 		}
 		if ( data.type === 'os-reauth-detected' ) {
-			reporters.add( ev.source );
-			forceTickSoon();
+			runRecovery();
 		}
 	};
 	window.addEventListener( 'message', messageListener );
@@ -471,9 +430,6 @@ export function _resetAuthRecoveryForTests(): void {
 	sawLoggedOut = false;
 	authLostAnnounced = false;
 	bootUid = 0;
-	reporters.clear();
-	noncesReplaced = false;
-	settling = false;
 	failureCooldownUntil = 0;
 	tickCooldownUntil = 0;
 	lastRecoveryAt = 0;

@@ -297,20 +297,6 @@ describe( 'bindMenuRefresh', () => {
 		expect( probes() ).toEqual( [] );
 	} );
 
-	test( 'an update report asks again when a page that somebody else asked for is loading', async () => {
-		bind();
-		vi.advanceTimersByTime( MENU_RESUME_CHECK_MIN_INTERVAL_MS );
-		window.dispatchEvent( new Event( 'pageshow' ) );
-		const [ first ] = probes();
-		post( { type: 'os-updates-changed' } );
-		vi.advanceTimersByTime( 600 );
-		expect( probes() ).toEqual( [ first ] );
-
-		await answer();
-		expect( first.isConnected ).toBe( false );
-		expect( probes() ).toHaveLength( 1 );
-	} );
-
 	test( 'a page whose menu the dock already shows costs nothing', () => {
 		bind( { menuSig: 'boot' } );
 		post( { type: 'os-menu-signature', sig: 'boot' } );

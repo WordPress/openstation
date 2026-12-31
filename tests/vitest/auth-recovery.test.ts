@@ -10,6 +10,10 @@
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
+	bootHeartbeatBus,
+	_resetHeartbeatBusForTests,
+} from '../../src/heartbeat';
+import {
 	bootAuthRecovery,
 	noteAuthFailure,
 	_reloadableIframes,
@@ -49,21 +53,18 @@ function installHeartbeatApi(): ReturnType< typeof vi.fn > {
 	return connectNow;
 }
 
-/** The server names the user in every answer to somebody who uses OpenStation. */
 function tick(
 	handlers: JQueryHandlers,
 	response: Record< string, unknown >,
 ): void {
-	const user = response[ 'wp-auth-check' ] === false ? {} : { desktop_mode_auth: { uid: 7 } };
-	handlers[ 'heartbeat-tick' ]?.( {}, { ...user, ...response } );
+	handlers[ 'heartbeat-tick' ]?.( {}, response );
 }
 
-function postReauthMessage( source: Window | null = null ): void {
+function postReauthMessage(): void {
 	window.dispatchEvent(
 		new MessageEvent( 'message', {
 			data: { type: 'os-reauth-detected' },
 			origin: window.location.origin,
-			source,
 		} ),
 	);
 }
@@ -82,14 +83,17 @@ describe( 'auth-recovery', () => {
 	beforeEach( () => {
 		vi.useFakeTimers();
 		vi.setSystemTime( new Date( '2026-01-01T00:00:00Z' ) );
+		_resetHeartbeatBusForTests();
 		_resetAuthRecoveryForTests();
 		hooks = installHooksStub();
 		handlers = installFakeJQuery();
 		connectNow = installHeartbeatApi();
+		bootHeartbeatBus();
 	} );
 
 	afterEach( () => {
 		_resetAuthRecoveryForTests();
+		_resetHeartbeatBusForTests();
 		clearHooksStub();
 		delete ( window as unknown as { jQuery?: unknown } ).jQuery;
 		document.body.innerHTML = '';
@@ -148,53 +152,14 @@ describe( 'auth-recovery', () => {
 		expect( lost ).toHaveBeenCalledTimes( 2 );
 	} );
 
-	test( 'an iframe report recovers without a seen outage, once a tick brought the fresh nonces', () => {
+	test( 'iframe reauth message triggers recovery even without a seen outage', () => {
 		const restored = domEventSpy( 'os-auth-restored' );
 		bootAuthRecovery();
 
 		postReauthMessage();
+
+		expect( restored ).toHaveBeenCalledTimes( 1 );
 		expect( connectNow ).toHaveBeenCalledTimes( 1 );
-		// Whoever listens may send a request at once, and these nonces are old.
-		expect( restored ).not.toHaveBeenCalled();
-
-		tick( handlers, { nonces_expired: true } );
-		expect( restored ).toHaveBeenCalledTimes( 1 );
-	} );
-
-	test( 'an iframe report recovers when the shell had healed its own nonces without noticing the outage', () => {
-		const restored = domEventSpy( 'os-auth-restored' );
-		bootAuthRecovery();
-
-		tick( handlers, { nonces_expired: true } );
-		tick( handlers, { 'wp-auth-check': true } );
-		expect( restored ).not.toHaveBeenCalled();
-
-		postReauthMessage();
-		tick( handlers, { 'wp-auth-check': true } );
-		expect( restored ).toHaveBeenCalledTimes( 1 );
-	} );
-
-	test( 'an iframe report of a login the shell has recovered from reloads nothing again', () => {
-		const restored = domEventSpy( 'os-auth-restored' );
-		bootAuthRecovery();
-		tick( handlers, { 'wp-auth-check': false } );
-		tick( handlers, { nonces_expired: true } );
-		// Core sent this one before it had the fresh nonce of the last,
-		// and the answer took longer than the cooldown.
-		vi.setSystemTime( Date.now() + 12_000 );
-		tick( handlers, { nonces_expired: true } );
-		tick( handlers, { 'wp-auth-check': true } );
-		expect( restored ).toHaveBeenCalledTimes( 1 );
-
-		// The block editor ticks on its own schedule.
-		vi.setSystemTime( Date.now() + 20_000 );
-		postReauthMessage();
-		tick( handlers, { 'wp-auth-check': true } );
-		expect( restored ).toHaveBeenCalledTimes( 1 );
-
-		// The report is spent: nonces that age later are no new login.
-		tick( handlers, { nonces_expired: true } );
-		expect( restored ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	test( 'racing recovery triggers inside the cooldown collapse into one run', () => {
@@ -278,18 +243,6 @@ describe( 'auth-recovery', () => {
 		expect( targets ).toEqual( [ 'window-a', 'window-b' ] );
 	} );
 
-	test( 'the sweep excludes an iframe that reported, until the session ends again', () => {
-		document.body.innerHTML = '<iframe id="window-a"></iframe><iframe id="window-b"></iframe>';
-		const targets = () => _reloadableIframes().map( ( f ) => f.id );
-		bootAuthRecovery();
-
-		postReauthMessage( document.querySelector( 'iframe' )!.contentWindow );
-		expect( targets() ).toEqual( [ 'window-b' ] );
-
-		tick( handlers, { 'wp-auth-check': false } );
-		expect( targets() ).toEqual( [ 'window-a', 'window-b' ] );
-	} );
-
 	test( 'user switch on the auth field reloads the shell', () => {
 		const reloadShell = vi.fn();
 		bootAuthRecovery( { currentUserId: 7, reloadShell } );
@@ -297,33 +250,7 @@ describe( 'auth-recovery', () => {
 		tick( handlers, { desktop_mode_auth: { uid: 7 } } );
 		expect( reloadShell ).not.toHaveBeenCalled();
 
-		// The first tick after the login of somebody else. The second
-		// one does not use OpenStation, so the answer names nobody.
-		for ( const [ index, auth ] of [ { uid: 9 }, undefined ].entries() ) {
-			const restored = domEventSpy( 'os-auth-restored' );
-			document.body.innerHTML = '<iframe></iframe>';
-			postReauthMessage( document.querySelector( 'iframe' )!.contentWindow );
-			tick( handlers, { desktop_mode_auth: auth, nonces_expired: true } );
-			expect( reloadShell ).toHaveBeenCalledTimes( index + 1 );
-			expect( restored ).not.toHaveBeenCalled();
-
-			// The user cancels the reload and logs in as before. The
-			// window that reported shows the other account now.
-			expect( _reloadableIframes() ).toHaveLength( 1 );
-			tick( handlers, { nonces_expired: true } );
-			expect( restored ).toHaveBeenCalledTimes( 1 );
-			tick( handlers, { 'wp-auth-check': true } );
-			vi.setSystemTime( Date.now() + 20_000 );
-		}
-	} );
-
-	test( 'fresh nonces for nobody reload the shell, also when nobody saw the outage', () => {
-		const reloadShell = vi.fn();
-		bootAuthRecovery( { currentUserId: 7, reloadShell } );
-
-		tick( handlers, { desktop_mode_auth: undefined, 'wp-auth-check': true } );
-		expect( reloadShell ).not.toHaveBeenCalled();
-		tick( handlers, { desktop_mode_auth: undefined, nonces_expired: true } );
+		tick( handlers, { desktop_mode_auth: { uid: 9 } } );
 		expect( reloadShell ).toHaveBeenCalledTimes( 1 );
 	} );
 

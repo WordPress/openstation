@@ -3177,14 +3177,6 @@
 	var _openstationSoftReloadQueued = false;
 
 	/*
-	 * The requests with which core's updates.js changes the list of
-	 * plugins or themes in place, such as an update or a live search.
-	 * A refresh waits for them, and starts over when one began since.
-	 */
-	var _openstationListRequestsRunning = 0;
-	var _openstationListRequestsStarted = 0;
-
-	/*
 	 * Re-init Core's list-table editors after a soft reload.
 	 *
 	 * Core's inline editors bind to elements inside `#wpbody-content`
@@ -3283,16 +3275,17 @@
 	}
 
 	function _openstationSwapContents( live, fresh ) {
-		live.replaceChildren.apply( live, Array.prototype.slice.call( fresh.childNodes ) );
+		if ( live && fresh ) {
+			live.replaceChildren.apply( live, Array.prototype.slice.call( fresh.childNodes ) );
+		}
 	}
 
 	function _openstationSoftReload() {
-		if ( _openstationSoftReloadInFlight || _openstationListRequestsRunning ) {
+		if ( _openstationSoftReloadInFlight ) {
 			_openstationSoftReloadQueued = true;
 			return;
 		}
 		_openstationSoftReloadInFlight = true;
-		var started = _openstationListRequestsStarted;
 		fetch( location.href, {
 			credentials: 'same-origin',
 			cache: 'no-cache',
@@ -3311,35 +3304,24 @@
 				 * than show a spinner the user told us not to. */
 				return;
 			}
-			if ( started !== _openstationListRequestsStarted ) {
-				_openstationSoftReloadQueued = true;
-				return;
-			}
-			var rows = live.querySelector( '#bulk-action-form' );
-			var freshRows = fresh.querySelector( '#bulk-action-form' );
-			if ( rows && freshRows ) {
-				/*
-				 * Plugins, or the themes of a network. updates.js
-				 * binds the search, the credentials dialog and this
-				 * form (for "update now", "Delete" and the bulk
-				 * actions) once per page, so only the rows and the
-				 * filter links change, as in core's own live search.
-				 */
-				_openstationSwapContents( rows, freshRows );
-				var filters = live.querySelector( '.subsubsub' );
-				var freshFilters = fresh.querySelector( '.subsubsub' );
-				if ( filters && freshFilters ) {
-					_openstationSwapContents( filters, freshFilters );
-				}
+			/*
+			 * Swap the CONTENTS of `#wpbody-content`, keeping the
+			 * node. Keeping it preserves handlers delegated on it,
+			 * which is where `common.js` puts the row-actions focus
+			 * reveal. Core emits the container as a bare
+			 * `<div id="wpbody-content">`, so the only thing this
+			 * discards is any attribute a plugin added to `fresh`.
+			 *
+			 * In the list of plugins, swap only the rows and the
+			 * filter links, as core's live search does. updates.js
+			 * binds "update now", the bulk actions and the search to
+			 * the form and the search box once per page: with new
+			 * nodes there, each of them leaves the page or is dead.
+			 */
+			if ( live.querySelector( '#bulk-action-form' ) ) {
+				_openstationSwapContents( live.querySelector( '.subsubsub' ), fresh.querySelector( '.subsubsub' ) );
+				_openstationSwapContents( live.querySelector( '#bulk-action-form' ), fresh.querySelector( '#bulk-action-form' ) );
 			} else {
-				/*
-				 * Swap the CONTENTS of `#wpbody-content`, keeping the
-				 * node. Keeping it preserves handlers delegated on it,
-				 * which is where `common.js` puts the row-actions focus
-				 * reveal. Core emits the container as a bare
-				 * `<div id="wpbody-content">`, so the only thing this
-				 * discards is any attribute a plugin added to `fresh`.
-				 */
 				_openstationSwapContents( live, fresh );
 			}
 			_openstationReinitListTables();
@@ -3357,15 +3339,11 @@
 			}
 		} ).then( function () {
 			_openstationSoftReloadInFlight = false;
-			_openstationRunQueuedSoftReload();
+			if ( _openstationSoftReloadQueued ) {
+				_openstationSoftReloadQueued = false;
+				_openstationSoftReload();
+			}
 		} );
-	}
-
-	function _openstationRunQueuedSoftReload() {
-		if ( _openstationSoftReloadQueued ) {
-			_openstationSoftReloadQueued = false;
-			_openstationSoftReload();
-		}
 	}
 
 	document.addEventListener( 'os-broadcast', function ( e ) {
@@ -3401,12 +3379,9 @@
 	 * `wp-auth-check: false` and then later see the same field flip
 	 * back to `true`, the user re-authed mid-session and every
 	 * cached nonce in this iframe is stale — reload so they
-	 * regenerate from the fresh session. The parent is nudged
-	 * first (`os-reauth-detected`) so its own recovery
-	 * (`src/auth-recovery/index.ts`: in-place nonce refresh + a
-	 * reload sweep over sibling iframes that haven't ticked yet)
-	 * starts immediately instead of waiting for the parent's
-	 * heartbeat schedule.
+	 * regenerate from the fresh session. The parent is not told: its
+	 * own heartbeat sees the new login too, and brings the fresh
+	 * nonces that its recovery (`src/auth-recovery/index.ts`) needs.
 	 *
 	 * If jQuery never loads on this page (rare — most admin screens
 	 * pull it for heartbeat already), this block is a no-op.
@@ -3429,20 +3404,6 @@
 				}
 				if ( sawLoggedOut && data[ 'wp-auth-check' ] === true ) {
 					sawLoggedOut = false;
-					// Tell the parent shell BEFORE we reload so it
-					// doesn't have to wait for its own heartbeat
-					// tick (up to 60s on an idle shell) to discover
-					// the cookie is fresh. Parent runs its full
-					// recovery path on receipt — overlay teardown,
-					// iframe reload sweep, then a hard reload.
-					try {
-						if ( window.parent && window.parent !== window ) {
-							window.parent.postMessage(
-								{ type: 'os-reauth-detected' },
-								window.location.origin
-							);
-						}
-					} catch ( _err ) { /* parent gone */ }
 					try { window.location.reload(); } catch ( _err ) { /* swallow */ }
 				}
 			} );
@@ -3461,18 +3422,19 @@
 	 * AJAX — no navigation, so the load-time payload emit above never
 	 * re-fires and the shell's update notifiers (admin-bar circle-arrows
 	 * count, dock Plugins badge) keep showing the pre-update numbers
-	 * until a hard refresh. Watch the requests of updates.js and nudge
-	 * the shell to spend one `refreshMenu()` probe after each, whose
-	 * payload carries fresh counts. The shell collapses the nudges of a
-	 * bulk run.
+	 * until a hard refresh. Watch the jQuery events updates.js triggers
+	 * on `document` after each job and nudge the shell to spend one
+	 * `refreshMenu()` probe, whose payload carries fresh counts.
 	 *
-	 * The requests and not the events that updates.js triggers on
-	 * `document`: its own handlers run first and can throw, on every
-	 * failed update in the list of plugins for one.
-	 *
-	 * Failed requests are included deliberately: `wp_ajax_update_plugin`
+	 * Error events are included deliberately: `wp_ajax_update_plugin`
 	 * calls `wp_update_plugins()` up front, which can mutate the
 	 * update transient even when the upgrade itself fails.
+	 *
+	 * When updates.js is processing a queue (bulk-selected shiny
+	 * updates), per-job events fire while later jobs are still
+	 * pending — skip those and let the final job's event send the one
+	 * nudge. The shell debounces on its side too, so this is purely
+	 * an optimization, not a correctness gate.
 	 *
 	 * If jQuery never loads on this page this block is a no-op — and
 	 * so is updates.js, which requires it.
@@ -3480,6 +3442,12 @@
 	( function _wpdInstallShinyUpdateWatcher() {
 		var attached = false;
 		function notify() {
+			try {
+				var queue = window.wp && window.wp.updates && window.wp.updates.queue;
+				if ( queue && queue.length > 0 ) {
+					return;
+				}
+			} catch ( _err ) { /* queue introspection is best-effort */ }
 			try {
 				var shell = window.top || window.parent;
 				if ( shell && shell !== window ) {
@@ -3520,21 +3488,17 @@
 				return;
 			}
 			attached = true;
-			window.jQuery.ajaxPrefilter( function ( options, original, request ) {
-				var action = original.data && original.data.action;
-				if ( ! /^((update|delete)-(plugin|theme)s?|search-plugins|toggle-auto-updates)$/.test( action ) ) {
-					return;
-				}
-				_openstationListRequestsStarted++;
-				_openstationListRequestsRunning++;
-				request.always( function () {
-					_openstationListRequestsRunning--;
-					_openstationRunQueuedSoftReload();
-					if ( /^(update|delete)-/.test( action ) ) {
-						notify();
-					}
-				} );
-			} );
+			window.jQuery( document ).on(
+				[
+					'wp-plugin-update-success.osUpdates',
+					'wp-plugin-update-error.osUpdates',
+					'wp-plugin-delete-success.osUpdates',
+					'wp-theme-update-success.osUpdates',
+					'wp-theme-update-error.osUpdates',
+					'wp-theme-delete-success.osUpdates'
+				].join( ' ' ),
+				notify
+			);
 			window.jQuery( document ).on( 'wp-plugin-install-success.osUpdates', notifyPluginInstall );
 		}
 		attach();
@@ -3551,9 +3515,8 @@
 	// title-bar buttons.
 	//
 	// The returns below end the whole bridge, not only the hoist, and
-	// the standalone bundle normally loads first. So only what that
-	// bundle does too may come after them: the screen meta, the
-	// `wp.os` API and `os-ready`. Everything else belongs above.
+	// the standalone bundle normally loads first. Code that every
+	// chromeless page needs belongs above this block.
 	if ( window.__openStationScreenMetaInstalled ) {
 		return;
 	}

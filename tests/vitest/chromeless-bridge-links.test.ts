@@ -951,15 +951,6 @@ describe( 'chromeless bridge: a trash on its way to the server', () => {
 } );
 
 describe( 'chromeless bridge: a content-change broadcast', () => {
-	/** What the shell posts to every window when a media item changes somewhere else. */
-	const broadcast = () =>
-		window.dispatchEvent(
-			new MessageEvent( 'message', {
-				origin: window.location.origin,
-				data: { type: 'os-broadcast', topic: 'os.attachment.changed', payload: {} },
-			} )
-		);
-
 	test( 'refreshes the list it matches in place', async () => {
 		const fetchMock = vi.fn(
 			async () => new Response( '<div id="wpbody-content">Published</div>' )
@@ -968,7 +959,14 @@ describe( 'chromeless bridge: a content-change broadcast', () => {
 		document.body.innerHTML = '<div id="wpbody-content">Draft</div>';
 
 		try {
-			broadcast();
+			// What the shell posts to every window when a media item
+			// changes somewhere else.
+			window.dispatchEvent(
+				new MessageEvent( 'message', {
+					origin: window.location.origin,
+					data: { type: 'os-broadcast', topic: 'os.attachment.changed', payload: {} },
+				} )
+			);
 
 			await vi.waitFor( () =>
 				expect( document.getElementById( 'wpbody-content' )?.textContent ).toBe( 'Published' )
@@ -979,37 +977,25 @@ describe( 'chromeless bridge: a content-change broadcast', () => {
 		}
 	} );
 
-	test( 'keeps the form that updates.js is bound to, and never undoes what a request of its did meanwhile', async () => {
-		document.body.innerHTML = '<div id="wpbody-content"><form id="bulk-action-form">Update now</form></div>';
+	test( 'keeps the form and the search box of the Plugins screen, which updates.js is bound to', async () => {
+		const page = ( rows: string ) =>
+			`<ul class="subsubsub">${ rows }</ul><input id="plugin-search-input"><form id="bulk-action-form">${ rows }</form>`;
+		vi.stubGlobal( 'fetch', async () => new Response( `<div id="wpbody-content">${ page( 'Two' ) }</div>` ) );
+		document.body.innerHTML = `<div id="wpbody-content">${ page( 'One' ) }</div>`;
 		const form = document.getElementById( 'bulk-action-form' )!;
-		type Prefilter = ( options: object, original: object, request: { always: ( done: () => void ) => void } ) => void;
-		let prefilter: Prefilter;
-		const jQuery = Object.assign( () => ( { on() {} } ), {
-			ajaxPrefilter: ( filter: Prefilter ) => {
-				prefilter = filter;
-			},
-		} );
-		let end: () => void;
-		const fetchMock = vi.fn( async () => {
-			const old = fetchMock.mock.calls.length === 1;
-			if ( old ) {
-				prefilter( {}, { data: { action: 'update-plugin' } }, { always: ( done ) => { end = done; } } );
-			}
-			return new Response( `<div id="wpbody-content"><form id="bulk-action-form">${ old ? 'Update now' : 'New version' }</form></div>` );
-		} );
-		vi.stubGlobal( 'jQuery', jQuery );
-		vi.stubGlobal( 'fetch', fetchMock );
-		window.dispatchEvent( new Event( 'load' ) );
+		const search = document.getElementById( 'plugin-search-input' )!;
 
 		try {
-			broadcast();
-			await new Promise( ( resolve ) => setTimeout( resolve, 20 ) );
-			expect( fetchMock ).toHaveBeenCalledTimes( 1 );
-			form.textContent = 'Updated!';
-			end!();
-			await vi.waitFor( () => expect( form.textContent ).toBe( 'New version' ) );
-			expect( document.getElementById( 'bulk-action-form' ) ).toBe( form );
-			expect( fetchMock ).toHaveBeenCalledTimes( 2 );
+			window.dispatchEvent(
+				new MessageEvent( 'message', {
+					origin: window.location.origin,
+					data: { type: 'os-broadcast', topic: 'os.attachment.changed', payload: {} },
+				} )
+			);
+
+			await vi.waitFor( () => expect( form.textContent ).toBe( 'Two' ) );
+			expect( document.querySelector( '.subsubsub' )?.textContent ).toBe( 'Two' );
+			expect( form.isConnected && search.isConnected ).toBe( true );
 		} finally {
 			vi.unstubAllGlobals();
 		}
