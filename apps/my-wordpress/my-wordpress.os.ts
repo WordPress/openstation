@@ -207,9 +207,6 @@ export default defineApp< AppState, AppData >( 'my-wordpress', {
 		'clear-select': ( state ) => {
 			state.selected = [];
 		},
-		page: ( state, args ) => {
-			state.page = Number( args.page ) || 1;
-		},
 		'set-sort': ( state, args ) => {
 			state.sort = String( args.sort ?? '' );
 		},
@@ -440,7 +437,8 @@ export default defineApp< AppState, AppData >( 'my-wordpress', {
 			? sprintf(
 				/* translators: 1: current page, 2: page count. */
 				__( 'Page %1$d of %2$d' ),
-				payload.list?.page ?? 1,
+				// Not `list.page`, which may be an earlier page, loaded again.
+				Math.min( state.page, payload.list?.pages ?? 1 ),
 				payload.list?.pages ?? 1,
 			)
 			: '';

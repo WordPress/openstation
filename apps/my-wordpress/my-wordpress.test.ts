@@ -1124,4 +1124,14 @@ describe( 'optimistic Explorer interactions', () => {
 		expect( ctx.root.querySelector( '.os-mywp__detail' ) ).toBeNull();
 		stop();
 	} );
+
+	it( 'hides a page that was dragged to the Trash, which a drag calls a post', () => {
+		const ctx = setup();
+		ctx.data.sections = [ section( { id: 'posts', post_type: 'page' } ) ];
+		ctx.repaint();
+		expect( ctx.root.querySelector( '[data-item-id="1"]' ) ).not.toBeNull();
+		beginTrashChange( trashItem( { id: 1, type: 'post', title: 'Alpha' } ) );
+		ctx.repaint();
+		expect( ctx.root.querySelector( '[data-item-id="1"]' ) ).toBeNull();
+	} );
 } );

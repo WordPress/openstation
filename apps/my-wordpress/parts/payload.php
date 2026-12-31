@@ -72,9 +72,14 @@ function payload( State $state, Os $os ) {
 	// be the first to carry the new search.
 	$list_key = implode( '|', array( $state->get( 'section' ), $state->get( 'query' ), $state->get( 'sort' ) ) );
 	if ( '' !== $state->get( 'listKey' ) && $state->get( 'listKey' ) !== $list_key ) {
-		$state->set( 'page', 1 );
+		$state->set( 'page', 1 )->set( 'reload', 0 );
 	}
 	$state->set( 'listKey', $list_key );
+	$listed = clone $state;
+	if ( (int) $state->get( 'reload' ) > 0 ) {
+		$listed->set( 'page', (int) $state->get( 'reload' ) );
+		$state->set( 'reload', 0 );
+	}
 	$is_post   = $section && 'post' === $section['kind'] && empty( $section['flat'] );
 	$is_agents = $section && 'agent' === $section['kind'];
 	$choices   = $is_post ? edit_choices() : array(
@@ -97,7 +102,7 @@ function payload( State $state, Os $os ) {
 				sort_options( $section )
 			)
 			: (object) array(),
-		'list'           => $section && ! $is_agents && 0 === $into && 0 === $fp ? fetch( $os, $section, $state ) : null,
+		'list'           => $section && ! $is_agents && 0 === $into && 0 === $fp ? fetch( $os, $section, $listed ) : null,
 		'detail'         => $section && ! $is_agents && 0 === $into && 0 === $fp && $item > 0 ? detail( $os, $section, $item ) : null,
 		'agents'         => $is_agents ? agents_payload( $os, $state ) : null,
 		'folder'         => $section && $into > 0 ? folder( $os, $section, $into ) : null,

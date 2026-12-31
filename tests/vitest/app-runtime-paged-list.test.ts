@@ -167,15 +167,21 @@ describe( 'createPagedList', () => {
 		} );
 
 		describe( 'when a refresh reports another total', () => {
-			const tick = () => new Promise( ( r ) => setTimeout( r, 0 ) );
-			// Three pages of two rows, wired the way an app does it: the
-			// answer to a reload is painted before the request resolves.
-			function loaded( answers: Record< number, number[] > ) {
+			const PER_PAGE = 2;
+			// A list with all its pages loaded, over rows that a test changes
+			// behind its back. Like an app's server, it answers a page past
+			// the end with the last one.
+			function loaded( ...rows: number[] ) {
 				const list = createPagedList< Row >();
+				const server = { rows, offline: false, onReload: (): void => undefined };
 				const asked: number[] = [];
-				const answer = ( number: number, ids: number[], total: number ) =>
-					list.accumulate( 'k', page( ids, { page: number, total, pages: Math.ceil( total / 2 ) } ) ).map( ( row ) => row.id );
-				const shown: number[][] = [];
+				const shown = () => list.items().map( ( row ) => row.id );
+				const answer = ( wanted: number ) => {
+					const pages = Math.ceil( server.rows.length / PER_PAGE );
+					const number = Math.min( wanted, pages );
+					const ids = server.rows.slice( ( number - 1 ) * PER_PAGE, number * PER_PAGE );
+					list.accumulate( 'k', page( ids, { page: number, pages, total: server.rows.length } ) );
+				};
 				const sync = () =>
 					list.sync( {
 						sentinel: null,
@@ -183,50 +189,79 @@ describe( 'createPagedList', () => {
 						load: async () => undefined,
 						reload: async ( number ) => {
 							asked.push( number );
-							if ( answers[ number ] ) {
-								shown.push( answer( number, answers[ number ], list.total ) );
+							server.onReload();
+							if ( ! server.offline ) {
+								answer( number );
 							}
 						},
 						repaint: sync,
 					} );
-				answer( 1, [ 1, 2 ], 6 );
+				for ( let number = 1; number <= Math.ceil( rows.length / PER_PAGE ); number++ ) {
+					answer( number );
+				}
 				sync();
-				answer( 2, [ 3, 4 ], 6 );
-				answer( 3, [ 5, 6 ], 6 );
-				return { answer, asked, shown, sync, list };
+				const refresh = ( number: number ) => {
+					answer( number );
+					sync();
+				};
+				const settled = () => new Promise( ( r ) => setTimeout( r, 0 ) );
+				return { server, asked, shown, refresh, settled };
 			}
 
 			it( 'loads the pages whose rows moved again, and leaves no row out meanwhile', async () => {
-				const { answer, asked, shown, sync } = loaded( { 1: [ 2, 3 ], 2: [ 4, 5 ] } );
-				// Row 1 is gone. The app hides it until its page is back.
-				expect( answer( 3, [ 6 ], 5 ) ).toEqual( [ 1, 2, 3, 4, 5, 6 ] );
-				sync();
-				await tick();
-				expect( asked ).toEqual( [ 2, 1 ] );
-				expect( shown ).toEqual( [ [ 1, 2, 3, 4, 5, 6 ], [ 2, 3, 4, 5, 6 ] ] );
+				const h = loaded( 1, 2, 3, 4, 5, 6 );
+				h.server.rows = [ 2, 3, 4, 5, 6 ];
+				h.server.onReload = () => expect( h.shown() ).toEqual( expect.arrayContaining( h.server.rows ) );
+				h.refresh( 3 );
+				await h.settled();
+				expect( h.asked ).toEqual( [ 2, 1 ] );
+				expect( h.shown() ).toEqual( [ 2, 3, 4, 5, 6 ] );
 			} );
 
-			it( 'stops at the first page that starts where it did', async () => {
-				const { answer, asked, sync, list } = loaded( { 2: [ 3, 5 ] } );
-				answer( 3, [ 6 ], 5 );
-				sync();
-				await tick();
-				expect( asked ).toEqual( [ 2 ] );
-				// Nothing moved in front of the page that was refreshed.
-				answer( 2, [ 3, 6 ], 4 );
-				answer( 2, [ 3 ], 3 );
-				sync();
-				await tick();
-				expect( asked ).toEqual( [ 2 ] );
-				expect( list.items().map( ( row ) => row.id ) ).toEqual( [ 1, 2, 3 ] );
+			it( 'leaves no row out when more than a page of them went', async () => {
+				const h = loaded( 1, 2, 3, 4, 5, 6, 7 );
+				h.server.rows = [ 4, 5, 6, 7 ];
+				h.server.onReload = () => expect( h.shown() ).toEqual( expect.arrayContaining( h.server.rows ) );
+				h.refresh( 4 );
+				await h.settled();
+				expect( h.shown() ).toEqual( [ 4, 5, 6, 7 ] );
 			} );
 
-			it( 'asks once for a page that does not answer', async () => {
-				const { answer, asked, sync } = loaded( {} );
-				answer( 3, [ 6 ], 5 );
-				sync();
-				await tick();
-				expect( asked ).toEqual( [ 2 ] );
+			it( 'asks for no page in front of one that starts where it did', async () => {
+				const h = loaded( 1, 2, 3, 4, 5, 6 );
+				h.server.rows = [ 1, 2, 3, 4, 6 ];
+				h.refresh( 3 );
+				await h.settled();
+				expect( h.asked ).toEqual( [ 2 ] );
+				h.server.rows = [ 1, 2, 3, 4 ];
+				h.refresh( 3 );
+				await h.settled();
+				expect( h.asked ).toEqual( [ 2 ] );
+				expect( h.shown() ).toEqual( [ 1, 2, 3, 4 ] );
+			} );
+
+			it( 'still loads the first pages when a later change leaves them alone', async () => {
+				const h = loaded( 2, 3, 4, 5, 6, 7, 8 );
+				h.server.rows = [ 1, 2, 3, 4, 5, 6, 7, 8 ];
+				h.server.onReload = () => {
+					h.server.rows = [ 1, 2, 3, 4, 5, 6, 7 ];
+				};
+				h.refresh( 4 );
+				await h.settled();
+				expect( h.shown() ).toEqual( [ 1, 2, 3, 4, 5, 6, 7 ] );
+			} );
+
+			it( 'asks once while there is no answer, and goes on after the next refresh', async () => {
+				const h = loaded( 2, 3, 4, 5, 6 );
+				h.server.rows = [ 1, 2, 3, 4, 5, 6 ];
+				h.server.offline = true;
+				h.refresh( 3 );
+				await h.settled();
+				expect( h.asked ).toEqual( [ 2 ] );
+				h.server.offline = false;
+				h.refresh( 3 );
+				await h.settled();
+				expect( h.shown() ).toEqual( [ 1, 2, 3, 4, 5, 6 ] );
 			} );
 		} );
 

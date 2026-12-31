@@ -17,7 +17,7 @@
  *   //     sentinel: ctx.root.querySelector( '[data-my-sentinel]' ),
  *   //     canvas, // the scrolling element
  *   //     load: () => ctx.dispatch( 'more', { page: ui.list.nextPage } ),
- *   //     reload: ( page ) => ctx.dispatch( 'more', { page } ), // optional
+ *   //     reload: ( page ) => ctx.dispatch( 'reload', { page } ), // optional
  *   //     repaint: () => ctx.repaint(),
  *   // } );
  *   // in mounted()'s teardown:  ui.list.dispose();
@@ -94,8 +94,14 @@ export interface PagedList< T > {
 export function createPagedList< T extends { id: number } >(): PagedList< T > {
 	let cacheKey = '';
 	const pages = new Map< number, T[] >();
-	// The loaded pages whose rows may have moved: the total has changed since.
-	const moved = new Set< number >();
+	// How often the total has changed, and how often it had when each page
+	// arrived. The rows of a page from before the last change may have moved.
+	let changes = 0;
+	const loadedAt = new Map< number, number >();
+	// The rows from before the change. Until every page is up to date, a
+	// row may be on its way from one page to another, and in neither.
+	let before: T[] = [];
+	let unanswered = false;
 	let total = 0;
 	let pageCount = 1;
 	let loadingPage = 0;
@@ -108,17 +114,17 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 	let repaint: () => void = () => undefined;
 
 	const items = (): T[] => {
-		const out: T[] = [];
+		const out = new Map( before.map( ( item ) => [ item.id, item ] ) );
 		const seen = new Set< number >();
 		for ( const page of Array.from( pages.keys() ).sort( ( a, b ) => a - b ) ) {
 			for ( const item of pages.get( page ) ?? [] ) {
 				if ( ! seen.has( item.id ) ) {
 					seen.add( item.id );
-					out.push( item );
+					out.set( item.id, item );
 				}
 			}
 		}
-		return out;
+		return Array.from( out.values() );
 	};
 
 	// The first page that is not loaded, not the one after the highest:
@@ -131,48 +137,56 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 		return next;
 	};
 
-	/** Note which of the other pages this answer leaves outdated. */
-	const trackMoves = ( list: PageEnvelope< T > ): void => {
+	const stalePages = (): number[] =>
+		Array.from( loadedAt.keys() ).filter( ( page ) => ( loadedAt.get( page ) ?? 0 ) < changes );
+
+	const store = ( list: PageEnvelope< T > ): void => {
 		const held = pages.get( list.page );
-		if ( ! reload || held === list.items ) {
+		if ( held === list.items ) {
 			return;
 		}
-		if ( pages.size > 0 && list.total !== total ) {
-			for ( const page of pages.keys() ) {
-				moved.add( page );
-			}
+		unanswered = false;
+		if ( reload && pages.size > 0 && list.total !== total ) {
+			before = items();
+			changes++;
 		}
-		if ( ! held || ! moved.delete( list.page ) ) {
-			return;
-		}
-		const start = held.findIndex( ( row ) => row.id === list.items[ 0 ]?.id );
-		const before = pages.get( list.page - 1 );
-		if ( start === 0 ) {
-			// Starts where it did, so nothing moved in the pages before it.
-			for ( const page of moved ) {
-				if ( page < list.page ) {
-					moved.delete( page );
+		if ( held && held[ 0 ]?.id === list.items[ 0 ]?.id ) {
+			// It starts where it did, so nothing in front of it has moved
+			// since the old copy arrived.
+			const since = loadedAt.get( list.page ) ?? changes;
+			for ( const [ page, at ] of loadedAt ) {
+				if ( page < list.page && at >= since ) {
+					loadedAt.set( page, changes );
 				}
 			}
-		} else if ( start > 0 && before ) {
-			// The rows it no longer starts with belong to the page before
-			// it now. They stay in sight there until that page is back.
-			pages.set( list.page - 1, [ ...before, ...held.slice( 0, start ) ] );
+		}
+		pages.set( list.page, list.items );
+		loadedAt.set( list.page, changes );
+		total = list.total;
+		pageCount = list.pages;
+		for ( const page of stalePages() ) {
+			if ( page > pageCount ) {
+				pages.delete( page );
+				loadedAt.delete( page );
+			}
+		}
+		if ( stalePages().length === 0 ) {
+			before = [];
 		}
 	};
 
-	const reloadMoved = (): void => {
-		if ( ! reload || loading || moved.size === 0 ) {
+	/** Ask for the last page whose rows may have moved, if there is one. */
+	const reloadStale = (): void => {
+		const page = Math.max( 0, ...stalePages() );
+		if ( ! reload || page === 0 || loading || unanswered ) {
 			return;
 		}
-		const page = Math.max( ...moved );
 		loading = true;
 		void Promise.resolve( page ).then( reload ).finally( () => {
 			loading = false;
-			// No answer: keep what is there instead of asking forever.
-			if ( moved.has( page ) ) {
-				moved.clear();
-			}
+			// Without an answer, wait for the next one that arrives instead
+			// of asking again and again.
+			unanswered = stalePages().includes( page );
 			repaint();
 		} );
 	};
@@ -200,7 +214,8 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 			if ( ! list ) {
 				cacheKey = '';
 				pages.clear();
-				moved.clear();
+				loadedAt.clear();
+				before = [];
 				total = 0;
 				pageCount = 1;
 				return [];
@@ -208,21 +223,13 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 			if ( cacheKey !== key ) {
 				cacheKey = key;
 				pages.clear();
-				moved.clear();
+				loadedAt.clear();
+				before = [];
 				// Armed as on the first open. The scroll that re-arms may
 				// never come when the first page barely fills the canvas.
 				armed = true;
 			}
-			trackMoves( list );
-			pages.set( list.page, list.items );
-			total = list.total;
-			pageCount = list.pages;
-			for ( const page of moved ) {
-				if ( page > pageCount ) {
-					moved.delete( page );
-					pages.delete( page );
-				}
-			}
+			store( list );
 			return items();
 		},
 		items,
@@ -271,7 +278,7 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 			if ( scrollEl && scrollEl.scrollHeight <= scrollEl.clientHeight + 4 ) {
 				armed = true;
 			}
-			reloadMoved();
+			reloadStale();
 		},
 		dispose() {
 			observer?.disconnect();

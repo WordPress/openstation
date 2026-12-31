@@ -672,6 +672,29 @@ class Tests_OpenStation_MyWordPressApp extends WP_UnitTestCase {
 	}
 
 	/**
+	 * @covers \OpenStation\Apps\MyWordPress\reload_action
+	 */
+	public function test_a_loaded_page_comes_again_without_moving_the_window() {
+		self::factory()->post->create_many( 24 );
+		$second = $this->dispatch( 'more', array( 'section' => 'posts' ) )['state'];
+		$args   = array(
+			'list' => $second['listKey'],
+			'page' => 1,
+		);
+
+		$again = $this->dispatch( 'reload', $second, $args );
+		$this->assertSame( 1, $again['data']['list']['page'] );
+		$this->assertSame( 2, $again['state']['page'] );
+		$this->assertSame( 2, $this->dispatch( 'refresh', $again['state'] )['data']['list']['page'], 'Only once.' );
+
+		$args['page'] = 2;
+		$search       = $this->dispatch( 'reload', array( 'query' => 'Alpha' ) + $second, $args );
+		$this->assertSame( 1, $search['state']['page'], 'Another list starts at its first page.' );
+		$this->assertSame( 1, $search['data']['list']['page'] );
+		$this->assertSame( 0, $search['state']['reload'] );
+	}
+
+	/**
 	 * Add user opens Core's own user-new.php as a window — on
 	 * multisite that screen IS the invite flow (Add Existing User,
 	 * confirmation emails, the network's Add Users setting), so the
