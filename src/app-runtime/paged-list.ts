@@ -150,10 +150,11 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 			before = items();
 			changes++;
 		}
-		if ( held && held[ 0 ]?.id === list.items[ 0 ]?.id ) {
+		const since = loadedAt.get( list.page ) ?? changes;
+		if ( held && held[ 0 ]?.id === list.items[ 0 ]?.id && changes - since < 2 ) {
 			// It starts where it did, so nothing in front of it has moved
-			// since the old copy arrived.
-			const since = loadedAt.get( list.page ) ?? changes;
+			// since the old copy arrived. After two changes that proves
+			// nothing: one row may have left and another one joined.
 			for ( const [ page, at ] of loadedAt ) {
 				if ( page < list.page && at >= since ) {
 					loadedAt.set( page, changes );

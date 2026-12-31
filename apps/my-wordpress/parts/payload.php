@@ -82,6 +82,12 @@ function payload( State $state, Os $os ) {
 	}
 	$is_post   = $section && 'post' === $section['kind'] && empty( $section['flat'] );
 	$is_agents = $section && 'agent' === $section['kind'];
+	$list      = null;
+	if ( $section && ! $is_agents && 0 === $into && 0 === $fp ) {
+		$list = fetch( $os, $section, $listed );
+		// The page the window was scrolled to may be gone with its items.
+		$state->set( 'page', min( (int) $state->get( 'page' ), $list['pages'] ) );
+	}
 	$choices   = $is_post ? edit_choices() : array(
 		'authors'    => array(),
 		'categories' => array(),
@@ -102,7 +108,7 @@ function payload( State $state, Os $os ) {
 				sort_options( $section )
 			)
 			: (object) array(),
-		'list'           => $section && ! $is_agents && 0 === $into && 0 === $fp ? fetch( $os, $section, $listed ) : null,
+		'list'           => $list,
 		'detail'         => $section && ! $is_agents && 0 === $into && 0 === $fp && $item > 0 ? detail( $os, $section, $item ) : null,
 		'agents'         => $is_agents ? agents_payload( $os, $state ) : null,
 		'folder'         => $section && $into > 0 ? folder( $os, $section, $into ) : null,

@@ -251,6 +251,17 @@ describe( 'createPagedList', () => {
 				expect( h.shown() ).toEqual( [ 1, 2, 3, 4, 5, 6, 7 ] );
 			} );
 
+			it( 'loads the first page when one row joined it and another one left', async () => {
+				const h = loaded( 2, 3, 4, 5, 6 );
+				h.server.rows = [ 1, 2, 3, 4, 5, 6 ];
+				h.server.onReload = () => {
+					h.server.rows = [ 1, 3, 4, 5, 6 ];
+				};
+				h.refresh( 3 );
+				await h.settled();
+				expect( h.shown() ).toEqual( [ 1, 3, 4, 5, 6 ] );
+			} );
+
 			it( 'asks once while there is no answer, and goes on after the next refresh', async () => {
 				const h = loaded( 2, 3, 4, 5, 6 );
 				h.server.rows = [ 1, 2, 3, 4, 5, 6 ];

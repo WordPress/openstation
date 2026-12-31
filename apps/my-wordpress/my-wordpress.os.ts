@@ -438,7 +438,7 @@ export default defineApp< AppState, AppData >( 'my-wordpress', {
 				/* translators: 1: current page, 2: page count. */
 				__( 'Page %1$d of %2$d' ),
 				// Not `list.page`, which may be an earlier page, loaded again.
-				Math.min( state.page, payload.list?.pages ?? 1 ),
+				state.page,
 				payload.list?.pages ?? 1,
 			)
 			: '';
