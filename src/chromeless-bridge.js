@@ -3391,6 +3391,20 @@
 	( function _wpdInstallAuthCheckRecovery() {
 		var attached = false;
 		var sawLoggedOut = false;
+		/** The document of the shell, or null when the shell can't reload this page. */
+		function reachableShell() {
+			try {
+				var doc = window.top.document;
+				return doc.getElementById( 'os-shell' ) ? doc : null;
+			} catch ( _err ) {
+				return null;
+			}
+		}
+		// The shell has just reloaded every window. Still here, the user
+		// chose to keep the page: don't ask again about this login.
+		function forget() {
+			sawLoggedOut = false;
+		}
 		function attach() {
 			if ( attached || ! window.jQuery ) {
 				return;
@@ -3400,16 +3414,16 @@
 				if ( ! data || typeof data !== 'object' || ! ( 'wp-auth-check' in data ) ) {
 					return;
 				}
+				var shell = reachableShell();
 				if ( data[ 'wp-auth-check' ] === false ) {
 					sawLoggedOut = true;
+					if ( shell ) {
+						shell.addEventListener( 'os-auth-restored', forget, { once: true } );
+					}
 					return;
 				}
 				if ( sawLoggedOut && data[ 'wp-auth-check' ] === true ) {
 					sawLoggedOut = false;
-					var shell = null;
-					try {
-						shell = window.top.document.getElementById( 'os-shell' );
-					} catch ( _err ) { /* out of reach, both ways */ }
 					if ( shell ) {
 						window.top.postMessage(
 							{ type: 'os-reauth-detected' },
@@ -3419,11 +3433,6 @@
 						window.location.reload();
 					}
 				}
-			} );
-			// The shell can be the first to know. Still here after its
-			// reload, the user chose to keep the page: don't ask again.
-			window.addEventListener( 'beforeunload', function () {
-				sawLoggedOut = false;
 			} );
 		}
 		attach();

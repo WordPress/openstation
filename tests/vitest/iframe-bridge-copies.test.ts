@@ -321,7 +321,7 @@ describe( 'the two copies of the iframe bridge', () => {
 
 		// The shell reloaded the page first, and the user cancelled.
 		tick( false );
-		w.dispatchEvent( new w.Event( 'beforeunload' ) );
+		dom.window.document.dispatchEvent( new dom.window.Event( 'os-auth-restored' ) );
 		tick( true );
 		expect( sent ).toHaveLength( 1 );
 		expect( reloads ).toHaveBeenCalledTimes( 1 );

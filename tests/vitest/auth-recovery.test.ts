@@ -188,7 +188,6 @@ describe( 'auth-recovery', () => {
 	} );
 
 	test( 'messages from foreign origins are ignored', () => {
-		const restored = domEventSpy( 'os-auth-restored' );
 		bootAuthRecovery();
 
 		window.dispatchEvent(
@@ -198,7 +197,7 @@ describe( 'auth-recovery', () => {
 			} ),
 		);
 
-		expect( restored ).not.toHaveBeenCalled();
+		expect( connectNow ).not.toHaveBeenCalled();
 	} );
 
 	test( 'nonces_expired outside an outage forces an accelerated tick, debounced', () => {
