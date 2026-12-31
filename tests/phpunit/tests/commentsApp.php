@@ -631,7 +631,7 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 		$this->assertSame( $id, $response['state']['selected'] );
 		$this->assertSame( 'Rewritten', get_comment( $id )->comment_content );
 
-		$searched = $this->dispatch( 'edit', array( 'search' => 'Rewritten' ) + $state, array( 'id' => $id, 'content' => 'Rewritten again' ) )['state'];
+		$searched = $this->dispatch( 'edit', array( 'search' => '0' ) + $state, array( 'id' => $id, 'content' => 'Rewritten 10 times' ) )['state'];
 		$this->assertSame( array( 1, 4, $id ), array( $searched['page'], $searched['gen'], $searched['selected'] ) );
 
 		// A plugin's default search is one, too.
