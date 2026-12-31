@@ -304,13 +304,27 @@ describe( 'the two copies of the iframe bridge', () => {
 		handlers[ 'wp-plugin-install-success' ]( {} );
 		expect( sent ).toEqual( [ 'os-updates-changed', 'os.plugin.changed' ] );
 
-		for ( const alive of [ true, false ] ) {
-			handlers[ 'heartbeat-tick' ]( {}, { 'wp-auth-check': alive } );
-		}
+		const tick = ( alive: boolean ) => handlers[ 'heartbeat-tick' ]( {}, { 'wp-auth-check': alive } );
+		tick( true );
+		tick( false );
 		expect( reloads ).not.toHaveBeenCalled();
-		handlers[ 'heartbeat-tick' ]( {}, { 'wp-auth-check': true } );
+		tick( true );
 		expect( reloads ).toHaveBeenCalledTimes( 1 );
 		expect( String( reloads.mock.calls[ 0 ] ) ).toContain( 'navigation' );
+
+		// With a shell in reach, that is the one that reloads.
+		dom.window.document.body.id = 'os-shell';
+		sent.length = 0;
+		tick( false );
+		tick( true );
+		expect( sent ).toEqual( [ 'os-reauth-detected' ] );
+
+		// The shell reloaded the page first, and the user cancelled.
+		tick( false );
+		dom.window.document.dispatchEvent( new dom.window.Event( 'os-auth-restored' ) );
+		tick( true );
+		expect( sent ).toHaveLength( 1 );
+		expect( reloads ).toHaveBeenCalledTimes( 1 );
 		reloads.mockRestore();
 	} );
 } );

@@ -3378,10 +3378,12 @@
 	 * Fix: watch jQuery's `heartbeat-tick`. If we ever see
 	 * `wp-auth-check: false` and then later see the same field flip
 	 * back to `true`, the user re-authed mid-session and every
-	 * cached nonce in this iframe is stale — reload so they
-	 * regenerate from the fresh session. The parent is not told: its
-	 * own heartbeat sees the new login too, and brings the fresh
-	 * nonces that its recovery (`src/auth-recovery/index.ts`) needs.
+	 * cached nonce in this iframe is stale and only a reload brings
+	 * fresh ones. The shell reloads every window when it recovers
+	 * (`src/auth-recovery/index.ts`), so tell it, and leave the
+	 * reload to it: with two that reload, one login asks twice about
+	 * unsaved text. Only a page that the shell can't reach, such as
+	 * the block editor that Chrome isolates, reloads itself.
 	 *
 	 * If jQuery never loads on this page (rare — most admin screens
 	 * pull it for heartbeat already), this block is a no-op.
@@ -3389,6 +3391,25 @@
 	( function _wpdInstallAuthCheckRecovery() {
 		var attached = false;
 		var sawLoggedOut = false;
+		/**
+		 * The document of the shell, or null when the shell can't reload
+		 * this page. It reloads the iframes in its own document, so it is
+		 * the parent. The top window can be a page around the shell, as in
+		 * WordPress Playground.
+		 */
+		function reachableShell() {
+			try {
+				var doc = window.parent.document;
+				return doc.getElementById( 'os-shell' ) ? doc : null;
+			} catch ( _err ) {
+				return null;
+			}
+		}
+		// The shell has just reloaded every window. Still here, the user
+		// chose to keep the page: don't ask again about this login.
+		function forget() {
+			sawLoggedOut = false;
+		}
 		function attach() {
 			if ( attached || ! window.jQuery ) {
 				return;
@@ -3398,13 +3419,24 @@
 				if ( ! data || typeof data !== 'object' || ! ( 'wp-auth-check' in data ) ) {
 					return;
 				}
+				var shell = reachableShell();
 				if ( data[ 'wp-auth-check' ] === false ) {
 					sawLoggedOut = true;
+					if ( shell ) {
+						shell.addEventListener( 'os-auth-restored', forget, { once: true } );
+					}
 					return;
 				}
 				if ( sawLoggedOut && data[ 'wp-auth-check' ] === true ) {
 					sawLoggedOut = false;
-					try { window.location.reload(); } catch ( _err ) { /* swallow */ }
+					if ( shell ) {
+						window.parent.postMessage(
+							{ type: 'os-reauth-detected' },
+							window.location.origin
+						);
+					} else {
+						window.location.reload();
+					}
 				}
 			} );
 		}

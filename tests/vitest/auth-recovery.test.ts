@@ -152,14 +152,16 @@ describe( 'auth-recovery', () => {
 		expect( lost ).toHaveBeenCalledTimes( 2 );
 	} );
 
-	test( 'iframe reauth message triggers recovery even without a seen outage', () => {
+	test( 'iframe reauth message recovers even without a seen outage, once a tick brought fresh nonces', () => {
 		const restored = domEventSpy( 'os-auth-restored' );
 		bootAuthRecovery();
 
 		postReauthMessage();
-
-		expect( restored ).toHaveBeenCalledTimes( 1 );
 		expect( connectNow ).toHaveBeenCalledTimes( 1 );
+		expect( restored ).not.toHaveBeenCalled();
+
+		tick( handlers, { nonces_expired: true } );
+		expect( restored ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	test( 'racing recovery triggers inside the cooldown collapse into one run', () => {
@@ -174,15 +176,18 @@ describe( 'auth-recovery', () => {
 
 		expect( restored ).toHaveBeenCalledTimes( 1 );
 
-		// A genuinely new outage after the cooldown recovers again.
+		// Nor do they start one when the cooldown is over.
 		vi.setSystemTime( Date.now() + 11_000 );
+		tick( handlers, { 'wp-auth-check': true } );
+		expect( restored ).toHaveBeenCalledTimes( 1 );
+
+		// A genuinely new outage after the cooldown recovers again.
 		tick( handlers, { 'wp-auth-check': false } );
 		tick( handlers, { 'wp-auth-check': true } );
 		expect( restored ).toHaveBeenCalledTimes( 2 );
 	} );
 
 	test( 'messages from foreign origins are ignored', () => {
-		const restored = domEventSpy( 'os-auth-restored' );
 		bootAuthRecovery();
 
 		window.dispatchEvent(
@@ -192,7 +197,7 @@ describe( 'auth-recovery', () => {
 			} ),
 		);
 
-		expect( restored ).not.toHaveBeenCalled();
+		expect( connectNow ).not.toHaveBeenCalled();
 	} );
 
 	test( 'nonces_expired outside an outage forces an accelerated tick, debounced', () => {
