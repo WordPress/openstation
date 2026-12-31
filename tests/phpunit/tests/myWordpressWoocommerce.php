@@ -47,7 +47,8 @@ class Tests_OpenStation_MyWordpressWoocommerce extends WP_UnitTestCase {
 			require_once dirname( __DIR__ ) . '/stubs/woocommerce-shop.php';
 		}
 		openstation_test_shop_types();
-		WC_Abstract_Order::$all = array();
+		WC_Abstract_Order::$all                     = array();
+		OpenStation_Test_Order_Storage::$own_tables = false;
 	}
 
 	/**
@@ -106,6 +107,34 @@ class Tests_OpenStation_MyWordpressWoocommerce extends WP_UnitTestCase {
 	private function order( array $props = array(), $placed = 'now' ) {
 		$order = new WC_Order( $props + array( 'date_created' => new WC_DateTime( $placed ) ) );
 		return $order->save();
+	}
+
+	/**
+	 * A refund in the shop. It is completed, as WooCommerce makes them.
+	 *
+	 * @param array $props What it knows.
+	 * @return int Id.
+	 */
+	private function refund( array $props = array() ) {
+		$refund = new WC_Order_Refund(
+			$props + array(
+				'status'       => 'completed',
+				'date_created' => new WC_DateTime(),
+			)
+		);
+		return $refund->save();
+	}
+
+	/**
+	 * One page of the Orders route: how many orders it says there are, and
+	 * the ids of those it lists.
+	 *
+	 * @param array $params Parameters.
+	 * @return array{0:string,1:int[]}
+	 */
+	private function orders( array $params = array() ) {
+		$response = openstation_my_wordpress_woo_orders( $this->request( $params ) );
+		return array( $response->get_headers()['X-WP-Total'], wp_list_pluck( $response->get_data(), 'id' ) );
 	}
 
 	/**
@@ -451,10 +480,154 @@ class Tests_OpenStation_MyWordpressWoocommerce extends WP_UnitTestCase {
 			),
 			$seen
 		);
+	}
 
-		$response = openstation_my_wordpress_woo_orders( $this->request( array( 'search' => 'ana' ) ) );
-		$this->assertSame( array( $processing ), wp_list_pluck( $response->get_data(), 'id' ) );
-		$this->assertSame( '1', $response->get_headers()['X-WP-Total'] );
+	/**
+	 * A refund has the name of what was given back and is completed, but
+	 * it is not an order: the number over the list has to be the number of
+	 * orders in it.
+	 *
+	 * @covers ::openstation_my_wordpress_woo_order_query_args
+	 */
+	public function test_a_refund_is_not_an_order_of_the_shop() {
+		$this->shop();
+		$mug   = array( 'items' => array( new WC_Order_Item_Product( array( 'name' => 'Mug' ) ) ) );
+		$order = $this->order( $mug + array( 'status' => 'completed' ), '-1 hour' );
+		$id    = $this->refund( $mug );
+
+		$this->assertSame( array( '1', array( $order ) ), $this->orders() );
+		$this->assertSame( array( '1', array( $order ) ), $this->orders( array( 'search' => 'mug' ) ) );
+
+		$all_types = static function ( $args ) {
+			return array( 'type' => wc_get_order_types( 'view-orders' ) ) + $args;
+		};
+		add_filter( 'openstation_my_wordpress_woo_order_args', $all_types );
+		$this->assertSame( array( '1', array( $order ) ), $this->orders() );
+		$only_refunds = static function ( $args ) {
+			return array( 'type' => 'shop_order_refund' ) + $args;
+		};
+		add_filter( 'openstation_my_wordpress_woo_order_args', $only_refunds, 11 );
+		$this->assertSame( array( '0', array() ), $this->orders() );
+
+		$this->assertSame( 404, openstation_my_wordpress_woo_order( $this->request( array( 'id' => $id ) ) )->get_error_data()['status'] );
+		$this->assertSame( 404, openstation_my_wordpress_woo_order_summary( $id )->get_error_data()['status'] );
+	}
+
+	/**
+	 * The search finds the same orders wherever the shop keeps them, and
+	 * goes through the bands and the pages as the whole list does.
+	 *
+	 * @covers ::openstation_my_wordpress_woo_order_query_args
+	 */
+	public function test_the_search_finds_customers_in_both_storages() {
+		$this->shop();
+		$ana       = array(
+			'billing_first_name' => 'Ana',
+			'billing_last_name'  => 'García',
+		);
+		$other     = $this->order( array( 'status' => 'pending' ) );
+		$completed = $this->order( $ana + array( 'status' => 'completed' ) );
+		// With the other one, more than WooCommerce answers when nobody
+		// asks for a number.
+		$pending = array();
+		for ( $i = 1; $i <= 10; $i++ ) {
+			$pending[] = $this->order( $ana + array( 'status' => 'pending' ), "-$i hours" );
+		}
+		$find = function ( $page ) {
+			return $this->orders(
+				array(
+					'search'   => 'garc',
+					'page'     => $page,
+					'per_page' => 5,
+				)
+			);
+		};
+
+		foreach ( array( false, true ) as $own_tables ) {
+			OpenStation_Test_Order_Storage::$own_tables = $own_tables;
+			$this->assertSame( array( '11', array_slice( $pending, 0, 5 ) ), $find( 1 ) );
+			$this->assertSame( array( '11', array( $completed ) ), $find( 3 ) );
+			$this->assertSame( array( '0', array() ), $this->orders( array( 'search' => 'Nobody' ) ) );
+		}
+
+		// Who narrows the section down narrows the search with it.
+		OpenStation_Test_Order_Storage::$own_tables = false;
+		$narrow = array( 'post__in' => array( $completed, $other, $pending[0] ) );
+		$only   = static function ( $args ) use ( &$narrow ) {
+			return $narrow + $args;
+		};
+		add_filter( 'openstation_my_wordpress_woo_order_args', $only );
+		$narrow['exclude'] = array( $pending[0] );
+		$this->assertSame( array( '1', array( $completed ) ), $this->orders( array( 'search' => 'garc' ) ) );
+		$narrow['exclude']      = array( $completed );
+		$narrow['post__not_in'] = array( $pending[0] );
+		$this->assertSame( array( '1', array( $completed ) ), $this->orders( array( 'search' => 'garc' ) ) );
+	}
+
+	/**
+	 * A band whose statuses the shop took away is empty. It is not the band
+	 * for everything else, which would count the orders of the others again.
+	 * A status that two bands declare belongs to the first one.
+	 *
+	 * @covers ::openstation_my_wordpress_woo_order_band_slices
+	 */
+	public function test_whatever_the_bands_each_order_counts_once() {
+		$this->shop();
+		add_filter(
+			'wc_order_statuses',
+			static function ( $statuses ) {
+				unset( $statuses['wc-failed'] );
+				return $statuses + array( 'wc-packed' => 'Packed' );
+			}
+		);
+		$packed    = $this->order( array( 'status' => 'packed' ) );
+		$completed = $this->order( array( 'status' => 'completed' ) );
+		$pending   = $this->order( array( 'status' => 'pending' ), '-1 hour' );
+
+		$this->assertSame( array( '3', array( $pending, $completed, $packed ) ), $this->orders() );
+
+		add_filter(
+			'openstation_my_wordpress_woo_order_bands',
+			static function ( $bands ) {
+				$bands[0]['statuses'][] = 'completed';
+				return $bands;
+			}
+		);
+		$this->assertSame( array( '3', array( $completed, $pending, $packed ) ), $this->orders() );
+	}
+
+	/**
+	 * Late in the evening in New York it is the next day in UTC. The dates
+	 * say the time of the shop and how far from UTC that is, whether the
+	 * shop has a city for a timezone or only an offset.
+	 *
+	 * @covers ::openstation_my_wordpress_woo_iso_date
+	 * @covers ::openstation_my_wordpress_woo_customer_recent_orders
+	 */
+	public function test_dates_are_in_the_time_of_the_shop() {
+		$this->shop();
+		$id     = $this->order(
+			array(
+				'date_paid'     => new WC_DateTime( '2026-12-19 03:35:00' ),
+				'date_modified' => new WC_DateTime( '2026-12-19 03:40:00' ),
+			),
+			'2026-12-19 03:30:00'
+		);
+		$coupon = $this->coupon( 'xmas', array( 'date_expires' => (string) strtotime( '2027-01-06 05:00:00' ) ) );
+
+		foreach ( array( array( 'America/New_York', '' ), array( '', '-5' ) ) as list( $city, $offset ) ) {
+			update_option( 'timezone_string', $city );
+			update_option( 'gmt_offset', $offset );
+
+			$row  = openstation_my_wordpress_woo_order( $this->request( array( 'id' => $id ) ) )->get_data();
+			$pane = openstation_my_wordpress_woo_order_summary( $id );
+			$this->assertSame( '2026-12-18T22:30:00-05:00', $row['date'] );
+			$this->assertSame( '2026-12-18T22:40:00-05:00', $row['modified'] );
+			$this->assertSame( '2026-12-18T22:30:00-05:00', $pane['placed'] );
+			$this->assertSame( '2026-12-18T22:35:00-05:00', $pane['datePaid'] );
+			$this->assertSame( '2026-12-18T22:30:00-05:00', openstation_my_wordpress_woo_customer_recent_orders( 1 )[0]['date'] );
+			$this->assertSame( '2027-01-06T00:00:00-05:00', openstation_my_wordpress_woo_coupon_summary( $coupon )['expires'] );
+		}
 	}
 
 	/**
@@ -1303,6 +1476,68 @@ class Tests_OpenStation_MyWordpressWoocommerce extends WP_UnitTestCase {
 				$get( '/wp/v2/product/' . $mug )->get_data()['openstation_woo']
 			);
 		}
+	}
+
+	/**
+	 * The folder of the window: its number is that of the orders inside,
+	 * it can be searched, and what it says of an order has the day that
+	 * WooCommerce shows. A refund is not in it, not even for who asks.
+	 *
+	 * @covers \OpenStation\Apps\MyWordPress\woo_count
+	 * @covers \OpenStation\Apps\MyWordPress\woo_orders_page
+	 * @covers \OpenStation\Apps\MyWordPress\woo_order_item
+	 * @covers \OpenStation\Apps\MyWordPress\woo_detail
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_the_folder_shows_the_orders_it_counts() {
+		$this->site_with_a_shop();
+		update_option( 'timezone_string', 'America/New_York' );
+		update_option( 'date_format', 'Y-m-d' );
+		$placed = new WC_DateTime( '2026-12-18 22:30:00', new DateTimeZone( 'America/New_York' ) );
+		$jane   = $this->order(
+			array(
+				'status'             => 'completed',
+				'billing_first_name' => 'Jane',
+				'billing_last_name'  => 'Doe',
+				'date_created'       => $placed,
+			)
+		);
+		$john   = $this->order();
+		$refund = $this->refund();
+
+		$window  = static function ( array $state ) {
+			$answer = openstation_apps_runtime()->dispatch(
+				'my-wordpress',
+				array(
+					'action' => 'refresh',
+					'state'  => $state,
+					'args'   => array(),
+				),
+				openstation_apps_os()
+			);
+			return $answer['data'];
+		};
+		$section = \OpenStation\Apps\MyWordPress\woo_sections( openstation_apps_os() )[0];
+
+		$this->assertSame( 2, \OpenStation\Apps\MyWordPress\woo_count( $section ) );
+
+		$list = $window( array( 'section' => 'wc-orders' ) )['list'];
+		$this->assertSame( 2, $list['total'] );
+		$this->assertSame( array( $john, $jane ), wp_list_pluck( $list['items'], 'id' ) );
+
+		$list = $window(
+			array(
+				'section' => 'wc-orders',
+				'query'   => 'jane',
+			)
+		)['list'];
+		$this->assertSame( 1, $list['total'] );
+		$this->assertSame( 'Jane Doe — 2026-12-18', $list['items'][0]['subtitle'] );
+
+		$this->assertSame( array( array( 'Placed', '2026-12-18' ) ), \OpenStation\Apps\MyWordPress\woo_detail( $section, $jane )['facts'] );
+		$this->assertNull( \OpenStation\Apps\MyWordPress\woo_detail( $section, $refund ) );
 	}
 
 	/**

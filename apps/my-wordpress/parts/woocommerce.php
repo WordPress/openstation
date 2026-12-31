@@ -202,10 +202,12 @@ function woo_count( array $section ) {
 	}
 	if ( woo_section_is( $section, 'wc-orders' ) ) {
 		$counted = wc_get_orders(
-			array(
-				'limit'    => 1,
-				'paginate' => true,
-				'return'   => 'ids',
+			openstation_my_wordpress_woo_order_query_args(
+				array(
+					'limit'    => 1,
+					'paginate' => true,
+					'return'   => 'ids',
+				)
 			)
 		);
 		return is_object( $counted ) && isset( $counted->total ) ? (int) $counted->total : 0;
@@ -233,9 +235,7 @@ function woo_order_item( $order ) {
 	$name  = method_exists( $order, 'get_formatted_billing_full_name' )
 		? trim( (string) $order->get_formatted_billing_full_name() )
 		: '';
-	$date  = $order->get_date_created()
-		? (string) date_i18n( (string) get_option( 'date_format' ), $order->get_date_created()->getTimestamp() )
-		: '';
+	$date  = wc_format_datetime( $order->get_date_created() );
 
 	return array(
 		'id'        => (int) $order->get_id(),
@@ -254,7 +254,7 @@ function woo_order_item( $order ) {
 		'status'    => 'publish',
 		'excerpt'   => '',
 		'thumb'     => '',
-		// Refunds and custom order types don't carry an edit URL.
+		// A custom order type may not carry an edit URL.
 		'link'      => method_exists( $order, 'get_edit_order_url' )
 			? esc_url_raw( (string) $order->get_edit_order_url() )
 			: '',
@@ -263,11 +263,10 @@ function woo_order_item( $order ) {
 		'canEdit'   => method_exists( $order, 'get_edit_order_url' ),
 		'canDelete' => false,
 		'wcStatus'  => (string) $order->get_status(),
-		// The list view's facts. `format()`, as `WC_DateTime::date()`
-		// labels site time +00:00 and the client reads the offset.
+		// The list view's facts.
 		'customer'  => '' !== $name ? $name : __( 'Guest', 'desktop-mode' ),
-		'date'      => $order->get_date_created() ? $order->get_date_created()->format( 'c' ) : '',
-		'modified'  => $order->get_date_modified() ? $order->get_date_modified()->format( 'c' ) : '',
+		'date'      => openstation_my_wordpress_woo_iso_date( $order->get_date_created() ),
+		'modified'  => openstation_my_wordpress_woo_iso_date( $order->get_date_modified() ),
 	);
 }
 
@@ -293,6 +292,7 @@ function woo_orders_page( State $state ) {
 		$base['s'] = $query;
 	}
 
+	$base   = openstation_my_wordpress_woo_order_query_args( $base );
 	$slices = openstation_my_wordpress_woo_order_band_slices( $base );
 
 	$total = 0;
@@ -640,11 +640,11 @@ function woo_edit_url( array $section, $id ) {
  *
  * @param array<string,mixed> $section Section descriptor.
  * @param int                 $id      Order id.
- * @return array<string,mixed>|null Null when the order vanished.
+ * @return array<string,mixed>|null Null when the order vanished, or is a refund.
  */
 function woo_detail( array $section, $id ) {
 	$order = wc_get_order( (int) $id );
-	if ( ! $order instanceof \WC_Abstract_Order ) {
+	if ( ! openstation_my_wordpress_woo_is_purchase( $order ) ) {
 		return null;
 	}
 	$item = woo_order_item( $order );
@@ -657,9 +657,7 @@ function woo_detail( array $section, $id ) {
 			array(
 				array(
 					__( 'Placed', 'desktop-mode' ),
-					$order->get_date_created()
-						? (string) date_i18n( (string) get_option( 'date_format' ), $order->get_date_created()->getTimestamp() )
-						: '',
+					wc_format_datetime( $order->get_date_created() ),
 				),
 			)
 		),

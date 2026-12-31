@@ -1055,6 +1055,22 @@ function openstation_my_wordpress_woo_orders_permission() {
 }
 
 /**
+ * A WooCommerce date as ISO 8601, in the site's timezone.
+ *
+ * Neither of WooCommerce's own spellings will do. `date( 'c' )` writes
+ * the site's time and calls it `+00:00`, so whoever reads the offset
+ * moves the date by the site's distance from UTC. `format( 'c' )` is
+ * the right moment, but falls back to UTC on a site that has an offset
+ * for a timezone and not a city.
+ *
+ * @param WC_DateTime|null $date Date.
+ * @return string '' without a date.
+ */
+function openstation_my_wordpress_woo_iso_date( $date ) {
+	return $date ? (string) wp_date( 'c', $date->getTimestamp() ) : '';
+}
+
+/**
  * Shape an order as a post-shaped row so the site window's existing
  * list and detail fetchers consume it unchanged.
  *
@@ -1082,15 +1098,13 @@ function openstation_my_wordpress_woo_order_row( $order, $full = false ) {
 			),
 		),
 		'excerpt'        => array( 'rendered' => '' ),
-		'date'           => $order->get_date_created()
-			? $order->get_date_created()->date( 'c' )
-			: '',
+		'date'           => openstation_my_wordpress_woo_iso_date( $order->get_date_created() ),
 		// Deliberately `publish`: the tile's status ribbon only speaks
 		// draft/pending/private/future, and a `wc-processing` value
 		// would paint a meaningless ribbon on every order. The real
 		// status is in the pane.
 		'status'         => 'publish',
-		// Refunds and custom order types don't carry an edit URL.
+		// A custom order type may not carry an edit URL.
 		'link'           => method_exists( $order, 'get_edit_order_url' )
 			? $order->get_edit_order_url()
 			: '',
@@ -1104,7 +1118,7 @@ function openstation_my_wordpress_woo_order_row( $order, $full = false ) {
 	if ( $full ) {
 		$row['content']  = array( 'rendered' => '' );
 		$row['modified'] = $order->get_date_modified()
-			? $order->get_date_modified()->date( 'c' )
+			? openstation_my_wordpress_woo_iso_date( $order->get_date_modified() )
 			: $row['date'];
 	}
 
@@ -1112,14 +1126,55 @@ function openstation_my_wordpress_woo_order_row( $order, $full = false ) {
 }
 
 /**
+ * The `wc_get_orders()` args behind everything the Orders section lists
+ * or counts.
+ *
+ * - **No refunds.** WooCommerce answers with them too, as orders of
+ *   their own that are completed, but a refund belongs to the order it
+ *   gives money back for and has neither a number nor a screen.
+ * - **A search that finds customers.** For orders kept as posts, `s`
+ *   reads the title and the content, and an order has nothing there.
+ *   WooCommerce's own search knows where to look, and its ids go into
+ *   the query, so that the status, the count and the page still apply.
+ *   With its own tables `s` does all of that, and `wc_order_search()`
+ *   stops at the first page.
+ *
+ * @param array $args Args, with the search in `s`.
+ * @return array
+ */
+function openstation_my_wordpress_woo_order_query_args( $args ) {
+	// In both lists below, nothing left would be no condition at all.
+	$types        = array_diff( (array) ( $args['type'] ?? wc_get_order_types( 'view-orders' ) ), array( 'shop_order_refund' ) );
+	$args['type'] = $types ? array_values( $types ) : array( '' );
+
+	$search = (string) ( $args['s'] ?? '' );
+	if ( '' !== $search && ! openstation_my_wordpress_woo_hpos_enabled() ) {
+		// Next to a `post__in`, WordPress does not look at what is
+		// excluded. WooCommerce puts `post__not_in` before `exclude`.
+		$excluded = ! empty( $args['post__not_in'] ) ? $args['post__not_in'] : ( $args['exclude'] ?? array() );
+		$found    = array_diff( wc_order_search( $search ), (array) $excluded );
+		if ( ! empty( $args['post__in'] ) ) {
+			$found = array_intersect( (array) $args['post__in'], $found );
+		}
+		$args['post__in'] = $found ? array_values( $found ) : array( 0 );
+		unset( $args['s'] );
+	}
+
+	return $args;
+}
+
+/**
  * Per-band counts for the Orders section, in display order.
  *
- * Each entry is `array( 'statuses' => string[], 'count' => int )`. The
- * catch-all band (the one declaring no statuses) collects every status
- * no earlier band claimed, so nothing is dropped and nothing is
- * counted twice.
+ * Each entry is `array( 'statuses' => string[], 'count' => int )`. A
+ * status belongs to the first band that declares it, and the catch-all
+ * band (the one declaring no statuses) collects every status no earlier
+ * band claimed, so nothing is dropped and nothing is counted twice. A
+ * band whose statuses the shop has removed is not a catch-all: it has
+ * nothing to show.
  *
- * @param array $base Shared `wc_get_orders()` args (search, ordering).
+ * @param array $base Shared `wc_get_orders()` args, from
+ *                    `openstation_my_wordpress_woo_order_query_args()`.
  * @return array[]
  */
 function openstation_my_wordpress_woo_order_band_slices( $base ) {
@@ -1133,13 +1188,8 @@ function openstation_my_wordpress_woo_order_band_slices( $base ) {
 	$slices  = array();
 
 	foreach ( openstation_my_wordpress_woo_order_bands() as $band ) {
-		$statuses = array_values(
-			array_intersect( (array) ( $band['statuses'] ?? array() ), $all )
-		);
-		if ( empty( $statuses ) ) {
-			// Catch-all: whatever no earlier band took.
-			$statuses = array_values( array_diff( $all, $claimed ) );
-		}
+		$declared = (array) ( $band['statuses'] ?? array() );
+		$statuses = array_values( array_diff( $declared ? array_intersect( $declared, $all ) : $all, $claimed ) );
 		$claimed = array_merge( $claimed, $statuses );
 		if ( empty( $statuses ) ) {
 			continue;
@@ -1200,7 +1250,7 @@ function openstation_my_wordpress_woo_orders( $request ) {
 	 *
 	 * Merged into every per-band query — `status`, `limit`, `offset`
 	 * and `paginate` are set by the band walker and will be
-	 * overwritten.
+	 * overwritten. Refunds are taken out of any `type`.
 	 *
 	 * **Status: Experimental**
 	 *
@@ -1208,6 +1258,7 @@ function openstation_my_wordpress_woo_orders( $request ) {
 	 * @param WP_REST_Request $request The request.
 	 */
 	$base = (array) apply_filters( 'openstation_my_wordpress_woo_order_args', $base, $request );
+	$base = openstation_my_wordpress_woo_order_query_args( $base );
 
 	// Walk the status bands in display order and slice the requested
 	// page out of the concatenation. Without this the client gets a
@@ -1332,7 +1383,7 @@ function openstation_my_wordpress_woo_orders( $request ) {
  */
 function openstation_my_wordpress_woo_order( $request ) {
 	$order = wc_get_order( (int) $request['id'] );
-	if ( ! $order instanceof WC_Abstract_Order ) {
+	if ( ! openstation_my_wordpress_woo_is_purchase( $order ) ) {
 		return new WP_Error(
 			'openstation_woo_no_order',
 			__( 'Order not found.', 'desktop-mode' ),
@@ -1421,7 +1472,7 @@ function openstation_my_wordpress_woo_product_summary( $id ) {
  */
 function openstation_my_wordpress_woo_order_summary( $id ) {
 	$order = wc_get_order( $id );
-	if ( ! $order instanceof WC_Abstract_Order ) {
+	if ( ! openstation_my_wordpress_woo_is_purchase( $order ) ) {
 		return new WP_Error(
 			'openstation_woo_no_order',
 			__( 'Order not found.', 'desktop-mode' ),
@@ -1450,7 +1501,7 @@ function openstation_my_wordpress_woo_order_summary( $id ) {
 		);
 	}
 
-	// Refunds and custom order types don't carry billing accessors.
+	// A custom order type may not carry billing accessors.
 	$name        = method_exists( $order, 'get_formatted_billing_full_name' )
 		? trim( $order->get_formatted_billing_full_name() )
 		: '';
@@ -1480,8 +1531,8 @@ function openstation_my_wordpress_woo_order_summary( $id ) {
 			)
 		),
 		'paymentVia'  => $order->get_payment_method_title(),
-		'datePaid'    => $order->get_date_paid() ? $order->get_date_paid()->date( 'c' ) : '',
-		'placed'      => $order->get_date_created() ? $order->get_date_created()->date( 'c' ) : '',
+		'datePaid'    => openstation_my_wordpress_woo_iso_date( $order->get_date_paid() ),
+		'placed'      => openstation_my_wordpress_woo_iso_date( $order->get_date_created() ),
 		'customer'    => '' !== $name ? $name : __( 'Guest', 'desktop-mode' ),
 		'customerUrl' => $customer_id && current_user_can( 'edit_user', $customer_id )
 			? (string) get_edit_user_link( $customer_id )
@@ -1626,8 +1677,8 @@ function openstation_my_wordpress_woo_coupon_summary( $id ) {
 		'perUserLimit'  => (int) $coupon->get_usage_limit_per_user(),
 		'limitToItems'  => (int) $coupon->get_limit_usage_to_x_items(),
 		'granted'       => $granted > 0 ? openstation_my_wordpress_woo_price( $granted ) : '',
-		'created'       => $coupon->get_date_created() ? $coupon->get_date_created()->date( 'c' ) : '',
-		'expires'       => $expiry ? $expiry->date( 'c' ) : '',
+		'created'       => openstation_my_wordpress_woo_iso_date( $coupon->get_date_created() ),
+		'expires'       => openstation_my_wordpress_woo_iso_date( $expiry ),
 		'minSpend'      => $coupon->get_minimum_amount()
 			? openstation_my_wordpress_woo_price( $coupon->get_minimum_amount() )
 			: '',

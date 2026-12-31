@@ -459,9 +459,21 @@ section at filter priority 5, claiming `post_type => 'shop_order'` so
 the generic pass skips it, pointed at
 `desktop-mode/v1/woocommerce/orders`. That route reads through
 `wc_get_orders()`, which is storage-agnostic — one code path serves
-HPOS and legacy stores alike. Rows are shaped like posts
-(`title.rendered`, `date`, `status`, `link`), so the window's existing
-list, detail, and pagination fetchers consume them unchanged.
+HPOS and legacy stores alike. The search is the exception: `s` finds
+customers and items only with HPOS, so a legacy store is searched with
+`wc_order_search()` and the ids go into the same query. Rows are shaped
+like posts (`title.rendered`, `date`, `status`, `link`), so the
+window's existing list, detail, and pagination fetchers consume them
+unchanged.
+
+**Refunds are not orders here.** `wc_get_orders()` answers with them
+too, but a refund has no number and no screen of its own. The section
+neither lists nor counts them, and asking for one by its id, as an
+order or as an order's summary, answers `404`.
+
+**Dates are the shop's.** Every date in these payloads is ISO 8601 in
+the site's timezone, with its offset, and the panels print the day it
+says. A merchant abroad reads the same day as in WooCommerce.
 
 Order rows deliberately report `status: 'publish'`. The tile's status
 ribbon only speaks `draft` / `pending` / `private` / `future`, and a

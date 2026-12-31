@@ -376,16 +376,25 @@ async function fetchJson< T >(
  * Panel primitives
  * ---------------------------------------------------------------- */
 
-/** Format an ISO date as a short local date, or '' when absent. */
-function shortDate( iso: string ): string {
+/**
+ * Format an ISO date as a short date, or '' when absent.
+ *
+ * The integration writes its dates in the shop's own time, so the date
+ * is read as written: the one WooCommerce shows, whatever the timezone
+ * of the browser.
+ */
+function shortDate( iso: string, time: Intl.DateTimeFormatOptions = {} ): string {
 	if ( ! iso ) {
 		return '';
 	}
 	try {
-		return new Date( iso ).toLocaleDateString( undefined, {
+		// Without its offset, and read and written in the same timezone.
+		return new Date( `${ iso.slice( 0, 19 ) }Z` ).toLocaleString( undefined, {
 			year: 'numeric',
 			month: 'short',
 			day: 'numeric',
+			...time,
+			timeZone: 'UTC',
 		} );
 	} catch {
 		return iso;
@@ -1189,12 +1198,15 @@ addFilter(
 
 		if ( entity.id === SECTION_ORDERS && cfg.orderBands?.length ) {
 			const bands = cfg.orderBands;
-			// Slug → band id, resolved once rather than per row.
+			// Slug → band id, resolved once rather than per row. The first
+			// band to declare a status has it, as in the server's order.
 			const byStatus = new Map< string, string >();
 			bands.forEach( ( band ) => {
-				( band.statuses ?? [] ).forEach( ( status ) =>
-					byStatus.set( status, band.id ),
-				);
+				( band.statuses ?? [] ).forEach( ( status ) => {
+					if ( ! byStatus.has( status ) ) {
+						byStatus.set( status, band.id );
+					}
+				} );
 			} );
 			return {
 				bands,
@@ -1232,7 +1244,8 @@ const NOT_ORDER_COLUMNS = new Set( [ 'slug', 'comments', 'words' ] );
  * The Orders list view reads like an order list: the customer where a
  * post has its author, and the status in WooCommerce's own words. The
  * row's `status` is `publish` on purpose (see `woo_order_item()`), so
- * the column reads `wcStatus` instead.
+ * the column reads `wcStatus` instead. The date is the shop's, as in
+ * the panel next to the list.
  */
 addFilter(
 	'os.my-wordpress.list-columns',
@@ -1258,6 +1271,19 @@ addFilter(
 						render: ( item ) => {
 							const status = String( item.wcStatus ?? '' );
 							return labels[ `wc-${ status }` ] ?? status;
+						},
+					};
+				}
+				if ( column.id === 'date' ) {
+					return {
+						...column,
+						render: ( item ) => {
+							const iso = String( item.date ?? '' );
+							const time = document.createElement( 'time' );
+							time.dateTime = iso;
+							time.title = shortDate( iso, { hour: '2-digit', minute: '2-digit' } );
+							time.textContent = shortDate( iso );
+							return time;
 						},
 					};
 				}
