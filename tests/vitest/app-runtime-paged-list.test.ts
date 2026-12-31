@@ -166,7 +166,7 @@ describe( 'createPagedList', () => {
 			expect( h.loads ).toEqual( [] );
 		} );
 
-		describe( 'when a refresh reports another total', () => {
+		describe( 'when a refresh shows that rows have moved', () => {
 			const PER_PAGE = 2;
 			// A list with all its pages loaded, over rows that a test changes
 			// behind its back. Like an app's server, it answers a page past
@@ -260,6 +260,17 @@ describe( 'createPagedList', () => {
 				h.refresh( 3 );
 				await h.settled();
 				expect( h.shown() ).toEqual( [ 1, 3, 4, 5, 6 ] );
+			} );
+
+			it( 'notices rows that moved although the total is the same', async () => {
+				const h = loaded( 1, 2, 3, 4, 5, 6 );
+				h.server.rows = [ 2, 3, 4, 5, 6, 7 ];
+				h.refresh( 3 );
+				await h.settled();
+				expect( h.shown() ).toEqual( [ 2, 3, 4, 5, 6, 7 ] );
+				h.refresh( 3 );
+				await h.settled();
+				expect( h.asked ).toEqual( [ 2, 1 ] );
 			} );
 
 			it( 'asks once while there is no answer, and goes on after the next refresh', async () => {

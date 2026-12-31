@@ -29,9 +29,9 @@
  * so while the canvas has no scrollbar the sentinel stays armed and
  * the list fills until it overflows; then gestures take over.
  *
- * A refresh fetches one page again. When it reports another total, a row
- * came or went, and the rows of the other pages may have moved from one
- * page to the next. With `reload`, the list then asks for those pages
+ * A refresh fetches one page again. When it reports another total, or
+ * starts with another row, the rows of the other pages may have moved from
+ * one page to the next. With `reload`, the list then asks for those pages
  * again, one after the other.
  *
  * @public
@@ -94,7 +94,7 @@ export interface PagedList< T > {
 export function createPagedList< T extends { id: number } >(): PagedList< T > {
 	let cacheKey = '';
 	const pages = new Map< number, T[] >();
-	// How often the total has changed, and how often it had when each page
+	// How often rows have come or gone, and how often they had when each page
 	// arrived. The rows of a page from before the last change may have moved.
 	let changes = 0;
 	const loadedAt = new Map< number, number >();
@@ -146,15 +146,18 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 			return;
 		}
 		unanswered = false;
-		if ( reload && pages.size > 0 && list.total !== total ) {
+		const since = loadedAt.get( list.page ) ?? changes;
+		const startsAsBefore = held?.[ 0 ]?.id === list.items[ 0 ]?.id;
+		// Another total: a row came or went. Another start of a page that
+		// was up to date: one came and one went.
+		if ( reload && pages.size > 0 && ( list.total !== total || ( held && since === changes && ! startsAsBefore ) ) ) {
 			before = items();
 			changes++;
 		}
-		const since = loadedAt.get( list.page ) ?? changes;
-		if ( held && held[ 0 ]?.id === list.items[ 0 ]?.id && changes - since < 2 ) {
-			// It starts where it did, so nothing in front of it has moved
-			// since the old copy arrived. After two changes that proves
-			// nothing: one row may have left and another one joined.
+		if ( held && startsAsBefore && changes - since < 2 ) {
+			// Nothing in front of it has moved since the old copy arrived.
+			// After two changes that proves nothing: one row may have left
+			// and another one joined.
 			for ( const [ page, at ] of loadedAt ) {
 				if ( page < list.page && at >= since ) {
 					loadedAt.set( page, changes );
