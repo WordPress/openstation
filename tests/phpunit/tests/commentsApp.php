@@ -415,7 +415,7 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 		}
 		remove_filter( 'openstation_comments_window_query_args', $narrow );
 
-		$this->assertSame( array( array( $roots[5], $roots[4] ), 3 ), $pages[1] );
+		$this->assertSame( array( array( $roots[5], $roots[4] ), 2 ), $pages[1] );
 		$this->assertSame( array( array( $roots[3], $roots[2] ), 3 ), $pages[2] );
 		$this->assertSame( array( array( $roots[1] ), 3 ), $pages[3], 'the last page offers no other' );
 		$this->assertSame( array(), $pages[4][0], 'past the end' );
@@ -427,7 +427,7 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 	 * reply the viewer may not read lists nothing. One's own reply stands
 	 * alone when the comments around it can't be read.
 	 *
-	 * @covers \OpenStation\Apps\Comments\conversation_ids
+	 * @covers \OpenStation\Apps\Comments\conversations
 	 * @covers \OpenStation\Apps\Comments\thread
 	 */
 	public function test_an_unreadable_comment_puts_no_conversation_on_the_rail() {
@@ -488,11 +488,12 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 	 * @covers \OpenStation\Apps\Comments\read_comments
 	 */
 	public function test_the_viewers_scope_beats_a_filtered_default_one() {
-		$root  = $this->comment( self::$post_id, '1' );
+		$root  = $this->comment( self::$post_id, '1', 0, array( 'comment_date_gmt' => '2019-01-01 00:00:00', 'comment_date' => '2019-01-01 00:00:00' ) );
 		$held  = $this->comment( self::$post_id, '0', $root, array( 'comment_content' => 'Needle' ) );
 		$scope = static function ( array $args ) {
 			$args['post']   = array( self::$other_post_id );
 			$args['search'] = 'Something else';
+			$args['after']  = '2020-01-01T00:00:00';
 			return $args;
 		};
 		add_filter( 'openstation_comments_window_query_args', $scope );
@@ -507,7 +508,7 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 	 * A conversation too long for the pane keeps the comment it is listed
 	 * for, and its many matches do not hide the conversations after it.
 	 *
-	 * @covers \OpenStation\Apps\Comments\matches_in_conversation
+	 * @covers \OpenStation\Apps\Comments\listed_for
 	 * @covers \OpenStation\Apps\Comments\conversations_page
 	 */
 	public function test_a_long_conversation_keeps_what_it_is_listed_for() {
@@ -521,11 +522,13 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 		$oldest = $this->comment( self::$post_id, '1', $root, array( 'comment_date_gmt' => '2020-01-02 00:00:00', 'comment_date' => '2020-01-02 00:00:00' ) );
 		$add( 1000, $root, '1', '2021-01-01 00:00:00' );
 		$add( 120, $oldest, '0', '2022-01-01 00:00:00' );
-		$held = $this->comment( self::$post_id, '0', $oldest );
+		$held  = $this->comment( self::$post_id, '0', $oldest, array( 'comment_date_gmt' => '2023-01-01 00:00:00', 'comment_date' => '2023-01-01 00:00:00' ) );
+		$other = $this->comment( self::$post_id, '1' );
+		$add( 120, $other, '0', '2024-01-01 00:00:00' );
 
 		$response = $this->dispatch( 'filter', array( 'tab' => 'pending' ) );
-		$this->assertSame( array( $root, $older ), $this->rail_ids( $response ) );
-		$thread = $response['data']['thread'];
+		$this->assertSame( array( $other, $root, $older ), $this->rail_ids( $response ) );
+		$thread = $this->dispatch( 'select', array( 'tab' => 'pending' ), array( 'id' => $root ) )['data']['thread'];
 		$this->assertTrue( $thread['truncated'] );
 		$this->assertSame( array(), array_diff( array( $root, $oldest, $held ), wp_list_pluck( $thread['rows'], 'id' ) ) );
 	}

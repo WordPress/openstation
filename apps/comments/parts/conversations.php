@@ -23,11 +23,13 @@ defined( 'ABSPATH' ) || exit;
 const LINK_FIELDS = 'id,post,parent';
 
 /**
- * The most batches of matches read for a tab (100 comments each), newest
- * first. It bounds what one request costs on a site with a huge spam
- * queue; older conversations move up as the newer ones are handled.
+ * The most batches of matches (100 comments each) read for one page of the
+ * rail, and for all its pages. A page that stops there has fewer rows, or
+ * none, and Load more reads on. It bounds what one request costs on a site
+ * with a huge spam queue.
  */
-const RAIL_MAX_BATCHES = 50;
+const RAIL_PAGE_BATCHES = 50;
+const RAIL_MAX_BATCHES  = 200;
 
 /**
  * The most levels of replies followed, up from a match or down from the
@@ -73,16 +75,18 @@ function readable_rows( array $rows ) {
 }
 
 /**
- * Comments in any status, by `include` or by `parent`. The filtered
- * defaults apply, except for the ones that the window sets itself: the
- * ids say which comments these are.
+ * Comments in any status, by `include` or by `parent`. Of the filtered
+ * default args, the ones for what a row looks like: which comments these
+ * are is up to the ids.
  *
  * @param array<string,mixed> $args Query args.
  * @return array{items:array<int,mixed>,total:int,pages:int,page:int,perPage:int,error:string,code:string}
  */
 function read_comments( array $args ) {
-	$query = \openstation_comments_window_default_query_args();
-	unset( $query['post'], $query['parent'], $query['page'], $query['search'], $query['author'] );
+	$query           = array_intersect_key(
+		\openstation_comments_window_default_query_args(),
+		array_flip( array( '_fields', '_embed', 'context', 'type' ) )
+	);
 	$query['status'] = 'any';
 
 	$read          = \openstation_app_rest_page( 'wp/v2/comments', array_merge( $query, $args ) );
@@ -123,11 +127,14 @@ function comments_by_id( array $ids, array $args = array() ) {
  */
 function conversations( array $rows, array &$known ) {
 	$level = $rows;
-	for ( $depth = 0; array() !== $level && $depth < MAX_DEPTH; $depth++ ) {
+	for ( $depth = 0; array() !== $level; $depth++ ) {
 		$above = array();
 		foreach ( $level as $row ) {
 			$known[ (int) $row['id'] ]     = $row;
 			$above[ (int) $row['parent'] ] = null;
+		}
+		if ( MAX_DEPTH === $depth ) {
+			break;
 		}
 		unset( $above[0] );
 		// Null stays for the ones that do not come back.
@@ -154,13 +161,41 @@ function conversations( array $rows, array &$known ) {
 }
 
 /**
- * One rail page of the conversations that hold a comment the query
- * matches: each once, where the first of its matches falls.
+ * Read the comments a query matches, newest first, and yield after each
+ * batch the conversations found so far, each where its newest match falls.
  *
- * Every page is found from the first match on, because where it starts
- * depends on how many matches shared a conversation up to there. The walk
- * stops one conversation past the page, so `total` and `pages` say that
- * more follow, not how many.
+ * @param array<string,mixed> $query The comments to look for ({@see rail_query()}).
+ * @return \Generator<int,array{found:array<int,array<int,int>>,more:bool,error:string,code:string}> `found` as {@see conversations()} gives them.
+ */
+function walk( array $query ) {
+	$query['_fields']  = LINK_FIELDS;
+	$query['per_page'] = 100;
+	$known             = array();
+	$found             = array();
+	$more              = true;
+	for ( $batch = 1; $more; $batch++ ) {
+		$query['page'] = $batch;
+		$matches       = \openstation_app_rest_page( 'wp/v2/comments', $query );
+		$more          = $batch < min( $matches['pages'], RAIL_MAX_BATCHES );
+		foreach ( conversations( readable_rows( $matches['items'] ), $known ) as $top => $ids ) {
+			$found[ $top ] = ( $found[ $top ] ?? array() ) + $ids;
+		}
+		yield $batch => array(
+			'found' => $found,
+			'more'  => $more,
+			'error' => $matches['error'],
+			'code'  => $matches['code'],
+		);
+	}
+}
+
+/**
+ * One rail page of the conversations that hold a comment the query
+ * matches, each once.
+ *
+ * Where a page starts depends on how many matches shared a conversation up
+ * to there, so every page is found from the first one on. `pages` says
+ * whether one more follows, and `total` how many were found to know it.
  *
  * @param array<string,mixed> $query The comments to look for ({@see rail_query()}).
  * @return array{items:array<int,mixed>,total:int,pages:int,page:int,perPage:int,error:string,code:string}
@@ -168,60 +203,45 @@ function conversations( array $rows, array &$known ) {
 function conversations_page( array $query ) {
 	$page  = (int) $query['page'];
 	$size  = min( 100, max( 1, (int) ( $query['per_page'] ?? 20 ) ) );
-	$known = array();
-	$found = array();
-	$whole = true;
-	$batch = 0;
-
-	$query['_fields']  = LINK_FIELDS;
-	$query['per_page'] = 100;
-	$query['page']     = 1;
+	$walk  = walk( $query );
+	$step  = $walk->current();
+	$shown = array();
+	$next  = 0;
 	do {
-		$matches = \openstation_app_rest_page( 'wp/v2/comments', $query );
-		$rows    = readable_rows( $matches['items'] );
-		$seen    = array();
-		foreach ( conversations( $rows, $known ) as $top => $ids ) {
-			$found[ $top ] = $top;
-			$seen         += $ids;
+		$rest = array_slice( array_keys( $step['found'] ), count( $shown ) );
+		++$next;
+		while ( ! isset( $rest[ $size ] ) && $step['more'] && $walk->key() < $next * RAIL_PAGE_BATCHES ) {
+			$walk->next();
+			$step = $walk->current();
+			$rest = array_slice( array_keys( $step['found'] ), count( $shown ) );
 		}
-		$more = $query['page'] < $matches['pages'] && ++$batch < RAIL_MAX_BATCHES && count( $found ) <= $page * $size;
+		$ids     = array_slice( $rest, 0, $size );
+		$shown   = array_merge( $shown, $ids );
+		$follows = $step['more'] || isset( $rest[ $size ] );
+	} while ( $next < $page && $follows );
 
-		// Leave out the rest of the conversations found, so that a flood of
-		// replies in a few of them does not use up the batches. That moves
-		// the next matches up to page 1, unless this page holds rows that
-		// the viewer may not read: from there on, go page by page.
-		$whole = $whole && count( $rows ) === count( $matches['items'] ) && count( $rows ) === $query['per_page'];
-		if ( $whole ) {
-			$query['exclude']        = array_merge( wp_parse_id_list( $query['exclude'] ?? array() ), array_column( $rows, 'id' ), $seen );
-			$query['parent_exclude'] = array_merge( wp_parse_id_list( $query['parent_exclude'] ?? array() ), $seen );
-		} else {
-			++$query['page'];
-		}
-	} while ( $more );
-
-	$rail = comments_by_id( array_slice( $found, ( $page - 1 ) * $size, $size ) );
-	$last = '' === $matches['error'] ? $rail : $matches;
-	return Os::page( $rail['items'], count( $found ), $page, $size ) + array(
+	$rail = comments_by_id( $next === $page ? $ids : array() );
+	$last = '' === $step['error'] ? $rail : $step;
+	return array(
+		'pages' => $next + (int) $follows,
 		'error' => $last['error'],
 		'code'  => $last['code'],
-	);
+	) + Os::page( $rail['items'], count( $step['found'] ), $page, $size );
 }
 
 /**
- * The newest comments that the query matches in one conversation, with the
- * ones between them and its top: what a cut thread still has to show.
+ * The comments the rail lists a conversation for, its newest match among
+ * them, with the ones between them and its top.
  *
  * @param array<string,mixed> $query    The comments to look for ({@see rail_query()}).
  * @param int                 $selected The comment at the top of the conversation.
- * @param int                 $post     Its post.
  * @return int[]
  */
-function matches_in_conversation( array $query, $selected, $post ) {
-	$query['post']     = array( $post );
-	$query['page']     = 1;
-	$query['per_page'] = 100;
-	$query['_fields']  = LINK_FIELDS;
-	$known             = array();
-	$matches           = \openstation_app_rest_page( 'wp/v2/comments', $query )['items'];
-	return conversations( readable_rows( $matches ), $known )[ $selected ] ?? array();
+function listed_for( array $query, $selected ) {
+	foreach ( walk( $query ) as $step ) {
+		if ( isset( $step['found'][ $selected ] ) ) {
+			return $step['found'][ $selected ];
+		}
+	}
+	return array();
 }
