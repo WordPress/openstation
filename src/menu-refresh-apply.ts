@@ -25,6 +25,14 @@ import type {
 	DesktopSettingsTabServerEntry,
 	DesktopTitleBarButtonScriptServerEntry,
 	DesktopWindowActionScriptServerEntry,
+	DesktopWindowThemeScriptServerEntry,
+	DesktopWindowThemeServerEntry,
+	DesktopWindowControlScriptServerEntry,
+	DesktopWindowControlServerEntry,
+	DesktopWindowSlotScriptServerEntry,
+	DesktopWindowSlotServerEntry,
+	DesktopWindowChromeScriptServerEntry,
+	DesktopWindowChromeServerEntry,
 	DesktopGameServerEntry,
 	DesktopUnfocusEffectScriptServerEntry,
 	DesktopWindowLinkRendererScriptServerEntry,
@@ -54,6 +62,14 @@ export interface MenuRefreshPayload {
 	serverDockRailRendererScripts?: unknown;
 	serverTitleBarButtonScripts?: unknown;
 	serverWindowActionScripts?: unknown;
+	serverWindowThemeScripts?: unknown;
+	serverWindowThemes?: unknown;
+	serverWindowControlScripts?: unknown;
+	serverWindowControls?: unknown;
+	serverWindowSlotScripts?: unknown;
+	serverWindowSlots?: unknown;
+	serverWindowChromeScripts?: unknown;
+	serverWindowChromes?: unknown;
 	serverUnfocusEffectScripts?: unknown;
 	serverWindowLinkRendererScripts?: unknown;
 	serverWindowNotices?: unknown;
@@ -99,6 +115,22 @@ export interface MenuRefreshDeps {
 	) => Promise< void >;
 	syncServerWindowActions: (
 		scripts: DesktopWindowActionScriptServerEntry[],
+	) => Promise< void >;
+	syncServerWindowThemes: (
+		scripts: DesktopWindowThemeScriptServerEntry[],
+		themes?: DesktopWindowThemeServerEntry[],
+	) => Promise< void >;
+	syncServerWindowControls: (
+		scripts: DesktopWindowControlScriptServerEntry[],
+		controls?: DesktopWindowControlServerEntry[],
+	) => Promise< void >;
+	syncServerWindowSlots: (
+		scripts: DesktopWindowSlotScriptServerEntry[],
+		slots?: DesktopWindowSlotServerEntry[],
+	) => Promise< void >;
+	syncServerWindowChromes: (
+		scripts: DesktopWindowChromeScriptServerEntry[],
+		chromes?: DesktopWindowChromeServerEntry[],
 	) => Promise< void >;
 	syncServerUnfocusEffects: (
 		scripts: DesktopUnfocusEffectScriptServerEntry[],
@@ -258,6 +290,10 @@ export function createApplyPayload(
 		syncServerSettingsTabs,
 		syncServerTitleBarButtons,
 		syncServerWindowActions,
+		syncServerWindowThemes,
+		syncServerWindowControls,
+		syncServerWindowSlots,
+		syncServerWindowChromes,
 		syncServerUnfocusEffects,
 		syncServerWindowLinkRenderers,
 		syncServerDockRailRenderers,
@@ -316,6 +352,14 @@ export function createApplyPayload(
 		const serverDockRailRendererScripts = payload.serverDockRailRendererScripts;
 		const serverTitleBarButtonScripts = payload.serverTitleBarButtonScripts;
 		const serverWindowActionScripts = payload.serverWindowActionScripts;
+		const serverWindowThemeScripts = payload.serverWindowThemeScripts;
+		const serverWindowThemes = payload.serverWindowThemes;
+		const serverWindowControlScripts = payload.serverWindowControlScripts;
+		const serverWindowControls = payload.serverWindowControls;
+		const serverWindowSlotScripts = payload.serverWindowSlotScripts;
+		const serverWindowSlots = payload.serverWindowSlots;
+		const serverWindowChromeScripts = payload.serverWindowChromeScripts;
+		const serverWindowChromes = payload.serverWindowChromes;
 		const serverUnfocusEffectScripts = payload.serverUnfocusEffectScripts;
 		const serverWindowLinkRendererScripts =
 			payload.serverWindowLinkRendererScripts;
@@ -491,6 +535,66 @@ export function createApplyPayload(
 			);
 			config.serverWindowActionScripts =
 				serverWindowActionScripts as DesktopConfig[ 'serverWindowActionScripts' ];
+		}
+
+		// Window themes, controls, slots and chromes — same shape as the
+		// commands block. Open windows repaint through each registry's
+		// subscribers, and a list that did not change repaints nothing.
+		if ( Array.isArray( serverWindowThemeScripts ) ) {
+			void syncServerWindowThemes(
+				serverWindowThemeScripts as DesktopWindowThemeScriptServerEntry[],
+				Array.isArray( serverWindowThemes )
+					? ( serverWindowThemes as DesktopWindowThemeServerEntry[] )
+					: undefined,
+			);
+			config.serverWindowThemeScripts =
+				serverWindowThemeScripts as DesktopConfig[ 'serverWindowThemeScripts' ];
+			if ( Array.isArray( serverWindowThemes ) ) {
+				config.serverWindowThemes =
+					serverWindowThemes as DesktopConfig[ 'serverWindowThemes' ];
+			}
+		}
+		if ( Array.isArray( serverWindowControlScripts ) ) {
+			void syncServerWindowControls(
+				serverWindowControlScripts as DesktopWindowControlScriptServerEntry[],
+				Array.isArray( serverWindowControls )
+					? ( serverWindowControls as DesktopWindowControlServerEntry[] )
+					: undefined,
+			);
+			config.serverWindowControlScripts =
+				serverWindowControlScripts as DesktopConfig[ 'serverWindowControlScripts' ];
+			if ( Array.isArray( serverWindowControls ) ) {
+				config.serverWindowControls =
+					serverWindowControls as DesktopConfig[ 'serverWindowControls' ];
+			}
+		}
+		if ( Array.isArray( serverWindowSlotScripts ) ) {
+			void syncServerWindowSlots(
+				serverWindowSlotScripts as DesktopWindowSlotScriptServerEntry[],
+				Array.isArray( serverWindowSlots )
+					? ( serverWindowSlots as DesktopWindowSlotServerEntry[] )
+					: undefined,
+			);
+			config.serverWindowSlotScripts =
+				serverWindowSlotScripts as DesktopConfig[ 'serverWindowSlotScripts' ];
+			if ( Array.isArray( serverWindowSlots ) ) {
+				config.serverWindowSlots =
+					serverWindowSlots as DesktopConfig[ 'serverWindowSlots' ];
+			}
+		}
+		if ( Array.isArray( serverWindowChromeScripts ) ) {
+			void syncServerWindowChromes(
+				serverWindowChromeScripts as DesktopWindowChromeScriptServerEntry[],
+				Array.isArray( serverWindowChromes )
+					? ( serverWindowChromes as DesktopWindowChromeServerEntry[] )
+					: undefined,
+			);
+			config.serverWindowChromeScripts =
+				serverWindowChromeScripts as DesktopConfig[ 'serverWindowChromeScripts' ];
+			if ( Array.isArray( serverWindowChromes ) ) {
+				config.serverWindowChromes =
+					serverWindowChromes as DesktopConfig[ 'serverWindowChromes' ];
+			}
 		}
 
 		// Unfocus-effect sync — same shape. Loads plugin effect scripts

@@ -77,7 +77,7 @@ const VERSION_PARAMS = new Set( [ 'ver' ] );
  * @param url URL to key, absolute or document-relative.
  * @return The key, or `null` for an unparsable or path-less URL.
  */
-function scriptIdentity( url: string ): string | null {
+export function scriptIdentity( url: string ): string | null {
 	let parsed: URL;
 	try {
 		parsed = new URL( url, document.baseURI );

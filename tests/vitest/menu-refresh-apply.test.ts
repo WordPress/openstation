@@ -70,6 +70,10 @@ function makeDeps( overrides: Partial< MenuRefreshDeps > = {} ): {
 		settingsTabs: ReturnType< typeof vi.fn >;
 		titleBarButtons: ReturnType< typeof vi.fn >;
 		windowActions: ReturnType< typeof vi.fn >;
+		windowThemes: ReturnType< typeof vi.fn >;
+		windowControls: ReturnType< typeof vi.fn >;
+		windowSlots: ReturnType< typeof vi.fn >;
+		windowChromes: ReturnType< typeof vi.fn >;
 		games: ReturnType< typeof vi.fn >;
 	};
 	renderIcons: ReturnType< typeof vi.fn >;
@@ -86,6 +90,10 @@ function makeDeps( overrides: Partial< MenuRefreshDeps > = {} ): {
 		settingsTabs: vi.fn().mockResolvedValue( undefined ),
 		titleBarButtons: vi.fn().mockResolvedValue( undefined ),
 		windowActions: vi.fn().mockResolvedValue( undefined ),
+		windowThemes: vi.fn().mockResolvedValue( undefined ),
+		windowControls: vi.fn().mockResolvedValue( undefined ),
+		windowSlots: vi.fn().mockResolvedValue( undefined ),
+		windowChromes: vi.fn().mockResolvedValue( undefined ),
 		unfocusEffects: vi.fn().mockResolvedValue( undefined ),
 		windowLinkRenderers: vi.fn().mockResolvedValue( undefined ),
 		dockRailRenderers: vi.fn().mockResolvedValue( undefined ),
@@ -105,6 +113,10 @@ function makeDeps( overrides: Partial< MenuRefreshDeps > = {} ): {
 		syncServerSettingsTabs: syncs.settingsTabs,
 		syncServerTitleBarButtons: syncs.titleBarButtons,
 		syncServerWindowActions: syncs.windowActions,
+		syncServerWindowThemes: syncs.windowThemes,
+		syncServerWindowControls: syncs.windowControls,
+		syncServerWindowSlots: syncs.windowSlots,
+		syncServerWindowChromes: syncs.windowChromes,
 		syncServerUnfocusEffects: syncs.unfocusEffects,
 		syncServerWindowLinkRenderers: syncs.windowLinkRenderers,
 		syncServerDockRailRenderers: syncs.dockRailRenderers,
@@ -620,6 +632,28 @@ describe( 'menu-refresh-apply.createApplyPayload', () => {
 		expect( syncs.windowActions ).toHaveBeenCalledWith( scripts );
 		expect( config.serverWindowActionScripts ).toBe( scripts );
 	} );
+
+	test.each( [
+		[ 'windowThemes', 'serverWindowThemeScripts', 'serverWindowThemes' ],
+		[ 'windowControls', 'serverWindowControlScripts', 'serverWindowControls' ],
+		[ 'windowSlots', 'serverWindowSlotScripts', 'serverWindowSlots' ],
+		[ 'windowChromes', 'serverWindowChromeScripts', 'serverWindowChromes' ],
+	] as const )( '%s: %s and %s reach the sync', ( sync, scriptsKey, entriesKey ) => {
+		const { deps, syncs, config } = makeDeps();
+		const apply = createApplyPayload( deps );
+
+		const scripts = [ { handle: 'plugin-f', scriptUrl: 'f.js' } ];
+		const entries = [ { id: 'plugin-f/one', scriptHandle: 'plugin-f' } ];
+		apply( {
+			dockItems: [ ...MIN_DOCK ],
+			[ scriptsKey ]: scripts,
+			[ entriesKey ]: entries,
+		} );
+
+		expect( syncs[ sync ] ).toHaveBeenCalledWith( scripts, entries );
+		expect( config[ scriptsKey ] ).toBe( scripts );
+		expect( config[ entriesKey ] ).toBe( entries );
+	} );
 } );
 
 // End-to-end live-refresh — REAL Dock instance, REAL DOM, real
@@ -687,6 +721,10 @@ describe( 'menu-refresh-apply.createApplyPayload — end-to-end with real Dock',
 			syncServerSettingsTabs: noop,
 			syncServerTitleBarButtons: noop,
 			syncServerWindowActions: noop,
+			syncServerWindowThemes: noop,
+			syncServerWindowControls: noop,
+			syncServerWindowSlots: noop,
+			syncServerWindowChromes: noop,
 			syncServerUnfocusEffects: noop,
 			syncServerWindowLinkRenderers: noop,
 			syncServerDockRailRenderers: noop,

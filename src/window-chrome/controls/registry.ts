@@ -194,9 +194,8 @@ export function unregisterWindowControl( id: string ): void {
 }
 
 /**
- * Bulk teardown — drop every control whose `owner` matches. Used by
- * chrome server-sync on plugin deactivation. Built-ins (no `owner`)
- * are never affected.
+ * Bulk teardown — drop every control whose `owner` matches. Built-ins
+ * (no `owner`) are never affected.
  */
 export function unregisterWindowControlsByOwner( owner: string ): number {
 	if ( ! owner ) {

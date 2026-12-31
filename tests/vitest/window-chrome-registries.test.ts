@@ -52,6 +52,7 @@ import {
 
 import {
 	registerWindowChrome,
+	unregisterWindowChrome,
 	unregisterWindowChromesByOwner,
 	listWindowChromes,
 	getWindowChrome,
@@ -61,6 +62,7 @@ import {
 
 import { RegistrationError } from '../../src/registration-errors';
 import { Window } from '../../src/window';
+import { addScreenMetaButtons } from '../../src/window/iframe-bridge';
 
 /**
  * Fake window — the registries only call `match( window )`, so any
@@ -667,5 +669,75 @@ describe( 'a window that was open before the plugin registered', () => {
 		win.setAppearanceChrome( 'acme/mac' );
 		win.destroy();
 		expect( handle.destroy ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	test( 'goes back to the standard title bar when its chrome is unregistered', () => {
+		const titleBar = win.element.querySelector( '.os-window__titlebar' )!;
+		const standard = Array.from( titleBar.children );
+		const destroy = vi.fn();
+		// The render of docs/examples/custom-chrome.md: it empties the bar.
+		registerWindowChrome( {
+			id: 'acme/mac',
+			match: everyWindow,
+			render: () => {
+				titleBar.innerHTML = '<b>Mac</b>';
+				return { destroy };
+			},
+		} );
+		expect( titleBar.textContent ).toBe( 'Mac' );
+		// What happens while the standard bar is out has to show on it.
+		win.setTitle( 'Pages' );
+		addScreenMetaButtons( win, [ 'help' ] );
+		registerWindowControl( {
+			id: 'acme/pin',
+			label: 'Pin',
+			icon: 'dashicons-sticky',
+			placement: 'controls',
+			match: everyWindow,
+			onClick: () => {},
+		} );
+
+		unregisterWindowChrome( 'acme/mac' );
+		expect( destroy ).toHaveBeenCalledTimes( 1 );
+		expect( Array.from( titleBar.children ) ).toEqual( standard );
+		expect( titleBar.querySelector( '.os-window__title' )!.textContent ).toBe( 'Pages' );
+		expect( titleBar.querySelector( '.os-window__controls [aria-label="Pin"]' ) ).not.toBeNull();
+		expect( titleBar.querySelector( '[data-panel="help"]' ) ).not.toBeNull();
+	} );
+
+	test( 'swaps its chrome when another one is registered under the id', () => {
+		const titleBar = win.element.querySelector( '.os-window__titlebar' )!;
+		const destroy = vi.fn();
+		const wear = ( name: string ) =>
+			registerWindowChrome( {
+				id: 'acme/mac',
+				match: everyWindow,
+				render: () => {
+					titleBar.innerHTML = `<b>${ name }</b>`;
+					return { destroy: () => destroy( name ) };
+				},
+			} );
+		wear( 'Mac' );
+		wear( 'Next' );
+		expect( titleBar.textContent ).toBe( 'Next' );
+		expect( destroy.mock.calls ).toEqual( [ [ 'Mac' ] ] );
+
+		// A chrome that this window does not wear is none of its business.
+		registerWindowChrome( { id: 'acme/other', match: everyWindow, render: vi.fn() } );
+		expect( destroy ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	test( 'keeps the standard title bar when its chrome breaks halfway', () => {
+		const titleBar = win.element.querySelector( '.os-window__titlebar' )!;
+		const standard = Array.from( titleBar.children );
+		registerWindowChrome( {
+			id: 'acme/mac',
+			match: everyWindow,
+			render: () => {
+				titleBar.innerHTML = '';
+				throw new Error( 'no title bar for you' );
+			},
+		} );
+		expect( Array.from( titleBar.children ) ).toEqual( standard );
 	} );
 } );

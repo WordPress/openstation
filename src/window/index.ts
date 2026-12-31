@@ -75,15 +75,16 @@ import { slotForTileId } from '../desktop-themes/slots';
 import { subscribeWindowSlots } from './../window-chrome/slots/registry';
 import { paintWindowSlots } from './../window-chrome/slots/render';
 import {
+	getWindowChrome,
 	subscribeWindowChromes,
 	type ChromeRenderHandle,
+	type WindowChromeDef,
 } from './../window-chrome/chrome/registry';
 import {
 	captureChromeState,
 	CUSTOM_CHROME_CLASS,
 	mountWindowChrome,
 	resolveChromeId,
-	STANDARD_CHROME_ID,
 } from './../window-chrome/chrome/apply';
 
 /**
@@ -253,6 +254,14 @@ export class Window {
 	public _titleBar: HTMLElement;
 	/** @internal */
 	public _titleEl: HTMLElement;
+	/**
+	 * Where the Screen Options and Help buttons go. Held, not looked
+	 * up, because a custom chrome may have taken it out of the title bar
+	 * when the page says which panels it has.
+	 *
+	 * @internal
+	 */
+	public _screenMetaEl: HTMLElement | null;
 
 	/**
 	 * In-flight async operation count. `markActivityStart()` /
@@ -485,11 +494,21 @@ export class Window {
 	public _chromeHandle: ChromeRenderHandle | null = null;
 
 	/**
-	 * Id of the chrome currently mounted (or `'core/standard'`).
+	 * Registration of the custom chrome currently mounted, if any.
 	 *
 	 * @internal
 	 */
-	public _chromeId: string = STANDARD_CHROME_ID;
+	private _chromeDef: WindowChromeDef | null = null;
+
+	/**
+	 * The standard title bar's own nodes, kept while a custom chrome is
+	 * mounted. A chrome may empty the title bar, and these carry the
+	 * listeners bound at construction, so the way back is to put the
+	 * same nodes in again.
+	 *
+	 * @internal
+	 */
+	private _standardTitleBar: ChildNode[] = [];
 
 	/**
 	 * Unsubscribe handle for the chrome registry. Cleared on close.
@@ -745,6 +764,7 @@ export class Window {
 			: ( this.element.querySelector( '.os-window__iframe' ) as HTMLIFrameElement );
 		this._titleBar = this.element.querySelector( '.os-window__titlebar' ) as HTMLElement;
 		this._titleEl = this.element.querySelector( '.os-window__title' ) as HTMLElement;
+		this._screenMetaEl = this.element.querySelector( '.os-window__screen-meta' );
 		this._boundOnMessage = ( e: MessageEvent ) => handleWindowMessage( this, e );
 
 		this.bindEvents();
@@ -808,9 +828,9 @@ export class Window {
 			if ( this._isDestroyed ) {
 				return;
 			}
-			// Only swap when the resolved id actually changed.
-			const next = resolveChromeId( this );
-			if ( next !== this._chromeId ) {
+			// Only swap when it resolves to another registration, which
+			// can have the id of the one that is on.
+			if ( getWindowChrome( resolveChromeId( this ) ) !== this._chromeDef ) {
 				this.remountWindowChrome();
 			}
 		} );
@@ -1740,6 +1760,23 @@ export class Window {
 	}
 
 	/**
+	 * Put the standard title bar's nodes back after a custom chrome.
+	 * They were out of the document while the registries, the desktop
+	 * theme and the window state moved on, so they are painted again.
+	 *
+	 * @internal
+	 */
+	public restoreStandardTitleBar(): void {
+		this._titleBar.replaceChildren( ...this._standardTitleBar );
+		this.renderCustomTitleBarButtons();
+		this.repaintWindowControls();
+		this.repaintWindowSlots();
+		// After the slots, whose own copy of the icon is the first one.
+		this.repaintThemedChrome();
+		this._paintActivityIndicator();
+	}
+
+	/**
 	 * Tear down the active custom chrome (if any) and mount the
 	 * resolved one. No-op when both old and new resolve to
 	 * `'core/standard'`. Idempotent.
@@ -1754,19 +1791,17 @@ export class Window {
 				// Plugin teardown failures shouldn't block remount.
 			}
 			this._chromeHandle = null;
+			this.restoreStandardTitleBar();
 		}
 		// Drop the marker class while no chrome is mounted — the
 		// default chrome should be visible during the brief window
 		// between teardown and the next mount. `mountWindowChrome`
 		// re-adds the class on success.
 		this.element.classList.remove( CUSTOM_CHROME_CLASS );
+		this._standardTitleBar = Array.from( this._titleBar.childNodes );
 		const mounted = mountWindowChrome( this );
-		if ( mounted ) {
-			this._chromeHandle = mounted.handle;
-			this._chromeId = mounted.id;
-		} else {
-			this._chromeId = STANDARD_CHROME_ID;
-		}
+		this._chromeHandle = mounted?.handle ?? null;
+		this._chromeDef = mounted?.def ?? null;
 	}
 
 	/**

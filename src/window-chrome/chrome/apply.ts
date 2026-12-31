@@ -24,6 +24,7 @@ import {
 	getWindowChrome,
 	type ChromeRenderHandle,
 	type ChromeRenderState,
+	type WindowChromeDef,
 } from './registry';
 
 import type { Window as DesktopWindow } from '../../window';
@@ -52,7 +53,9 @@ export const CUSTOM_CHROME_CLASS = 'os-window--custom-chrome';
 /**
  * Resolve the chrome id for a window, passing it through the
  * `os.window.chrome.render` filter. Defaults to
- * `'core/standard'` when no override / filter intervenes.
+ * `'core/standard'` when no override / filter intervenes, and falls
+ * back to it when nothing is registered under the id. That is how a
+ * window learns that the chrome it wears has left the registry.
  *
  * @internal
  */
@@ -66,7 +69,7 @@ export function resolveChromeId( win: DesktopWindow ): string {
 		inline,
 		{ windowId: win.id, config: win.config },
 	);
-	return id;
+	return getWindowChrome( id ) ? id : STANDARD_CHROME_ID;
 }
 
 /**
@@ -92,7 +95,7 @@ export function captureChromeState( win: DesktopWindow ): ChromeRenderState {
  */
 export function mountWindowChrome(
 	win: DesktopWindow,
-): { id: string; handle: ChromeRenderHandle } | null {
+): { def: WindowChromeDef; handle: ChromeRenderHandle } | null {
 	const id = resolveChromeId( win );
 	if ( id === STANDARD_CHROME_ID ) {
 		return null;
@@ -127,10 +130,11 @@ export function mountWindowChrome(
 			state: captureChromeState( win ),
 		} );
 	} catch ( err ) {
-		// Plugin failed to render — pull the marker class so the
-		// default chrome becomes visible again rather than leaving
-		// the titlebar empty.
+		// Plugin failed to render — pull the marker class and put
+		// back what it may have taken out of the title bar already,
+		// so the default chrome becomes visible again.
 		win.element.classList.remove( CUSTOM_CHROME_CLASS );
+		win.restoreStandardTitleBar();
 		doAction( HOOKS.SHELL_ERROR, {
 			scope: 'window-chrome-render',
 			windowId: win.id,
@@ -144,5 +148,5 @@ export function mountWindowChrome(
 		layer: 'chrome',
 		chromeId: id,
 	} );
-	return { id, handle };
+	return { def, handle };
 }

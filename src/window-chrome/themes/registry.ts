@@ -82,8 +82,7 @@ export interface WindowThemeDef {
 	/**
 	 * Owner tag — typically the WordPress script handle that registered
 	 * the theme. When the chrome server-sync sees the handle leave the
-	 * payload (plugin deactivation), it calls
-	 * {@link unregisterWindowThemesByOwner} so the theme drops live.
+	 * payload (plugin deactivation), it unregisters the theme live.
 	 * Plugins that omit this stay registered until the next page reload
 	 * (graceful backwards-compat).
 	 */
@@ -182,8 +181,7 @@ export function unregisterWindowTheme( id: string ): void {
 
 /**
  * Bulk teardown — drop every theme whose `owner` matches. Returns the
- * number of removed entries. Called by the chrome server-sync when a
- * plugin deactivates without F5.
+ * number of removed entries.
  */
 export function unregisterWindowThemesByOwner( owner: string ): number {
 	if ( ! owner ) {

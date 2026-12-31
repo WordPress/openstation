@@ -62,6 +62,9 @@ When a theme should apply only to specific windows (the post editor, a single pl
 defined( 'ABSPATH' ) || exit;
 
 add_action( 'admin_enqueue_scripts', function () {
+    if ( ! function_exists( 'openstation_register_window_theme_script' ) ) {
+        return; // OpenStation is not active.
+    }
     wp_register_script(
         'gutenberg-neon-theme',
         plugins_url( 'theme.js', __FILE__ ),
@@ -70,8 +73,8 @@ add_action( 'admin_enqueue_scripts', function () {
         true
     );
     wp_enqueue_script( 'gutenberg-neon-theme' );
-} );
-openstation_register_window_theme_script( 'gutenberg-neon-theme' );
+    openstation_register_window_theme_script( 'gutenberg-neon-theme' );
+}, 5 ); // Before the shell harvests the payload at priority 10.
 ```
 
 **theme.js**
@@ -91,7 +94,7 @@ wp.os.whenReady( () => {
 } );
 ```
 
-The `owner` field is the WP script handle. When the plugin deactivates, the chrome server-sync drops this theme without requiring a page reload.
+The `owner` field is the WP script handle. When the plugin is deactivated, the shell drops this theme without a page reload.
 
 ---
 
@@ -176,12 +179,14 @@ A non-CSS-variable key (one that doesn't start with `--`) is rejected at registr
 
 ---
 
-## Live unregistration on deactivation
+## Live activation and deactivation
 
-When the plugin's WordPress script handle leaves the next live-refresh payload (deactivation), the chrome server-sync tears down the plugin's themes:
+Activating or deactivating the plugin updates every window without a page reload, the ones that are already open included:
 
-- Themes registered via PHP metadata (`openstation_register_window_theme()`) are dropped automatically — their handle ↔ id mapping is captured in the previous payload snapshot.
-- Themes registered from JS with `owner: '<script-handle>'` are also dropped automatically.
-- Themes registered from JS without `owner` survive until the next page reload (graceful backwards-compat).
+- **A theme declared with `openstation_register_window_theme()`** comes and goes with the plugin. When its label, tokens or priority change in PHP, the windows pick that up with the next live refresh.
+- **A script named with `openstation_register_window_theme_script()`**, or as the `script` of a declared theme, loads when the plugin is activated. On deactivation the shell drops the themes that carry `owner: '<script-handle>'`, and those whose `id` PHP declares with that `script`.
+- **A theme that a script registers with neither** survives until the next page reload.
 
-Open windows repaint live via the registry's subscribe fan-out — no F5 required.
+The page runs your script once. When the plugin is activated again in the same session, the shell brings back the themes it had dropped, and the script does not run a second time.
+
+Controls, slots and custom chromes work the same way, with their own `openstation_register_window_*()` functions.

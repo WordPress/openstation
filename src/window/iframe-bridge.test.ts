@@ -1510,7 +1510,8 @@ describe( 'iframe-bridge: adoptPageTitle', () => {
 describe( 'iframe-bridge: Screen Options and Help', () => {
 	test( 'the page says which panels it has, and which one is open', () => {
 		const win = mockWindow();
-		win.element.innerHTML = '<div class="os-window__screen-meta"></div>';
+		win._screenMetaEl = document.createElement( 'div' );
+		win.element.append( win._screenMetaEl );
 		document.body.append( win.iframe as HTMLIFrameElement );
 		const posted = vi
 			.spyOn( win.iframe!.contentWindow as globalThis.Window, 'postMessage' )

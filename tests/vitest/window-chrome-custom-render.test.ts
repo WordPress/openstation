@@ -40,6 +40,7 @@ function fakeWin( id: string, chromeId?: string ): unknown {
 		},
 		element: document.createElement( 'div' ),
 		state: 'normal',
+		restoreStandardTitleBar: () => {},
 	};
 }
 
@@ -76,7 +77,7 @@ describe( 'mountWindowChrome', () => {
 			win as Parameters< typeof mountWindowChrome >[ 0 ],
 		);
 		expect( mounted ).not.toBeNull();
-		expect( mounted!.id ).toBe( 'plug/macos' );
+		expect( mounted!.def.id ).toBe( 'plug/macos' );
 		expect( render ).toHaveBeenCalledTimes( 1 );
 		expect( render.mock.calls[ 0 ][ 0 ] ).toBe(
 			( win as { element: HTMLElement } ).element,
@@ -120,7 +121,7 @@ describe( 'mountWindowChrome', () => {
 		const mounted = mountWindowChrome(
 			win as Parameters< typeof mountWindowChrome >[ 0 ],
 		);
-		expect( mounted?.id ).toBe( 'plug/swapped' );
+		expect( mounted?.def.id ).toBe( 'plug/swapped' );
 	} );
 
 	test( 'fires os.window.chrome.applied with layer: chrome', () => {

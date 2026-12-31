@@ -47,7 +47,7 @@ wp.os.registerWindowChrome( {
 
 `render` MUST return `{ destroy }`; `update` is optional.
 
-The framework keeps the standard `.os-window__titlebar` element for you — pointer-down drag is bound on it, and removing/replacing the element entirely would break window dragging. Mutate its children instead.
+The framework keeps the standard `.os-window__titlebar` element for you — pointer-down drag is bound on it, and removing/replacing the element entirely would break window dragging. Mutate its children instead. You may empty it: when the window goes back to the standard chrome, the framework puts its own children in again.
 
 ---
 
@@ -64,6 +64,39 @@ wp.os.registerWindow( {
     render: ( body ) => { /* … */ },
 } );
 ```
+
+## Recipe — Ship a chrome in a plugin
+
+Name the script in PHP, and tag the registration with the same handle:
+
+```php
+add_action( 'admin_enqueue_scripts', function () {
+    if ( ! function_exists( 'openstation_register_window_chrome_script' ) ) {
+        return; // OpenStation is not active.
+    }
+    wp_register_script(
+        'my-plugin-chrome',
+        plugins_url( 'chrome.js', __FILE__ ),
+        array( 'openstation' ),
+        '1.0.0', true
+    );
+    wp_enqueue_script( 'my-plugin-chrome' );
+    openstation_register_window_chrome_script( 'my-plugin-chrome' );
+}, 5 ); // Before the shell harvests the payload at priority 10.
+```
+
+```js
+wp.os.whenReady( () => {
+    wp.os.registerWindowChrome( {
+        id:    'my-plugin/macos',
+        owner: 'my-plugin-chrome', // for live unregister on deactivation
+        match: ( win ) => true,
+        render: ( host, ctx ) => { /* … */ },
+    } );
+} );
+```
+
+Activating the plugin loads the script, and an open window that asks for `my-plugin/macos` puts it on at once. Deactivating it calls `destroy()` and gives that window its standard title bar back, both without a page reload. A chrome without `owner` leaves too when PHP declares its `id` with that `script`, through `openstation_register_window_chrome()`. See [Live activation and deactivation](./window-theme.md#live-activation-and-deactivation).
 
 ## Recipe — Swap chrome at runtime
 
@@ -109,7 +142,7 @@ wp.os.applyWindowChrome( 'edit-post', null );
 | Function | Purpose |
 |----------|---------|
 | `wp.os.registerWindowChrome( def )` | Register a chrome implementation. |
-| `wp.os.unregisterWindowChrome( id )` | Drop by id; windows fall back to `'core/standard'` on next paint. |
+| `wp.os.unregisterWindowChrome( id )` | Drop by id; windows that wear it fall back to `'core/standard'` at once. |
 | `wp.os.listWindowChromes()` | Snapshot of registered chromes. |
 | `wp.os.applyWindowChrome( windowId, chromeId )` | Set / clear at runtime. |
 | `WindowConfig.appearance.chrome` | Pick at window-registration time. |
