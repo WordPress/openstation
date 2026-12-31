@@ -448,15 +448,26 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 		$this->assertNotContains( $answer, wp_list_pluck( $thread['rows'], 'id' ) );
 		$this->assertContains( $held, wp_list_pluck( $thread['rows'], 'id' ) );
 
-		$allowed = array( 'include' => array( $root, $held ), 'status' => 'any', '_fields' => 'id' );
+		$allowed = array( 'include' => array( $answer, $held ), 'status' => 'any', '_fields' => 'id,parent' );
 		$added   = OpenStation\Apps\Comments\left_out( get_comment( $held ), array(), $allowed );
-		$this->assertEqualSets( array( $root, $held ), wp_list_pluck( $added, 'id' ) );
+		$this->assertEqualSets( array( $answer, $held ), wp_list_pluck( $added, 'id' ) );
 
 		// One of the first thousand, moved under a comment that is not.
 		$first = (int) get_comments( array( 'post_id' => self::$post_id, 'order' => 'ASC', 'number' => 1, 'fields' => 'ids' ) )[0];
 		wp_update_comment( array( 'comment_ID' => $first, 'comment_parent' => $root ) );
 		$thread = $this->dispatch( 'select', array( 'tab' => 'mine' ), array( 'id' => $first ) )['data']['thread'];
 		$this->assertContains( $root, wp_list_pluck( $thread['rows'], 'id' ) );
+
+		// The way up ends at a comment that the viewer may not read: the picked one, the one above it, or one further up.
+		$mine  = array( 'user_id' => self::$contributor_id );
+		$own   = $this->comment( self::$post_id, '0', $held, $mine );
+		$below = $this->comment( self::$post_id, '0', $own, $mine );
+		$query = array( 'status' => 'any', '_fields' => 'id,parent' );
+		wp_set_current_user( self::$contributor_id );
+		foreach ( array( $held => array(), $own => array( $own ), $below => array( $own, $below ) ) as $id => $shown ) {
+			$added = OpenStation\Apps\Comments\left_out( get_comment( $id ), array(), $query );
+			$this->assertEqualSets( $shown, wp_list_pluck( $added, 'id' ) );
+		}
 	}
 
 	/**

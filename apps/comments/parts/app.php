@@ -289,8 +289,8 @@ function thread( $selected ) {
 /**
  * The selected comment and the ones above it that a cut thread left out,
  * so that what was picked shows with what it answers. The way up ends at
- * a parent that is gone or on another post, and at the 100 comments that
- * one request brings.
+ * a parent that is gone, on another post or not in the collection's
+ * answer, and at the 100 comments that one request brings.
  *
  * @param \WP_Comment         $comment The selected comment.
  * @param array<int,mixed>    $rows    The thread.
@@ -316,7 +316,22 @@ function left_out( \WP_Comment $comment, array $rows, array $query ) {
 	}
 	$query['include'] = array_values( $ids );
 	$query['page']    = 1;
-	return \openstation_app_rest_page( 'wp/v2/comments', $query )['items'];
+	$found            = \openstation_app_rest_page( 'wp/v2/comments', $query )['items'];
+
+	// Nothing from above a comment that the viewer may not read.
+	$parents = array_column( array_merge( $rows, $found ), 'parent', 'id' );
+	$reached = array();
+	for ( $id = $path[0]; isset( $parents[ $id ] ) && ! isset( $reached[ $id ] ); $id = $parents[ $id ] ) {
+		$reached[ $id ] = true;
+	}
+	return array_values(
+		array_filter(
+			$found,
+			static function ( $row ) use ( $reached ) {
+				return isset( $reached[ $row['id'] ] );
+			}
+		)
+	);
 }
 
 /**
