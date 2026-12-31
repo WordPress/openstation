@@ -197,12 +197,13 @@ describe.each( [
 		expect( ids( list() ) ).toEqual( [ 'acme/declared', 'acme/first', 'acme/owned' ] );
 	} );
 
-	describe( 'when another script declared their id', () => {
+	describe( 'when a script ran as a dependency of another', () => {
 		const other = { handle: 'other-script', scriptUrl: 'https://example.test/other.js' };
 		const slow = { handle: 'slow-script', scriptUrl: 'https://example.test/slow.js' };
 		let finish = (): void => {};
 
-		// `other-script` has run as a dependency of `acme-script`.
+		// `other-script` ran before `acme-script`, and registered the id
+		// that PHP declares with `acme-script`.
 		beforeEach( () => {
 			for ( const { scriptUrl } of [ SCRIPT, other ] ) {
 				const tag = document.createElement( 'script' );
@@ -227,6 +228,16 @@ describe.each( [
 			finish();
 			await Promise.all( [ arriving, leaving ] );
 			expect( ids( list() ) ).toEqual( [ 'acme/declared' ] );
+		} );
+
+		test( 'leave at once, not when the last script is in', async () => {
+			const run = sync();
+			const arriving = run( [ SCRIPT, slow, other ], [ entry ] );
+			await new Promise( ( resolve ) => setTimeout( resolve ) );
+			const leaving = run( [], [] );
+			expect( list() ).toEqual( [] );
+			finish();
+			await Promise.all( [ arriving, leaving ] );
 		} );
 
 		test( 'come back with their owner after both left at once', async () => {
@@ -292,6 +303,21 @@ describe( 'a window theme declared in PHP alone', () => {
 
 		await run( [], [ declared ] );
 		expect( listWindowThemes()[ 0 ].tokens ).toEqual( red.tokens );
+	} );
+
+	test( 'stays when a script that replaces it arrives after its own plugin left', async () => {
+		vi.spyOn( loader, 'loadVendorScript' ).mockImplementation( async () => {
+			await Promise.resolve();
+			registerWindowTheme( {
+				id: 'acme/red',
+				owner: HANDLE,
+				tokens: { '--x': 'script' },
+				match: everyWindow,
+			} );
+		} );
+		const run = createWindowThemeRegistrySync();
+		await Promise.all( [ run( [ SCRIPT ], [ red ] ), run( [], [ red ] ) ] );
+		expect( listWindowThemes().map( ( def ) => def.tokens ) ).toEqual( [ red.tokens ] );
 	} );
 } );
 

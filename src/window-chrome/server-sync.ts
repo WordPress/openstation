@@ -46,8 +46,9 @@ interface SyncedRegistry<
 	register: ( def: Def ) => void;
 	unregister: ( id: string ) => void;
 	/**
-	 * Registers what the PHP entries say without any script. Runs once
-	 * the departed scripts are out and before a new one loads.
+	 * Registers what the PHP entries say without any script. Runs each
+	 * time after departed scripts are out, so it has to put back what
+	 * one of them had replaced, and to leave alone what did not change.
 	 */
 	applyDeclared?: ( entries: Declared[] ) => void;
 }
@@ -75,6 +76,8 @@ export function createWindowRegistrySync<
 	const active = new Set< string >();
 	/** Script handle => what it had registered when it last left. */
 	const setAside = new Map< string, Def[] >();
+	/** The PHP entries of the newest payload. */
+	let phpEntries: Declared[] = [];
 	/** Entry id => the script handle it was declared with. */
 	let declaredWith = new Map< string, string >();
 
@@ -129,15 +132,17 @@ export function createWindowRegistrySync<
 	};
 
 	return async ( scripts, declared ) => {
+		const previous = wanted;
 		wanted = new Set( scripts.map( ( entry ) => entry.handle ) );
 		wanted.forEach( ( handle ) => known.add( handle ) );
-		for ( const handle of Array.from( active ) ) {
+		for ( const handle of previous ) {
 			if ( ! wanted.has( handle ) ) {
 				leave( handle, declaredWith );
 			}
 		}
 
 		if ( declared ) {
+			phpEntries = declared;
 			declaredWith = new Map(
 				declared
 					.filter( ( entry ) => entry.id && entry.scriptHandle )
@@ -159,6 +164,7 @@ export function createWindowRegistrySync<
 				// The plugin was deactivated during this loop. Its script may
 				// have run even so, on its own or as a dependency of another.
 				leave( handle, declaredHere );
+				registry.applyDeclared?.( phpEntries );
 			}
 		}
 	};
