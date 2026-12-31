@@ -397,11 +397,10 @@ export function bootAuthRecovery( opts: AuthRecoveryOpts = {} ): void {
 	heartbeat.subscribe( AUTH_FIELD, checkUid );
 
 	// A chromeless iframe's heartbeat saw the re-auth before ours
-	// did (each iframe ticks on its own schedule). Trust it enough
-	// to start recovery even if we never observed the outage — the
-	// stale-nonce gap is real even when the parent dodged the
-	// expired window entirely. `runRecovery`'s own cooldown absorbs
-	// the one-message-per-open-window fan-in.
+	// did (each iframe ticks on its own schedule). Trust it that
+	// there was an outage, even if we never observed it, and ask for
+	// a tick: recovery starts there, with the fresh nonces that it
+	// brings. A message right behind a recovery is about the same login.
 	messageListener = ( ev: MessageEvent ) => {
 		if ( ev.origin !== window.location.origin ) {
 			return;
@@ -410,8 +409,12 @@ export function bootAuthRecovery( opts: AuthRecoveryOpts = {} ): void {
 		if ( ! data || typeof data !== 'object' ) {
 			return;
 		}
-		if ( data.type === 'os-reauth-detected' ) {
-			runRecovery();
+		if (
+			data.type === 'os-reauth-detected' &&
+			Date.now() - lastRecoveryAt >= RECOVERY_COOLDOWN_MS
+		) {
+			sawLoggedOut = true;
+			forceTickSoon();
 		}
 	};
 	window.addEventListener( 'message', messageListener );

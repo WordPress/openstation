@@ -3378,10 +3378,12 @@
 	 * Fix: watch jQuery's `heartbeat-tick`. If we ever see
 	 * `wp-auth-check: false` and then later see the same field flip
 	 * back to `true`, the user re-authed mid-session and every
-	 * cached nonce in this iframe is stale — reload so they
-	 * regenerate from the fresh session. The parent is not told: its
-	 * own heartbeat sees the new login too, and brings the fresh
-	 * nonces that its recovery (`src/auth-recovery/index.ts`) needs.
+	 * cached nonce in this iframe is stale and only a reload brings
+	 * fresh ones. The shell reloads every window when it recovers
+	 * (`src/auth-recovery/index.ts`), so tell it, and leave the
+	 * reload to it: with two that reload, one login asks twice about
+	 * unsaved text. Only a page that the shell can't reach, such as
+	 * the block editor that Chrome isolates, reloads itself.
 	 *
 	 * If jQuery never loads on this page (rare — most admin screens
 	 * pull it for heartbeat already), this block is a no-op.
@@ -3404,8 +3406,24 @@
 				}
 				if ( sawLoggedOut && data[ 'wp-auth-check' ] === true ) {
 					sawLoggedOut = false;
-					try { window.location.reload(); } catch ( _err ) { /* swallow */ }
+					var shell = null;
+					try {
+						shell = window.top.document.getElementById( 'os-shell' );
+					} catch ( _err ) { /* out of reach, both ways */ }
+					if ( shell ) {
+						window.top.postMessage(
+							{ type: 'os-reauth-detected' },
+							window.location.origin
+						);
+					} else {
+						window.location.reload();
+					}
 				}
+			} );
+			// The shell can be the first to know. Still here after its
+			// reload, the user chose to keep the page: don't ask again.
+			window.addEventListener( 'beforeunload', function () {
+				sawLoggedOut = false;
 			} );
 		}
 		attach();
