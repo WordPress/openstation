@@ -200,7 +200,7 @@ function loadMoreRow( ctx: Ctx, ui: UiState ): TemplateResult {
 	const more = (): void => {
 		ui.loadingMore = true;
 		ctx.repaint();
-		void ctx.dispatch( 'page', { page: ctx.state.page + 1 } ).finally( () => {
+		void ctx.dispatch( 'page', { page: ui.list.nextPage } ).finally( () => {
 			ui.loadingMore = false;
 			ctx.repaint();
 		} );

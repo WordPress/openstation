@@ -66,6 +66,15 @@ function payload( State $state, Os $os ) {
 		$state->set( 'footprint', 0 )->set( 'fpName', '' );
 		$fp = 0;
 	}
+	// Another folder, search or order is another list, and a list starts at
+	// its first page. The page number may still be the last list's: the
+	// window sends its whole state with every request, so any of them can
+	// be the first to carry the new search.
+	$list_key = implode( '|', array( $state->get( 'section' ), $state->get( 'query' ), $state->get( 'sort' ) ) );
+	if ( '' !== $state->get( 'listKey' ) && $state->get( 'listKey' ) !== $list_key ) {
+		$state->set( 'page', 1 );
+	}
+	$state->set( 'listKey', $list_key );
 	$is_post   = $section && 'post' === $section['kind'] && empty( $section['flat'] );
 	$is_agents = $section && 'agent' === $section['kind'];
 	$choices   = $is_post ? edit_choices() : array(

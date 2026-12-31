@@ -243,6 +243,8 @@ export interface AppState extends Record< string, unknown > {
 	fpName: string;
 	query: string;
 	page: number;
+	/** Which list `page` is a page of. Only the server sets it. */
+	listKey: string;
 	sort: string;
 	selected: number[];
 	/** How a section lists: the tile canvas or the sortable table. */
@@ -476,8 +478,10 @@ export interface UiState {
 	zoom: boolean;
 	/** The list view's column chooser, open at these coordinates. */
 	columnsMenu: { x: number; y: number } | null;
-	/** After a view switch: scroll the open / selected row into sight once. */
+	/** After a view switch or another list: scroll the open / selected row into sight once. */
 	revealSelection: boolean;
+	/** The `listKey` of the list last drawn, to notice another one. */
+	shownList: string;
 	/**
 	 * The framework's infinitely scrolled list: page accumulation,
 	 * the one-page-per-gesture sentinel, skeletons, the short-list
@@ -529,6 +533,7 @@ function freshUi(): UiState {
 		zoom: false,
 		columnsMenu: null,
 		revealSelection: false,
+		shownList: '',
 		list: createPagedList< ListItem >(),
 		abilityQuery: '',
 		abilityOpen: new Map(),

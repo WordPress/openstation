@@ -131,6 +131,41 @@ describe( 'createPagedList', () => {
 			expect( h.loads ).toEqual( [ 2, 2 ] );
 		} );
 
+		it( 'arms a new list, whose first page may leave nothing to scroll', async () => {
+			const h = harness();
+			intersect( [ { isIntersecting: true } ] );
+			h.done();
+			await new Promise( ( r ) => setTimeout( r, 0 ) );
+			h.list.accumulate( 'k|search', page( [ 9 ], { pages: 3, page: 1, total: 60 } ) );
+			intersect( [ { isIntersecting: true } ] );
+			expect( h.loads ).toEqual( [ 2, 2 ] );
+		} );
+
+		it( 'asks for a page that was left out between two others', () => {
+			const h = harness();
+			h.list.accumulate( 'k', page( [ 3 ], { pages: 3, page: 3, total: 60 } ) );
+			intersect( [ { isIntersecting: true } ] );
+			expect( h.loads ).toEqual( [ 2 ] );
+			h.list.accumulate( 'k', page( [ 2 ], { pages: 3, page: 2, total: 60 } ) );
+			expect( h.list.hasMore() ).toBe( false );
+		} );
+
+		it( 'asks for the first page when only a later one is there', () => {
+			const h = harness();
+			h.list.accumulate( '', null );
+			expect( h.list.hasMore() ).toBe( false );
+			h.list.accumulate( 'k', page( [ 3 ], { pages: 3, page: 3, total: 60 } ) );
+			intersect( [ { isIntersecting: true } ] );
+			expect( h.loads ).toEqual( [ 1 ] );
+		} );
+
+		it( 'loads nothing past the last page, also when the old list was scrolled', () => {
+			const h = harness();
+			h.list.accumulate( 'k|search', page( [ 9 ] ) );
+			intersect( [ { isIntersecting: true } ] );
+			expect( h.loads ).toEqual( [] );
+		} );
+
 		it( 'sizes ghosts to the incoming page while it is absent', () => {
 			const h = harness();
 			intersect( [ { isIntersecting: true } ] );

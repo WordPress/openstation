@@ -16,7 +16,7 @@
  *   // in updated(), each paint: ui.list.sync( {
  *   //     sentinel: ctx.root.querySelector( '[data-my-sentinel]' ),
  *   //     canvas, // the scrolling element
- *   //     load: () => ctx.dispatch( 'more' ),
+ *   //     load: () => ctx.dispatch( 'more', { page: ui.list.nextPage } ),
  *   //     repaint: () => ctx.repaint(),
  *   // } );
  *   // in mounted()'s teardown:  ui.list.dispose();
@@ -57,7 +57,9 @@ export interface PagedList< T > {
 	readonly pageCount: number;
 	/** The page a load is fetching, 0 when none. */
 	readonly loadingPage: number;
-	/** Whether pages remain beyond the ones loaded. */
+	/** The first page that is not loaded: the one to ask the server for. */
+	readonly nextPage: number;
+	/** Whether the server has a page that is not loaded. */
 	hasMore(): boolean;
 	/**
 	 * How many skeleton placeholders to render for the incoming page —
@@ -108,15 +110,25 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 		return out;
 	};
 
-	const hasMore = (): boolean => pageCount > Math.max( ...Array.from( pages.keys() ), 1 );
+	// The first page that is not loaded, not the one after the highest:
+	// answers that wait behind each other can leave a page out between two.
+	const nextPage = (): number => {
+		let next = 1;
+		while ( pages.has( next ) ) {
+			next++;
+		}
+		return next;
+	};
+
+	const hasMore = (): boolean => pages.size > 0 && pageCount >= nextPage();
 
 	const onIntersect = ( entries: IntersectionObserverEntry[] ): void => {
-		if ( ! entries.some( ( entry ) => entry.isIntersecting ) || loading || ! armed ) {
+		if ( ! entries.some( ( entry ) => entry.isIntersecting ) || loading || ! armed || ! hasMore() ) {
 			return;
 		}
 		armed = false;
 		loading = true;
-		loadingPage = Math.max( 1, ...Array.from( pages.keys() ) ) + 1;
+		loadingPage = nextPage();
 		// Repaint now so the skeletons appear while the page loads.
 		repaint();
 		void load().finally( () => {
@@ -138,6 +150,9 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 			if ( cacheKey !== key ) {
 				cacheKey = key;
 				pages.clear();
+				// Armed as on the first open. The scroll that re-arms may
+				// never come when the first page barely fills the canvas.
+				armed = true;
 			}
 			pages.set( list.page, list.items );
 			total = list.total;
@@ -153,6 +168,9 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 		},
 		get loadingPage() {
 			return loadingPage;
+		},
+		get nextPage() {
+			return nextPage();
 		},
 		hasMore,
 		ghosts( perPage ) {

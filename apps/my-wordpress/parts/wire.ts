@@ -50,7 +50,7 @@ import { isMobileStamped } from '../../../src/mode/stamp';
 import type { DragBridgePayload } from '../../../src/drag-bridge';
 import { shell, uiOf, type Ctx, type ListItem, type SectionDef } from './types';
 import { closePreview, previewDetail } from './optimistic';
-import { sectionOf } from './helpers';
+import { listKey, sectionOf } from './helpers';
 import { agentsMountIdOf, agentsRosterStamp, openChatWindow } from './agents';
 
 /**
@@ -572,19 +572,28 @@ export function afterRender( ctx: Ctx ): void {
 	// Agents wiring: drop targets, drag-out, the face backfill, the
 	// roster signal, the create-then-chat hand-off.
 	agentsAfterRender( ctx );
+	// The scrolling element of either view: the tile grid or the list
+	// view's table wrapper, both wear `.os-mywp__canvas`.
+	const canvas = ctx.root.querySelector< HTMLElement >( '.os-mywp__canvas' );
+	// Another list starts at its top, not where the last one was left:
+	// down there it would also load page after page. An item that is
+	// still open or selected comes back into sight below.
+	if ( canvas && ctx.data.list && ui.shownList !== listKey( ctx.state ) ) {
+		ui.shownList = listKey( ctx.state );
+		canvas.scrollTop = 0;
+		ui.revealSelection = true;
+	}
 	// Re-wire the framework's paged list to the freshly rendered DOM:
 	// the sentinel (the render may have replaced it), the scrolling
 	// canvas, and what "load the next page" means here.
 	ui.list.sync( {
 		sentinel: ctx.root.querySelector( '[data-mywp-sentinel]' ),
-		// The scrolling element of either view — the tile grid or the
-		// list view's table wrapper — both wear `.os-mywp__canvas`.
-		canvas: ctx.root.querySelector< HTMLElement >( '.os-mywp__canvas' ),
-		load: () => ctx.dispatch( 'more' ),
+		canvas,
+		load: () => ctx.dispatch( 'more', { list: listKey( ctx.state ), page: ui.list.nextPage } ),
 		repaint: () => ctx.repaint(),
 	} );
-	// A view switch keeps the selection; bring it into sight in the
-	// other costume — the open item first, else the first selected.
+	// A view switch or another order keeps the item; bring it into
+	// sight where it is now: the open item first, else the first selected.
 	if ( ui.revealSelection ) {
 		ui.revealSelection = false;
 		const target = ctx.state.item > 0 ? ctx.state.item : ( ctx.state.selected[ 0 ] ?? 0 );

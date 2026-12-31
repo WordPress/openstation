@@ -20,6 +20,7 @@ function state( over: Partial< AppState > = {} ): AppState {
 		fpName: 'Sofia Ramirez',
 		query: '',
 		page: 1,
+		listKey: '',
 		sort: '',
 		selected: [],
 		view: 'icons',

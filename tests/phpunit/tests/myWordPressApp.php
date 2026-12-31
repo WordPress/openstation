@@ -596,6 +596,60 @@ class Tests_OpenStation_MyWordPressApp extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The window sends its whole state with every request, so a request
+	 * queued behind the page being loaded can be the first to carry a
+	 * new search or order, together with the old page number.
+	 *
+	 * @covers \OpenStation\Apps\MyWordPress\payload
+	 */
+	public function test_another_list_starts_at_its_first_page_whichever_request_brings_it() {
+		$second = $this->dispatch( 'more', array( 'section' => 'posts' ) )['state'];
+		$this->assertSame( 2, $this->dispatch( 'refresh', $second )['state']['page'], 'The same list keeps its place.' );
+
+		$search = $this->dispatch( 'refresh', array( 'query' => 'Alpha' ) + $second );
+		$this->assertSame( 1, $search['state']['page'] );
+		$this->assertContains( 'Alpha strategy', array_column( $search['data']['list']['items'], 'title' ) );
+
+		foreach (
+			array(
+				array( 'open', array( 'sort' => 'oldest' ) ),
+				array(
+					'view',
+					array(
+						'view' => 'list',
+						'sort' => 'id-desc',
+					),
+				),
+			) as list( $action, $change )
+		) {
+			$response = $this->dispatch( $action, $change + $second );
+			$this->assertSame( 1, $response['state']['page'], $action );
+			$this->assertSame( 1, $response['data']['list']['page'], $action );
+		}
+	}
+
+	/**
+	 * @covers \OpenStation\Apps\MyWordPress\more_action
+	 */
+	public function test_scrolling_a_list_that_a_search_has_replaced_does_not_move_the_new_one() {
+		$old    = $this->dispatch( 'refresh', array( 'section' => 'posts' ) )['state'];
+		$search = $this->dispatch( 'refresh', array( 'query' => 'Alpha' ) + $old )['state'];
+
+		$late = $this->dispatch( 'more', $search, array( 'list' => $old['listKey'] ) );
+		$this->assertSame( 1, $late['data']['list']['page'] );
+
+		$own = $this->dispatch(
+			'more',
+			$search,
+			array(
+				'list' => $search['listKey'],
+				'page' => 3,
+			)
+		);
+		$this->assertSame( 3, $own['state']['page'], 'The window names the page it needs.' );
+	}
+
+	/**
 	 * Add user opens Core's own user-new.php as a window — on
 	 * multisite that screen IS the invite flow (Add Existing User,
 	 * confirmation emails, the network's Add Users setting), so the
