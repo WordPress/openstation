@@ -13,6 +13,7 @@
  * and color-scheme tokens for free.
  */
 
+import { __ } from '../i18n';
 import { applyFilters, doAction } from '../hooks';
 // Pre-registered globally by the lazy shell-overlays bundle — see src/shell-overlays/entry.ts.
 import { focusField, readFieldValue, setControlDisabled } from './dialog-fields';
@@ -95,9 +96,9 @@ export function openUrlDialog( options: UrlDialogOptions ): void {
 
 	const nameField = document.createElement( 'os-text-field' );
 	nameField.className = 'os-create-folder-dialog__field';
-	nameField.setAttribute( 'label', options.nameLabel ?? 'Name' );
+	nameField.setAttribute( 'label', options.nameLabel ?? __( 'Name' ) );
 	nameField.setAttribute( 'value', options.initialName ?? '' );
-	nameField.setAttribute( 'placeholder', 'My web app' );
+	nameField.setAttribute( 'placeholder', __( 'My web app' ) );
 	nameField.setAttribute( 'autocomplete', 'off' );
 	dialog.appendChild( nameField );
 
@@ -123,13 +124,13 @@ export function openUrlDialog( options: UrlDialogOptions ): void {
 	cancel.className =
 		'os-create-folder-dialog__btn os-create-folder-dialog__btn--secondary';
 	cancel.setAttribute( 'variant', 'ghost' );
-	cancel.textContent = 'Cancel';
+	cancel.textContent = __( 'Cancel' );
 
 	const submit = document.createElement( 'os-button' );
 	submit.className =
 		'os-create-folder-dialog__btn os-create-folder-dialog__btn--primary';
 	submit.setAttribute( 'variant', 'primary' );
-	submit.textContent = options.submitLabel ?? 'Create';
+	submit.textContent = options.submitLabel ?? __( 'Create' );
 
 	actions.appendChild( cancel );
 	actions.appendChild( submit );

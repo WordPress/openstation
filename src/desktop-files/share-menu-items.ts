@@ -14,6 +14,7 @@
  * Activated once on boot from `src/desktop-files/index.ts`.
  */
 
+import { __, sprintf } from '../i18n';
 import { addFilter, addAction } from '../hooks';
 import { registerTitleBarButton } from '../title-bar-buttons/registry';
 import type { Window as DesktopWindow } from '../window';
@@ -130,7 +131,7 @@ export function installShareMenuItems(): void {
 				// Owner — show "Share folder…" / "Manage sharing…".
 				const shared = !! ( placement.file as { shareSummary?: { shared?: boolean } } )
 					.shareSummary?.shared;
-				const label = shared ? 'Manage sharing…' : 'Share folder…';
+				const label = shared ? __( 'Manage sharing…' ) : __( 'Share folder…' );
 				items.push( {
 					id: 'desktop-mode/folder-share',
 					label,
@@ -139,7 +140,11 @@ export function installShareMenuItems(): void {
 					onClick: () => {
 						void openShareSettingsModal( {
 							folderId,
-							folderName: placement.file.title || `Folder ${ folderId }`,
+							folderName: placement.file.title || sprintf(
+								/* translators: %d: folder ID. */
+								__( 'Folder %d' ),
+								folderId,
+							),
 						} );
 					},
 				} );
@@ -147,16 +152,16 @@ export function installShareMenuItems(): void {
 				// Recipient — show "Leave shared folder".
 				items.push( {
 					id: 'desktop-mode/folder-leave',
-					label: 'Leave shared folder',
+					label: __( 'Leave shared folder' ),
 					icon: 'dashicons-exit',
 					sort: 80,
 					danger: true,
 					onClick: async () => {
 						const ok = await osConfirm( {
-							title: 'Leave this folder?',
+							title: __( 'Leave this folder?' ),
 							message:
-								'The folder will be removed from your desktop. The original and its contents are not deleted; the owner keeps them.',
-							confirmLabel: 'Leave',
+								__( 'The folder will be removed from your desktop. The original and its contents are not deleted; the owner keeps them.' ),
+							confirmLabel: __( 'Leave' ),
 							danger: true,
 						} );
 						if ( ! ok ) {
@@ -191,9 +196,9 @@ export function installShareMenuItems(): void {
 							// window was silently left open.
 							const winId = `os-folder-${ folderId }`;
 							closeWindowById( winId );
-							showToast( { message: 'You left the shared folder.' } );
+							showToast( { message: __( 'You left the shared folder.' ) } );
 						} catch ( err ) {
-							toastRestFailure( showToast, err, { lead: `Could not leave`, fallback: `Could not leave.` } );
+							toastRestFailure( showToast, err, { lead: __( 'Could not leave' ), fallback: __( 'Could not leave.' ) } );
 						}
 					},
 				} );
@@ -210,7 +215,7 @@ export function installShareMenuItems(): void {
 	// viewer isn't allowed to manage).
 	registerTitleBarButton( {
 		id: 'desktop-mode/folder-share',
-		label: 'Share folder',
+		label: __( 'Share folder' ),
 		icon: 'dashicons-share',
 		placement: 'right',
 		order: 50,
@@ -239,7 +244,11 @@ export function installShareMenuItems(): void {
 			}
 			void openShareSettingsModal( {
 				folderId,
-				folderName: w.config.title || `Folder ${ folderId }`,
+				folderName: w.config.title || sprintf(
+					/* translators: %d: folder ID. */
+					__( 'Folder %d' ),
+					folderId,
+				),
 			} );
 		},
 	} );
@@ -267,8 +276,8 @@ export function installShareMenuItems(): void {
 			}
 			const badge = document.createElement( 'span' );
 			badge.className = 'os-file-tile__share-badge dashicons dashicons-share';
-			badge.setAttribute( 'aria-label', 'Shared folder' );
-			badge.title = 'Shared folder';
+			badge.setAttribute( 'aria-label', __( 'Shared folder' ) );
+			badge.title = __( 'Shared folder' );
 			badge.style.cssText = [
 				'position:absolute',
 				'top:6px',

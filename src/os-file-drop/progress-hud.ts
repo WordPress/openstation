@@ -24,6 +24,7 @@
  *     hook surface with its own UI.
  */
 
+import { __, _n, sprintf } from '../i18n';
 import { addAction } from '../hooks';
 import { activity } from '../activity';
 import { formatBytes } from './format-bytes';
@@ -150,7 +151,7 @@ function onStarted(
 
 	const statusEl = document.createElement( 'div' );
 	statusEl.className = 'os-upload-hud__status';
-	statusEl.textContent = 'Uploading…';
+	statusEl.textContent = __( 'Uploading…' );
 
 	meta.append( name, statusEl );
 
@@ -164,7 +165,7 @@ function onStarted(
 	const cancelBtn = document.createElement( 'os-button' );
 	cancelBtn.setAttribute( 'variant', 'tertiary' );
 	cancelBtn.setAttribute( 'size', 'small' );
-	cancelBtn.textContent = 'Cancel';
+	cancelBtn.textContent = __( 'Cancel' );
 	cancelBtn.addEventListener( 'click', () => {
 		const r = ROWS.get( file );
 		if ( ! r ) {
@@ -176,7 +177,7 @@ function onStarted(
 			// received the body; we have to wait for its response so
 			// we know the attachment id to delete). The actual state
 			// flip to `aborted` happens when UPLOAD_FAILED fires.
-			r.statusEl.textContent = 'Cancelling…';
+			r.statusEl.textContent = __( 'Cancelling…' );
 			( r.cancelBtn as HTMLElement & { disabled: boolean } ).disabled = true;
 			r.abort();
 		} else {
@@ -240,8 +241,8 @@ function onComplete(
 	r.bar.setAttribute( 'value', '100' );
 	r.bar.setAttribute( 'max', '100' );
 	r.bar.setAttribute( 'tone', 'success' );
-	r.statusEl.textContent = 'Uploaded';
-	r.cancelBtn.textContent = 'Dismiss';
+	r.statusEl.textContent = __( 'Uploaded' );
+	r.cancelBtn.textContent = __( 'Dismiss' );
 	r.lingerTimer = setTimeout( () => dismissRow( r ), 2500 );
 	updateHeader();
 
@@ -258,14 +259,14 @@ function onFailed( file: File, error: Error ): void {
 	}
 	r.bar.removeAttribute( 'indeterminate' );
 	r.bar.setAttribute( 'tone', 'danger' );
-	r.cancelBtn.textContent = 'Dismiss';
+	r.cancelBtn.textContent = __( 'Dismiss' );
 	( r.cancelBtn as HTMLElement & { disabled: boolean } ).disabled = false;
 	if ( error.name === 'UploadAbortedError' ) {
 		r.state = 'aborted';
-		r.statusEl.textContent = 'Cancelled';
+		r.statusEl.textContent = __( 'Cancelled' );
 	} else {
 		r.state = 'failed';
-		r.statusEl.textContent = error.message || 'Upload failed';
+		r.statusEl.textContent = error.message || __( 'Upload failed' );
 	}
 	updateHeader();
 }
@@ -290,19 +291,19 @@ function ensurePanel(): HTMLElement {
 	const p = document.createElement( 'div' );
 	p.className = 'os-upload-hud';
 	p.setAttribute( 'role', 'region' );
-	p.setAttribute( 'aria-label', 'Uploads' );
+	p.setAttribute( 'aria-label', __( 'Uploads' ) );
 
 	const header = document.createElement( 'div' );
 	header.className = 'os-upload-hud__header';
 
 	const title = document.createElement( 'div' );
 	title.className = 'os-upload-hud__title';
-	title.textContent = 'Uploads';
+	title.textContent = __( 'Uploads' );
 
 	const closeBtn = document.createElement( 'button' );
 	closeBtn.type = 'button';
 	closeBtn.className = 'os-upload-hud__close';
-	closeBtn.setAttribute( 'aria-label', 'Hide upload panel' );
+	closeBtn.setAttribute( 'aria-label', __( 'Hide upload panel' ) );
 	closeBtn.textContent = '×';
 	closeBtn.addEventListener( 'click', () => {
 		// Dismiss every finished row, hide the panel. In-flight uploads
@@ -344,12 +345,25 @@ function updateHeader(): void {
 	if ( running > 0 ) {
 		title.textContent =
 			running === total
-				? `Uploading ${ running } file${ running === 1 ? '' : 's' }…`
-				: `${ running } of ${ total } uploading…`;
+				? sprintf(
+					/* translators: %d: number of files. */
+					_n( 'Uploading %d file…', 'Uploading %d files…', running ),
+					running,
+				)
+				: sprintf(
+					/* translators: 1: number of files uploading, 2: total number of files. */
+					__( '%1$d of %2$d uploading…' ),
+					running,
+					total,
+				);
 	} else if ( total > 0 ) {
-		title.textContent = `Uploads (${ total })`;
+		title.textContent = sprintf(
+			/* translators: %d: number of uploads. */
+			__( 'Uploads (%d)' ),
+			total,
+		);
 	} else {
-		title.textContent = 'Uploads';
+		title.textContent = __( 'Uploads' );
 	}
 }
 

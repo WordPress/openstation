@@ -7,6 +7,7 @@
  * have gated on ownership before calling.
  */
 
+import { __, _n, sprintf } from '../i18n';
 import { showToast } from '../toast';
 import { toastRestFailure } from '../core/rest-failure';
 import {
@@ -66,7 +67,7 @@ function buildCapSegmented(
 ): HTMLElement {
 	const segmented = document.createElement( 'os-segmented' );
 	segmented.setAttribute( 'value', initial );
-	segmented.setAttribute( 'label', 'Capability' );
+	segmented.setAttribute( 'label', __( 'Capability' ) );
 
 	// Dark-theme CSS-variable overrides. These cascade through the
 	// component's shadow boundary because custom properties inherit.
@@ -80,12 +81,12 @@ function buildCapSegmented(
 
 	const segRead = document.createElement( 'os-segment' );
 	segRead.setAttribute( 'value', 'read' );
-	segRead.textContent = 'Read';
+	segRead.textContent = __( 'Read' );
 	segmented.appendChild( segRead );
 
 	const segWrite = document.createElement( 'os-segment' );
 	segWrite.setAttribute( 'value', 'write' );
-	segWrite.textContent = 'Read + Write';
+	segWrite.textContent = __( 'Read + Write' );
 	segmented.appendChild( segWrite );
 
 	segmented.addEventListener( 'os-pick', ( e ) => {
@@ -108,7 +109,7 @@ function buildIconButton(
 ): HTMLElement {
 	const btn = document.createElement( 'os-button' );
 	btn.setAttribute( 'variant', 'ghost' );
-	btn.setAttribute( 'aria-label', opts.danger ? 'Remove' : 'Dismiss' );
+	btn.setAttribute( 'aria-label', opts.danger ? __( 'Remove' ) : __( 'Dismiss' ) );
 	btn.textContent = label;
 	const fg = opts.danger ? '#ff8080' : 'rgba(255,255,255,0.75)';
 	const border = opts.danger
@@ -128,11 +129,30 @@ function buildIconButton(
 	return btn;
 }
 
+/** The text of an invite dialog: what accepting does, and the access it gives. */
+function buildInviteBody( intro: string, access: string ): HTMLElement {
+	const body = document.createElement( 'div' );
+	const introEl = document.createElement( 'p' );
+	introEl.style.cssText = 'margin:0 0 12px;';
+	introEl.textContent = intro;
+	const accessEl = document.createElement( 'p' );
+	accessEl.style.cssText = 'margin:0;opacity:0.75;';
+	const value = document.createElement( 'strong' );
+	value.textContent = access;
+	accessEl.append( __( 'Access level:' ), ' ', value );
+	body.append( introEl, accessEl );
+	return body;
+}
+
 export async function openShareSettingsModal( opts: OpenOptions ): Promise< void > {
 	const modal = document.createElement( 'os-modal' );
 	modal.setAttribute( 'open', '' );
 	modal.setAttribute( 'size', 'lg' );
-	modal.setAttribute( 'title', `Share "${ opts.folderName }"` );
+	modal.setAttribute( 'title', sprintf(
+		/* translators: %s: folder or file name. */
+		__( 'Share "%s"' ),
+		opts.folderName,
+	) );
 	document.body.appendChild( modal );
 
 	let shares: RestShareShape[] = [];
@@ -150,15 +170,19 @@ export async function openShareSettingsModal( opts: OpenOptions ): Promise< void
 		const owner = document.createElement( 'div' );
 		owner.style.cssText = 'opacity:0.7;margin-bottom:14px;font-size:12px;';
 		owner.textContent = opts.ownerName
-			? `Owner: ${ opts.ownerName } — cannot be changed`
-			: 'Owner cannot be changed';
+			? sprintf(
+				/* translators: %s: owner’s name. */
+				__( 'Owner: %s — cannot be changed' ),
+				opts.ownerName,
+			)
+			: __( 'Owner cannot be changed' );
 		modal.appendChild( owner );
 
 		// Add people row.
 		const addPeople = document.createElement( 'div' );
 		addPeople.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin-bottom:14px;';
 		const addPeopleLabel = document.createElement( 'div' );
-		addPeopleLabel.textContent = 'Add people';
+		addPeopleLabel.textContent = __( 'Add people' );
 		addPeopleLabel.style.cssText = 'font-weight:600;';
 		addPeople.appendChild( addPeopleLabel );
 
@@ -168,7 +192,7 @@ export async function openShareSettingsModal( opts: OpenOptions ): Promise< void
 			.map( ( s ) => s.principalRef )
 			.concat( pendingPicks.filter( ( p ) => p.kind === 'user' ).map( ( p ) => p.ref ) );
 		userSearch.setAttribute( 'exclude', excludedUserIds.join( ',' ) );
-		userSearch.setAttribute( 'placeholder', 'Search users…' );
+		userSearch.setAttribute( 'placeholder', __( 'Search users…' ) );
 		userSearch.addEventListener( 'os-user-pick', ( e ) => {
 			const detail = ( e as CustomEvent< { user: { id: number; name: string } } > ).detail;
 			pendingPicks.push( {
@@ -186,7 +210,7 @@ export async function openShareSettingsModal( opts: OpenOptions ): Promise< void
 		const addRoles = document.createElement( 'div' );
 		addRoles.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin-bottom:14px;';
 		const addRolesLabel = document.createElement( 'div' );
-		addRolesLabel.textContent = 'Add roles';
+		addRolesLabel.textContent = __( 'Add roles' );
 		addRolesLabel.style.cssText = 'font-weight:600;';
 		addRoles.appendChild( addRolesLabel );
 
@@ -238,7 +262,7 @@ export async function openShareSettingsModal( opts: OpenOptions ): Promise< void
 			pendingBlock.style.cssText =
 				'border:1px dashed rgba(255,255,255,0.18);border-radius:8px;padding:10px;margin-bottom:14px;';
 			const pendingTitle = document.createElement( 'div' );
-			pendingTitle.textContent = 'New invites (not sent yet)';
+			pendingTitle.textContent = __( 'New invites (not sent yet)' );
 			pendingTitle.style.cssText = 'font-weight:600;margin-bottom:6px;font-size:12px;';
 			pendingBlock.appendChild( pendingTitle );
 
@@ -247,7 +271,11 @@ export async function openShareSettingsModal( opts: OpenOptions ): Promise< void
 				row.style.cssText =
 					'display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px;';
 				const tag = document.createElement( 'span' );
-				tag.textContent = pick.kind === 'role' ? `Role: ${ pick.label }` : pick.label;
+				tag.textContent = pick.kind === 'role' ? sprintf(
+					/* translators: %s: role name. */
+					__( 'Role: %s' ),
+					pick.label,
+				) : pick.label;
 				tag.style.flex = '1';
 				row.appendChild( tag );
 
@@ -269,7 +297,11 @@ export async function openShareSettingsModal( opts: OpenOptions ): Promise< void
 
 			const sendBtn = document.createElement( 'os-button' );
 			sendBtn.setAttribute( 'variant', 'primary' );
-			sendBtn.textContent = `Send ${ pendingPicks.length } invite${ pendingPicks.length === 1 ? '' : 's' }`;
+			sendBtn.textContent = sprintf(
+				/* translators: %d: number of invites. */
+				_n( 'Send %d invite', 'Send %d invites', pendingPicks.length ),
+				pendingPicks.length,
+			);
 			sendBtn.style.marginTop = '8px';
 			sendBtn.addEventListener( 'click', async () => {
 				if ( pendingPicks.length === 0 ) {
@@ -311,13 +343,17 @@ export async function openShareSettingsModal( opts: OpenOptions ): Promise< void
 					// `refresh()` swallows its own errors via toast.
 				}
 				if ( firstError ) {
-					toastRestFailure( showToast, firstError, { lead: `Could not send invites`, fallback: `Could not send invites.` } );
+					toastRestFailure( showToast, firstError, { lead: __( 'Could not send invites' ), fallback: __( 'Could not send invites.' ) } );
 				} else {
 					showToast( {
 						message:
 							1 === succeeded
-								? 'Invite sent.'
-								: `${ succeeded } invites sent.`,
+								? __( 'Invite sent.' )
+								: sprintf(
+									/* translators: %d: number of invites. */
+									_n( '%d invite sent.', '%d invites sent.', succeeded ),
+									succeeded,
+								),
 					} );
 				}
 				sendBtn.removeAttribute( 'busy' );
@@ -330,13 +366,13 @@ export async function openShareSettingsModal( opts: OpenOptions ): Promise< void
 
 		// Existing access rows.
 		const listTitle = document.createElement( 'div' );
-		listTitle.textContent = 'Who has access';
+		listTitle.textContent = __( 'Who has access' );
 		listTitle.style.cssText = 'font-weight:600;margin:8px 0 6px;';
 		modal.appendChild( listTitle );
 
 		if ( shares.length === 0 ) {
 			const empty = document.createElement( 'div' );
-			empty.textContent = 'Only you can see this folder.';
+			empty.textContent = __( 'Only you can see this folder.' );
 			empty.style.cssText = 'opacity:0.6;font-size:12px;';
 			modal.appendChild( empty );
 		} else {
@@ -348,15 +384,19 @@ export async function openShareSettingsModal( opts: OpenOptions ): Promise< void
 				const label = document.createElement( 'div' );
 				label.style.flex = '1';
 				label.textContent =
-					s.principalType === 'role' ? `Role: ${ s.displayName }` : s.displayName;
+					s.principalType === 'role' ? sprintf(
+						/* translators: %s: role name. */
+						__( 'Role: %s' ),
+						s.displayName,
+					) : s.displayName;
 				if ( s.state === 'pending' ) {
 					const tag = document.createElement( 'span' );
-					tag.textContent = ' · pending';
+					tag.textContent = ` · ${ __( 'pending' ) }`;
 					tag.style.cssText = 'opacity:0.6;font-size:12px;';
 					label.appendChild( tag );
 				} else if ( s.state === 'denied' ) {
 					const tag = document.createElement( 'span' );
-					tag.textContent = ' · denied';
+					tag.textContent = ` · ${ __( 'denied' ) }`;
 					tag.style.cssText = 'color:#d63638;font-size:12px;';
 					label.appendChild( tag );
 				}
@@ -393,7 +433,7 @@ export async function openShareSettingsModal( opts: OpenOptions ): Promise< void
 		footer.style.flexWrap = 'wrap';
 		const doneBtn = document.createElement( 'os-button' );
 		doneBtn.setAttribute( 'variant', 'secondary' );
-		doneBtn.textContent = 'Done';
+		doneBtn.textContent = __( 'Done' );
 		doneBtn.addEventListener( 'click', () => modal.remove() );
 		footer.appendChild( doneBtn );
 		modal.appendChild( footer );
@@ -405,7 +445,7 @@ export async function openShareSettingsModal( opts: OpenOptions ): Promise< void
 			shares = res.shares;
 			setSharesForFolder( opts.folderId, shares );
 		} catch ( err ) {
-			toastRestFailure( showToast, err, { lead: `Could not load shares`, fallback: `Could not load shares.` } );
+			toastRestFailure( showToast, err, { lead: __( 'Could not load shares' ), fallback: __( 'Could not load shares.' ) } );
 		}
 		renderBody();
 	};
@@ -415,9 +455,9 @@ export async function openShareSettingsModal( opts: OpenOptions ): Promise< void
 			await revokeShare( opts.folderId, s.id );
 			removeShare( opts.folderId, s.id );
 			await refresh();
-			showToast( { message: 'Access revoked.' } );
+			showToast( { message: __( 'Access revoked.' ) } );
 		} catch ( err ) {
-			toastRestFailure( showToast, err, { lead: `Could not revoke`, fallback: `Could not revoke.` } );
+			toastRestFailure( showToast, err, { lead: __( 'Could not revoke' ), fallback: __( 'Could not revoke.' ) } );
 		}
 	};
 
@@ -427,7 +467,7 @@ export async function openShareSettingsModal( opts: OpenOptions ): Promise< void
 			upsertShare( next );
 			await refresh();
 		} catch ( err ) {
-			toastRestFailure( showToast, err, { lead: `Could not update capability`, fallback: `Could not update capability.` } );
+			toastRestFailure( showToast, err, { lead: __( 'Could not update capability' ), fallback: __( 'Could not update capability.' ) } );
 		}
 	};
 
@@ -451,7 +491,11 @@ export async function openFileShareModal( opts: {
 	const modal = document.createElement( 'os-modal' );
 	modal.setAttribute( 'open', '' );
 	modal.setAttribute( 'size', 'md' );
-	modal.setAttribute( 'title', `Share "${ opts.fileName }"` );
+	modal.setAttribute( 'title', sprintf(
+		/* translators: %s: folder or file name. */
+		__( 'Share "%s"' ),
+		opts.fileName,
+	) );
 	document.body.appendChild( modal );
 
 	let shares: RestFileShareShape[] = [];
@@ -461,7 +505,7 @@ export async function openFileShareModal( opts: {
 			const res = await listFileShares( opts.fileId );
 			shares = res.shares;
 		} catch ( err ) {
-			toastRestFailure( showToast, err, { lead: `Could not load shares`, fallback: `Could not load shares.` } );
+			toastRestFailure( showToast, err, { lead: __( 'Could not load shares' ), fallback: __( 'Could not load shares.' ) } );
 		}
 		renderBody();
 	};
@@ -472,11 +516,11 @@ export async function openFileShareModal( opts: {
 		const note = document.createElement( 'div' );
 		note.style.cssText = 'opacity:0.7;margin-bottom:14px;font-size:12px;';
 		note.textContent =
-			'People you share with can view and download this file. Only you can move, rename, or delete it.';
+			__( 'People you share with can view and download this file. Only you can move, rename, or delete it.' );
 		modal.appendChild( note );
 
 		const addLabel = document.createElement( 'div' );
-		addLabel.textContent = 'Add people';
+		addLabel.textContent = __( 'Add people' );
 		addLabel.style.cssText = 'font-weight:600;margin-bottom:6px;';
 		modal.appendChild( addLabel );
 
@@ -485,16 +529,20 @@ export async function openFileShareModal( opts: {
 			'exclude',
 			shares.map( ( s ) => s.principalRef ).join( ',' ),
 		);
-		userSearch.setAttribute( 'placeholder', 'Search users…' );
+		userSearch.setAttribute( 'placeholder', __( 'Search users…' ) );
 		userSearch.addEventListener( 'os-user-pick', ( e ) => {
 			const detail = ( e as CustomEvent< { user: { id: number; name: string } } > )
 				.detail;
 			void ( async () => {
 				try {
 					await inviteFileShare( opts.fileId, detail.user.id );
-					showToast( { message: `Invite sent to ${ detail.user.name }.` } );
+					showToast( { message: sprintf(
+						/* translators: %s: person’s name. */
+						__( 'Invite sent to %s.' ),
+						detail.user.name,
+					) } );
 				} catch ( err ) {
-					toastRestFailure( showToast, err, { lead: `Could not invite`, fallback: `Could not invite.` } );
+					toastRestFailure( showToast, err, { lead: __( 'Could not invite' ), fallback: __( 'Could not invite.' ) } );
 				}
 				await refresh();
 			} )();
@@ -502,13 +550,13 @@ export async function openFileShareModal( opts: {
 		modal.appendChild( userSearch );
 
 		const listTitle = document.createElement( 'div' );
-		listTitle.textContent = 'Who has access';
+		listTitle.textContent = __( 'Who has access' );
 		listTitle.style.cssText = 'font-weight:600;margin:14px 0 6px;';
 		modal.appendChild( listTitle );
 
 		if ( shares.length === 0 ) {
 			const empty = document.createElement( 'div' );
-			empty.textContent = 'Only you can see this file.';
+			empty.textContent = __( 'Only you can see this file.' );
 			empty.style.cssText = 'opacity:0.6;font-size:12px;';
 			modal.appendChild( empty );
 		} else {
@@ -519,22 +567,26 @@ export async function openFileShareModal( opts: {
 				const label = document.createElement( 'div' );
 				label.style.flex = '1';
 				const display = ( s as { displayName?: string } ).displayName;
-				label.textContent = display || `User #${ s.principalRef }`;
+				label.textContent = display || sprintf(
+					/* translators: %s: user ID. */
+					__( 'User #%s' ),
+					s.principalRef,
+				);
 				if ( s.state === 'pending' ) {
 					const tag = document.createElement( 'span' );
-					tag.textContent = ' · pending';
+					tag.textContent = ` · ${ __( 'pending' ) }`;
 					tag.style.cssText = 'opacity:0.6;font-size:12px;';
 					label.appendChild( tag );
 				} else if ( s.state === 'denied' ) {
 					const tag = document.createElement( 'span' );
-					tag.textContent = ' · denied';
+					tag.textContent = ` · ${ __( 'denied' ) }`;
 					tag.style.cssText = 'color:#d63638;font-size:12px;';
 					label.appendChild( tag );
 				}
 				row.appendChild( label );
 
 				const cap = document.createElement( 'span' );
-				cap.textContent = 'Read + download';
+				cap.textContent = __( 'Read + download' );
 				cap.style.cssText = 'opacity:0.6;font-size:12px;';
 				row.appendChild( cap );
 
@@ -544,9 +596,9 @@ export async function openFileShareModal( opts: {
 						void ( async () => {
 							try {
 								await revokeFileShare( opts.fileId, s.id );
-								showToast( { message: 'Access revoked.' } );
+								showToast( { message: __( 'Access revoked.' ) } );
 							} catch ( err ) {
-								toastRestFailure( showToast, err, { lead: `Could not revoke`, fallback: `Could not revoke.` } );
+								toastRestFailure( showToast, err, { lead: __( 'Could not revoke' ), fallback: __( 'Could not revoke.' ) } );
 							}
 							await refresh();
 						} )();
@@ -564,7 +616,7 @@ export async function openFileShareModal( opts: {
 			'display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;';
 		const doneBtn = document.createElement( 'os-button' );
 		doneBtn.setAttribute( 'variant', 'secondary' );
-		doneBtn.textContent = 'Done';
+		doneBtn.textContent = __( 'Done' );
 		doneBtn.addEventListener( 'click', () => modal.remove() );
 		footer.appendChild( doneBtn );
 		modal.appendChild( footer );
@@ -593,16 +645,21 @@ export function openPendingFileInviteModal( invite: {
 		modal.setAttribute(
 			'title',
 			invite.fileName
-				? `${ invite.ownerName ?? 'Someone' } shared "${ invite.fileName }" with you`
-				: 'File shared with you',
+				? sprintf(
+					/* translators: 1: person’s name, 2: folder or file name. */
+					__( '%1$s shared "%2$s" with you' ),
+					invite.ownerName ?? __( 'Someone' ),
+					invite.fileName,
+				)
+				: __( 'File shared with you' ),
 		);
 
-		const body = document.createElement( 'div' );
-		body.innerHTML = `
-			<p style="margin: 0 0 12px;">Accept the invite to add this file to your desktop.</p>
-			<p style="margin: 0; opacity: 0.75;">Access level: <strong>Read + download</strong></p>
-		`;
-		modal.appendChild( body );
+		modal.appendChild(
+			buildInviteBody(
+				__( 'Accept the invite to add this file to your desktop.' ),
+				__( 'Read + download' ),
+			),
+		);
 
 		const footer = document.createElement( 'div' );
 		footer.setAttribute( 'slot', 'footer' );
@@ -611,7 +668,7 @@ export function openPendingFileInviteModal( invite: {
 
 		const laterBtn = document.createElement( 'os-button' );
 		laterBtn.setAttribute( 'variant', 'secondary' );
-		laterBtn.textContent = 'Decide later';
+		laterBtn.textContent = __( 'Decide later' );
 		laterBtn.addEventListener( 'click', () => {
 			modal.remove();
 			resolve( 'dismissed' );
@@ -619,7 +676,7 @@ export function openPendingFileInviteModal( invite: {
 
 		const denyBtn = document.createElement( 'os-button' );
 		denyBtn.setAttribute( 'variant', 'danger' );
-		denyBtn.textContent = 'Deny';
+		denyBtn.textContent = __( 'Deny' );
 		denyBtn.addEventListener( 'click', async () => {
 			denyBtn.setAttribute( 'busy', '' );
 			denyBtn.setAttribute( 'disabled', '' );
@@ -630,7 +687,7 @@ export function openPendingFileInviteModal( invite: {
 				modal.remove();
 				resolve( 'denied' );
 			} catch ( err ) {
-				toastRestFailure( showToast, err, { lead: `Could not deny`, fallback: `Could not deny.` } );
+				toastRestFailure( showToast, err, { lead: __( 'Could not deny' ), fallback: __( 'Could not deny.' ) } );
 				denyBtn.removeAttribute( 'busy' );
 				denyBtn.removeAttribute( 'disabled' );
 			}
@@ -638,7 +695,7 @@ export function openPendingFileInviteModal( invite: {
 
 		const acceptBtn = document.createElement( 'os-button' );
 		acceptBtn.setAttribute( 'variant', 'primary' );
-		acceptBtn.textContent = 'Accept';
+		acceptBtn.textContent = __( 'Accept' );
 		acceptBtn.addEventListener( 'click', async () => {
 			acceptBtn.setAttribute( 'busy', '' );
 			acceptBtn.setAttribute( 'disabled', '' );
@@ -655,7 +712,7 @@ export function openPendingFileInviteModal( invite: {
 				modal.remove();
 				resolve( 'accepted' );
 			} catch ( err ) {
-				toastRestFailure( showToast, err, { lead: `Could not accept`, fallback: `Could not accept.` } );
+				toastRestFailure( showToast, err, { lead: __( 'Could not accept' ), fallback: __( 'Could not accept.' ) } );
 				acceptBtn.removeAttribute( 'busy' );
 				acceptBtn.removeAttribute( 'disabled' );
 			}
@@ -691,16 +748,20 @@ export function openPendingInviteModal( invite: {
 		const modal = document.createElement( 'os-modal' );
 		modal.setAttribute( 'open', '' );
 		modal.setAttribute( 'title', invite.folderName
-			? `${ invite.ownerName ?? 'Someone' } shared "${ invite.folderName }" with you`
-			: 'Folder shared with you' );
+			? sprintf(
+				/* translators: 1: person’s name, 2: folder or file name. */
+				__( '%1$s shared "%2$s" with you' ),
+				invite.ownerName ?? __( 'Someone' ),
+				invite.folderName,
+			)
+			: __( 'Folder shared with you' ) );
 
-		const body = document.createElement( 'div' );
-		const capLabel = invite.capability === 'write' ? 'Read + Write' : 'Read';
-		body.innerHTML = `
-			<p style="margin: 0 0 12px;">Accept the invite to add this folder to your desktop.</p>
-			<p style="margin: 0; opacity: 0.75;">Access level: <strong>${ capLabel }</strong></p>
-		`;
-		modal.appendChild( body );
+		modal.appendChild(
+			buildInviteBody(
+				__( 'Accept the invite to add this folder to your desktop.' ),
+				invite.capability === 'write' ? __( 'Read + Write' ) : __( 'Read' ),
+			),
+		);
 
 		const footer = document.createElement( 'div' );
 		footer.setAttribute( 'slot', 'footer' );
@@ -714,7 +775,7 @@ export function openPendingInviteModal( invite: {
 
 		const laterBtn = document.createElement( 'os-button' );
 		laterBtn.setAttribute( 'variant', 'secondary' );
-		laterBtn.textContent = 'Decide later';
+		laterBtn.textContent = __( 'Decide later' );
 		laterBtn.addEventListener( 'click', () => {
 			modal.remove();
 			resolve( 'dismissed' );
@@ -722,7 +783,7 @@ export function openPendingInviteModal( invite: {
 
 		const denyBtn = document.createElement( 'os-button' );
 		denyBtn.setAttribute( 'variant', 'danger' );
-		denyBtn.textContent = 'Deny';
+		denyBtn.textContent = __( 'Deny' );
 		denyBtn.addEventListener( 'click', async () => {
 			denyBtn.setAttribute( 'busy', '' );
 			denyBtn.setAttribute( 'disabled', '' );
@@ -733,7 +794,7 @@ export function openPendingInviteModal( invite: {
 				modal.remove();
 				resolve( 'denied' );
 			} catch ( err ) {
-				toastRestFailure( showToast, err, { lead: `Could not deny`, fallback: `Could not deny.` } );
+				toastRestFailure( showToast, err, { lead: __( 'Could not deny' ), fallback: __( 'Could not deny.' ) } );
 				denyBtn.removeAttribute( 'busy' );
 				denyBtn.removeAttribute( 'disabled' );
 			}
@@ -741,7 +802,7 @@ export function openPendingInviteModal( invite: {
 
 		const acceptBtn = document.createElement( 'os-button' );
 		acceptBtn.setAttribute( 'variant', 'primary' );
-		acceptBtn.textContent = 'Accept';
+		acceptBtn.textContent = __( 'Accept' );
 		acceptBtn.addEventListener( 'click', async () => {
 			acceptBtn.setAttribute( 'busy', '' );
 			acceptBtn.setAttribute( 'disabled', '' );
@@ -761,7 +822,7 @@ export function openPendingInviteModal( invite: {
 				modal.remove();
 				resolve( 'accepted' );
 			} catch ( err ) {
-				toastRestFailure( showToast, err, { lead: `Could not accept`, fallback: `Could not accept.` } );
+				toastRestFailure( showToast, err, { lead: __( 'Could not accept' ), fallback: __( 'Could not accept.' ) } );
 				acceptBtn.removeAttribute( 'busy' );
 				acceptBtn.removeAttribute( 'disabled' );
 			}

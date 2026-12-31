@@ -25,6 +25,7 @@
  * XHR doesn't route through `wp.os.fetch` by design.
  */
 
+import { __, sprintf } from '../i18n';
 import { applyFilters, doAction } from '../hooks';
 import { liveRestNonce } from '../rest-nonce';
 import { FILE_DROP_HOOKS } from './hooks';
@@ -343,7 +344,11 @@ function deleteAttachment(
 }
 
 function extractXhrMessage( xhr: XMLHttpRequest ): string {
-	const fallback = `Upload failed (HTTP ${ xhr.status }).`;
+	const fallback = sprintf(
+		/* translators: %d: HTTP status code. */
+		__( 'Upload failed (HTTP %d).' ),
+		xhr.status,
+	);
 	const text = xhr.responseText;
 	if ( ! text ) {
 		return fallback;

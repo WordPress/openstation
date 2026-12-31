@@ -19,6 +19,7 @@
  * Activated once on boot from `src/desktop-files/index.ts`.
  */
 
+import { __ } from '../i18n';
 import {
 	registerBridgePayloadResolver,
 	type AttachmentDragPayload,
@@ -84,7 +85,7 @@ export async function resolveUploadPayload(
 			thumbnailUrl: payload.thumbnailUrl,
 		};
 	} catch ( err ) {
-		toastRestFailure( showToast, err, { lead: `Could not add to the Media Library`, fallback: `Could not add to the Media Library.` } );
+		toastRestFailure( showToast, err, { lead: __( 'Could not add to the Media Library' ), fallback: __( 'Could not add to the Media Library.' ) } );
 		return null;
 	}
 }

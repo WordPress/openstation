@@ -17,6 +17,7 @@
  * there; the HUD provides the activity-bus visibility.
  */
 
+import { __, sprintf } from '../i18n';
 import { applyFilters, doAction } from '../hooks';
 import { liveRestNonce } from '../rest-nonce';
 import { FILE_DROP_HOOKS } from './hooks';
@@ -199,9 +200,17 @@ export async function uploadFileToDesktop(
  */
 export function extractMessage( xhr: XMLHttpRequest, fileName: string ): string {
 	if ( xhr.status === 413 ) {
-		return `“${ fileName }” is larger than this server accepts.`;
+		return sprintf(
+			/* translators: %s: file name. */
+			__( '“%s” is larger than this server accepts.' ),
+			fileName,
+		);
 	}
-	const fallback = `Upload failed (HTTP ${ xhr.status }).`;
+	const fallback = sprintf(
+		/* translators: %d: HTTP status code. */
+		__( 'Upload failed (HTTP %d).' ),
+		xhr.status,
+	);
 	const text = xhr.responseText;
 	if ( ! text ) {
 		return fallback;

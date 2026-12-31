@@ -18,6 +18,7 @@
  * Activated once on boot from `src/desktop-files/index.ts`.
  */
 
+import { __, _n, sprintf } from '../i18n';
 import { showToast } from '../toast';
 import { toastRestFailure } from '../core/rest-failure';
 import { dragPlacements, type DesktopFileDragData } from './drag-payloads';
@@ -73,7 +74,6 @@ async function attachToPost(
 	try {
 		const res = await attachUploadsToPost( postId, fileIds );
 		const count = res.attachments.length;
-		const what = count === 1 ? 'file' : `${ count } files`;
 		const title = res.title || target.file.title || `#${ postId }`;
 		// The drop is an edit, so the post opens where the user can
 		// see what landed — and undo it, if that was not the intent.
@@ -82,7 +82,12 @@ async function attachToPost(
 			title,
 			icon: target.file.icon || 'dashicons-admin-post',
 		} );
-		showToast( { message: `Added ${ what } to “${ title }”.` } );
+		showToast( { message: sprintf(
+			/* translators: 1: number of files, 2: post title. */
+			_n( 'Added %1$d file to “%2$s”.', 'Added %1$d files to “%2$s”.', count ),
+			count,
+			title,
+		) } );
 		// The post tile's preview is its featured image — re-pull the
 		// folder so a newly set one shows up.
 		if ( res.featuredImageSet ) {
@@ -94,7 +99,7 @@ async function attachToPost(
 			}
 		}
 	} catch ( err ) {
-		toastRestFailure( showToast, err, { lead: `Could not add to the post`, fallback: `Could not add to the post.` } );
+		toastRestFailure( showToast, err, { lead: __( 'Could not add to the post' ), fallback: __( 'Could not add to the post.' ) } );
 	}
 }
 
@@ -108,7 +113,7 @@ function makeHandler( postType: 'page' | 'other' ) {
 			return postType === 'page' ? isPage : ! isPage;
 		},
 		accept: ( data: Record< string, unknown > ) => mediaFileIds( data ).length > 0,
-		acceptLabel: postType === 'page' ? 'Add to page' : 'Add to post',
+		acceptLabel: postType === 'page' ? __( 'Add to page' ) : __( 'Add to post' ),
 		onDrop: ( session: DragSession, _ev: unknown, ctx: TilePayloadContext ) => {
 			const fileIds = mediaFileIds( session.payload.data );
 			if ( fileIds.length === 0 ) {

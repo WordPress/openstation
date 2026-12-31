@@ -27,6 +27,7 @@
  *                     folder .zip entry is the real answer.
  */
 
+import { __, _n, sprintf } from '../i18n';
 import { applyFilters } from '../hooks';
 import { openExplorerDetail } from '../open-targets/explorer-open';
 import { osConfirm } from '../os-confirm';
@@ -70,9 +71,17 @@ const trashMany = ( placements: RestPlacementShape[] ): Promise< void > =>
 async function openMany( placements: readonly RestPlacementShape[] ): Promise< void > {
 	if ( placements.length > OPEN_CONFIRM_THRESHOLD ) {
 		const ok = await osConfirm( {
-			title: `Open ${ placements.length } items?`,
-			message: `This opens ${ placements.length } windows at once.`,
-			confirmLabel: 'Open all',
+			title: sprintf(
+				/* translators: %d: number of items. */
+				_n( 'Open %d item?', 'Open %d items?', placements.length ),
+				placements.length,
+			),
+			message: sprintf(
+				/* translators: %d: number of windows. */
+				_n( 'This opens %d window at once.', 'This opens %d windows at once.', placements.length ),
+				placements.length,
+			),
+			confirmLabel: __( 'Open all' ),
 		} );
 		if ( ! ok ) {
 			return;
@@ -94,9 +103,9 @@ function renameFolder( placement: RestPlacementShape ): void {
 	// backfill ever reference. Updating `name` can never break a
 	// reference.
 	openCreateFolderDialog( {
-		title: 'Rename folder',
-		label: 'New name',
-		submitLabel: 'Rename',
+		title: __( 'Rename folder' ),
+		label: __( 'New name' ),
+		submitLabel: __( 'Rename' ),
 		initialName: placement.file.title,
 		onSubmit: async ( name ) => {
 			const trimmed = name.trim();
@@ -172,11 +181,15 @@ export function buildPlacementActions(
 	const items: TileMenuItem[] = [
 		{
 			id: 'open',
-			label: 'Open',
+			label: __( 'Open' ),
 			icon: 'dashicons-external',
 			sort: 10,
 			multi: true,
-			bulkLabel: ( n ) => `Open ${ n } items`,
+			bulkLabel: ( n ) => sprintf(
+				/* translators: %d: number of items. */
+				_n( 'Open %d item', 'Open %d items', n ),
+				n,
+			),
 			bulk: ( placements ) => openMany( placements ),
 			onClick: () => {
 				void openFile( resolveFileType( placement.file ) );
@@ -190,7 +203,7 @@ export function buildPlacementActions(
 	if ( placement.file.type === 'post' ) {
 		items.push( {
 			id: 'navigate-into',
-			label: 'Navigate into',
+			label: __( 'Navigate into' ),
 			icon: 'dashicons-category',
 			sort: 20,
 			onClick: () => navigateIntoPost( placement ),
@@ -201,7 +214,7 @@ export function buildPlacementActions(
 	if ( isFolder ) {
 		items.push( {
 			id: 'rename-folder',
-			label: 'Rename…',
+			label: __( 'Rename…' ),
 			icon: 'dashicons-edit',
 			sort: 30,
 			onClick: () => renameFolder( placement ),
@@ -217,12 +230,16 @@ export function buildPlacementActions(
 			items.push( {
 				id: 'delete-folder',
 				multiId: 'trash',
-				label: 'Move folder to Trash',
+				label: __( 'Move folder to Trash' ),
 				icon: 'dashicons-trash',
 				sort: 90,
 				danger: true,
 				multi: true,
-				bulkLabel: ( n ) => `Move ${ n } items to Trash`,
+				bulkLabel: ( n ) => sprintf(
+					/* translators: %d: number of items. */
+					_n( 'Move %d item to Trash', 'Move %d items to Trash', n ),
+					n,
+				),
 				bulk: trashMany,
 				onClick: () => trashFolderWithUndo( placement ),
 			} );
@@ -252,11 +269,15 @@ export function buildPlacementActions(
 			const hideId = synthFromDockItem ?? placement.file.ref;
 			items.push( {
 				id: 'hide-from-desktop',
-				label: 'Hide from desktop',
+				label: __( 'Hide from desktop' ),
 				icon: 'dashicons-hidden',
 				sort: 90,
 				multi: true,
-				bulkLabel: ( n ) => `Hide ${ n } items from desktop`,
+				bulkLabel: ( n ) => sprintf(
+					/* translators: %d: number of items. */
+					_n( 'Hide %d item from desktop', 'Hide %d items from desktop', n ),
+					n,
+				),
 				bulk: ( placements ) => {
 					hideFromDesktop(
 						placements
@@ -280,12 +301,16 @@ export function buildPlacementActions(
 			items.push( {
 				id: 'remove',
 				multiId: 'trash',
-				label: 'Move to Trash',
+				label: __( 'Move to Trash' ),
 				icon: 'dashicons-trash',
 				sort: 90,
 				danger: true,
 				multi: true,
-				bulkLabel: ( n ) => `Move ${ n } items to Trash`,
+				bulkLabel: ( n ) => sprintf(
+					/* translators: %d: number of items. */
+					_n( 'Move %d item to Trash', 'Move %d items to Trash', n ),
+					n,
+				),
 				bulk: trashMany,
 				onClick: () => trashPlacementWithUndo( placement ),
 			} );

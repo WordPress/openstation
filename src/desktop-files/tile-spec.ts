@@ -21,6 +21,7 @@
  * authors.
  */
 
+import { _n, sprintf } from '../i18n';
 import { TILE_CLASS, getDragManager } from '../ui/components/os-tile/os-tile';
 import { applyFilters } from '../hooks';
 import type { ShortcutDragData } from './drag-payloads';
@@ -339,9 +340,21 @@ export function attachTileDragOut(
 					hint:
 						many.length > 0
 							? {
-								accept: `Add ${ many.length } items here`,
-								reject: `Can’t drop ${ many.length } items here`,
-								neutral: `Dragging ${ many.length } items`,
+								accept: sprintf(
+									/* translators: %d: number of items. */
+									_n( 'Add %d item here', 'Add %d items here', many.length ),
+									many.length,
+								),
+								reject: sprintf(
+									/* translators: %d: number of items. */
+									_n( 'Can’t drop %d item here', 'Can’t drop %d items here', many.length ),
+									many.length,
+								),
+								neutral: sprintf(
+									/* translators: %d: number of items. */
+									_n( 'Dragging %d item', 'Dragging %d items', many.length ),
+									many.length,
+								),
 							}
 							: undefined,
 				},

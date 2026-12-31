@@ -20,6 +20,7 @@
  * an import cycle.
  */
 
+import { __ } from '../i18n';
 import { FOLDER_FILE_ICON } from './built-in-types';
 import { getFilesStore } from './store';
 import { resolve } from './registry';
@@ -90,7 +91,7 @@ export function folderFileById(
 	return resolve( {
 		type: 'folder',
 		ref: String( folderId ),
-		title: row?.name || fallbackTitle || 'Folder',
+		title: row?.name || fallbackTitle || __( 'Folder' ),
 		icon: FOLDER_FILE_ICON,
 		previewUrl: '',
 		exists: true,

@@ -32,6 +32,7 @@
  * `mountOsFileDropManager()` is idempotent.
  */
 
+import { __, _n, sprintf } from '../i18n';
 import { applyFilters, doAction } from '../hooks';
 import { isMobileStamped } from '../mode/stamp';
 import { showToast } from '../toast';
@@ -419,7 +420,7 @@ function ensureDropOverlay(): HTMLElement {
 		'font:600 14px/1.2 -apple-system,BlinkMacSystemFont,sans-serif',
 		'letter-spacing:0.02em',
 	].join( ';' );
-	label.textContent = 'Drop to upload';
+	label.textContent = __( 'Drop to upload' );
 	el.appendChild( label );
 	document.body.appendChild( el );
 	const style = document.createElement( 'style' );
@@ -588,7 +589,11 @@ export async function handleFiles(
 			message:
 				rejected.length === 1
 					? rejected[ 0 ].message
-					: `${ rejected.length } files couldn't be uploaded.`,
+					: sprintf(
+						/* translators: %d: number of files. */
+						_n( '%d file couldn’t be uploaded.', '%d files couldn’t be uploaded.', rejected.length ),
+						rejected.length,
+					),
 		} );
 	}
 
@@ -636,7 +641,7 @@ export async function handleTreeDrop(
 ): Promise< void > {
 	if ( ! opts.storage?.canUpload || ! opts.filesUrl ) {
 		showToast( {
-			message: 'Folder uploads need desktop storage, which is not available for your account.',
+			message: __( 'Folder uploads need desktop storage, which is not available for your account.' ),
 		} );
 		return;
 	}
@@ -668,7 +673,11 @@ export async function handleTreeDrop(
 			message:
 				rejected.length === 1
 					? rejected[ 0 ].message
-					: `${ rejected.length } files couldn't be uploaded.`,
+					: sprintf(
+						/* translators: %d: number of files. */
+						_n( '%d file couldn’t be uploaded.', '%d files couldn’t be uploaded.', rejected.length ),
+						rejected.length,
+					),
 		} );
 	}
 	const relByFile = new Map( kept.map( ( t ) => [ t.file, t.relativePath ] ) );
@@ -727,7 +736,11 @@ export function partitionByPolicy(
 			rejected.push( {
 				file,
 				reason: 'mime',
-				message: `“${ file.name }” is not an allowed file type.`,
+				message: sprintf(
+					/* translators: %s: file name. */
+					__( '“%s” is not an allowed file type.' ),
+					file.name,
+				),
 			} );
 			continue;
 		}
@@ -862,7 +875,7 @@ export function sanitizeFilename( name: string ): string {
 export function humanize( stem: string ): string {
 	const spaced = stem.replace( /[-_]+/g, ' ' ).trim();
 	if ( ! spaced ) {
-		return 'Upload';
+		return __( 'Upload' );
 	}
 	return spaced.charAt( 0 ).toUpperCase() + spaced.slice( 1 );
 }

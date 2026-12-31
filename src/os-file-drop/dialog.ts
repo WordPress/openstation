@@ -11,6 +11,7 @@
  * stateless between drops).
  */
 
+import { __, _n, sprintf } from '../i18n';
 import '../ui/components/os-modal/os-modal';
 import '../ui/components/os-text-field/os-text-field';
 import '../ui/components/os-textarea/os-textarea';
@@ -158,19 +159,28 @@ export async function openUploadDialog( args: OpenDialogArgs ): Promise< void > 
 
 	const syncTitle = (): void => {
 		const count = args.entries.length;
-		let target = 'Media Library';
+		let target = __( 'Media Library' );
 		if ( destination === 'desktop' ) {
-			target = ( args.context.folderId ?? 0 ) > 0 ? 'this folder' : 'Desktop';
+			target = ( args.context.folderId ?? 0 ) > 0 ? __( 'this folder' ) : __( 'Desktop' );
 		}
-		let title = `Upload ${ count } files to ${ target }`;
+		let title = sprintf(
+			/* translators: 1: number of files, 2: destination, such as "Media Library". */
+			_n( 'Upload %1$d file to %2$s', 'Upload %1$d files to %2$s', count ),
+			count,
+			target,
+		);
 		if ( count === 0 ) {
 			// Pure empty-dirs tree drop — matches the "Create
 			// folders" primary button.
 			title = ( args.context.folderId ?? 0 ) > 0
-				? 'Create folders in this folder'
-				: 'Create folders on Desktop';
+				? __( 'Create folders in this folder' )
+				: __( 'Create folders on Desktop' );
 		} else if ( count === 1 ) {
-			title = `Upload to ${ target }`;
+			title = sprintf(
+				/* translators: %s: destination, such as "Media Library". */
+				__( 'Upload to %s' ),
+				target,
+			);
 		}
 		modal.setAttribute( 'title', title );
 	};
@@ -190,21 +200,21 @@ export async function openUploadDialog( args: OpenDialogArgs ): Promise< void > 
 			destWrap.style.cssText =
 				'display:flex;align-items:center;gap:10px;margin-bottom:14px;';
 			const destLabel = document.createElement( 'span' );
-			destLabel.textContent = 'Upload to';
+			destLabel.textContent = __( 'Upload to' );
 			destLabel.style.cssText = 'font-weight:600;';
 			destWrap.appendChild( destLabel );
 
 			const segmented = document.createElement( 'os-segmented' );
 			segmented.setAttribute( 'value', destination );
-			segmented.setAttribute( 'label', 'Destination' );
+			segmented.setAttribute( 'label', __( 'Destination' ) );
 			segmented.style.setProperty( '--os-ui-segmented-bg', 'rgba(255,255,255,0.06)' );
 			const segDesktop = document.createElement( 'os-segment' );
 			segDesktop.setAttribute( 'value', 'desktop' );
-			segDesktop.textContent = 'Desktop';
+			segDesktop.textContent = __( 'Desktop' );
 			segmented.appendChild( segDesktop );
 			const segMedia = document.createElement( 'os-segment' );
 			segMedia.setAttribute( 'value', 'media' );
-			segMedia.textContent = 'Media Library';
+			segMedia.textContent = __( 'Media Library' );
 			segmented.appendChild( segMedia );
 			segmented.addEventListener( 'os-pick', ( e ) => {
 				const detail = ( e as CustomEvent< { value: Destination } > ).detail;
@@ -218,7 +228,7 @@ export async function openUploadDialog( args: OpenDialogArgs ): Promise< void > 
 			const note = document.createElement( 'div' );
 			note.style.cssText = 'opacity:0.7;font-size:12px;margin-bottom:14px;';
 			note.textContent =
-				'Folder uploads land in your desktop storage, preserving the folder structure.';
+				__( 'Folder uploads land in your desktop storage, preserving the folder structure.' );
 			modal.appendChild( note );
 		}
 
@@ -233,7 +243,11 @@ export async function openUploadDialog( args: OpenDialogArgs ): Promise< void > 
 			const cap = document.createElement( 'div' );
 			cap.className = 'os-upload-dialog__max-size';
 			cap.style.cssText = 'opacity:0.6;font-size:12px;margin-bottom:14px;';
-			cap.textContent = `Maximum file size: ${ formatBytes( maxBytes ) }`;
+			cap.textContent = sprintf(
+				/* translators: %s: file size, such as "8 MB". */
+				__( 'Maximum file size: %s' ),
+				formatBytes( maxBytes ),
+			);
 			modal.appendChild( cap );
 		}
 
@@ -251,7 +265,7 @@ export async function openUploadDialog( args: OpenDialogArgs ): Promise< void > 
 
 		const cancel = document.createElement( 'os-button' );
 		cancel.setAttribute( 'variant', 'secondary' );
-		cancel.textContent = 'Cancel';
+		cancel.textContent = __( 'Cancel' );
 		cancel.addEventListener( 'click', () => {
 			modal.remove();
 		} );
@@ -259,12 +273,16 @@ export async function openUploadDialog( args: OpenDialogArgs ): Promise< void > 
 		const upload = document.createElement( 'os-button' );
 		upload.setAttribute( 'variant', 'primary' );
 		if ( args.entries.length === 0 ) {
-			upload.textContent = 'Create folders'; // Pure empty-dirs tree drop.
+			upload.textContent = __( 'Create folders' ); // Pure empty-dirs tree drop.
 		} else {
 			upload.textContent =
 				args.entries.length === 1
-					? 'Upload'
-					: `Upload ${ args.entries.length } files`;
+					? __( 'Upload' )
+					: sprintf(
+						/* translators: %d: number of files. */
+						_n( 'Upload %d file', 'Upload %d files', args.entries.length ),
+						args.entries.length,
+					);
 		}
 		upload.addEventListener( 'click', () => {
 			void runUploads( upload, cancel );
@@ -313,21 +331,21 @@ export async function openUploadDialog( args: OpenDialogArgs ): Promise< void > 
 				wrap.appendChild( path );
 			}
 			wrap.appendChild(
-				textField( 'Filename', fields.filename, ( v ) => ( fields.filename = v ) ),
+				textField( __( 'Filename' ), fields.filename, ( v ) => ( fields.filename = v ) ),
 			);
 			return wrap;
 		}
 
-		wrap.appendChild( textField( 'Title', fields.title, ( v ) => ( fields.title = v ) ) );
-		wrap.appendChild( textField( 'Filename', fields.filename, ( v ) => ( fields.filename = v ) ) );
+		wrap.appendChild( textField( __( 'Title' ), fields.title, ( v ) => ( fields.title = v ) ) );
+		wrap.appendChild( textField( __( 'Filename' ), fields.filename, ( v ) => ( fields.filename = v ) ) );
 		if ( entry.mime.startsWith( 'image/' ) ) {
 			wrap.appendChild(
-				textField( 'Alt text', fields.altText, ( v ) => ( fields.altText = v ) ),
+				textField( __( 'Alt text' ), fields.altText, ( v ) => ( fields.altText = v ) ),
 			);
 		}
-		wrap.appendChild( textField( 'Caption', fields.caption, ( v ) => ( fields.caption = v ) ) );
+		wrap.appendChild( textField( __( 'Caption' ), fields.caption, ( v ) => ( fields.caption = v ) ) );
 		wrap.appendChild(
-			textareaField( 'Description', fields.description, ( v ) => ( fields.description = v ) ),
+			textareaField( __( 'Description' ), fields.description, ( v ) => ( fields.description = v ) ),
 		);
 		return wrap;
 	};
@@ -343,7 +361,7 @@ export async function openUploadDialog( args: OpenDialogArgs ): Promise< void > 
 		}
 		( uploadBtn as HTMLElement & { disabled: boolean } ).disabled = true;
 		( cancelBtn as HTMLElement & { disabled: boolean } ).disabled = true;
-		uploadBtn.textContent = 'Uploading…';
+		uploadBtn.textContent = __( 'Uploading…' );
 		const total = args.entries.length;
 		let successes = 0;
 		let failures = 0;
@@ -416,7 +434,7 @@ export async function openUploadDialog( args: OpenDialogArgs ): Promise< void > 
 				}
 				failures++;
 				const message =
-					err instanceof Error ? err.message : 'Upload failed.';
+					err instanceof Error ? err.message : __( 'Upload failed.' );
 				failureDetails.push( `“${ entry.file.name }” — ${ message }` );
 			}
 		}
@@ -582,12 +600,12 @@ interface BatchSummaryArgs {
 function showBatchSummaryToast( args: BatchSummaryArgs ): void {
 	const { total, successes, failures, cancelled, failureDetails } = args;
 	const target =
-		args.destination === 'desktop' ? 'your desktop' : 'Media Library';
+		args.destination === 'desktop' ? __( 'your desktop' ) : __( 'Media Library' );
 
 	// Empty batch — a pure empty-dirs tree drop still deserves an ack.
 	if ( total === 0 ) {
 		if ( args.destination === 'desktop' ) {
-			showToast( { message: 'Folder created on your desktop.' } );
+			showToast( { message: __( 'Folder created on your desktop.' ) } );
 		}
 		return;
 	}
@@ -596,11 +614,15 @@ function showBatchSummaryToast( args: BatchSummaryArgs ): void {
 	// one toast that either confirms or carries the server error.
 	if ( total === 1 ) {
 		if ( successes === 1 ) {
-			showToast( { message: `Uploaded to ${ target }.` } );
+			showToast( { message: sprintf(
+				/* translators: %s: destination, such as "Media Library". */
+				__( 'Uploaded to %s.' ),
+				target,
+			) } );
 		} else if ( failures === 1 && failureDetails[ 0 ] ) {
 			showToast( { message: failureDetails[ 0 ] } );
 		} else if ( cancelled === 1 ) {
-			showToast( { message: 'Upload cancelled.' } );
+			showToast( { message: __( 'Upload cancelled.' ) } );
 		}
 		return;
 	}
@@ -608,12 +630,17 @@ function showBatchSummaryToast( args: BatchSummaryArgs ): void {
 	// Single-state shortcuts.
 	if ( successes === total ) {
 		showToast( {
-			message: `Uploaded ${ successes } files to ${ target }.`,
+			message: sprintf(
+				/* translators: 1: number of files, 2: destination, such as "Media Library". */
+				_n( 'Uploaded %1$d file to %2$s.', 'Uploaded %1$d files to %2$s.', successes ),
+				successes,
+				target,
+			),
 		} );
 		return;
 	}
 	if ( cancelled === total ) {
-		showToast( { message: 'All uploads cancelled.' } );
+		showToast( { message: __( 'All uploads cancelled.' ) } );
 		return;
 	}
 	if ( failures === total ) {
@@ -621,7 +648,11 @@ function showBatchSummaryToast( args: BatchSummaryArgs ): void {
 			message:
 				failures === 1 && failureDetails[ 0 ]
 					? failureDetails[ 0 ]
-					: `${ failures } uploads failed.`,
+					: sprintf(
+						/* translators: %d: number of uploads. */
+						_n( '%d upload failed.', '%d uploads failed.', failures ),
+						failures,
+					),
 		} );
 		return;
 	}
@@ -630,14 +661,26 @@ function showBatchSummaryToast( args: BatchSummaryArgs ): void {
 	const parts: string[] = [];
 	if ( successes > 0 ) {
 		parts.push(
-			`Uploaded ${ successes } file${ successes === 1 ? '' : 's' }.`,
+			sprintf(
+				/* translators: %d: number of files. */
+				_n( 'Uploaded %d file.', 'Uploaded %d files.', successes ),
+				successes,
+			),
 		);
 	}
 	if ( cancelled > 0 ) {
-		parts.push( `Cancelled ${ cancelled }.` );
+		parts.push( sprintf(
+			/* translators: %d: number of uploads. */
+			_n( 'Cancelled %d.', 'Cancelled %d.', cancelled ),
+			cancelled,
+		) );
 	}
 	if ( failures > 0 ) {
-		parts.push( `Failed ${ failures }.` );
+		parts.push( sprintf(
+			/* translators: %d: number of uploads. */
+			_n( 'Failed %d.', 'Failed %d.', failures ),
+			failures,
+		) );
 	}
 	showToast( { message: parts.join( ' ' ) } );
 }
