@@ -81,14 +81,17 @@ export function createWindowRegistrySync<
 	/** Entry id => the script handle it was declared with. */
 	let declaredWith = new Map< string, string >();
 
+	/**
+	 * Take out what belongs to a script. `declared` is what the payload
+	 * that named the script says; a newer one may have given an id to
+	 * another script.
+	 */
 	const leave = ( handle: string, declared: Map< string, string > ): void => {
-		const entries = registry
-			.list()
-			.filter(
-				( { id, owner } ) =>
-					owner === handle ||
-					( declared.get( id ) === handle && ! ( owner && known.has( owner ) ) ),
-			);
+		const entries = registry.list().filter( ( { id, owner } ) =>
+			owner && known.has( owner )
+				? owner === handle
+				: ( declaredWith.get( id ) ?? declared.get( id ) ) === handle,
+		);
 		for ( const def of entries ) {
 			registry.unregister( def.id );
 		}

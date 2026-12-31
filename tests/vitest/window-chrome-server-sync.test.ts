@@ -240,6 +240,16 @@ describe.each( [
 			await Promise.all( [ arriving, leaving ] );
 		} );
 
+		test( 'stay when their id passes to the next plugin in the meantime', async () => {
+			const run = sync();
+			const leaving = run( [ slow, SCRIPT ], [ entry ] );
+			await run( [ other ], [ { ...entry, ...other, scriptHandle: other.handle } ] );
+			add( 'acme/declared' );
+			finish();
+			await leaving;
+			expect( ids( list() ) ).toEqual( [ 'acme/declared' ] );
+		} );
+
 		test( 'come back with their owner after both left at once', async () => {
 			const run = sync();
 			await run( [ SCRIPT, other ], [ entry ] );
