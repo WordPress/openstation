@@ -94,10 +94,8 @@ export interface PagedList< T > {
 export function createPagedList< T extends { id: number } >(): PagedList< T > {
 	let cacheKey = '';
 	const pages = new Map< number, T[] >();
-	// How often rows have come or gone, and how often they had when each page
-	// arrived. The rows of a page from before the last change may have moved.
-	let changes = 0;
-	const loadedAt = new Map< number, number >();
+	// The loaded pages from before a row came or went: their rows may have moved.
+	const outdated = new Set< number >();
 	// The rows from before the change. Until every page is up to date, a
 	// row may be on its way from one page to another, and in neither.
 	let before: T[] = [];
@@ -137,66 +135,48 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 		return next;
 	};
 
-	const stalePages = (): number[] =>
-		Array.from( loadedAt.keys() ).filter( ( page ) => ( loadedAt.get( page ) ?? 0 ) < changes );
-
 	const store = ( list: PageEnvelope< T > ): void => {
 		const held = pages.get( list.page );
 		if ( held === list.items ) {
 			return;
 		}
 		unanswered = false;
-		const since = loadedAt.get( list.page ) ?? changes;
-		const startsAsBefore = held?.[ 0 ]?.id === list.items[ 0 ]?.id;
-		// Another total is one change: a row came or went. Other rows with
-		// the same total are two: one came and one went.
-		const otherRows = held && since === changes &&
+		// With the same total, one row may have come and another one gone.
+		const otherRows = held && ! outdated.has( list.page ) &&
 			held.map( ( row ) => row.id ).join() !== list.items.map( ( row ) => row.id ).join();
 		if ( reload && pages.size > 0 && ( list.total !== total || otherRows ) ) {
 			before = items();
-			changes += list.total !== total ? 1 : 2;
-		}
-		if ( held && startsAsBefore && changes - since < 2 ) {
-			// It starts where it did, so no row is lost between it and the
-			// pages in front of it. Without this, trashing old rows one by
-			// one at the end of a long list would load every page each time.
-			// A row that came and one that went in front of it between two
-			// refreshes cancel out and stay unnoticed, as they do whenever
-			// the page that is refreshed has not changed. After two changes
-			// that were seen, the pages are loaded again to be sure.
-			for ( const [ page, at ] of loadedAt ) {
-				if ( page < list.page && at >= since ) {
-					loadedAt.set( page, changes );
-				}
+			for ( const page of pages.keys() ) {
+				outdated.add( page );
 			}
 		}
 		pages.set( list.page, list.items );
-		loadedAt.set( list.page, changes );
+		outdated.delete( list.page );
 		total = list.total;
 		pageCount = list.pages;
-		for ( const page of stalePages() ) {
+		for ( const page of outdated ) {
 			if ( page > pageCount ) {
 				pages.delete( page );
-				loadedAt.delete( page );
+				outdated.delete( page );
 			}
 		}
-		if ( stalePages().length === 0 ) {
+		if ( outdated.size === 0 ) {
 			before = [];
 		}
 	};
 
-	/** Ask for the last page whose rows may have moved, if there is one. */
-	const reloadStale = (): void => {
-		const page = Math.max( 0, ...stalePages() );
-		if ( ! reload || page === 0 || loading || unanswered ) {
+	/** Ask for the last outdated page, if there is one. */
+	const reloadOutdated = (): void => {
+		if ( ! reload || outdated.size === 0 || loading || unanswered ) {
 			return;
 		}
+		const page = Math.max( ...outdated );
 		loading = true;
 		void Promise.resolve( page ).then( reload ).finally( () => {
 			loading = false;
 			// Without an answer, wait for the next one that arrives instead
 			// of asking again and again.
-			unanswered = stalePages().includes( page );
+			unanswered = outdated.has( page );
 			repaint();
 		} );
 	};
@@ -224,7 +204,7 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 			if ( ! list ) {
 				cacheKey = '';
 				pages.clear();
-				loadedAt.clear();
+				outdated.clear();
 				before = [];
 				total = 0;
 				pageCount = 1;
@@ -233,7 +213,7 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 			if ( cacheKey !== key ) {
 				cacheKey = key;
 				pages.clear();
-				loadedAt.clear();
+				outdated.clear();
 				before = [];
 				// Armed as on the first open. The scroll that re-arms may
 				// never come when the first page barely fills the canvas.
@@ -288,7 +268,7 @@ export function createPagedList< T extends { id: number } >(): PagedList< T > {
 			if ( scrollEl && scrollEl.scrollHeight <= scrollEl.clientHeight + 4 ) {
 				armed = true;
 			}
-			reloadStale();
+			reloadOutdated();
 		},
 		dispose() {
 			observer?.disconnect();

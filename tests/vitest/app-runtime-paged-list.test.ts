@@ -208,7 +208,7 @@ describe( 'createPagedList', () => {
 				return { server, asked, shown, refresh, settled };
 			}
 
-			it( 'loads the pages whose rows moved again, and leaves no row out meanwhile', async () => {
+			it( 'loads the other pages again, and leaves no row out meanwhile', async () => {
 				const h = loaded( 1, 2, 3, 4, 5, 6 );
 				h.server.rows = [ 2, 3, 4, 5, 6 ];
 				h.server.onReload = () => expect( h.shown() ).toEqual( expect.arrayContaining( h.server.rows ) );
@@ -225,19 +225,6 @@ describe( 'createPagedList', () => {
 				h.refresh( 4 );
 				await h.settled();
 				expect( h.shown() ).toEqual( [ 4, 5, 6, 7 ] );
-			} );
-
-			it( 'asks for no page in front of one that starts where it did', async () => {
-				const h = loaded( 1, 2, 3, 4, 5, 6 );
-				h.server.rows = [ 1, 2, 3, 4, 6 ];
-				h.refresh( 3 );
-				await h.settled();
-				expect( h.asked ).toEqual( [ 2 ] );
-				h.server.rows = [ 1, 2, 3, 4 ];
-				h.refresh( 3 );
-				await h.settled();
-				expect( h.asked ).toEqual( [ 2 ] );
-				expect( h.shown() ).toEqual( [ 1, 2, 3, 4 ] );
 			} );
 
 			it( 'still loads the first pages when a later change leaves them alone', async () => {
