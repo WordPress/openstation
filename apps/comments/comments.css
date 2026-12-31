@@ -419,6 +419,7 @@ a.os-comments__convo-post--editable:focus-visible {
 }
 
 .os-comments__thread-scroll {
+	container-type: inline-size;
 	padding: 18px 18px 6px;
 	overflow-y: auto;
 	flex: 1 1 auto;
@@ -543,6 +544,14 @@ a.os-comments__convo-post--editable:focus-visible {
 
 .os-comments__nested {
 	margin-block-start: 12px;
+}
+
+/* In a narrow pane, replies stay in line from the fifth level on: each one
+ * further in would leave less room for its text and its actions. */
+@container ( max-width: 640px ) {
+	.os-comments__nested .os-comments__nested .os-comments__nested .os-comments__nested {
+		margin-inline-start: -46px;
+	}
 }
 
 /* ── Composer ────────────────────────────────────────────────── */

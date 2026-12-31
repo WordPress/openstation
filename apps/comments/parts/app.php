@@ -214,6 +214,8 @@ function rail( ?State $state ) {
 			}
 		} else {
 			$page['items'] = readable_rows( $page['items'] );
+			// The collection counts what matched, not what the viewer may read.
+			$page['total'] = count( $page['items'] );
 		}
 		$memo[ $key ] = $page;
 	}

@@ -363,7 +363,7 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 
 		$mounted = $this->dispatch( 'mount' );
 		$this->assertEqualSets( $held, $this->rail_ids( $mounted ) );
-		$this->assertSame( $mounted['data']['counts']['pending'], $mounted['data']['rail']['total'] );
+		$this->assertSame( count( $held ), $mounted['data']['counts']['pending'] );
 		$this->assertArrayNotHasKey( 'openstation_replies_count', $mounted['data']['rail']['items'][0] );
 		$found = $this->dispatch( 'filter', array( 'tab' => 'pending', 'search' => 'Needle' ) );
 		$this->assertSame( array( $held[1] ), $this->rail_ids( $found ) );
@@ -399,7 +399,7 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 		$mine  = array( 'user_id' => self::$contributor_id );
 		$note  = $this->comment( $internal, '1' );
 		$other = $this->comment( 999999, '0', $this->comment( 999999, '1' ) );
-		$this->comment( self::$post_id, '0', $this->comment( self::$post_id, '1' ) );
+		$this->comment( self::$post_id, '0', $this->comment( self::$post_id, '1' ), array( 'comment_content' => 'Needle' ) );
 		$own = array(
 			$this->comment( $internal, '0', $note, $mine ),
 			$this->comment( 999999, '0', $other, $mine ),
@@ -410,6 +410,8 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 		foreach ( array( 'pending', 'mine' ) as $tab ) {
 			$this->assertEqualSets( $own, $this->rail_ids( $this->dispatch( 'filter', array( 'tab' => $tab ) ) ) );
 		}
+		$found = $this->dispatch( 'filter', array( 'tab' => 'pending', 'search' => 'Needle' ) )['data']['rail'];
+		$this->assertSame( array( array(), 0 ), array( $found['items'], $found['total'] ) );
 		foreach ( array_merge( $own, array( $note, $other ) ) as $id ) {
 			$this->assertNull( $this->dispatch( 'select', array( 'tab' => 'mine' ), array( 'id' => $id ) )['data']['thread'] );
 		}
@@ -445,6 +447,10 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 		remove_filter( 'openstation_comments_window_query_args', $without );
 		$this->assertNotContains( $answer, wp_list_pluck( $thread['rows'], 'id' ) );
 		$this->assertContains( $held, wp_list_pluck( $thread['rows'], 'id' ) );
+
+		$allowed = array( 'include' => array( $root, $held ), 'status' => 'any', '_fields' => 'id' );
+		$added   = OpenStation\Apps\Comments\left_out( get_comment( $held ), array(), $allowed );
+		$this->assertEqualSets( array( $root, $held ), wp_list_pluck( $added, 'id' ) );
 
 		// One of the first thousand, moved under a comment that is not.
 		$first = (int) get_comments( array( 'post_id' => self::$post_id, 'order' => 'ASC', 'number' => 1, 'fields' => 'ids' ) )[0];
