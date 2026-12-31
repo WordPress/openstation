@@ -1,8 +1,9 @@
 /**
  * A page in a window gets `wp.os.iframe` from one of two scripts, and both must
- * do the same: each test takes the same steps with each one, in a page of its own.
+ * do the same: the first tests take the same steps with each one, in a page of
+ * its own. The last one loads both in one page, as a window does.
  */
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -274,4 +275,42 @@ describe( 'the two copies of the iframe bridge', () => {
 			keepFiring( 'pointermove' );
 		}
 	} ) );
+
+	test( 'in a window, which loads the standalone one first, the other still follows updates and the login', () => {
+		// jsdom can't reload a page, and says so here.
+		const reloads = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
+		// A real frame, because no test can replace `window.top`.
+		const dom = new JSDOM( '<iframe></iframe>', { url: 'http://localhost/wp-admin/', runScripts: 'outside-only' } );
+		documents.push( dom );
+		const sent: unknown[] = [];
+		dom.window.postMessage = ( message: { type: string; topic?: string } ) => {
+			sent.push( message.topic ?? message.type );
+		};
+		const w = dom.window.document.querySelector( 'iframe' )!.contentWindow as unknown as JSDOM[ 'window' ];
+		const handlers: Record< string, ( event: object, data?: object ) => void > = {};
+		const jQuery = () => ( {
+			on: ( names: string, handler: () => void ) => {
+				for ( const name of names.split( ' ' ) ) {
+					handlers[ name.split( '.' )[ 0 ] ] = handler;
+				}
+			},
+		} );
+		Object.assign( w, { jQuery } );
+		w.eval( script( 'src/iframe-bridge-standalone.ts' ) );
+		w.eval( script( 'src/chromeless-bridge.js' ) );
+		sent.length = 0;
+
+		handlers[ 'wp-plugin-update-success' ]( {} );
+		handlers[ 'wp-plugin-install-success' ]( {} );
+		expect( sent ).toEqual( [ 'os-updates-changed', 'os.plugin.changed' ] );
+
+		for ( const alive of [ true, false ] ) {
+			handlers[ 'heartbeat-tick' ]( {}, { 'wp-auth-check': alive } );
+		}
+		expect( reloads ).not.toHaveBeenCalled();
+		handlers[ 'heartbeat-tick' ]( {}, { 'wp-auth-check': true } );
+		expect( reloads ).toHaveBeenCalledTimes( 1 );
+		expect( String( reloads.mock.calls[ 0 ] ) ).toContain( 'navigation' );
+		reloads.mockRestore();
+	} );
 } );

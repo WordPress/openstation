@@ -976,6 +976,30 @@ describe( 'chromeless bridge: a content-change broadcast', () => {
 			vi.unstubAllGlobals();
 		}
 	} );
+
+	test( 'keeps the form and the search box of the Plugins screen, which updates.js is bound to', async () => {
+		const page = ( rows: string ) =>
+			`<ul class="subsubsub">${ rows }</ul><input id="plugin-search-input"><form id="bulk-action-form">${ rows }</form>`;
+		vi.stubGlobal( 'fetch', async () => new Response( `<div id="wpbody-content">${ page( 'Two' ) }</div>` ) );
+		document.body.innerHTML = `<div id="wpbody-content">${ page( 'One' ) }</div>`;
+		const form = document.getElementById( 'bulk-action-form' )!;
+		const search = document.getElementById( 'plugin-search-input' )!;
+
+		try {
+			window.dispatchEvent(
+				new MessageEvent( 'message', {
+					origin: window.location.origin,
+					data: { type: 'os-broadcast', topic: 'os.attachment.changed', payload: {} },
+				} )
+			);
+
+			await vi.waitFor( () => expect( form.textContent ).toBe( 'Two' ) );
+			expect( document.querySelector( '.subsubsub' )?.textContent ).toBe( 'Two' );
+			expect( form.isConnected && search.isConnected ).toBe( true );
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	} );
 } );
 
 describe( 'the head script for a bar that leaves room for the admin bar', () => {
