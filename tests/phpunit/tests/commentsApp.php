@@ -609,7 +609,8 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 
 	/**
 	 * An edit rewrites text; it moves nothing between views, so the
-	 * accumulation and the page stay.
+	 * accumulation and the page stay. Under a search it can: the list
+	 * starts again.
 	 *
 	 * @covers \OpenStation\App\Runtime::dispatch
 	 */
@@ -629,6 +630,9 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 		$this->assertSame( 3, $response['state']['gen'] );
 		$this->assertSame( $id, $response['state']['selected'] );
 		$this->assertSame( 'Rewritten', get_comment( $id )->comment_content );
+
+		$searched = $this->dispatch( 'edit', array( 'search' => 'Rewritten' ) + $state, array( 'id' => $id, 'content' => 'Rewritten again' ) )['state'];
+		$this->assertSame( array( 1, 4, $id ), array( $searched['page'], $searched['gen'], $searched['selected'] ) );
 	}
 
 	/**

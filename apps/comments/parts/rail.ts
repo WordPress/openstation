@@ -214,6 +214,9 @@ function loadMoreRow( ctx: Ctx, ui: UiState ): TemplateResult {
 export function rail( ctx: Ctx, ui: UiState, rows: CommentRow[], error: string ): TemplateResult {
 	const { state } = ctx;
 	const scoped = state.post > 0;
+	// The tabs that look for conversations can stop at an empty page and
+	// go on after it (`conversations_page()` on the server).
+	const more = ! error && ui.list.hasMore() && ( rows.length > 0 || state.tab !== 'all' );
 	let body: TemplateResult | TemplateResult[];
 	if ( error ) {
 		body = emptyState(
@@ -225,7 +228,7 @@ export function rail( ctx: Ctx, ui: UiState, rows: CommentRow[], error: string )
 		// The frame is up before the first answer: silhouettes where the
 		// conversations will land, never "No conversations yet".
 		body = Array.from( { length: GHOST_ROWS }, ghostItem );
-	} else if ( rows.length === 0 && ui.list.hasMore() ) {
+	} else if ( rows.length === 0 && more ) {
 		body = emptyState(
 			'admin-comments',
 			__( 'Nothing to show yet' ),
@@ -261,7 +264,7 @@ export function rail( ctx: Ctx, ui: UiState, rows: CommentRow[], error: string )
 		<div class="${ NS }__list" role="list" aria-label=${ __( 'Conversations' ) } data-os-comments-list>
 			${ scoped && ! error ? filterBanner( ctx, ui, rows ) : '' }
 			${ body }
-			${ ! error && ui.list.hasMore() ? loadMoreRow( ctx, ui ) : '' }
+			${ more ? loadMoreRow( ctx, ui ) : '' }
 		</div>
 	</aside>`;
 }

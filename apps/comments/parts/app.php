@@ -499,7 +499,8 @@ function reply_action( State $state, Os $os, array $args ) {
  * rows keep their places (a rewrite moves nothing between views), so
  * the accumulation is left alone: the thread and the current rail
  * page come back fresh, the pages before it keep their text until the
- * next reload.
+ * next reload. Under a search the new text can match or not, and the
+ * conversation move, so the list starts again.
  *
  * @param State               $state State.
  * @param Os                  $os    Host handle.
@@ -521,4 +522,8 @@ function edit_action( State $state, Os $os, array $args ) {
 		throw new \RuntimeException( esc_html( '' !== $result['error'] ? $result['error'] : __( 'Edit failed.', 'desktop-mode' ) ) );
 	}
 	$os->announce( 'comment', 'updated', array( $id ) );
+	if ( '' !== trim( (string) $state->get( 'search' ) ) ) {
+		restart( $state );
+		auto_select( $state );
+	}
 }

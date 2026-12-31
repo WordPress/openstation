@@ -241,6 +241,9 @@ describe( 'rail', () => {
 		respond( ctx, empty( 2 ), { page: 2 } );
 		expect( heading() ).toBe( 'No conversations yet' );
 		expect( root.querySelector( '.os-comments__load-more' ) ).toBeNull();
+
+		const all = mount( { tab: 'all' }, empty( 1 ) ).root;
+		expect( all.querySelector( '.os-comments__load-more' ) ).toBeNull();
 	} );
 
 	it( 'a response without a rail keeps the accumulated rows on screen', () => {
