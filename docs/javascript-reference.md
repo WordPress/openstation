@@ -4924,7 +4924,7 @@ The bridge posts this message (and `os-menu-signature`) to the **top** window ra
 
 #### `os-updates-changed` — Stable
 
-A payload-less nudge emitted by the chromeless bridge when Core's shiny updater (`wp-admin/js/updates.js`) finishes an AJAX plugin/theme update or delete run inside the iframe — the jQuery events `wp-plugin-update-success` / `-error`, `wp-plugin-delete-success` / `-error`, and their theme counterparts. Those runs mutate the update transients server-side without any navigation, so no full payload is coming on its own; on receipt the shell debounces briefly and spends one [`wp.os.refreshMenu()`](#windowwpos-members) probe, whose payload carries the fresh dock badge and `updateCounts` (GH#296). A bulk run sends one nudge per plugin or theme, and the shell never runs two probes at once: nudges that arrive during one share the probe after it.
+A payload-less nudge emitted by the chromeless bridge when Core's shiny updater (`wp-admin/js/updates.js`) ends an AJAX request that updates or deletes a plugin or theme inside the iframe, whether it worked or not. Those requests mutate the update transients server-side without any navigation, so no full payload is coming on its own; on receipt the shell debounces briefly and spends one [`wp.os.refreshMenu()`](#windowwpos-members) probe, whose payload carries the fresh dock badge and `updateCounts` (GH#296). A bulk run sends one nudge per plugin or theme. The shell never runs two probes at once: the nudges that arrive during one share the probe after it.
 
 ```typescript
 { type: 'os-updates-changed' }

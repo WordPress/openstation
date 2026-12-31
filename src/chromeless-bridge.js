@@ -3175,6 +3175,7 @@
 
 	var _openstationSoftReloadInFlight = false;
 	var _openstationSoftReloadQueued = false;
+	var _openstationSoftReloadTimer = 0;
 
 	/*
 	 * Re-init Core's list-table editors after a soft reload.
@@ -3290,8 +3291,10 @@
 		 * refresh would break into that, so look again in a moment.
 		 */
 		var rows = document.querySelector( '#bulk-action-form' );
-		if ( rows && ( ! rows.firstChild || rows.querySelector( '.updating-message' ) ) ) {
-			setTimeout( _openstationSoftReload, 1000 );
+		var search = rows && window.wp && window.wp.updates && window.wp.updates.searchRequest;
+		if ( rows && ( ( search && search.state() === 'pending' ) || rows.querySelector( '.updating-message' ) ) ) {
+			clearTimeout( _openstationSoftReloadTimer );
+			_openstationSoftReloadTimer = setTimeout( _openstationSoftReload, 1000 );
 			return;
 		}
 		var before = rows && rows.innerHTML;
@@ -3461,18 +3464,18 @@
 	 * AJAX — no navigation, so the load-time payload emit above never
 	 * re-fires and the shell's update notifiers (admin-bar circle-arrows
 	 * count, dock Plugins badge) keep showing the pre-update numbers
-	 * until a hard refresh. Watch the jQuery events updates.js triggers
-	 * on `document` after each job and nudge the shell to spend one
-	 * `refreshMenu()` probe, whose payload carries fresh counts.
+	 * until a hard refresh. Watch the requests of updates.js and nudge
+	 * the shell to spend one `refreshMenu()` probe after each, whose
+	 * payload carries fresh counts. The shell collapses the nudges of a
+	 * bulk run.
 	 *
-	 * Error events are included deliberately: `wp_ajax_update_plugin`
+	 * The requests and not the events that updates.js triggers on
+	 * `document`: its own handlers run first and can throw, on every
+	 * failed update in the list of plugins for one.
+	 *
+	 * Failed requests are included deliberately: `wp_ajax_update_plugin`
 	 * calls `wp_update_plugins()` up front, which can mutate the
 	 * update transient even when the upgrade itself fails.
-	 *
-	 * Every job of a queue (bulk-selected shiny updates) sends its own
-	 * nudge, and the shell collapses them. Waiting for the last job
-	 * would lose them all when that one ends without an event, as it
-	 * does on an HTTP 502, or when core's error handler throws.
 	 *
 	 * If jQuery never loads on this page this block is a no-op — and
 	 * so is updates.js, which requires it.
@@ -3520,19 +3523,11 @@
 				return;
 			}
 			attached = true;
-			window.jQuery( document ).on(
-				[
-					'wp-plugin-update-success.osUpdates',
-					'wp-plugin-update-error.osUpdates',
-					'wp-plugin-delete-success.osUpdates',
-					'wp-plugin-delete-error.osUpdates',
-					'wp-theme-update-success.osUpdates',
-					'wp-theme-update-error.osUpdates',
-					'wp-theme-delete-success.osUpdates',
-					'wp-theme-delete-error.osUpdates'
-				].join( ' ' ),
-				notify
-			);
+			window.jQuery.ajaxPrefilter( function ( options, original, request ) {
+				if ( original.data && /^(update|delete)-(plugin|theme)$/.test( original.data.action ) ) {
+					request.always( notify );
+				}
+			} );
 			window.jQuery( document ).on( 'wp-plugin-install-success.osUpdates', notifyPluginInstall );
 		}
 		attach();

@@ -295,6 +295,9 @@ describe( 'the two copies of the iframe bridge', () => {
 					}
 				},
 			} );
+			type Prefilter = ( options: object, original: object, request: { always: ( done: () => void ) => void } ) => void;
+			let prefilter: Prefilter;
+			Object.assign( jQuery, { ajaxPrefilter: ( filter: Prefilter ) => { prefilter = filter; } } );
 			Object.assign( w, { jQuery } );
 			w.eval( script( 'src/iframe-bridge-standalone.ts' ) );
 			w.eval( script( 'src/chromeless-bridge.js' ) );
@@ -304,7 +307,13 @@ describe( 'the two copies of the iframe bridge', () => {
 				handlers[ name ]?.( {}, data );
 				return [ ...sent ];
 			};
-			return { sent, after };
+			/** What the shell gets when a request of core's ends, before core's own handlers. */
+			const afterRequest = ( action: string ) => {
+				sent.length = 0;
+				prefilter( {}, { data: { action } }, { always: ( done ) => done() } );
+				return [ ...sent ];
+			};
+			return { sent, after, afterRequest };
 		}
 
 		test( 'installs what both have only once', () => {
@@ -316,9 +325,10 @@ describe( 'the two copies of the iframe bridge', () => {
 		} );
 
 		test( 'tells the shell when core has updated or installed a plugin', () => {
-			const { after } = windowPage();
+			const { after, afterRequest } = windowPage();
 
-			expect( after( 'wp-plugin-update-success' ) ).toEqual( [ 'os-updates-changed' ] );
+			expect( afterRequest( 'update-plugin' ) ).toEqual( [ 'os-updates-changed' ] );
+			expect( afterRequest( 'search-plugins' ) ).toEqual( [] );
 			expect( after( 'wp-plugin-install-success' ) ).toEqual( [ 'os.plugin.changed' ] );
 		} );
 
