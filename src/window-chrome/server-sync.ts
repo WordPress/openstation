@@ -15,7 +15,8 @@
  *     follows its owner alone. Every other entry stays, so what a script
  *     registered without either lasts until the next reload.
  *   - A script that comes back gets its entries back. The document
- *     never runs a file twice, so they are set aside when they go.
+ *     never runs a file twice, so they are set aside when they go. A
+ *     new file, after an update of the plugin, registers its own.
  *
  * Payloads overlap: one can arrive while the scripts of another are
  * still loading. So a script is settled by the newest payload each time
@@ -25,6 +26,7 @@
  */
 
 import { doAction, HOOKS } from '../hooks';
+import { scriptIdentity } from '../script-presence';
 import { loadVendorScript } from '../wallpapers/vendor-loader';
 import type { DesktopWindowThemeScriptServerEntry } from '../types';
 
@@ -72,12 +74,12 @@ export function createWindowRegistrySync<
 >(
 	registry: SyncedRegistry< Def, Declared >,
 ): ( scripts: ScriptEntry[], declared?: Declared[] ) => Promise< void > {
-	/** Every script that a payload has named. */
-	const known = new Set< string >();
+	/** Every script that a payload has named => the script and its file. */
+	const known = new Map< string, string >();
 	/** The scripts of the newest payload. */
 	let wanted = new Set< string >();
 	const active = new Set< string >();
-	/** Script handle => the entries it lost, by id, until it comes back. */
+	/** Script and file => the entries they lost, by id, until they are back. */
 	const setAside = new Map< string, Map< string, Def > >();
 	/** The PHP entries of the newest payload. */
 	let phpEntries: Declared[] = [];
@@ -90,7 +92,8 @@ export function createWindowRegistrySync<
 	 * another script.
 	 */
 	const leave = ( handle: string, declared: Map< string, string > ): void => {
-		const saved = setAside.get( handle ) ?? new Map< string, Def >();
+		const file = known.get( handle )!;
+		const saved = setAside.get( file ) ?? new Map< string, Def >();
 		for ( const def of registry.list() ) {
 			const { id, owner } = def;
 			const script =
@@ -102,19 +105,20 @@ export function createWindowRegistrySync<
 				saved.set( id, def );
 			}
 		}
-		setAside.set( handle, saved );
+		setAside.set( file, saved );
 		active.delete( handle );
 	};
 
 	/** Put back what a script lost, except what it has registered anew. */
 	const comeBack = ( handle: string ): void => {
+		const file = known.get( handle )!;
 		const present = new Set( registry.list().map( ( def ) => def.id ) );
-		setAside.get( handle )?.forEach( ( def, id ) => {
+		setAside.get( file )?.forEach( ( def, id ) => {
 			if ( ! present.has( id ) ) {
 				registry.register( def );
 			}
 		} );
-		setAside.delete( handle );
+		setAside.delete( file );
 		active.add( handle );
 	};
 
@@ -147,8 +151,13 @@ export function createWindowRegistrySync<
 
 	return async ( scripts, declared ) => {
 		wanted = new Set( scripts.map( ( entry ) => entry.handle ) );
-		wanted.forEach( ( handle ) => known.add( handle ) );
-		for ( const handle of known ) {
+		for ( const { handle, scriptUrl } of scripts ) {
+			// An active script keeps the file it ran, whatever the payload says.
+			if ( ! active.has( handle ) ) {
+				known.set( handle, `${ handle } ${ scriptIdentity( scriptUrl ) }` );
+			}
+		}
+		for ( const handle of known.keys() ) {
 			if ( ! wanted.has( handle ) ) {
 				leave( handle, declaredWith );
 			}

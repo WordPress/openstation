@@ -211,7 +211,9 @@ describe.each( [
 				expect( list() ).toEqual( [] );
 			}
 			payloads.push( run( [ SCRIPT ], [ entry ] ) );
-			finish();
+			if ( when === 'while its script still loads' ) {
+				finish();
+			}
 			await Promise.all( payloads );
 			expect( ids( list() ) ).toEqual( [ 'acme/declared', 'acme/owned' ] );
 			expect( list() ).toContainEqual( early );
@@ -266,12 +268,15 @@ describe.each( [
 			expect( list() ).toEqual( theirs );
 		} );
 
-		test( 'come back with their owner after both left at once', async () => {
+		test( 'come back with their owner alone after both left at once', async () => {
+			// Two handles can name one file.
+			const sameFile = { ...other, scriptUrl: SCRIPT.scriptUrl };
+			add( 'acme/owned', HANDLE );
 			const run = sync();
-			await run( [ SCRIPT, other ], [ entry ] );
+			await run( [ SCRIPT, sameFile ], [ entry ] );
 			await run( [], [] );
 			expect( list() ).toEqual( [] );
-			await run( [ other ], [] );
+			await run( [ sameFile ], [] );
 			expect( ids( list() ) ).toEqual( [ 'acme/declared' ] );
 		} );
 	} );
@@ -358,24 +363,66 @@ describe( 'a window theme declared in PHP alone', () => {
 	} );
 } );
 
-test( 'what a script registers now wins over what was set aside', async () => {
-	// A plugin that is updated while it is off comes back with a new file.
+describe( 'a plugin that is updated in the same session', () => {
+	const themes = () => listWindowThemes().map( ( { id, tokens } ) => [ id, tokens[ '--x' ] ] );
 	const file = ( scriptUrl: string ) => [ { handle: HANDLE, scriptUrl } ];
-	const load = vi.spyOn( loader, 'loadVendorScript' ).mockImplementation( async ( url ) =>
-		registerWindowTheme( { id: 'acme/look', owner: HANDLE, tokens: { '--x': url }, match: everyWindow } ),
-	);
-	const run = createWindowThemeRegistrySync();
-	await run( file( 'one.js' ) );
-	await run( [] );
-	await run( file( 'two.js' ) );
-	expect( listWindowThemes().map( ( def ) => def.tokens ) ).toEqual( [ { '--x': 'two.js' } ] );
+	const theme = ( id: string, from: string ) =>
+		registerWindowTheme( { id, owner: HANDLE, tokens: { '--x': from }, match: everyWindow } );
 
-	// And what it gave up itself does not return with it.
-	load.mockResolvedValue( undefined );
-	unregisterWindowTheme( 'acme/look' );
-	await run( [] );
-	await run( file( 'two.js' ) );
-	expect( listWindowThemes() ).toEqual( [] );
+	beforeEach( () => {
+		const ran = new Set< string >();
+		vi.spyOn( loader, 'loadVendorScript' ).mockImplementation( async ( url ) => {
+			const [ name ] = url.split( '?' );
+			if ( ! ran.has( name ) ) {
+				ran.add( name );
+				theme( 'acme/look', name );
+				theme( `acme/only-in-${ name }`, name );
+			}
+		} );
+	} );
+
+	test.each( [
+		[ 'off', [] ],
+		[ 'on', file( 'two' ) ],
+	] )( 'while it is %s: only the entries of the file it comes back with', async ( _state, payload ) => {
+		const run = createWindowThemeRegistrySync();
+		await run( file( 'one' ) );
+		const before = themes();
+		await run( payload );
+		await run( [] );
+		await run( file( 'two' ) );
+		expect( themes() ).toEqual( [ [ 'acme/look', 'two' ], [ 'acme/only-in-two', 'two' ] ] );
+
+		// The old version again. The document ran its file long ago.
+		await run( [] );
+		await run( file( 'one' ) );
+		expect( themes() ).toEqual( before );
+	} );
+
+	test( 'gets its entries back when only the version of its file is new', async () => {
+		const run = createWindowThemeRegistrySync();
+		await run( file( 'one?ver=1' ) );
+		const before = themes();
+		await run( [] );
+		await run( file( 'one?ver=2' ) );
+		expect( themes() ).toEqual( before );
+
+		// What it gave up itself does not return with it.
+		unregisterWindowTheme( 'acme/look' );
+		await run( [] );
+		await run( file( 'one?ver=2' ) );
+		expect( themes() ).toEqual( [ [ 'acme/only-in-one', 'one' ] ] );
+	} );
+
+	test( 'keeps what is registered again before its script is in', async () => {
+		const run = createWindowThemeRegistrySync();
+		await run( file( 'one' ) );
+		await run( [] );
+		const loading = run( file( 'one' ) );
+		theme( 'acme/look', 'anew' );
+		await loading;
+		expect( themes() ).toContainEqual( [ 'acme/look', 'anew' ] );
+	} );
 } );
 
 test( 'a plugin that replaced the close button gives the built-in back', async () => {
