@@ -3274,6 +3274,12 @@
 		}
 	}
 
+	function _openstationSwapContents( live, fresh ) {
+		if ( live && fresh ) {
+			live.replaceChildren.apply( live, Array.prototype.slice.call( fresh.childNodes ) );
+		}
+	}
+
 	function _openstationSoftReload() {
 		if ( _openstationSoftReloadInFlight ) {
 			_openstationSoftReloadQueued = true;
@@ -3305,8 +3311,19 @@
 			 * reveal. Core emits the container as a bare
 			 * `<div id="wpbody-content">`, so the only thing this
 			 * discards is any attribute a plugin added to `fresh`.
+			 *
+			 * In the list of plugins, swap only the rows and the
+			 * filter links, as core's live search does. updates.js
+			 * binds "update now", the bulk actions and the search to
+			 * the form and the search box once per page: with new
+			 * nodes there, each of them leaves the page or is dead.
 			 */
-			live.replaceChildren.apply( live, Array.prototype.slice.call( fresh.childNodes ) );
+			if ( live.querySelector( '#bulk-action-form' ) ) {
+				_openstationSwapContents( live.querySelector( '.subsubsub' ), fresh.querySelector( '.subsubsub' ) );
+				_openstationSwapContents( live.querySelector( '#bulk-action-form' ), fresh.querySelector( '#bulk-action-form' ) );
+			} else {
+				_openstationSwapContents( live, fresh );
+			}
 			_openstationReinitListTables();
 			document.dispatchEvent( new CustomEvent( 'os-soft-reloaded' ) );
 			/* Some WP scripts re-init on DOMContentLoaded only — let
@@ -3337,6 +3354,159 @@
 			_openstationSoftReload();
 		}
 	} );
+
+	/* -----------------------------------------------------------------
+	 * Stale-nonce recovery after a session-expiry re-login.
+	 *
+	 * When the user's session expires while a chromeless window is
+	 * open, this iframe does NOT show core's `wp-auth-check` login
+	 * modal — `openstation_chromeless_suppress_auth_check()` keeps
+	 * the modal assets out of chromeless requests so the parent
+	 * shell owns the single prompt for the whole desktop. Detection
+	 * still works without the modal JS: core attaches the
+	 * `wp-auth-check` boolean to every heartbeat response
+	 * server-side, and this iframe's own heartbeat keeps ticking.
+	 *
+	 * After re-auth the auth cookie is fresh — but every per-page
+	 * nonce cached in JS globals (`_wpUpdatesSettings.ajax_nonce`,
+	 * `commonL10n.nonce`, Gutenberg's `wpApiSettings.nonce`, etc.)
+	 * was minted under the OLD session and is now rejected by
+	 * `check_ajax_referer`. WP reports that as "Cookie check
+	 * failed" on the next plugin Install / Activate / Update click,
+	 * which is misleading: the cookie is fine; the nonce is stale.
+	 *
+	 * Fix: watch jQuery's `heartbeat-tick`. If we ever see
+	 * `wp-auth-check: false` and then later see the same field flip
+	 * back to `true`, the user re-authed mid-session and every
+	 * cached nonce in this iframe is stale — reload so they
+	 * regenerate from the fresh session. The parent is not told: its
+	 * own heartbeat sees the new login too, and brings the fresh
+	 * nonces that its recovery (`src/auth-recovery/index.ts`) needs.
+	 *
+	 * If jQuery never loads on this page (rare — most admin screens
+	 * pull it for heartbeat already), this block is a no-op.
+	 * ----------------------------------------------------------------- */
+	( function _wpdInstallAuthCheckRecovery() {
+		var attached = false;
+		var sawLoggedOut = false;
+		function attach() {
+			if ( attached || ! window.jQuery ) {
+				return;
+			}
+			attached = true;
+			window.jQuery( document ).on( 'heartbeat-tick.osAuthRecover', function ( ev, data ) {
+				if ( ! data || typeof data !== 'object' || ! ( 'wp-auth-check' in data ) ) {
+					return;
+				}
+				if ( data[ 'wp-auth-check' ] === false ) {
+					sawLoggedOut = true;
+					return;
+				}
+				if ( sawLoggedOut && data[ 'wp-auth-check' ] === true ) {
+					sawLoggedOut = false;
+					try { window.location.reload(); } catch ( _err ) { /* swallow */ }
+				}
+			} );
+		}
+		attach();
+		if ( document.readyState === 'loading' ) {
+			document.addEventListener( 'DOMContentLoaded', attach, { once: true } );
+		}
+		window.addEventListener( 'load', attach, { once: true } );
+	} )();
+
+	/* -----------------------------------------------------------------
+	 * Shiny-update watcher (GH#296).
+	 *
+	 * Core's updates.js applies plugin/theme updates and deletes over
+	 * AJAX — no navigation, so the load-time payload emit above never
+	 * re-fires and the shell's update notifiers (admin-bar circle-arrows
+	 * count, dock Plugins badge) keep showing the pre-update numbers
+	 * until a hard refresh. Watch the jQuery events updates.js triggers
+	 * on `document` after each job and nudge the shell to spend one
+	 * `refreshMenu()` probe, whose payload carries fresh counts.
+	 *
+	 * Error events are included deliberately: `wp_ajax_update_plugin`
+	 * calls `wp_update_plugins()` up front, which can mutate the
+	 * update transient even when the upgrade itself fails.
+	 *
+	 * When updates.js is processing a queue (bulk-selected shiny
+	 * updates), per-job events fire while later jobs are still
+	 * pending — skip those and let the final job's event send the one
+	 * nudge. The shell debounces on its side too, so this is purely
+	 * an optimization, not a correctness gate.
+	 *
+	 * If jQuery never loads on this page this block is a no-op — and
+	 * so is updates.js, which requires it.
+	 * ----------------------------------------------------------------- */
+	( function _wpdInstallShinyUpdateWatcher() {
+		var attached = false;
+		function notify() {
+			try {
+				var queue = window.wp && window.wp.updates && window.wp.updates.queue;
+				if ( queue && queue.length > 0 ) {
+					return;
+				}
+			} catch ( _err ) { /* queue introspection is best-effort */ }
+			try {
+				var shell = window.top || window.parent;
+				if ( shell && shell !== window ) {
+					shell.postMessage(
+						{ type: 'os-updates-changed' },
+						window.location.origin
+					);
+				}
+			} catch ( _err ) { /* shell gone or cross-origin */ }
+		}
+		function notifyPluginInstall() {
+			// `wp-plugin-install-success` fires after an AJAX install on
+			// plugin-install.php with no page navigation. The PHP
+			// `upgrader_process_complete` hook records the change correctly,
+			// but `openstation_content_changes_emit_footer` only runs on
+			// chromeless page requests — admin-ajax.php is not in the
+			// chromeless allowlist, so there's no in-band emit from that
+			// request. The Heartbeat buffer will eventually deliver it, but
+			// posting directly here lets the Installed tab refresh
+			// immediately. The later Heartbeat tick will produce a second
+			// broadcast; consumers handle no-op refreshes gracefully.
+			try {
+				var shell = window.top || window.parent;
+				if ( shell && shell !== window ) {
+					shell.postMessage(
+						{
+							type: 'os-broadcast',
+							topic: 'os.plugin.changed',
+							payload: { source: 'chromeless-bridge', action: 'install' }
+						},
+						window.location.origin
+					);
+				}
+			} catch ( _err ) { /* shell gone or cross-origin */ }
+		}
+		function attach() {
+			if ( attached || ! window.jQuery ) {
+				return;
+			}
+			attached = true;
+			window.jQuery( document ).on(
+				[
+					'wp-plugin-update-success.osUpdates',
+					'wp-plugin-update-error.osUpdates',
+					'wp-plugin-delete-success.osUpdates',
+					'wp-theme-update-success.osUpdates',
+					'wp-theme-update-error.osUpdates',
+					'wp-theme-delete-success.osUpdates'
+				].join( ' ' ),
+				notify
+			);
+			window.jQuery( document ).on( 'wp-plugin-install-success.osUpdates', notifyPluginInstall );
+		}
+		attach();
+		if ( document.readyState === 'loading' ) {
+			document.addEventListener( 'DOMContentLoaded', attach, { once: true } );
+		}
+		window.addEventListener( 'load', attach, { once: true } );
+	} )();
 
 	// Skip if the standalone iframe-bridge bundle already wired
 	// screen-meta hoisting on this page. Two bridges racing to read
@@ -3971,176 +4141,6 @@
 			};
 		};
 	}
-
-	/* -----------------------------------------------------------------
-	 * Stale-nonce recovery after a session-expiry re-login.
-	 *
-	 * When the user's session expires while a chromeless window is
-	 * open, this iframe does NOT show core's `wp-auth-check` login
-	 * modal — `openstation_chromeless_suppress_auth_check()` keeps
-	 * the modal assets out of chromeless requests so the parent
-	 * shell owns the single prompt for the whole desktop. Detection
-	 * still works without the modal JS: core attaches the
-	 * `wp-auth-check` boolean to every heartbeat response
-	 * server-side, and this iframe's own heartbeat keeps ticking.
-	 *
-	 * After re-auth the auth cookie is fresh — but every per-page
-	 * nonce cached in JS globals (`_wpUpdatesSettings.ajax_nonce`,
-	 * `commonL10n.nonce`, Gutenberg's `wpApiSettings.nonce`, etc.)
-	 * was minted under the OLD session and is now rejected by
-	 * `check_ajax_referer`. WP reports that as "Cookie check
-	 * failed" on the next plugin Install / Activate / Update click,
-	 * which is misleading: the cookie is fine; the nonce is stale.
-	 *
-	 * Fix: watch jQuery's `heartbeat-tick`. If we ever see
-	 * `wp-auth-check: false` and then later see the same field flip
-	 * back to `true`, the user re-authed mid-session and every
-	 * cached nonce in this iframe is stale — reload so they
-	 * regenerate from the fresh session. The parent is nudged
-	 * first (`os-reauth-detected`) so its own recovery
-	 * (`src/auth-recovery/index.ts`: in-place nonce refresh + a
-	 * reload sweep over sibling iframes that haven't ticked yet)
-	 * starts immediately instead of waiting for the parent's
-	 * heartbeat schedule.
-	 *
-	 * If jQuery never loads on this page (rare — most admin screens
-	 * pull it for heartbeat already), this block is a no-op.
-	 * ----------------------------------------------------------------- */
-	( function _wpdInstallAuthCheckRecovery() {
-		var attached = false;
-		var sawLoggedOut = false;
-		function attach() {
-			if ( attached || ! window.jQuery ) {
-				return;
-			}
-			attached = true;
-			window.jQuery( document ).on( 'heartbeat-tick.osAuthRecover', function ( ev, data ) {
-				if ( ! data || typeof data !== 'object' || ! ( 'wp-auth-check' in data ) ) {
-					return;
-				}
-				if ( data[ 'wp-auth-check' ] === false ) {
-					sawLoggedOut = true;
-					return;
-				}
-				if ( sawLoggedOut && data[ 'wp-auth-check' ] === true ) {
-					sawLoggedOut = false;
-					// Tell the parent shell BEFORE we reload so it
-					// doesn't have to wait for its own heartbeat
-					// tick (up to 60s on an idle shell) to discover
-					// the cookie is fresh. Parent runs its full
-					// recovery path on receipt — overlay teardown,
-					// iframe reload sweep, then a hard reload.
-					try {
-						if ( window.parent && window.parent !== window ) {
-							window.parent.postMessage(
-								{ type: 'os-reauth-detected' },
-								window.location.origin
-							);
-						}
-					} catch ( _err ) { /* parent gone */ }
-					try { window.location.reload(); } catch ( _err ) { /* swallow */ }
-				}
-			} );
-		}
-		attach();
-		if ( document.readyState === 'loading' ) {
-			document.addEventListener( 'DOMContentLoaded', attach, { once: true } );
-		}
-		window.addEventListener( 'load', attach, { once: true } );
-	} )();
-
-	/* -----------------------------------------------------------------
-	 * Shiny-update watcher (GH#296).
-	 *
-	 * Core's updates.js applies plugin/theme updates and deletes over
-	 * AJAX — no navigation, so the load-time payload emit above never
-	 * re-fires and the shell's update notifiers (admin-bar circle-arrows
-	 * count, dock Plugins badge) keep showing the pre-update numbers
-	 * until a hard refresh. Watch the jQuery events updates.js triggers
-	 * on `document` after each job and nudge the shell to spend one
-	 * `refreshMenu()` probe, whose payload carries fresh counts.
-	 *
-	 * Error events are included deliberately: `wp_ajax_update_plugin`
-	 * calls `wp_update_plugins()` up front, which can mutate the
-	 * update transient even when the upgrade itself fails.
-	 *
-	 * When updates.js is processing a queue (bulk-selected shiny
-	 * updates), per-job events fire while later jobs are still
-	 * pending — skip those and let the final job's event send the one
-	 * nudge. The shell debounces on its side too, so this is purely
-	 * an optimization, not a correctness gate.
-	 *
-	 * If jQuery never loads on this page this block is a no-op — and
-	 * so is updates.js, which requires it.
-	 * ----------------------------------------------------------------- */
-	( function _wpdInstallShinyUpdateWatcher() {
-		var attached = false;
-		function notify() {
-			try {
-				var queue = window.wp && window.wp.updates && window.wp.updates.queue;
-				if ( queue && queue.length > 0 ) {
-					return;
-				}
-			} catch ( _err ) { /* queue introspection is best-effort */ }
-			try {
-				var shell = window.top || window.parent;
-				if ( shell && shell !== window ) {
-					shell.postMessage(
-						{ type: 'os-updates-changed' },
-						window.location.origin
-					);
-				}
-			} catch ( _err ) { /* shell gone or cross-origin */ }
-		}
-		function notifyPluginInstall() {
-			// `wp-plugin-install-success` fires after an AJAX install on
-			// plugin-install.php with no page navigation. The PHP
-			// `upgrader_process_complete` hook records the change correctly,
-			// but `openstation_content_changes_emit_footer` only runs on
-			// chromeless page requests — admin-ajax.php is not in the
-			// chromeless allowlist, so there's no in-band emit from that
-			// request. The Heartbeat buffer will eventually deliver it, but
-			// posting directly here lets the Installed tab refresh
-			// immediately. The later Heartbeat tick will produce a second
-			// broadcast; consumers handle no-op refreshes gracefully.
-			try {
-				var shell = window.top || window.parent;
-				if ( shell && shell !== window ) {
-					shell.postMessage(
-						{
-							type: 'os-broadcast',
-							topic: 'os.plugin.changed',
-							payload: { source: 'chromeless-bridge', action: 'install' }
-						},
-						window.location.origin
-					);
-				}
-			} catch ( _err ) { /* shell gone or cross-origin */ }
-		}
-		function attach() {
-			if ( attached || ! window.jQuery ) {
-				return;
-			}
-			attached = true;
-			window.jQuery( document ).on(
-				[
-					'wp-plugin-update-success.osUpdates',
-					'wp-plugin-update-error.osUpdates',
-					'wp-plugin-delete-success.osUpdates',
-					'wp-theme-update-success.osUpdates',
-					'wp-theme-update-error.osUpdates',
-					'wp-theme-delete-success.osUpdates'
-				].join( ' ' ),
-				notify
-			);
-			window.jQuery( document ).on( 'wp-plugin-install-success.osUpdates', notifyPluginInstall );
-		}
-		attach();
-		if ( document.readyState === 'loading' ) {
-			document.addEventListener( 'DOMContentLoaded', attach, { once: true } );
-		}
-		window.addEventListener( 'load', attach, { once: true } );
-	} )();
 
 	/*
 	 * Bridge-ready signal. Every listener installed by this script
