@@ -705,6 +705,28 @@ describe( 'a window that was open before the plugin registered', () => {
 		expect( titleBar.querySelector( '[data-panel="help"]' ) ).not.toBeNull();
 	} );
 
+	test( 'swaps its chrome when another one is registered under the id', () => {
+		const titleBar = win.element.querySelector( '.os-window__titlebar' )!;
+		const destroy = vi.fn();
+		const wear = ( name: string ) =>
+			registerWindowChrome( {
+				id: 'acme/mac',
+				match: everyWindow,
+				render: () => {
+					titleBar.innerHTML = `<b>${ name }</b>`;
+					return { destroy: () => destroy( name ) };
+				},
+			} );
+		wear( 'Mac' );
+		wear( 'Next' );
+		expect( titleBar.textContent ).toBe( 'Next' );
+		expect( destroy.mock.calls ).toEqual( [ [ 'Mac' ] ] );
+
+		// A chrome that this window does not wear is none of its business.
+		registerWindowChrome( { id: 'acme/other', match: everyWindow, render: vi.fn() } );
+		expect( destroy ).toHaveBeenCalledTimes( 1 );
+	} );
+
 	test( 'keeps the standard title bar when its chrome breaks halfway', () => {
 		const titleBar = win.element.querySelector( '.os-window__titlebar' )!;
 		const standard = Array.from( titleBar.children );

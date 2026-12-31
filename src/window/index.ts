@@ -75,15 +75,16 @@ import { slotForTileId } from '../desktop-themes/slots';
 import { subscribeWindowSlots } from './../window-chrome/slots/registry';
 import { paintWindowSlots } from './../window-chrome/slots/render';
 import {
+	getWindowChrome,
 	subscribeWindowChromes,
 	type ChromeRenderHandle,
+	type WindowChromeDef,
 } from './../window-chrome/chrome/registry';
 import {
 	captureChromeState,
 	CUSTOM_CHROME_CLASS,
 	mountWindowChrome,
 	resolveChromeId,
-	STANDARD_CHROME_ID,
 } from './../window-chrome/chrome/apply';
 
 /**
@@ -493,11 +494,11 @@ export class Window {
 	public _chromeHandle: ChromeRenderHandle | null = null;
 
 	/**
-	 * Id of the chrome currently mounted (or `'core/standard'`).
+	 * Registration of the custom chrome currently mounted, if any.
 	 *
 	 * @internal
 	 */
-	public _chromeId: string = STANDARD_CHROME_ID;
+	private _chromeDef: WindowChromeDef | null = null;
 
 	/**
 	 * The standard title bar's own nodes, kept while a custom chrome is
@@ -827,9 +828,9 @@ export class Window {
 			if ( this._isDestroyed ) {
 				return;
 			}
-			// Only swap when the resolved id actually changed.
-			const next = resolveChromeId( this );
-			if ( next !== this._chromeId ) {
+			// Only swap when it resolves to another registration, which
+			// can have the id of the one that is on.
+			if ( getWindowChrome( resolveChromeId( this ) ) !== this._chromeDef ) {
 				this.remountWindowChrome();
 			}
 		} );
@@ -1799,12 +1800,8 @@ export class Window {
 		this.element.classList.remove( CUSTOM_CHROME_CLASS );
 		this._standardTitleBar = Array.from( this._titleBar.childNodes );
 		const mounted = mountWindowChrome( this );
-		if ( mounted ) {
-			this._chromeHandle = mounted.handle;
-			this._chromeId = mounted.id;
-		} else {
-			this._chromeId = STANDARD_CHROME_ID;
-		}
+		this._chromeHandle = mounted?.handle ?? null;
+		this._chromeDef = mounted?.def ?? null;
 	}
 
 	/**

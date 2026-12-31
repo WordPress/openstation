@@ -24,6 +24,7 @@ import {
 	getWindowChrome,
 	type ChromeRenderHandle,
 	type ChromeRenderState,
+	type WindowChromeDef,
 } from './registry';
 
 import type { Window as DesktopWindow } from '../../window';
@@ -94,7 +95,7 @@ export function captureChromeState( win: DesktopWindow ): ChromeRenderState {
  */
 export function mountWindowChrome(
 	win: DesktopWindow,
-): { id: string; handle: ChromeRenderHandle } | null {
+): { def: WindowChromeDef; handle: ChromeRenderHandle } | null {
 	const id = resolveChromeId( win );
 	if ( id === STANDARD_CHROME_ID ) {
 		return null;
@@ -147,5 +148,5 @@ export function mountWindowChrome(
 		layer: 'chrome',
 		chromeId: id,
 	} );
-	return { id, handle };
+	return { def, handle };
 }
