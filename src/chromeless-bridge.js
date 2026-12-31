@@ -3468,8 +3468,8 @@
 	 * updates.js runs a queue of jobs one by one (bulk-selected shiny
 	 * updates). The one nudge goes out when it is done with them all.
 	 * That is read from its lock after each request, and not from the
-	 * events, because a job that gets no proper answer (an HTTP 502)
-	 * ends without one.
+	 * events, because a job that gets no proper answer (an HTTP 502),
+	 * or whose credentials dialog is cancelled, ends without one.
 	 *
 	 * If jQuery never loads on this page this block is a no-op — and
 	 * so is updates.js, which requires it.
@@ -3539,7 +3539,10 @@
 				].join( ' ' ),
 				owe
 			);
-			window.jQuery( document ).on( 'ajaxComplete.osUpdates', notify );
+			// In a timeout, because core opens its lock after the second one.
+			window.jQuery( document ).on( 'ajaxComplete.osUpdates credential-modal-cancel.osUpdates', function () {
+				setTimeout( notify );
+			} );
 			window.jQuery( document ).on( 'wp-plugin-install-success.osUpdates', notifyPluginInstall );
 		}
 		attach();

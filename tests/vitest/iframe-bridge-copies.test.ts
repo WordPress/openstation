@@ -300,9 +300,10 @@ describe( 'the two copies of the iframe bridge', () => {
 			w.eval( script( 'src/iframe-bridge-standalone.ts' ) );
 			w.eval( script( 'src/chromeless-bridge.js' ) );
 			/** What the shell gets when core fires this event in the page. */
-			const after = ( name: string, data?: object ) => {
+			const after = async ( name: string, data?: object ) => {
 				sent.length = 0;
 				handlers[ name ]?.( {}, data );
+				await new Promise( ( resolve ) => setTimeout( resolve ) );
 				return [ ...sent ];
 			};
 			return { sent, updates, after };
@@ -316,29 +317,29 @@ describe( 'the two copies of the iframe bridge', () => {
 			}
 		} );
 
-		test( 'tells the shell when core has updated or installed a plugin', () => {
+		test( 'tells the shell when core has updated or installed a plugin', async () => {
 			const { updates, after } = windowPage();
 
-			expect( after( 'wp-plugin-install-success' ) ).toEqual( [ 'os.plugin.changed' ] );
-			expect( after( 'ajaxComplete' ) ).toEqual( [] );
+			expect( await after( 'wp-plugin-install-success' ) ).toEqual( [ 'os.plugin.changed' ] );
+			expect( await after( 'ajaxComplete' ) ).toEqual( [] );
 
 			// Core has the next job running when the first one's request ends.
-			after( 'wp-plugin-update-success' );
+			await after( 'wp-plugin-update-success' );
 			updates.ajaxLocked = true;
-			expect( after( 'ajaxComplete' ) ).toEqual( [] );
+			expect( await after( 'ajaxComplete' ) ).toEqual( [] );
 			// That one fails without an event of its own.
 			updates.ajaxLocked = false;
-			expect( after( 'ajaxComplete' ) ).toEqual( [ 'os-updates-changed' ] );
-			expect( after( 'ajaxComplete' ) ).toEqual( [] );
+			expect( await after( 'ajaxComplete' ) ).toEqual( [ 'os-updates-changed' ] );
+			expect( await after( 'ajaxComplete' ) ).toEqual( [] );
 		} );
 
-		test( 'tells the shell about a new login, and not about a session that never ended', () => {
+		test( 'tells the shell about a new login, and not about a session that never ended', async () => {
 			const { after } = windowPage();
 			const tick = ( alive: boolean ) => after( 'heartbeat-tick', { 'wp-auth-check': alive } );
 
-			expect( tick( true ) ).toEqual( [] );
-			expect( tick( false ) ).toEqual( [] );
-			expect( tick( true ) ).toEqual( [ 'os-reauth-detected' ] );
+			expect( await tick( true ) ).toEqual( [] );
+			expect( await tick( false ) ).toEqual( [] );
+			expect( await tick( true ) ).toEqual( [ 'os-reauth-detected' ] );
 		} );
 	} );
 } );

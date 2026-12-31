@@ -270,10 +270,13 @@ function checkUid( value: unknown ): void {
 		bootUid = uid;
 		return;
 	}
-	// Said again on every tick, as the user can cancel the reload and
-	// log in as before.
 	userSwitched = uid !== bootUid;
 	if ( userSwitched ) {
+		// The user can cancel the reload and log in as before. That is
+		// a login to recover from, in the iframes that reported this
+		// one too: they show the other account by then.
+		sawLoggedOut = true;
+		reporters.clear();
 		reloadShell();
 	}
 }

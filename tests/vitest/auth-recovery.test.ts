@@ -304,12 +304,15 @@ describe( 'auth-recovery', () => {
 
 		// The first tick after the login of somebody else.
 		const restored = domEventSpy( 'os-auth-restored' );
-		tick( handlers, { 'wp-auth-check': false } );
+		document.body.innerHTML = '<iframe></iframe>';
+		postReauthMessage( document.querySelector( 'iframe' )!.contentWindow );
 		tick( handlers, { desktop_mode_auth: { uid: 9 }, nonces_expired: true } );
 		expect( reloadShell ).toHaveBeenCalledTimes( 1 );
 		expect( restored ).not.toHaveBeenCalled();
 
-		// The user cancels the reload and logs in as before.
+		// The user cancels the reload and logs in as before. The window
+		// that reported shows the other account now.
+		expect( _reloadableIframes() ).toHaveLength( 1 );
 		tick( handlers, { desktop_mode_auth: { uid: 7 }, nonces_expired: true } );
 		expect( restored ).toHaveBeenCalledTimes( 1 );
 	} );
