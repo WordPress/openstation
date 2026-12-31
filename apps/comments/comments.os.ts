@@ -97,7 +97,10 @@ function revealPicked( ctx: Ctx, ui: UiState ): void {
 	const picked = pane.querySelector( `.${ NS }__msg[data-id="${ selected }"] .${ NS }__msg-head` );
 	if ( picked && pane.clientHeight > 0 && ui.revealed !== selected ) {
 		ui.revealed = selected;
-		pane.scrollTop += picked.getBoundingClientRect().top - pane.getBoundingClientRect().top - pane.clientHeight / 4;
+		// An opening window is drawn a little smaller than it is, so one step falls short of a comment far down.
+		for ( let step = 0; step < 4; step++ ) {
+			pane.scrollTop += picked.getBoundingClientRect().top - pane.getBoundingClientRect().top - pane.clientHeight / 4;
+		}
 	}
 }
 

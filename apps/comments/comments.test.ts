@@ -293,7 +293,9 @@ describe( 'conversation', () => {
 	it( 'a reply picked on the rail opens in its conversation: marked, scrolled to once, and what the composer answers', async () => {
 		vi.spyOn( HTMLElement.prototype, 'clientHeight', 'get' ).mockReturnValue( 400 );
 		vi.spyOn( Element.prototype, 'getBoundingClientRect' ).mockImplementation( function( this: Element ) {
-			return { top: this.closest( '.os-comments__msg' )?.getAttribute( 'data-id' ) === '3' ? 900 : 0 } as DOMRect;
+			// Comment 3 is 90,000 px down, in a window that is still opening.
+			const pane = this.closest( '.os-comments__msg[data-id="3"]' )?.closest( '.os-comments__thread-scroll' );
+			return { top: pane ? ( 90_000 - pane.scrollTop ) * 0.92 : 0 } as DOMRect;
 		} );
 		const held = row( { id: 3, parent: 2, author_name: 'Visitor' } );
 		const rows = [ row( { id: 1 } ), row( { id: 2, parent: 1 } ), held, row( { id: 9 } ) ];
@@ -306,15 +308,16 @@ describe( 'conversation', () => {
 			await Promise.resolve();
 			return root.querySelector( '.os-comments__thread-scroll' )?.scrollTop ?? -1;
 		};
-		expect( await scrolled() ).toBe( 800 );
+		expect( await scrolled() ).toBeCloseTo( 89_890, -1 );
+		root.querySelector( '.os-comments__thread-scroll' )!.scrollTop = 500; // Reading on somewhere else.
 		ctx.repaint();
-		expect( await scrolled() ).toBe( 800 );
+		expect( await scrolled() ).toBe( 500 );
 
 		// The tab ran empty, and the next one opens on the same reply.
 		respond( ctx, data( { thread: null }, [] ), { selected: 0 } );
 		expect( await scrolled() ).toBe( -1 );
 		respond( ctx, data( { thread: thread( rows ) }, [ held ] ), { selected: 3 } );
-		expect( await scrolled() ).toBe( 800 );
+		expect( await scrolled() ).toBeCloseTo( 89_890, -1 );
 	} );
 
 	it( 'keeps the text of a reply that moves: its parent is gone, or it has another one', () => {
