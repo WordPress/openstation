@@ -281,6 +281,46 @@ describe.each( [
 		} );
 	} );
 
+	test.each( [ 'on', 'off' ] )(
+		'leave with their script when an update, while it is %s, no longer declares them',
+		async ( state ) => {
+			onScriptRun( () => add( 'acme/declared' ) );
+			const run = sync();
+			await run( [ SCRIPT ], [ entry ] );
+			if ( state === 'off' ) {
+				await run( [], [] );
+			}
+			await run( [ SCRIPT ], [] );
+			expect( ids( list() ) ).toEqual( [ 'acme/declared' ] );
+			await run( [], [] );
+			expect( list() ).toEqual( [] );
+
+			// Whoever takes the id after that is not the plugin.
+			add( 'acme/declared' );
+			await run( [], [] );
+			expect( ids( list() ) ).toEqual( [ 'acme/declared' ] );
+		},
+	);
+
+	test( 'stay when the plugin that had their id before comes and goes', async () => {
+		onScriptRun( () => add( 'acme/declared' ) );
+		const run = sync();
+		await run( [ SCRIPT ], [ entry ] );
+		await run( [], [] );
+
+		const next = { handle: 'next-script', scriptUrl: 'https://example.test/next.js' };
+		const theirs = [ { ...entry, scriptHandle: next.handle } ];
+		vi.spyOn( loader, 'loadVendorScript' ).mockImplementation( async ( url ) => {
+			if ( url === next.scriptUrl ) {
+				add( 'acme/declared' );
+			}
+		} );
+		await run( [ SCRIPT, next ], theirs );
+		const before = list();
+		await run( [ next ], theirs );
+		expect( list() ).toEqual( before );
+	} );
+
 	test( 'come with the next refresh when their script could not load', async () => {
 		vi.spyOn( loader, 'loadVendorScript' )
 			.mockRejectedValueOnce( new Error( 'offline' ) )

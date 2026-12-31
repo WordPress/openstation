@@ -11,9 +11,10 @@
  *     open windows when it registers something.
  *   - A script that left takes its entries with it: those that carry
  *     its handle as `owner`, and those whose id the plugin declared in
- *     PHP together with that script. An entry that another script owns
- *     follows its owner alone. Every other entry stays, so what a script
- *     registered without either lasts until the next reload.
+ *     PHP together with that script, also if an update has dropped the
+ *     declaration since. An entry that another script owns follows its
+ *     owner alone. Every other entry stays, so what a script registered
+ *     without either lasts until the next reload.
  *   - A script that comes back gets its entries back. The document
  *     never runs a file twice, so they are set aside when they go. A
  *     new file, after an update of the plugin, registers its own.
@@ -83,13 +84,13 @@ export function createWindowRegistrySync<
 	const setAside = new Map< string, Map< string, Def > >();
 	/** The PHP entries of the newest payload. */
 	let phpEntries: Declared[] = [];
-	/** Entry id => the script handle it was declared with. */
-	let declaredWith = new Map< string, string >();
+	/** Entry id => the last script it was declared with, until that leaves. */
+	const declaredWith = new Map< string, string >();
 
 	/**
-	 * Take out what belongs to a script. `declared` is what the payload
-	 * that named the script says; a newer one may have given an id to
-	 * another script.
+	 * Take out what belongs to a script. `declared` is what was known when
+	 * the payload that named the script came; a newer one may have given
+	 * an id to another script.
 	 */
 	const leave = ( handle: string, declared: Map< string, string > ): void => {
 		const file = known.get( handle )!;
@@ -107,6 +108,12 @@ export function createWindowRegistrySync<
 		}
 		setAside.set( file, saved );
 		active.delete( handle );
+		// From here on, somebody else may use an id that it had.
+		declaredWith.forEach( ( script, id ) => {
+			if ( script === handle ) {
+				declaredWith.delete( id );
+			}
+		} );
 	};
 
 	/** Put back what a script lost, except what it has registered anew. */
@@ -116,6 +123,9 @@ export function createWindowRegistrySync<
 		setAside.get( file )?.forEach( ( def, id ) => {
 			if ( ! present.has( id ) ) {
 				registry.register( def );
+				if ( ! declaredWith.has( id ) ) {
+					declaredWith.set( id, handle );
+				}
 			}
 		} );
 		setAside.delete( file );
@@ -165,15 +175,15 @@ export function createWindowRegistrySync<
 
 		if ( declared ) {
 			phpEntries = declared;
-			declaredWith = new Map(
-				declared
-					.filter( ( entry ) => entry.id && entry.scriptHandle )
-					.map( ( entry ) => [ registryId( entry.id ), entry.scriptHandle ] ),
-			);
+			for ( const { id, scriptHandle } of declared ) {
+				if ( id && scriptHandle ) {
+					declaredWith.set( registryId( id ), scriptHandle );
+				}
+			}
 			registry.applyDeclared?.( declared );
 		}
 
-		const declaredHere = declaredWith;
+		const declaredHere = new Map( declaredWith );
 		for ( const entry of scripts ) {
 			const { handle } = entry;
 			if ( ! handle || active.has( handle ) ) {
