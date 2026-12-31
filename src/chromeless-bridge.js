@@ -3522,7 +3522,7 @@
 			attached = true;
 			window.jQuery.ajaxPrefilter( function ( options, original, request ) {
 				var action = original.data && original.data.action;
-				if ( ! /^((update|delete)-(plugin|theme)|search-plugins|toggle-auto-updates)$/.test( action ) ) {
+				if ( ! /^((update|delete)-(plugin|theme)s?|search-plugins|toggle-auto-updates)$/.test( action ) ) {
 					return;
 				}
 				_openstationListRequestsStarted++;

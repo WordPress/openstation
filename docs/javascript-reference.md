@@ -7666,9 +7666,10 @@ any user-visible reaction.
 
 One case still hard-reloads the shell: the re-login authenticated a
 **different user** (detected via the `desktop_mode_auth` heartbeat
-field, `{ uid }`). In-place recovery would leave the previous user's
+field, `{ uid }`, which the server leaves out for an account that does
+not use OpenStation). In-place recovery would leave the previous user's
 desktop issuing the new user's requests, so the shell reloads and
-re-renders for the new account.
+re-renders for the new account, and `os-auth-restored` does not fire.
 
 ---
 

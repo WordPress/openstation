@@ -10,10 +10,6 @@
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
-	bootHeartbeatBus,
-	_resetHeartbeatBusForTests,
-} from '../../src/heartbeat';
-import {
 	bootAuthRecovery,
 	noteAuthFailure,
 	_reloadableIframes,
@@ -53,11 +49,13 @@ function installHeartbeatApi(): ReturnType< typeof vi.fn > {
 	return connectNow;
 }
 
+/** The server names the user in every answer to somebody who uses OpenStation. */
 function tick(
 	handlers: JQueryHandlers,
 	response: Record< string, unknown >,
 ): void {
-	handlers[ 'heartbeat-tick' ]?.( {}, response );
+	const user = response[ 'wp-auth-check' ] === false ? {} : { desktop_mode_auth: { uid: 7 } };
+	handlers[ 'heartbeat-tick' ]?.( {}, { ...user, ...response } );
 }
 
 function postReauthMessage( source: Window | null = null ): void {
@@ -84,17 +82,14 @@ describe( 'auth-recovery', () => {
 	beforeEach( () => {
 		vi.useFakeTimers();
 		vi.setSystemTime( new Date( '2026-01-01T00:00:00Z' ) );
-		_resetHeartbeatBusForTests();
 		_resetAuthRecoveryForTests();
 		hooks = installHooksStub();
 		handlers = installFakeJQuery();
 		connectNow = installHeartbeatApi();
-		bootHeartbeatBus();
 	} );
 
 	afterEach( () => {
 		_resetAuthRecoveryForTests();
-		_resetHeartbeatBusForTests();
 		clearHooksStub();
 		delete ( window as unknown as { jQuery?: unknown } ).jQuery;
 		document.body.innerHTML = '';
@@ -302,19 +297,24 @@ describe( 'auth-recovery', () => {
 		tick( handlers, { desktop_mode_auth: { uid: 7 } } );
 		expect( reloadShell ).not.toHaveBeenCalled();
 
-		// The first tick after the login of somebody else.
-		const restored = domEventSpy( 'os-auth-restored' );
-		document.body.innerHTML = '<iframe></iframe>';
-		postReauthMessage( document.querySelector( 'iframe' )!.contentWindow );
-		tick( handlers, { desktop_mode_auth: { uid: 9 }, nonces_expired: true } );
-		expect( reloadShell ).toHaveBeenCalledTimes( 1 );
-		expect( restored ).not.toHaveBeenCalled();
+		// The first tick after the login of somebody else. The second
+		// one does not use OpenStation, so the answer names nobody.
+		for ( const [ index, auth ] of [ { uid: 9 }, undefined ].entries() ) {
+			const restored = domEventSpy( 'os-auth-restored' );
+			document.body.innerHTML = '<iframe></iframe>';
+			postReauthMessage( document.querySelector( 'iframe' )!.contentWindow );
+			tick( handlers, { desktop_mode_auth: auth, nonces_expired: true } );
+			expect( reloadShell ).toHaveBeenCalledTimes( index + 1 );
+			expect( restored ).not.toHaveBeenCalled();
 
-		// The user cancels the reload and logs in as before. The window
-		// that reported shows the other account now.
-		expect( _reloadableIframes() ).toHaveLength( 1 );
-		tick( handlers, { desktop_mode_auth: { uid: 7 }, nonces_expired: true } );
-		expect( restored ).toHaveBeenCalledTimes( 1 );
+			// The user cancels the reload and logs in as before. The
+			// window that reported shows the other account now.
+			expect( _reloadableIframes() ).toHaveLength( 1 );
+			tick( handlers, { nonces_expired: true } );
+			expect( restored ).toHaveBeenCalledTimes( 1 );
+			tick( handlers, { 'wp-auth-check': true } );
+			vi.setSystemTime( Date.now() + 20_000 );
+		}
 	} );
 
 	test( 'without a boot uid the first authenticated tick becomes the baseline', () => {

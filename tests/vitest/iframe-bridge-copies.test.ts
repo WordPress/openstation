@@ -328,6 +328,7 @@ describe( 'the two copies of the iframe bridge', () => {
 			const { after, afterRequest } = windowPage();
 
 			expect( afterRequest( 'update-plugin' ) ).toEqual( [ 'os-updates-changed' ] );
+			expect( afterRequest( 'update-themes' ) ).toEqual( [ 'os-updates-changed' ] );
 			expect( afterRequest( 'search-plugins' ) ).toEqual( [] );
 			expect( after( 'wp-plugin-install-success' ) ).toEqual( [ 'os.plugin.changed' ] );
 		} );
