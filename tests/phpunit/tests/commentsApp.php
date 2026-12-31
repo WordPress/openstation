@@ -526,7 +526,12 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 		$other = $this->comment( self::$post_id, '1' );
 		$add( 120, $other, '0', '2024-01-01 00:00:00' );
 
+		$offset = static function ( array $args ) {
+			return array( 'offset' => 1 ) + $args;
+		};
+		add_filter( 'openstation_comments_window_query_args', $offset );
 		$response = $this->dispatch( 'filter', array( 'tab' => 'pending' ) );
+		remove_filter( 'openstation_comments_window_query_args', $offset );
 		$this->assertSame( array( $other, $root, $older ), $this->rail_ids( $response ) );
 		$thread = $this->dispatch( 'select', array( 'tab' => 'pending' ), array( 'id' => $root ) )['data']['thread'];
 		$this->assertTrue( $thread['truncated'] );

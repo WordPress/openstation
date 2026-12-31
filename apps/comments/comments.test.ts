@@ -231,6 +231,18 @@ describe( 'rail', () => {
 		expect( root.querySelector( '.os-comments__load-more' ) ).toBeNull();
 	} );
 
+	it( 'offers Load more on an empty page too, and says that there is nothing only at the end', () => {
+		const empty = ( page: number ): AppData => data( { rail: envelope( [], { pages: 2, page } ) } );
+		const { root, ctx } = mount( {}, empty( 1 ) );
+		const heading = (): string => root.querySelector( '.os-comments__list os-empty-state' )?.getAttribute( 'heading' ) ?? '';
+		expect( heading() ).toBe( 'Nothing to show yet' );
+		( root.querySelector( '.os-comments__load-more os-button' ) as HTMLElement ).click();
+		expect( ctx.dispatch ).toHaveBeenCalledWith( 'page', { page: 2 } );
+		respond( ctx, empty( 2 ), { page: 2 } );
+		expect( heading() ).toBe( 'No conversations yet' );
+		expect( root.querySelector( '.os-comments__load-more' ) ).toBeNull();
+	} );
+
 	it( 'a response without a rail keeps the accumulated rows on screen', () => {
 		const { root, ctx } = mount( {}, data( {}, [ row( { id: 1 } ), row( { id: 2 } ) ] ) );
 		respond( ctx, { counts: data().counts, thread: thread( [ row( { id: 2 } ) ] ) }, { selected: 2 } );

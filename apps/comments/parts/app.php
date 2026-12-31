@@ -223,19 +223,15 @@ function thread( State $state ) {
 		'_fields'  => THREAD_FIELDS,
 	);
 
-	$cut       = false;
 	$truncated = false;
 	$level     = array( $selected );
-	for ( $depth = 0; array() !== $level && ! $cut; $depth++ ) {
+	for ( $depth = 0; array() !== $level && ! $truncated; $depth++ ) {
 		$query['parent'] = $level;
 		$level           = array();
 		$pages           = 1;
 		for ( $page = 1; $page <= $pages; $page++ ) {
-			$full = $depth > MAX_DEPTH || count( $rows ) >= 100 * THREAD_MAX_PAGES;
-			$cut  = $full || $page > THREAD_MAX_PAGES;
-			if ( $cut ) {
-				// Pages with next to nothing for the viewer are not news.
-				$truncated = $truncated || $full;
+			if ( $depth > MAX_DEPTH || $page > THREAD_MAX_PAGES || count( $rows ) >= 100 * THREAD_MAX_PAGES ) {
+				$truncated = true;
 				break;
 			}
 			$query['page'] = $page;
@@ -250,7 +246,7 @@ function thread( State $state ) {
 			}
 		}
 	}
-	if ( $cut && 'all' !== $state->get( 'tab' ) ) {
+	if ( $truncated && 'all' !== $state->get( 'tab' ) ) {
 		$missing = array_diff( listed_for( rail_query( $state ), $selected ), array_column( $rows, 'id' ) );
 		foreach ( array_chunk( $missing, 100 ) as $ids ) {
 			$rows = array_merge( $rows, comments_by_id( $ids, array( '_fields' => THREAD_FIELDS ) )['items'] );
@@ -266,7 +262,8 @@ function thread( State $state ) {
 	);
 	return array(
 		'rows'      => $rows,
-		'truncated' => $truncated,
+		// The notice sends people to the post for the rest.
+		'truncated' => $truncated && can_read_discussion( $selected ),
 	);
 }
 

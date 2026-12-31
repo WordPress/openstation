@@ -23,10 +23,10 @@ defined( 'ABSPATH' ) || exit;
 const LINK_FIELDS = 'id,post,parent';
 
 /**
- * The most batches of matches (100 comments each) read for one page of the
- * rail, and for all its pages. A page that stops there has fewer rows, or
- * none, and Load more reads on. It bounds what one request costs on a site
- * with a huge spam queue.
+ * The most batches of matches (100 comments each) that one page of the rail
+ * reads on, and that all its pages read. A page that stops there has fewer
+ * rows, or none, and Load more reads on. It bounds what one request costs
+ * on a site with a huge spam queue.
  */
 const RAIL_PAGE_BATCHES = 50;
 const RAIL_MAX_BATCHES  = 200;
@@ -170,9 +170,10 @@ function conversations( array $rows, array &$known ) {
 function walk( array $query ) {
 	$query['_fields']  = LINK_FIELDS;
 	$query['per_page'] = 100;
-	$known             = array();
-	$found             = array();
-	$more              = true;
+	unset( $query['offset'] ); // It would beat `page`.
+	$known = array();
+	$found = array();
+	$more  = true;
 	for ( $batch = 1; $more; $batch++ ) {
 		$query['page'] = $batch;
 		$matches       = \openstation_app_rest_page( 'wp/v2/comments', $query );
@@ -209,8 +210,9 @@ function conversations_page( array $query ) {
 	$next  = 0;
 	do {
 		$rest = array_slice( array_keys( $step['found'] ), count( $shown ) );
+		$stop = $walk->key() + RAIL_PAGE_BATCHES - 1;
 		++$next;
-		while ( ! isset( $rest[ $size ] ) && $step['more'] && $walk->key() < $next * RAIL_PAGE_BATCHES ) {
+		while ( ! isset( $rest[ $size ] ) && $step['more'] && $walk->key() < $stop ) {
 			$walk->next();
 			$step = $walk->current();
 			$rest = array_slice( array_keys( $step['found'] ), count( $shown ) );

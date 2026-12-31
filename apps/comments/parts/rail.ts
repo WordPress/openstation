@@ -225,6 +225,12 @@ export function rail( ctx: Ctx, ui: UiState, rows: CommentRow[], error: string )
 		// The frame is up before the first answer: silhouettes where the
 		// conversations will land, never "No conversations yet".
 		body = Array.from( { length: GHOST_ROWS }, ghostItem );
+	} else if ( rows.length === 0 && ui.list.hasMore() ) {
+		body = emptyState(
+			'admin-comments',
+			__( 'Nothing to show yet' ),
+			__( 'There are older comments to look through. Load more to go on.' ),
+		);
 	} else if ( rows.length === 0 ) {
 		body = scoped
 			? emptyState(
@@ -255,7 +261,7 @@ export function rail( ctx: Ctx, ui: UiState, rows: CommentRow[], error: string )
 		<div class="${ NS }__list" role="list" aria-label=${ __( 'Conversations' ) } data-os-comments-list>
 			${ scoped && ! error ? filterBanner( ctx, ui, rows ) : '' }
 			${ body }
-			${ ! error && rows.length > 0 && ui.list.hasMore() ? loadMoreRow( ctx, ui ) : '' }
+			${ ! error && ui.list.hasMore() ? loadMoreRow( ctx, ui ) : '' }
 		</div>
 	</aside>`;
 }
