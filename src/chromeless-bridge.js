@@ -3175,7 +3175,14 @@
 
 	var _openstationSoftReloadInFlight = false;
 	var _openstationSoftReloadQueued = false;
-	var _openstationSoftReloadTimer = 0;
+
+	/*
+	 * The requests with which core's updates.js changes the list of
+	 * plugins or themes in place, such as an update or a live search.
+	 * A refresh waits for them, and starts over when one began since.
+	 */
+	var _openstationListRequestsRunning = 0;
+	var _openstationListRequestsStarted = 0;
 
 	/*
 	 * Re-init Core's list-table editors after a soft reload.
@@ -3280,25 +3287,12 @@
 	}
 
 	function _openstationSoftReload() {
-		if ( _openstationSoftReloadInFlight ) {
+		if ( _openstationSoftReloadInFlight || _openstationListRequestsRunning ) {
 			_openstationSoftReloadQueued = true;
 			return;
 		}
-		/*
-		 * Plugins, or the themes of a network. Core's updates.js
-		 * works in this list: a live search empties it until the
-		 * answer is there, and an update shows "Updating...". A
-		 * refresh would break into that, so look again in a moment.
-		 */
-		var rows = document.querySelector( '#bulk-action-form' );
-		var search = rows && window.wp && window.wp.updates && window.wp.updates.searchRequest;
-		if ( rows && ( ( search && search.state() === 'pending' ) || rows.querySelector( '.updating-message' ) ) ) {
-			clearTimeout( _openstationSoftReloadTimer );
-			_openstationSoftReloadTimer = setTimeout( _openstationSoftReload, 1000 );
-			return;
-		}
-		var before = rows && rows.innerHTML;
 		_openstationSoftReloadInFlight = true;
+		var started = _openstationListRequestsStarted;
 		fetch( location.href, {
 			credentials: 'same-origin',
 			cache: 'no-cache',
@@ -3317,20 +3311,19 @@
 				 * than show a spinner the user told us not to. */
 				return;
 			}
+			if ( started !== _openstationListRequestsStarted ) {
+				_openstationSoftReloadQueued = true;
+				return;
+			}
+			var rows = live.querySelector( '#bulk-action-form' );
 			var freshRows = fresh.querySelector( '#bulk-action-form' );
 			if ( rows && freshRows ) {
-				/* Core changed the list since the fetch began, so
-				 * these rows can be the older ones. */
-				if ( rows.innerHTML !== before ) {
-					_openstationSoftReloadQueued = true;
-					return;
-				}
 				/*
-				 * updates.js binds the search, the credentials
-				 * dialog and this form (for "update now", "Delete"
-				 * and the bulk actions) once per page, so only the
-				 * rows and the filter links change, as in core's
-				 * own live search.
+				 * Plugins, or the themes of a network. updates.js
+				 * binds the search, the credentials dialog and this
+				 * form (for "update now", "Delete" and the bulk
+				 * actions) once per page, so only the rows and the
+				 * filter links change, as in core's own live search.
 				 */
 				_openstationSwapContents( rows, freshRows );
 				var filters = live.querySelector( '.subsubsub' );
@@ -3364,11 +3357,15 @@
 			}
 		} ).then( function () {
 			_openstationSoftReloadInFlight = false;
-			if ( _openstationSoftReloadQueued ) {
-				_openstationSoftReloadQueued = false;
-				_openstationSoftReload();
-			}
+			_openstationRunQueuedSoftReload();
 		} );
+	}
+
+	function _openstationRunQueuedSoftReload() {
+		if ( _openstationSoftReloadQueued ) {
+			_openstationSoftReloadQueued = false;
+			_openstationSoftReload();
+		}
 	}
 
 	document.addEventListener( 'os-broadcast', function ( e ) {
@@ -3524,9 +3521,19 @@
 			}
 			attached = true;
 			window.jQuery.ajaxPrefilter( function ( options, original, request ) {
-				if ( original.data && /^(update|delete)-(plugin|theme)$/.test( original.data.action ) ) {
-					request.always( notify );
+				var action = original.data && original.data.action;
+				if ( ! /^((update|delete)-(plugin|theme)|search-plugins|toggle-auto-updates)$/.test( action ) ) {
+					return;
 				}
+				_openstationListRequestsStarted++;
+				_openstationListRequestsRunning++;
+				request.always( function () {
+					_openstationListRequestsRunning--;
+					_openstationRunQueuedSoftReload();
+					if ( /^(update|delete)-/.test( action ) ) {
+						notify();
+					}
+				} );
 			} );
 			window.jQuery( document ).on( 'wp-plugin-install-success.osUpdates', notifyPluginInstall );
 		}

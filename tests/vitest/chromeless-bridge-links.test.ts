@@ -979,22 +979,37 @@ describe( 'chromeless bridge: a content-change broadcast', () => {
 		}
 	} );
 
-	test( 'keeps the form that updates.js is bound to, and never undoes an update that ended meanwhile', async () => {
+	test( 'keeps the form that updates.js is bound to, and never undoes what a request of its did meanwhile', async () => {
 		document.body.innerHTML = '<div id="wpbody-content"><form id="bulk-action-form">Update now</form></div>';
 		const form = document.getElementById( 'bulk-action-form' )!;
-		const answers = [ 'Update now', 'New version' ];
-		vi.stubGlobal( 'fetch', async () => {
-			if ( answers.length === 2 ) {
-				form.textContent = 'Updated!';
-			}
-			return new Response( `<div id="wpbody-content"><form id="bulk-action-form">${ answers.shift() }</form></div>` );
+		type Prefilter = ( options: object, original: object, request: { always: ( done: () => void ) => void } ) => void;
+		let prefilter: Prefilter;
+		const jQuery = Object.assign( () => ( { on() {} } ), {
+			ajaxPrefilter: ( filter: Prefilter ) => {
+				prefilter = filter;
+			},
 		} );
+		let end: () => void;
+		const fetchMock = vi.fn( async () => {
+			const old = fetchMock.mock.calls.length === 1;
+			if ( old ) {
+				prefilter( {}, { data: { action: 'update-plugin' } }, { always: ( done ) => { end = done; } } );
+			}
+			return new Response( `<div id="wpbody-content"><form id="bulk-action-form">${ old ? 'Update now' : 'New version' }</form></div>` );
+		} );
+		vi.stubGlobal( 'jQuery', jQuery );
+		vi.stubGlobal( 'fetch', fetchMock );
+		window.dispatchEvent( new Event( 'load' ) );
 
 		try {
 			broadcast();
+			await new Promise( ( resolve ) => setTimeout( resolve, 20 ) );
+			expect( fetchMock ).toHaveBeenCalledTimes( 1 );
+			form.textContent = 'Updated!';
+			end!();
 			await vi.waitFor( () => expect( form.textContent ).toBe( 'New version' ) );
 			expect( document.getElementById( 'bulk-action-form' ) ).toBe( form );
-			expect( answers ).toEqual( [] );
+			expect( fetchMock ).toHaveBeenCalledTimes( 2 );
 		} finally {
 			vi.unstubAllGlobals();
 		}
