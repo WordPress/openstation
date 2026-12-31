@@ -306,6 +306,9 @@ function left_out( \WP_Comment $comment, array $rows, array $query ) {
 		$comment = $comment->comment_parent > 0 ? get_comment( (int) $comment->comment_parent ) : null;
 	}
 	$ids = array_diff( $path, array_column( $rows, 'id' ) );
+	if ( ! empty( $query['include'] ) ) {
+		$ids = array_intersect( $ids, wp_parse_id_list( $query['include'] ) );
+	}
 	if ( array() === $ids ) {
 		return array(); // An empty `include` is no filter at all.
 	}
