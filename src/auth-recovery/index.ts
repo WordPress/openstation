@@ -95,6 +95,8 @@ const reporters = new Set< MessageEventSource | null >();
  * had aged, or the shell missed a short outage.
  */
 let noncesReplaced = false;
+/** Another account logged in, so the shell is reloading: nothing to recover. */
+let userSwitched = false;
 let failureCooldownUntil = 0;
 let tickCooldownUntil = 0;
 let tickTimer: number | null = null;
@@ -212,7 +214,7 @@ export function _reloadableIframes(): HTMLIFrameElement[] {
  */
 function runRecovery(): void {
 	const now = Date.now();
-	if ( now - lastRecoveryAt < RECOVERY_COOLDOWN_MS ) {
+	if ( userSwitched || now - lastRecoveryAt < RECOVERY_COOLDOWN_MS ) {
 		return;
 	}
 	lastRecoveryAt = now;
@@ -262,6 +264,7 @@ function checkUid( value: unknown ): void {
 		return;
 	}
 	if ( uid !== bootUid ) {
+		userSwitched = true;
 		reloadShell();
 	}
 }
@@ -375,6 +378,11 @@ export function bootAuthRecovery( opts: AuthRecoveryOpts = {} ): void {
 		reloadShell = opts.reloadShell;
 	}
 
+	// First, because the bus calls its subscribers in this order: with
+	// another account in, `os-auth-restored` would make plugins resume
+	// the old user's work as the new one.
+	heartbeat.subscribe( AUTH_FIELD, checkUid );
+
 	// Core attaches `wp-auth-check` to every functional tick —
 	// `false` while the session is expired, `true` otherwise. This
 	// flag is the single decision point for both edges.
@@ -419,8 +427,6 @@ export function bootAuthRecovery( opts: AuthRecoveryOpts = {} ): void {
 		forceTickSoon();
 	} );
 
-	heartbeat.subscribe( AUTH_FIELD, checkUid );
-
 	// A chromeless iframe's heartbeat saw the re-auth, perhaps before
 	// ours did (each iframe ticks on its own schedule). Ask for a tick
 	// and let its answer decide: it brings the fresh nonces that
@@ -458,6 +464,7 @@ export function _resetAuthRecoveryForTests(): void {
 	bootUid = 0;
 	reporters.clear();
 	noncesReplaced = false;
+	userSwitched = false;
 	failureCooldownUntil = 0;
 	tickCooldownUntil = 0;
 	lastRecoveryAt = 0;

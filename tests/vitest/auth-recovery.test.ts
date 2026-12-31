@@ -297,8 +297,12 @@ describe( 'auth-recovery', () => {
 		tick( handlers, { desktop_mode_auth: { uid: 7 } } );
 		expect( reloadShell ).not.toHaveBeenCalled();
 
-		tick( handlers, { desktop_mode_auth: { uid: 9 } } );
+		// The first tick after the login of somebody else.
+		const restored = domEventSpy( 'os-auth-restored' );
+		tick( handlers, { 'wp-auth-check': false } );
+		tick( handlers, { desktop_mode_auth: { uid: 9 }, nonces_expired: true } );
 		expect( reloadShell ).toHaveBeenCalledTimes( 1 );
+		expect( restored ).not.toHaveBeenCalled();
 	} );
 
 	test( 'without a boot uid the first authenticated tick becomes the baseline', () => {

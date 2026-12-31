@@ -3274,13 +3274,18 @@
 		}
 	}
 
+	function _openstationSwapContents( live, fresh ) {
+		live.replaceChildren.apply( live, Array.prototype.slice.call( fresh.childNodes ) );
+	}
+
 	function _openstationSoftReload() {
 		if ( _openstationSoftReloadInFlight ) {
 			_openstationSoftReloadQueued = true;
 			return;
 		}
 		_openstationSoftReloadInFlight = true;
-		fetch( location.href, {
+		var url = location.href;
+		fetch( url, {
 			credentials: 'same-origin',
 			cache: 'no-cache',
 			headers: { 'X-WP-Desktop-Soft-Reload': '1' }
@@ -3298,29 +3303,45 @@
 				 * than show a spinner the user told us not to. */
 				return;
 			}
-			/*
-			 * On the Plugins screen, core's updates.js binds "update
-			 * now", "Delete" and the bulk actions to this form, and the
-			 * live search to this field, once per page. They stay, and
-			 * the form takes the new rows.
-			 */
-			[ '#bulk-action-form', '#plugin-search-input' ].forEach( function ( selector ) {
-				var bound = live.querySelector( selector );
-				var next = fresh.querySelector( selector );
-				if ( bound && next ) {
-					bound.replaceChildren.apply( bound, Array.prototype.slice.call( next.childNodes ) );
-					next.replaceWith( bound );
+			var rows = live.querySelector( '#bulk-action-form' );
+			var freshRows = fresh.querySelector( '#bulk-action-form' );
+			if ( rows && freshRows ) {
+				/*
+				 * Plugins, or the themes of a network. Core's
+				 * updates.js binds the search, the credentials dialog
+				 * and this form (for "update now", "Delete" and the
+				 * bulk actions) once per page, so only the rows and
+				 * the filter links change, as in core's own live
+				 * search. While that search runs, the form is empty
+				 * and waits for its answer, so this comes after it.
+				 * When it ran since the fetch began, its rows are the
+				 * newer ones.
+				 */
+				var search = window.wp && window.wp.updates && window.wp.updates.searchRequest;
+				if ( search && search.state() === 'pending' ) {
+					search.always( _openstationSoftReload );
+					return;
 				}
-			} );
-			/*
-			 * Swap the CONTENTS of `#wpbody-content`, keeping the
-			 * node. Keeping it preserves handlers delegated on it,
-			 * which is where `common.js` puts the row-actions focus
-			 * reveal. Core emits the container as a bare
-			 * `<div id="wpbody-content">`, so the only thing this
-			 * discards is any attribute a plugin added to `fresh`.
-			 */
-			live.replaceChildren.apply( live, Array.prototype.slice.call( fresh.childNodes ) );
+				if ( location.href !== url ) {
+					return;
+				}
+				_openstationSwapContents( rows, freshRows );
+				var filters = live.querySelector( '.subsubsub' );
+				var freshFilters = fresh.querySelector( '.subsubsub' );
+				if ( filters && freshFilters ) {
+					_openstationSwapContents( filters, freshFilters );
+				}
+			} else {
+				/*
+				 * Swap the CONTENTS of `#wpbody-content`, keeping the
+				 * node. Keeping it preserves handlers delegated on it,
+				 * which is where `common.js` puts the row-actions focus
+				 * reveal. Core emits the container as a bare
+				 * `<div id="wpbody-content">`, so the only thing this
+				 * discards is any attribute a plugin added to `fresh`.
+				 */
+				_openstationSwapContents( live, fresh );
+			}
 			_openstationReinitListTables();
 			document.dispatchEvent( new CustomEvent( 'os-soft-reloaded' ) );
 			/* Some WP scripts re-init on DOMContentLoaded only — let
@@ -3447,8 +3468,10 @@
 	 * When updates.js is processing a queue (bulk-selected shiny
 	 * updates), per-job events fire while later jobs are still
 	 * pending — skip those and let the final job's event send the one
-	 * nudge. Any job can be the final one: an install, which changes
-	 * no count, may have waited behind an update.
+	 * nudge. That can be an install, which changes no count itself
+	 * but may have waited behind an update. The queue can also hold
+	 * jobs that end in none of these events, such as the dependency
+	 * check after an install: nothing waits for those.
 	 *
 	 * If jQuery never loads on this page this block is a no-op — and
 	 * so is updates.js, which requires it.
@@ -3463,7 +3486,9 @@
 			}
 			try {
 				var queue = window.wp && window.wp.updates && window.wp.updates.queue;
-				if ( queue && queue.length > 0 ) {
+				if ( queue && queue.some( function ( job ) {
+					return /^(update|install|delete)-(plugin|theme)$/.test( job.action );
+				} ) ) {
 					return;
 				}
 			} catch ( _err ) { /* queue introspection is best-effort */ }

@@ -293,7 +293,7 @@ describe( 'the two copies of the iframe bridge', () => {
 					handlers.push( ...names.split( ' ' ).map( ( name ) => ( { name: name.split( '.' )[ 0 ], run } ) ) );
 				},
 			} );
-			const updates = { queue: [] as object[] };
+			const updates = { queue: [] as Array< { action: string } > };
 			Object.assign( w, { jQuery, wp: { updates } } );
 			w.eval( script( 'src/iframe-bridge-standalone.ts' ) );
 			w.eval( script( 'src/chromeless-bridge.js' ) );
@@ -317,17 +317,21 @@ describe( 'the two copies of the iframe bridge', () => {
 		test( 'tells the shell when core has updated or installed a plugin', () => {
 			const { updates, after } = windowPage();
 
-			updates.queue.push( {} );
+			updates.queue = [ { action: 'update-plugin' } ];
 			expect( after( 'wp-plugin-update-success' ) ).toEqual( [] );
-			updates.queue.pop();
+			updates.queue = [];
 			expect( after( 'wp-plugin-update-success' ) ).toEqual( [ 'os-updates-changed' ] );
 			expect( after( 'wp-plugin-install-success' ) ).toEqual( [ 'os.plugin.changed' ] );
 
 			// The install waited behind the update, so it ends the queue.
-			updates.queue.push( {} );
+			updates.queue = [ { action: 'install-plugin' } ];
 			expect( after( 'wp-plugin-update-success' ) ).toEqual( [] );
-			updates.queue.pop();
+			updates.queue = [];
 			expect( after( 'wp-plugin-install-success' ) ).toEqual( [ 'os-updates-changed', 'os.plugin.changed' ] );
+
+			// Core drops this job from the queue, and no event follows.
+			updates.queue = [ { action: 'check_plugin_dependencies' } ];
+			expect( after( 'wp-plugin-update-success' ) ).toEqual( [ 'os-updates-changed' ] );
 		} );
 
 		test( 'tells the shell about a new login, and not about a session that never ended', () => {
