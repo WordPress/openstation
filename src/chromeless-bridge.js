@@ -3468,31 +3468,24 @@
 	 * When updates.js is processing a queue (bulk-selected shiny
 	 * updates), per-job events fire while later jobs are still
 	 * pending — skip those and let the final job's event send the one
-	 * nudge. That can be an install, which changes no count itself
-	 * but may have waited behind an update. The queue can also hold
-	 * jobs that end in none of these events, such as the dependency
-	 * check after an install: nothing waits for those.
+	 * nudge. Only updates and deletes count as later jobs: an install
+	 * changes no count, and the dependency check after it ends in none
+	 * of these events, so a nudge that waited for them would be lost.
 	 *
 	 * If jQuery never loads on this page this block is a no-op — and
 	 * so is updates.js, which requires it.
 	 * ----------------------------------------------------------------- */
 	( function _wpdInstallShinyUpdateWatcher() {
 		var attached = false;
-		var owed = false;
-		function notify( ev ) {
-			owed = owed || ev.type.indexOf( '-install-' ) === -1;
-			if ( ! owed ) {
-				return;
-			}
+		function notify() {
 			try {
 				var queue = window.wp && window.wp.updates && window.wp.updates.queue;
 				if ( queue && queue.some( function ( job ) {
-					return /^(update|install|delete)-(plugin|theme)$/.test( job.action );
+					return /^(update|delete)-/.test( job.action );
 				} ) ) {
 					return;
 				}
 			} catch ( _err ) { /* queue introspection is best-effort */ }
-			owed = false;
 			try {
 				var shell = window.top || window.parent;
 				if ( shell && shell !== window ) {
@@ -3539,14 +3532,10 @@
 					'wp-plugin-update-error.osUpdates',
 					'wp-plugin-delete-success.osUpdates',
 					'wp-plugin-delete-error.osUpdates',
-					'wp-plugin-install-success.osUpdates',
-					'wp-plugin-install-error.osUpdates',
 					'wp-theme-update-success.osUpdates',
 					'wp-theme-update-error.osUpdates',
 					'wp-theme-delete-success.osUpdates',
-					'wp-theme-delete-error.osUpdates',
-					'wp-theme-install-success.osUpdates',
-					'wp-theme-install-error.osUpdates'
+					'wp-theme-delete-error.osUpdates'
 				].join( ' ' ),
 				notify
 			);

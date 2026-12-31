@@ -184,6 +184,8 @@ describe( 'auth-recovery', () => {
 		bootAuthRecovery();
 		tick( handlers, { 'wp-auth-check': false } );
 		tick( handlers, { nonces_expired: true } );
+		// Core sent this one before it had the fresh nonce of the last.
+		tick( handlers, { nonces_expired: true } );
 		expect( restored ).toHaveBeenCalledTimes( 1 );
 
 		// The block editor ticks on its own schedule.

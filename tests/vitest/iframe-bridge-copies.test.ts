@@ -287,10 +287,12 @@ describe( 'the two copies of the iframe bridge', () => {
 			};
 			const w = dom.window.document.querySelector( 'iframe' )!.contentWindow as unknown as JSDOM[ 'window' ];
 			w.document.body.innerHTML = SCREEN_META;
-			const handlers: Array< { name: string; run: ( event: object, data?: object ) => void } > = [];
+			const handlers: Record< string, ( event: object, data?: object ) => void > = {};
 			const jQuery = () => ( {
-				on: ( names: string, run: () => void ) => {
-					handlers.push( ...names.split( ' ' ).map( ( name ) => ( { name: name.split( '.' )[ 0 ], run } ) ) );
+				on: ( names: string, handler: () => void ) => {
+					for ( const name of names.split( ' ' ) ) {
+						handlers[ name.split( '.' )[ 0 ] ] = handler;
+					}
 				},
 			} );
 			const updates = { queue: [] as Array< { action: string } > };
@@ -300,7 +302,7 @@ describe( 'the two copies of the iframe bridge', () => {
 			/** What the shell gets when core fires this event in the page. */
 			const after = ( name: string, data?: object ) => {
 				sent.length = 0;
-				handlers.filter( ( handler ) => handler.name === name ).forEach( ( { run } ) => run( { type: name }, data ) );
+				handlers[ name ]?.( {}, data );
 				return [ ...sent ];
 			};
 			return { sent, updates, after };
@@ -323,14 +325,8 @@ describe( 'the two copies of the iframe bridge', () => {
 			expect( after( 'wp-plugin-update-success' ) ).toEqual( [ 'os-updates-changed' ] );
 			expect( after( 'wp-plugin-install-success' ) ).toEqual( [ 'os.plugin.changed' ] );
 
-			// The install waited behind the update, so it ends the queue.
-			updates.queue = [ { action: 'install-plugin' } ];
-			expect( after( 'wp-plugin-update-success' ) ).toEqual( [] );
-			updates.queue = [];
-			expect( after( 'wp-plugin-install-success' ) ).toEqual( [ 'os-updates-changed', 'os.plugin.changed' ] );
-
-			// Core drops this job from the queue, and no event follows.
-			updates.queue = [ { action: 'check_plugin_dependencies' } ];
+			// Neither of these two jobs reports a change of the counts.
+			updates.queue = [ { action: 'install-plugin' }, { action: 'check_plugin_dependencies' } ];
 			expect( after( 'wp-plugin-update-success' ) ).toEqual( [ 'os-updates-changed' ] );
 		} );
 

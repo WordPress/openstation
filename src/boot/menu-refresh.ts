@@ -265,12 +265,11 @@ export function bindMenuRefresh( deps: MenuRefreshDeps ): () => Promise< void > 
 	// bridge nudges after Core's shiny (AJAX) plugin/theme updates and
 	// deletes complete (GH#296); the nudge carries no payload, so the
 	// shell answers with one refresh probe. Debounce collapses a burst
-	// (several windows watching the same run), and the in-flight flag +
-	// queued bit guarantee a nudge that lands mid-probe still gets a
-	// fresh probe afterwards — that probe's counts would predate the
-	// change that triggered the nudge.
+	// (several windows watching the same run), and the queued bit
+	// guarantees a nudge that lands while any probe runs, whoever asked
+	// for that one, still gets a fresh probe afterwards: the running
+	// probe's counts can predate the change that triggered the nudge.
 	let updatesRefreshTimer: number | null = null;
-	let updatesRefreshInFlight = false;
 	let updatesRefreshQueued = false;
 	let refreshInFlight: Promise< void > | null = null;
 
@@ -353,18 +352,17 @@ export function bindMenuRefresh( deps: MenuRefreshDeps ): () => Promise< void > 
 	};
 
 	const runUpdatesRefresh = (): void => {
-		if ( updatesRefreshInFlight ) {
-			updatesRefreshQueued = true;
+		if ( ! refreshInFlight ) {
+			void refresh();
 			return;
 		}
-		updatesRefreshInFlight = true;
-		void refresh().finally( () => {
-			updatesRefreshInFlight = false;
-			if ( updatesRefreshQueued ) {
+		if ( ! updatesRefreshQueued ) {
+			updatesRefreshQueued = true;
+			void refreshInFlight.finally( () => {
 				updatesRefreshQueued = false;
 				runUpdatesRefresh();
-			}
-		} );
+			} );
+		}
 	};
 
 	const scheduleUpdatesRefresh = (): void => {

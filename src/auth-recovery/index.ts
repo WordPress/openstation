@@ -423,7 +423,11 @@ export function bootAuthRecovery( opts: AuthRecoveryOpts = {} ): void {
 			runRecovery();
 			return;
 		}
-		noncesReplaced = true;
+		// A tick that left with the old nonce just before the recovery
+		// comes back the same way, and is no second login.
+		if ( Date.now() - lastRecoveryAt >= RECOVERY_COOLDOWN_MS ) {
+			noncesReplaced = true;
+		}
 		forceTickSoon();
 	} );
 
