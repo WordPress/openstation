@@ -81,6 +81,25 @@ function announcePostIdentity( ctx: Ctx, postId: number, title?: string ): void 
 	}
 }
 
+/**
+ * A reply opens inside its conversation, maybe far down: bring the picked
+ * comment into view, once, when the pane is on screen. Only the pane
+ * scrolls; `scrollIntoView()` would move the desktop too.
+ */
+function revealPicked( ctx: Ctx, ui: UiState ): void {
+	const { selected } = ctx.state;
+	const pane = ctx.root.querySelector< HTMLElement >( `.${ NS }__thread-scroll` );
+	if ( ! pane ) {
+		ui.revealed = 0;
+		return;
+	}
+	const picked = pane.querySelector( `.${ NS }__msg[data-id="${ selected }"] .${ NS }__msg-head` );
+	if ( picked && pane.clientHeight > 0 && ui.revealed !== selected ) {
+		ui.revealed = selected;
+		pane.scrollTop += picked.getBoundingClientRect().top - pane.getBoundingClientRect().top - pane.clientHeight / 4;
+	}
+}
+
 export default defineApp< AppState, AppData >( APP_ID, {
 	// The frame paints the moment the window opens — the tabs (bare, no
 	// counts yet), the search, ghost rows in the rail — and the
@@ -100,6 +119,7 @@ export default defineApp< AppState, AppData >( APP_ID, {
 		if ( data.thread !== undefined ) {
 			ui.thread = data.thread;
 		}
+		pruneBodies( ui, ui.thread?.rows ?? [] );
 		const root = rows.find( ( r ) => r.id === state.selected );
 		// A change of conversation resets the composer: a draft written
 		// to one thread must not send under another.
@@ -164,17 +184,8 @@ export default defineApp< AppState, AppData >( APP_ID, {
 			composerFor.setAttribute( 'data-composer-for', String( ui.draftFor ) );
 			composerFor.querySelector< Textarea >( `.${ NS }__reply-input` )?.clear?.();
 		}
-		// A reply opens inside its conversation, maybe far down: bring the
-		// picked comment into view, once, when the pane is on screen. Only
-		// the pane scrolls; `scrollIntoView()` would move the desktop too.
-		const pane = ctx.root.querySelector< HTMLElement >( `.${ NS }__thread-scroll` );
-		const picked = pane?.querySelector( `.${ NS }__msg[data-id="${ ctx.state.selected }"] .${ NS }__msg-head` );
-		if ( pane && picked && pane.clientHeight > 0 && ui.revealed !== ctx.state.selected ) {
-			ui.revealed = ctx.state.selected;
-			pane.scrollTop += picked.getBoundingClientRect().top - pane.getBoundingClientRect().top - pane.clientHeight / 4;
-		}
-		// Bodies of comments that left the thread are kept by nothing.
-		pruneBodies( ui, ui.thread?.rows ?? [] );
+		// A narrow window shows the pane in a microtask of the split.
+		queueMicrotask( () => revealPicked( ctx, ui ) );
 		// Scoped to a post → announce identity so the connection spline to
 		// the post's editor is drawn (parity with the classic iframe); a
 		// cleared scope clears it.

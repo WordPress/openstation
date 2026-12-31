@@ -435,6 +435,16 @@ class Tests_OpenStation_CommentsApp extends WP_UnitTestCase {
 		$this->assertTrue( $thread['truncated'] );
 		$this->assertCount( 1003, $thread['rows'] );
 		$this->assertEqualSets( array( $root, $answer, $held ), array_slice( wp_list_pluck( $thread['rows'], 'id' ), -3 ) );
+
+		// What a plugin leaves out of the conversations stays out.
+		$without = static function ( array $args ) use ( $answer ) {
+			return array( 'exclude' => array( $answer ) ) + $args;
+		};
+		add_filter( 'openstation_comments_window_query_args', $without );
+		$thread = $this->dispatch( 'select', array( 'tab' => 'pending' ), array( 'id' => $held ) )['data']['thread'];
+		remove_filter( 'openstation_comments_window_query_args', $without );
+		$this->assertNotContains( $answer, wp_list_pluck( $thread['rows'], 'id' ) );
+		$this->assertContains( $held, wp_list_pluck( $thread['rows'], 'id' ) );
 	}
 
 	/**

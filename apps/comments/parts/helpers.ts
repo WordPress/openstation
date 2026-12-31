@@ -244,12 +244,14 @@ export function bodyNode( ui: UiState, row: CommentRow ): HTMLElement {
 	return el;
 }
 
-/** Forget the bodies of comments no longer in the thread on screen. */
+/**
+ * Forget the bodies once a comment has left the thread on screen. All of
+ * them: the comments after it take other places in the tree, and the
+ * renderer would remove a node it knows with the place it had.
+ */
 export function pruneBodies( ui: UiState, rows: CommentRow[] ): void {
 	const keep = new Set( rows.map( ( r ) => r.id ) );
-	for ( const id of Array.from( ui.bodies.keys() ) ) {
-		if ( ! keep.has( id ) ) {
-			ui.bodies.delete( id );
-		}
+	if ( Array.from( ui.bodies.keys() ).some( ( id ) => ! keep.has( id ) ) ) {
+		ui.bodies.clear();
 	}
 }

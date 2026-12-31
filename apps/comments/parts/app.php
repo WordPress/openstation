@@ -267,7 +267,9 @@ function thread( $selected ) {
 		$rows  = array_merge( $rows, array_values( $result['data'] ) );
 		$pages = max( 1, (int) $result['pages'] );
 	}
-	$rows = array_merge( $rows, left_out( $comment, $rows, $query ) );
+	if ( $pages > THREAD_MAX_PAGES ) {
+		$rows = array_merge( $rows, left_out( $comment, $rows, $query ) );
+	}
 	// The tree build relies on sibling order being chronological —
 	// make that a property of this function rather than of the query.
 	usort(
@@ -283,10 +285,10 @@ function thread( $selected ) {
 }
 
 /**
- * The selected comment and the ones above it, as far as the thread left
- * them out: it stops at its page limit, and what was picked shows with
- * what it answers. The way up ends at a parent that is gone or on
- * another post, and at the 100 comments that one request brings.
+ * The selected comment and the ones above it that a cut thread left out,
+ * so that what was picked shows with what it answers. The way up ends at
+ * a parent that is gone or on another post, and at the 100 comments that
+ * one request brings.
  *
  * @param \WP_Comment         $comment The selected comment.
  * @param array<int,mixed>    $rows    The thread.
@@ -307,12 +309,11 @@ function left_out( \WP_Comment $comment, array $rows, array $query ) {
 		$comment = $comment->comment_parent > 0 ? get_comment( (int) $comment->comment_parent ) : null;
 	}
 	if ( array() === $ids ) {
-		return array();
+		return array(); // An empty `include` is no filter at all.
 	}
-	// What a row looks like is the thread's; which rows, the ids say.
-	$args            = array_intersect_key( $query, array_flip( array( 'status', 'context', 'type', '_fields', 'per_page' ) ) );
-	$args['include'] = $ids;
-	return \openstation_app_rest_page( 'wp/v2/comments', $args )['items'];
+	$query['include'] = $ids;
+	$query['page']    = 1;
+	return \openstation_app_rest_page( 'wp/v2/comments', $query )['items'];
 }
 
 /**

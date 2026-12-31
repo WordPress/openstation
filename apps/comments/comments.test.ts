@@ -290,7 +290,7 @@ describe( 'conversation', () => {
 		expect( root.querySelector( '.os-comments__truncated' ) ).toBeNull();
 	} );
 
-	it( 'a reply picked on the rail opens in its conversation: marked, scrolled to once, and what the composer answers', () => {
+	it( 'a reply picked on the rail opens in its conversation: marked, scrolled to once, and what the composer answers', async () => {
 		vi.spyOn( HTMLElement.prototype, 'clientHeight', 'get' ).mockReturnValue( 400 );
 		vi.spyOn( Element.prototype, 'getBoundingClientRect' ).mockImplementation( function( this: Element ) {
 			return { top: this.closest( '.os-comments__msg' )?.getAttribute( 'data-id' ) === '3' ? 900 : 0 } as DOMRect;
@@ -302,10 +302,28 @@ describe( 'conversation', () => {
 		expect( shown.map( ( m ) => m.getAttribute( 'data-id' ) ) ).toEqual( [ '1', '2', '3' ] );
 		expect( shown.map( ( m ) => m.getAttribute( 'aria-current' ) ) ).toEqual( [ null, null, 'true' ] );
 		expect( renderedText( root.querySelector( '.os-comments__composer-to' )! ) ).toContain( 'Visitor' );
-		const pane = root.querySelector( '.os-comments__thread-scroll' )!;
-		expect( pane.scrollTop ).toBe( 800 );
+		const scrolled = async (): Promise< number > => {
+			await Promise.resolve();
+			return root.querySelector( '.os-comments__thread-scroll' )?.scrollTop ?? -1;
+		};
+		expect( await scrolled() ).toBe( 800 );
 		ctx.repaint();
-		expect( pane.scrollTop ).toBe( 800 );
+		expect( await scrolled() ).toBe( 800 );
+
+		// The tab ran empty, and the next one opens on the same reply.
+		respond( ctx, data( { thread: null }, [] ), { selected: 0 } );
+		expect( await scrolled() ).toBe( -1 );
+		respond( ctx, data( { thread: thread( rows ) }, [ held ] ), { selected: 3 } );
+		expect( await scrolled() ).toBe( 800 );
+	} );
+
+	it( 'keeps the text of a reply that takes the place of a comment that is gone', () => {
+		const text = ( id: number ): Partial< CommentRow > => ( { id, content: { rendered: `<p>Text ${ id }</p>` } } );
+		const picked = row( { ...text( 2 ), parent: 1 } );
+		const { root, ctx } = mount( { selected: 2 }, data( { thread: thread( [ row( text( 1 ) ), picked, row( { ...text( 3 ), parent: 2 } ) ] ) }, [ picked ] ) );
+		const moved = row( text( 2 ) );
+		respond( ctx, data( { railKey: 'next', thread: thread( [ moved, row( { ...text( 3 ), parent: 2 } ) ] ) }, [ moved ] ) );
+		expect( Array.from( root.querySelectorAll( '.os-comments__msg-text' ) ).map( ( t ) => t.textContent ) ).toEqual( [ 'Text 2', 'Text 3' ] );
 	} );
 
 	it( 'a picked comment is painted alone when the thread left it out, or when its parents go round in a circle', () => {
