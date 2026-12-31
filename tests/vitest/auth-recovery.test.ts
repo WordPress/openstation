@@ -184,8 +184,11 @@ describe( 'auth-recovery', () => {
 		bootAuthRecovery();
 		tick( handlers, { 'wp-auth-check': false } );
 		tick( handlers, { nonces_expired: true } );
-		// Core sent this one before it had the fresh nonce of the last.
+		// Core sent this one before it had the fresh nonce of the last,
+		// and the answer took longer than the cooldown.
+		vi.setSystemTime( Date.now() + 12_000 );
 		tick( handlers, { nonces_expired: true } );
+		tick( handlers, { 'wp-auth-check': true } );
 		expect( restored ).toHaveBeenCalledTimes( 1 );
 
 		// The block editor ticks on its own schedule.
@@ -305,6 +308,10 @@ describe( 'auth-recovery', () => {
 		tick( handlers, { desktop_mode_auth: { uid: 9 }, nonces_expired: true } );
 		expect( reloadShell ).toHaveBeenCalledTimes( 1 );
 		expect( restored ).not.toHaveBeenCalled();
+
+		// The user cancels the reload and logs in as before.
+		tick( handlers, { desktop_mode_auth: { uid: 7 }, nonces_expired: true } );
+		expect( restored ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	test( 'without a boot uid the first authenticated tick becomes the baseline', () => {

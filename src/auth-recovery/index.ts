@@ -95,7 +95,13 @@ const reporters = new Set< MessageEventSource | null >();
  * had aged, or the shell missed a short outage.
  */
 let noncesReplaced = false;
-/** Another account logged in, so the shell is reloading: nothing to recover. */
+/**
+ * Recovered, and no functional tick since. Until then `nonces_expired`
+ * is about the same login: heartbeat can send its next request before
+ * it has stored the nonce that the last answer brought.
+ */
+let settling = false;
+/** Another account is logged in, so the shell is reloading: nothing to recover. */
 let userSwitched = false;
 let failureCooldownUntil = 0;
 let tickCooldownUntil = 0;
@@ -238,6 +244,7 @@ function runRecovery(): void {
 	reloadChromelessIframes();
 	reporters.clear();
 	noncesReplaced = false;
+	settling = true;
 
 	doAction( HOOKS.AUTH_RESTORED );
 	document.dispatchEvent( new CustomEvent( 'os-auth-restored' ) );
@@ -263,8 +270,10 @@ function checkUid( value: unknown ): void {
 		bootUid = uid;
 		return;
 	}
-	if ( uid !== bootUid ) {
-		userSwitched = true;
+	// Said again on every tick, as the user can cancel the reload and
+	// log in as before.
+	userSwitched = uid !== bootUid;
+	if ( userSwitched ) {
 		reloadShell();
 	}
 }
@@ -387,6 +396,7 @@ export function bootAuthRecovery( opts: AuthRecoveryOpts = {} ): void {
 	// `false` while the session is expired, `true` otherwise. This
 	// flag is the single decision point for both edges.
 	heartbeat.subscribe< boolean >( 'wp-auth-check', ( value ) => {
+		settling = false;
 		if ( value === false ) {
 			// An iframe that reported a login may be on the login page now.
 			reporters.clear();
@@ -419,15 +429,11 @@ export function bootAuthRecovery( opts: AuthRecoveryOpts = {} ): void {
 	// Outside an outage it's plain nonce aging: just pull the next
 	// functional tick forward so the fresh map lands now.
 	heartbeat.subscribe( 'nonces_expired', () => {
-		if ( sawLoggedOut || reporters.size ) {
+		if ( ! settling && ( sawLoggedOut || reporters.size ) ) {
 			runRecovery();
 			return;
 		}
-		// A tick that left with the old nonce just before the recovery
-		// comes back the same way, and is no second login.
-		if ( Date.now() - lastRecoveryAt >= RECOVERY_COOLDOWN_MS ) {
-			noncesReplaced = true;
-		}
+		noncesReplaced = ! settling;
 		forceTickSoon();
 	} );
 
@@ -468,6 +474,7 @@ export function _resetAuthRecoveryForTests(): void {
 	bootUid = 0;
 	reporters.clear();
 	noncesReplaced = false;
+	settling = false;
 	userSwitched = false;
 	failureCooldownUntil = 0;
 	tickCooldownUntil = 0;

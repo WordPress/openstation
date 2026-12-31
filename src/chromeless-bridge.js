@@ -3465,27 +3465,27 @@
 	 * calls `wp_update_plugins()` up front, which can mutate the
 	 * update transient even when the upgrade itself fails.
 	 *
-	 * When updates.js is processing a queue (bulk-selected shiny
-	 * updates), per-job events fire while later jobs are still
-	 * pending — skip those and let the final job's event send the one
-	 * nudge. Only updates and deletes count as later jobs: an install
-	 * changes no count, and the dependency check after it ends in none
-	 * of these events, so a nudge that waited for them would be lost.
+	 * updates.js runs a queue of jobs one by one (bulk-selected shiny
+	 * updates). The one nudge goes out when it is done with them all.
+	 * That is read from its lock after each request, and not from the
+	 * events, because a job that gets no proper answer (an HTTP 502)
+	 * ends without one.
 	 *
 	 * If jQuery never loads on this page this block is a no-op — and
 	 * so is updates.js, which requires it.
 	 * ----------------------------------------------------------------- */
 	( function _wpdInstallShinyUpdateWatcher() {
 		var attached = false;
+		var owed = false;
+		function owe() {
+			owed = true;
+		}
 		function notify() {
-			try {
-				var queue = window.wp && window.wp.updates && window.wp.updates.queue;
-				if ( queue && queue.some( function ( job ) {
-					return /^(update|delete)-/.test( job.action );
-				} ) ) {
-					return;
-				}
-			} catch ( _err ) { /* queue introspection is best-effort */ }
+			var updates = window.wp && window.wp.updates;
+			if ( ! owed || ( updates && updates.ajaxLocked ) ) {
+				return;
+			}
+			owed = false;
 			try {
 				var shell = window.top || window.parent;
 				if ( shell && shell !== window ) {
@@ -3537,8 +3537,9 @@
 					'wp-theme-delete-success.osUpdates',
 					'wp-theme-delete-error.osUpdates'
 				].join( ' ' ),
-				notify
+				owe
 			);
+			window.jQuery( document ).on( 'ajaxComplete.osUpdates', notify );
 			window.jQuery( document ).on( 'wp-plugin-install-success.osUpdates', notifyPluginInstall );
 		}
 		attach();

@@ -295,7 +295,7 @@ describe( 'the two copies of the iframe bridge', () => {
 					}
 				},
 			} );
-			const updates = { queue: [] as Array< { action: string } > };
+			const updates = { ajaxLocked: false };
 			Object.assign( w, { jQuery, wp: { updates } } );
 			w.eval( script( 'src/iframe-bridge-standalone.ts' ) );
 			w.eval( script( 'src/chromeless-bridge.js' ) );
@@ -319,15 +319,17 @@ describe( 'the two copies of the iframe bridge', () => {
 		test( 'tells the shell when core has updated or installed a plugin', () => {
 			const { updates, after } = windowPage();
 
-			updates.queue = [ { action: 'update-plugin' } ];
-			expect( after( 'wp-plugin-update-success' ) ).toEqual( [] );
-			updates.queue = [];
-			expect( after( 'wp-plugin-update-success' ) ).toEqual( [ 'os-updates-changed' ] );
 			expect( after( 'wp-plugin-install-success' ) ).toEqual( [ 'os.plugin.changed' ] );
+			expect( after( 'ajaxComplete' ) ).toEqual( [] );
 
-			// Neither of these two jobs reports a change of the counts.
-			updates.queue = [ { action: 'install-plugin' }, { action: 'check_plugin_dependencies' } ];
-			expect( after( 'wp-plugin-update-success' ) ).toEqual( [ 'os-updates-changed' ] );
+			// Core has the next job running when the first one's request ends.
+			after( 'wp-plugin-update-success' );
+			updates.ajaxLocked = true;
+			expect( after( 'ajaxComplete' ) ).toEqual( [] );
+			// That one fails without an event of its own.
+			updates.ajaxLocked = false;
+			expect( after( 'ajaxComplete' ) ).toEqual( [ 'os-updates-changed' ] );
+			expect( after( 'ajaxComplete' ) ).toEqual( [] );
 		} );
 
 		test( 'tells the shell about a new login, and not about a session that never ended', () => {
