@@ -3391,10 +3391,15 @@
 	( function _wpdInstallAuthCheckRecovery() {
 		var attached = false;
 		var sawLoggedOut = false;
-		/** The document of the shell, or null when the shell can't reload this page. */
+		/**
+		 * The document of the shell, or null when the shell can't reload
+		 * this page. It reloads the iframes in its own document, so it is
+		 * the parent. The top window can be a page around the shell, as in
+		 * WordPress Playground.
+		 */
 		function reachableShell() {
 			try {
-				var doc = window.top.document;
+				var doc = window.parent.document;
 				return doc.getElementById( 'os-shell' ) ? doc : null;
 			} catch ( _err ) {
 				return null;
@@ -3425,7 +3430,7 @@
 				if ( sawLoggedOut && data[ 'wp-auth-check' ] === true ) {
 					sawLoggedOut = false;
 					if ( shell ) {
-						window.top.postMessage(
+						window.parent.postMessage(
 							{ type: 'os-reauth-detected' },
 							window.location.origin
 						);
