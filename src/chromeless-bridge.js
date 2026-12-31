@@ -3278,34 +3278,25 @@
 		live.replaceChildren.apply( live, Array.prototype.slice.call( fresh.childNodes ) );
 	}
 
-	/*
-	 * Whether core's updates.js is at work in the rows that a refresh
-	 * would replace: a live search, or a job that shows "Updating...".
-	 * The refresh then follows when that request is done.
-	 */
-	function _openstationWaitForUpdates() {
-		var search = window.wp && window.wp.updates && window.wp.updates.searchRequest;
-		if (
-			! ( search && search.state() === 'pending' ) &&
-			! document.querySelector( '#bulk-action-form .updating-message' )
-		) {
-			return false;
-		}
-		window.jQuery( document ).one( 'ajaxComplete', _openstationSoftReload );
-		return true;
-	}
-
 	function _openstationSoftReload() {
-		if ( _openstationWaitForUpdates() ) {
-			return;
-		}
 		if ( _openstationSoftReloadInFlight ) {
 			_openstationSoftReloadQueued = true;
 			return;
 		}
+		/*
+		 * Plugins, or the themes of a network. Core's updates.js
+		 * works in this list: a live search empties it until the
+		 * answer is there, and an update shows "Updating...". A
+		 * refresh would break into that, so look again in a moment.
+		 */
+		var rows = document.querySelector( '#bulk-action-form' );
+		if ( rows && ( ! rows.firstChild || rows.querySelector( '.updating-message' ) ) ) {
+			setTimeout( _openstationSoftReload, 1000 );
+			return;
+		}
+		var before = rows && rows.innerHTML;
 		_openstationSoftReloadInFlight = true;
-		var url = location.href;
-		fetch( url, {
+		fetch( location.href, {
 			credentials: 'same-origin',
 			cache: 'no-cache',
 			headers: { 'X-WP-Desktop-Soft-Reload': '1' }
@@ -3323,24 +3314,21 @@
 				 * than show a spinner the user told us not to. */
 				return;
 			}
-			var rows = live.querySelector( '#bulk-action-form' );
 			var freshRows = fresh.querySelector( '#bulk-action-form' );
 			if ( rows && freshRows ) {
+				/* Core changed the list since the fetch began, so
+				 * these rows can be the older ones. */
+				if ( rows.innerHTML !== before ) {
+					_openstationSoftReloadQueued = true;
+					return;
+				}
 				/*
-				 * Plugins, or the themes of a network. Core's
-				 * updates.js binds the search, the credentials dialog
-				 * and this form (for "update now", "Delete" and the
-				 * bulk actions) once per page, so only the rows and
-				 * the filter links change, as in core's own live
-				 * search. When that search ran since the fetch began,
-				 * its rows are the newer ones.
+				 * updates.js binds the search, the credentials
+				 * dialog and this form (for "update now", "Delete"
+				 * and the bulk actions) once per page, so only the
+				 * rows and the filter links change, as in core's
+				 * own live search.
 				 */
-				if ( _openstationWaitForUpdates() ) {
-					return;
-				}
-				if ( location.href !== url ) {
-					return;
-				}
 				_openstationSwapContents( rows, freshRows );
 				var filters = live.querySelector( '.subsubsub' );
 				var freshFilters = fresh.querySelector( '.subsubsub' );

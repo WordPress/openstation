@@ -951,30 +951,50 @@ describe( 'chromeless bridge: a trash on its way to the server', () => {
 } );
 
 describe( 'chromeless bridge: a content-change broadcast', () => {
+	/** What the shell posts to every window when a media item changes somewhere else. */
+	const broadcast = () =>
+		window.dispatchEvent(
+			new MessageEvent( 'message', {
+				origin: window.location.origin,
+				data: { type: 'os-broadcast', topic: 'os.attachment.changed', payload: {} },
+			} )
+		);
+
 	test( 'refreshes the list it matches in place', async () => {
 		const fetchMock = vi.fn(
-			async () => new Response( '<div id="wpbody-content"><form id="bulk-action-form">Published</form></div>' )
+			async () => new Response( '<div id="wpbody-content">Published</div>' )
 		);
 		vi.stubGlobal( 'fetch', fetchMock );
-		document.body.innerHTML = '<div id="wpbody-content"><form id="bulk-action-form">Draft</form></div>';
-		const form = document.getElementById( 'bulk-action-form' );
+		document.body.innerHTML = '<div id="wpbody-content">Draft</div>';
 
 		try {
-			// What the shell posts to every window when a media item
-			// changes somewhere else.
-			window.dispatchEvent(
-				new MessageEvent( 'message', {
-					origin: window.location.origin,
-					data: { type: 'os-broadcast', topic: 'os.attachment.changed', payload: {} },
-				} )
-			);
+			broadcast();
 
 			await vi.waitFor( () =>
 				expect( document.getElementById( 'wpbody-content' )?.textContent ).toBe( 'Published' )
 			);
 			expect( fetchMock ).toHaveBeenCalledWith( window.location.href, expect.anything() );
-			// Core's updates.js bound its buttons to this very node.
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	} );
+
+	test( 'keeps the form that updates.js is bound to, and never undoes an update that ended meanwhile', async () => {
+		document.body.innerHTML = '<div id="wpbody-content"><form id="bulk-action-form">Update now</form></div>';
+		const form = document.getElementById( 'bulk-action-form' )!;
+		const answers = [ 'Update now', 'New version' ];
+		vi.stubGlobal( 'fetch', async () => {
+			if ( answers.length === 2 ) {
+				form.textContent = 'Updated!';
+			}
+			return new Response( `<div id="wpbody-content"><form id="bulk-action-form">${ answers.shift() }</form></div>` );
+		} );
+
+		try {
+			broadcast();
+			await vi.waitFor( () => expect( form.textContent ).toBe( 'New version' ) );
 			expect( document.getElementById( 'bulk-action-form' ) ).toBe( form );
+			expect( answers ).toEqual( [] );
 		} finally {
 			vi.unstubAllGlobals();
 		}
