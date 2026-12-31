@@ -1222,6 +1222,7 @@ class Tests_OpenStation_MyWordpressWoocommerce extends WP_UnitTestCase {
 			'woocommerce_new_product',
 			'woocommerce_update_product',
 			'woocommerce_product_set_stock_status',
+			'untrashed_post',
 			'woocommerce_new_coupon',
 			'woocommerce_update_coupon',
 			'created_product_cat',

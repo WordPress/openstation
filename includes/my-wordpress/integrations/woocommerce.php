@@ -649,6 +649,8 @@ function openstation_my_wordpress_woo_flush_band_counts() {
 add_action( 'woocommerce_update_product', 'openstation_my_wordpress_woo_flush_band_counts' );
 add_action( 'woocommerce_new_product', 'openstation_my_wordpress_woo_flush_band_counts' );
 add_action( 'woocommerce_product_set_stock_status', 'openstation_my_wordpress_woo_flush_band_counts' );
+// WooCommerce does not always save a product that comes back from the Trash.
+add_action( 'untrashed_post', 'openstation_my_wordpress_woo_flush_band_counts' );
 add_action( 'woocommerce_new_coupon', 'openstation_my_wordpress_woo_flush_band_counts' );
 add_action( 'woocommerce_update_coupon', 'openstation_my_wordpress_woo_flush_band_counts' );
 add_action( 'created_product_cat', 'openstation_my_wordpress_woo_flush_band_counts' );
