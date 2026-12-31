@@ -286,13 +286,16 @@ function onTick( response: Record< string, unknown > ): void {
 	// rendered desktop (dock, capabilities, content) belongs to
 	// someone else — reload and let the server build the right one.
 	// It sends no id for an account that does not use OpenStation.
+	// That counts only with a sign of a new login: on an ordinary tick
+	// it could be a site that denies OpenStation in AJAX requests, and
+	// the shell would reload on every tick.
 	const uid = Number( ( response[ AUTH_FIELD ] as { uid?: unknown } | undefined )?.uid ) || 0;
 	if ( bootUid <= 0 ) {
 		// Shell config didn't carry a viewer id — adopt the first
 		// authenticated tick as the baseline.
 		bootUid = uid;
 	}
-	if ( uid !== bootUid && ( uid || recovering ) ) {
+	if ( uid !== bootUid && ( uid || expired || recovering ) ) {
 		// The user can cancel the reload and log in as before. That is
 		// a login to recover from, in the iframes that reported this
 		// one too: they show the other account by then.

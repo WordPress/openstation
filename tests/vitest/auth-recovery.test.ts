@@ -317,6 +317,16 @@ describe( 'auth-recovery', () => {
 		}
 	} );
 
+	test( 'fresh nonces for nobody reload the shell, also when nobody saw the outage', () => {
+		const reloadShell = vi.fn();
+		bootAuthRecovery( { currentUserId: 7, reloadShell } );
+
+		tick( handlers, { desktop_mode_auth: undefined, 'wp-auth-check': true } );
+		expect( reloadShell ).not.toHaveBeenCalled();
+		tick( handlers, { desktop_mode_auth: undefined, nonces_expired: true } );
+		expect( reloadShell ).toHaveBeenCalledTimes( 1 );
+	} );
+
 	test( 'without a boot uid the first authenticated tick becomes the baseline', () => {
 		const reloadShell = vi.fn();
 		bootAuthRecovery( { reloadShell } );
