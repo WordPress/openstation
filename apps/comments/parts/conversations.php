@@ -23,10 +23,10 @@ defined( 'ABSPATH' ) || exit;
 const LINK_FIELDS = 'id,post,parent';
 
 /**
- * The most batches of matches (100 comments each) that one page of the rail
- * reads on, and that all its pages read. A page that stops there has fewer
- * rows, or none, and Load more reads on. It bounds what one request costs
- * on a site with a huge spam queue.
+ * The most batches of matches (100 comments each) that a page of the rail
+ * adds to the ones before it, and that all of them read together. A page
+ * that stops there has fewer rows, or none, and Load more goes on. It
+ * bounds what one request costs on a site with a huge spam queue.
  */
 const RAIL_PAGE_BATCHES = 50;
 const RAIL_MAX_BATCHES  = 200;
