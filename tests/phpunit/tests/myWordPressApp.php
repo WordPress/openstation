@@ -567,6 +567,29 @@ class Tests_OpenStation_MyWordPressApp extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Trashing the only item of the last page leaves the window on a page
+	 * that no longer exists.
+	 *
+	 * @covers \OpenStation\Apps\MyWordPress\fetch
+	 */
+	public function test_a_page_past_the_end_answers_with_the_last_one() {
+		self::factory()->post->create_many( 30 );
+		$first = $this->dispatch( 'refresh', array( 'section' => 'posts' ) )['data']['list'];
+		$last  = $this->dispatch(
+			'refresh',
+			array(
+				'section' => 'posts',
+				'page'    => 3,
+			)
+		);
+		$list  = $last['data']['list'];
+		$this->assertSame( 2, $last['state']['page'] );
+		$this->assertSame( 2, $list['page'] );
+		$this->assertSame( $first['total'], $list['total'] );
+		$this->assertCount( $first['total'] - 24, $list['items'] );
+	}
+
+	/**
 	 * @covers \OpenStation\Apps\MyWordPress\fetch
 	 */
 	public function test_search_narrows_the_list_and_resets_the_page() {
@@ -590,6 +613,7 @@ class Tests_OpenStation_MyWordPressApp extends WP_UnitTestCase {
 	 * @covers \OpenStation\Apps\MyWordPress\fetch
 	 */
 	public function test_more_advances_the_page_for_infinite_scroll() {
+		self::factory()->post->create_many( 24 );
 		$response = $this->dispatch( 'more', array( 'section' => 'posts' ) );
 		$this->assertSame( 2, $response['state']['page'] );
 		$this->assertSame( 2, $response['data']['list']['page'] );
@@ -603,6 +627,7 @@ class Tests_OpenStation_MyWordPressApp extends WP_UnitTestCase {
 	 * @covers \OpenStation\Apps\MyWordPress\payload
 	 */
 	public function test_another_list_starts_at_its_first_page_whichever_request_brings_it() {
+		self::factory()->post->create_many( 24 );
 		$second = $this->dispatch( 'more', array( 'section' => 'posts' ) )['state'];
 		$this->assertSame( 2, $this->dispatch( 'refresh', $second )['state']['page'], 'The same list keeps its place.' );
 
@@ -632,6 +657,7 @@ class Tests_OpenStation_MyWordPressApp extends WP_UnitTestCase {
 	 * @covers \OpenStation\Apps\MyWordPress\more_action
 	 */
 	public function test_scrolling_a_list_that_a_search_has_replaced_does_not_move_the_new_one() {
+		self::factory()->post->create_many( 48, array( 'post_title' => 'Alpha' ) );
 		$old    = $this->dispatch( 'refresh', array( 'section' => 'posts' ) )['state'];
 		$search = $this->dispatch( 'refresh', array( 'query' => 'Alpha' ) + $old )['state'];
 
@@ -647,6 +673,29 @@ class Tests_OpenStation_MyWordPressApp extends WP_UnitTestCase {
 			)
 		);
 		$this->assertSame( 3, $own['state']['page'], 'The window names the page it needs.' );
+	}
+
+	/**
+	 * @covers \OpenStation\Apps\MyWordPress\reload_action
+	 */
+	public function test_a_loaded_page_comes_again_without_moving_the_window() {
+		self::factory()->post->create_many( 24 );
+		$second = $this->dispatch( 'more', array( 'section' => 'posts' ) )['state'];
+		$args   = array(
+			'list' => $second['listKey'],
+			'page' => 1,
+		);
+
+		$again = $this->dispatch( 'reload', $second, $args );
+		$this->assertSame( 1, $again['data']['list']['page'] );
+		$this->assertSame( 2, $again['state']['page'] );
+		$this->assertSame( 2, $this->dispatch( 'refresh', $again['state'] )['data']['list']['page'], 'Only once.' );
+
+		$args['page'] = 2;
+		$search       = $this->dispatch( 'reload', array( 'query' => 'Alpha' ) + $second, $args );
+		$this->assertSame( 1, $search['state']['page'], 'Another list starts at its first page.' );
+		$this->assertSame( 1, $search['data']['list']['page'] );
+		$this->assertSame( 0, $search['state']['reload'] );
 	}
 
 	/**

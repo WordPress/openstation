@@ -1215,6 +1215,7 @@ class Tests_OpenStation_MyWordpressWoocommerce extends WP_UnitTestCase {
 	 * emptied or filled in the meantime must not wait for that.
 	 *
 	 * @covers ::openstation_my_wordpress_woo_flush_band_counts
+	 * @covers ::openstation_my_wordpress_woo_flush_restored
 	 */
 	public function test_a_change_in_the_shop_is_seen_at_once() {
 		$kept    = array( 'desktop_mode_woo_product_plan', 'desktop_mode_woo_product_total', 'desktop_mode_woo_coupon_plan' );
@@ -1234,6 +1235,17 @@ class Tests_OpenStation_MyWordpressWoocommerce extends WP_UnitTestCase {
 			}
 			do_action( $change, 1, 1, 1 );
 			$this->assertSame( array( false, false, false ), array_map( 'get_transient', $kept ), $change );
+		}
+
+		$restored = array(
+			'product'     => false,
+			'shop_coupon' => false,
+			'post'        => 1,
+		);
+		foreach ( $restored as $post_type => $left ) {
+			set_transient( 'desktop_mode_woo_product_plan', 1 );
+			do_action( 'untrashed_post', self::factory()->post->create( array( 'post_type' => $post_type ) ), 'publish' );
+			$this->assertEquals( $left, get_transient( 'desktop_mode_woo_product_plan' ), $post_type );
 		}
 	}
 

@@ -166,6 +166,144 @@ describe( 'createPagedList', () => {
 			expect( h.loads ).toEqual( [] );
 		} );
 
+		describe( 'when a refresh shows that rows have moved', () => {
+			const PER_PAGE = 2;
+			// A list with all its pages loaded, over rows that a test changes
+			// behind its back. Like an app's server, it answers a page past
+			// the end with the last one.
+			function loaded( ...rows: number[] ) {
+				const list = createPagedList< Row >();
+				const server = { rows, offline: false, onReload: (): void => undefined };
+				const asked: number[] = [];
+				const shown = () => list.items().map( ( row ) => row.id );
+				const answer = ( wanted: number ) => {
+					const pages = Math.ceil( server.rows.length / PER_PAGE );
+					const number = Math.min( wanted, pages );
+					const ids = server.rows.slice( ( number - 1 ) * PER_PAGE, number * PER_PAGE );
+					list.accumulate( 'k', page( ids, { page: number, pages, total: server.rows.length } ) );
+				};
+				const sync = () =>
+					list.sync( {
+						sentinel: null,
+						canvas: null,
+						load: async () => undefined,
+						reload: async ( number ) => {
+							asked.push( number );
+							server.onReload();
+							if ( ! server.offline ) {
+								answer( number );
+							}
+						},
+						repaint: sync,
+					} );
+				for ( let number = 1; number <= Math.ceil( rows.length / PER_PAGE ); number++ ) {
+					answer( number );
+				}
+				sync();
+				const refresh = ( number: number ) => {
+					answer( number );
+					sync();
+				};
+				const settled = () => new Promise( ( r ) => setTimeout( r, 0 ) );
+				return { server, asked, shown, refresh, settled, invalidate: list.invalidate };
+			}
+
+			it( 'loads the other pages again, and leaves no row out meanwhile', async () => {
+				const h = loaded( 1, 2, 3, 4, 5, 6 );
+				h.server.rows = [ 2, 3, 4, 5, 6 ];
+				h.server.onReload = () => expect( h.shown() ).toEqual( expect.arrayContaining( h.server.rows ) );
+				h.refresh( 3 );
+				await h.settled();
+				expect( h.asked ).toEqual( [ 2, 1 ] );
+				expect( h.shown() ).toEqual( [ 2, 3, 4, 5, 6 ] );
+			} );
+
+			it( 'leaves no row out when more than a page of them went', async () => {
+				const h = loaded( 1, 2, 3, 4, 5, 6, 7 );
+				h.server.rows = [ 4, 5, 6, 7 ];
+				h.server.onReload = () => expect( h.shown() ).toEqual( expect.arrayContaining( h.server.rows ) );
+				h.refresh( 4 );
+				await h.settled();
+				expect( h.shown() ).toEqual( [ 4, 5, 6, 7 ] );
+			} );
+
+			it( 'still loads the first pages when a later change leaves them alone', async () => {
+				const h = loaded( 2, 3, 4, 5, 6, 7, 8 );
+				h.server.rows = [ 1, 2, 3, 4, 5, 6, 7, 8 ];
+				h.server.onReload = () => {
+					h.server.rows = [ 1, 2, 3, 4, 5, 6, 7 ];
+				};
+				h.refresh( 4 );
+				await h.settled();
+				expect( h.shown() ).toEqual( [ 1, 2, 3, 4, 5, 6, 7 ] );
+			} );
+
+			it( 'loads the first page when one row joined it and another one left', async () => {
+				const h = loaded( 2, 3, 4, 5, 6 );
+				h.server.rows = [ 1, 2, 3, 4, 5, 6 ];
+				h.server.onReload = () => {
+					h.server.rows = [ 1, 3, 4, 5, 6 ];
+				};
+				h.refresh( 3 );
+				await h.settled();
+				expect( h.shown() ).toEqual( [ 1, 3, 4, 5, 6 ] );
+			} );
+
+			it( 'notices rows that moved although the total is the same', async () => {
+				const h = loaded( 1, 2, 3, 4, 5, 6 );
+				h.server.rows = [ 2, 3, 4, 5, 6, 7 ];
+				h.refresh( 3 );
+				await h.settled();
+				expect( h.shown() ).toEqual( [ 2, 3, 4, 5, 6, 7 ] );
+				h.refresh( 3 );
+				await h.settled();
+				expect( h.asked ).toEqual( [ 2, 1 ] );
+				// Behind the first row of the page that is refreshed.
+				h.server.rows = [ 2, 9, 3, 5, 6, 7 ];
+				h.refresh( 1 );
+				await h.settled();
+				expect( h.shown() ).toEqual( [ 2, 9, 3, 5, 6, 7 ] );
+			} );
+
+			it( 'asks once while there is no answer, and goes on after the next refresh', async () => {
+				const h = loaded( 2, 3, 4, 5, 6 );
+				h.server.rows = [ 1, 2, 3, 4, 5, 6 ];
+				h.server.offline = true;
+				h.refresh( 3 );
+				await h.settled();
+				expect( h.asked ).toEqual( [ 2 ] );
+				h.server.offline = false;
+				h.refresh( 3 );
+				await h.settled();
+				expect( h.shown() ).toEqual( [ 1, 2, 3, 4, 5, 6 ] );
+			} );
+
+			it( 'loads all pages again when it is told of a change that the refresh does not show', async () => {
+				const h = loaded( 2, 3, 4, 5, 6 );
+				h.server.rows = [ 1, 3, 4, 5, 6 ];
+				h.invalidate();
+				await h.settled();
+				expect( h.asked ).toEqual( [] );
+				h.refresh( 3 );
+				await h.settled();
+				expect( h.asked ).toEqual( [ 2, 1 ] );
+				expect( h.shown() ).toEqual( [ 1, 3, 4, 5, 6 ] );
+			} );
+
+			it( 'notices rows that moved while a page was waiting to be loaded again', async () => {
+				const h = loaded( 2, 3, 4, 5, 6 );
+				h.server.rows = [ 2, 3, 4, 5 ];
+				h.server.offline = true;
+				h.refresh( 3 );
+				await h.settled();
+				h.server.offline = false;
+				h.server.rows = [ 1, 2, 3, 5 ];
+				h.refresh( 1 );
+				await h.settled();
+				expect( h.shown() ).toEqual( [ 1, 2, 3, 5 ] );
+			} );
+		} );
+
 		it( 'sizes ghosts to the incoming page while it is absent', () => {
 			const h = harness();
 			intersect( [ { isIntersecting: true } ] );

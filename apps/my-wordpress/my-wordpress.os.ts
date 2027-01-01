@@ -437,7 +437,8 @@ export default defineApp< AppState, AppData >( 'my-wordpress', {
 			? sprintf(
 				/* translators: 1: current page, 2: page count. */
 				__( 'Page %1$d of %2$d' ),
-				payload.list?.page ?? 1,
+				// Not `list.page`, which may be an earlier page, loaded again.
+				state.page,
 				payload.list?.pages ?? 1,
 			)
 			: '';

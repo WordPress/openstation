@@ -656,6 +656,20 @@ add_action( 'edited_product_cat', 'openstation_my_wordpress_woo_flush_band_count
 add_action( 'delete_product_cat', 'openstation_my_wordpress_woo_flush_band_counts' );
 
 /**
+ * The same for a product or a coupon that comes back from the Trash.
+ * WooCommerce does not save every one of them.
+ *
+ * @param int $post_id Post that was restored.
+ * @return void
+ */
+function openstation_my_wordpress_woo_flush_restored( $post_id ) {
+	if ( in_array( get_post_type( $post_id ), array( 'product', 'shop_coupon' ), true ) ) {
+		openstation_my_wordpress_woo_flush_band_counts();
+	}
+}
+add_action( 'untrashed_post', 'openstation_my_wordpress_woo_flush_restored' );
+
+/**
  * Order the Products collection so empty shelves come first.
  *
  * `wp/v2/product` is core's collection, so ordering has to be pushed

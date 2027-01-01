@@ -101,6 +101,8 @@ return App::define( 'my-wordpress' )
 			'page'        => 1,
 			// Which list `page` is a page of, set by `payload()`.
 			'listKey'     => '',
+			// A loaded page to answer with instead of `page`, only once.
+			'reload'      => 0,
 			'sort'        => '',
 			'selected'    => array(),
 			// How a section lists: the tile canvas (`icons`) or the
@@ -153,6 +155,7 @@ return App::define( 'my-wordpress' )
 		}
 	)
 	->action( 'more', __NAMESPACE__ . '\more_action' )
+	->action( 'reload', __NAMESPACE__ . '\reload_action' )
 	->action(
 		'sort',
 		static function ( State $state ) {

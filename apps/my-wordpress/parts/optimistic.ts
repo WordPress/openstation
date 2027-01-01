@@ -91,6 +91,10 @@ export function openPreview( ctx: Ctx, item: number ): void {
 	} )();
 }
 
+/** Whether a change is about an item of this folder. A drag calls every post type a `post`. */
+const isOfSection = ( type: string, section: SectionDef | null ): boolean =>
+	type === section?.post_type || ( type === 'post' && section?.kind === 'post' && ! section.flat );
+
 export function visibleExplorerItems( ctx: Ctx, section: SectionDef, items: ListItem[] ): ListItem[] {
 	const ui = uiOf( ctx );
 	const key = listKey( ctx.state );
@@ -106,19 +110,29 @@ export function visibleExplorerItems( ctx: Ctx, section: SectionDef, items: List
 		}
 	}
 	const pending = new Set( trashChanges().filter( ( change ) => change.direction === 'in' &&
-		change.item.type === section.post_type ).map( ( change ) => change.item.id ) );
+		isOfSection( change.item.type, section ) ).map( ( change ) => change.item.id ) );
 	return items.filter( ( item ) => ! hidden.has( item.id ) && ! pending.has( item.id ) );
 }
 
 export function explorerItemTrashing( section: SectionDef, id: number ): boolean {
 	return trashChanges().some( ( change ) => change.direction === 'in' &&
-		change.item.type === section.post_type && change.item.id === id );
+		isOfSection( change.item.type, section ) && change.item.id === id );
 }
 
 /** Keep overlays until fresh pages arrive, including previously accumulated pages. */
 export function watchExplorerTrash( ctx: Ctx ): () => void {
 	let refreshing: Promise< unknown > | null = null;
-	return watchTrashChanges( () => ctx.repaint(), () => {
+	// Not the echo of the heartbeat: it repeats every change of this desktop
+	// up to a minute later, and would load all pages a second time.
+	const unsubscribe = ctx.host.onBroadcast?.( '*', ( topic, payload ) => {
+		const { action, source } = ( payload ?? {} ) as { action?: string; source?: string };
+		const type = sectionOf( ctx.data, ctx.state.section )?.post_type;
+		if ( type && topic === `os.${ type }.changed` && source !== 'heartbeat' &&
+			[ 'created', 'trashed', 'untrashed', 'deleted' ].includes( action ?? '' ) ) {
+			uiOf( ctx ).list.invalidate();
+		}
+	} );
+	const unwatch = watchTrashChanges( () => ctx.repaint(), () => {
 		refreshing ??= Promise.resolve().then( async () => {
 			refreshing = null;
 			const ok = await ctx.dispatch( 'refresh' );
@@ -128,13 +142,13 @@ export function watchExplorerTrash( ctx: Ctx ): () => void {
 				const key = listKey( ctx.state );
 				const hidden = ui.trashHidden.get( key ) ?? new Set< number >();
 				for ( const change of trashChanges() ) {
-					if ( change.direction === 'in' && ! change.pending && change.item.type === section?.post_type &&
+					if ( change.direction === 'in' && ! change.pending && isOfSection( change.item.type, section ) &&
 						! ctx.data.list?.items.some( ( row ) => row.id === change.item.id ) ) {
 						hidden.add( change.item.id );
 					}
 				}
 				ui.trashHidden.set( key, hidden );
-				const removed = trashChanges().filter( ( change ) => ! change.pending && change.direction === 'in' && change.item.type === section?.post_type ).map( ( change ) => change.item.id );
+				const removed = trashChanges().filter( ( change ) => ! change.pending && change.direction === 'in' && isOfSection( change.item.type, section ) ).map( ( change ) => change.item.id );
 				ctx.local( 'select-set', { ids: ctx.state.selected.filter( ( id ) => ! removed.includes( id ) ) } );
 				if ( removed.includes( ctx.state.item ) ) {
 					openPreview( ctx, 0 );
@@ -143,6 +157,10 @@ export function watchExplorerTrash( ctx: Ctx ): () => void {
 		} );
 		return refreshing;
 	} );
+	return () => {
+		unsubscribe?.();
+		unwatch();
+	};
 }
 
 /** Menu and preview button share the same confirmation and optimistic removal. */

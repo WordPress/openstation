@@ -590,6 +590,7 @@ export function afterRender( ctx: Ctx ): void {
 		sentinel: ctx.root.querySelector( '[data-mywp-sentinel]' ),
 		canvas,
 		load: () => ctx.dispatch( 'more', { list: listKey( ctx.state ), page: ui.list.nextPage } ),
+		reload: ( page ) => ctx.dispatch( 'reload', { list: listKey( ctx.state ), page } ),
 		repaint: () => ctx.repaint(),
 	} );
 	// A view switch or another order keeps the item; bring it into

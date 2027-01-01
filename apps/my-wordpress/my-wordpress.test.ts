@@ -1124,4 +1124,32 @@ describe( 'optimistic Explorer interactions', () => {
 		expect( ctx.root.querySelector( '.os-mywp__detail' ) ).toBeNull();
 		stop();
 	} );
+
+	it( 'loads the list again when another window says that items came or went, and not for other news', () => {
+		const ctx = setup();
+		const invalidate = vi.spyOn( uiOf( ctx ).list, 'invalidate' );
+		let say!: ( topic: string, payload: unknown ) => void;
+		ctx.host.onBroadcast = ( _topic, heard ) => {
+			say = heard;
+			return () => undefined;
+		};
+		const stop = watchExplorerTrash( ctx );
+		say( 'os.post.changed', { source: 'admin', action: 'tagged', ids: [ 1 ] } );
+		say( 'os.page.changed', { source: 'admin', action: 'trashed', ids: [ 1 ] } );
+		say( 'os.post.changed', { source: 'heartbeat', action: 'trashed', ids: [ 1 ] } );
+		expect( invalidate ).not.toHaveBeenCalled();
+		say( 'os.post.changed', { source: 'admin', action: 'untrashed', ids: [ 1 ] } );
+		expect( invalidate ).toHaveBeenCalledOnce();
+		stop();
+	} );
+
+	it( 'hides a page that was dragged to the Trash, which a drag calls a post', () => {
+		const ctx = setup();
+		ctx.data.sections = [ section( { id: 'posts', post_type: 'page' } ) ];
+		ctx.repaint();
+		expect( ctx.root.querySelector( '[data-item-id="1"]' ) ).not.toBeNull();
+		beginTrashChange( trashItem( { id: 1, type: 'post', title: 'Alpha' } ) );
+		ctx.repaint();
+		expect( ctx.root.querySelector( '[data-item-id="1"]' ) ).toBeNull();
+	} );
 } );

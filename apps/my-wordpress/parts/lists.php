@@ -247,7 +247,26 @@ function fetch( Os $os, array $section, State $state ) {
 	);
 	// Products and Coupons arrive in band order, decided server-side
 	// by the same cached plans that order them for WP Explorer.
-	$posts = new \WP_Query( woo_query_args( $args, $section, $state ) );
+	$args  = woo_query_args( $args, $section, $state );
+	$posts = new \WP_Query( $args );
+	if ( array() === $posts->posts && $page > 1 ) {
+		// The last page is gone, with the last item on it. `WP_Query`
+		// counts nothing past the end, so count again from the start
+		// and answer with the page that is the last one now.
+		$count         = new \WP_Query(
+			array_merge(
+				$args,
+				array(
+					'paged'          => 1,
+					'posts_per_page' => 1,
+					'fields'         => 'ids',
+				)
+			)
+		);
+		$page          = max( 1, (int) ceil( $count->found_posts / $per_page ) );
+		$args['paged'] = $page;
+		$posts         = new \WP_Query( $args );
+	}
 	$items = array();
 	foreach ( $posts->posts as $post ) {
 		// Another author's draft lists by title (Core's edit.php does

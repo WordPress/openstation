@@ -112,6 +112,21 @@ function more_action( State $state, Os $os, array $args ) {
 }
 
 /**
+ * `reload`: a page that the window has already, again. Its items moved when
+ * one was trashed or restored. The window stays at the page it was scrolled to.
+ *
+ * @param State               $state State.
+ * @param Os                  $os    Host handle.
+ * @param array<string,mixed> $args  Trigger args: `list`, the `listKey` the page is of, and `page`.
+ * @return void
+ */
+function reload_action( State $state, Os $os, array $args ) {
+	if ( $state->get( 'listKey' ) === ( $args['list'] ?? '' ) ) {
+		$state->set( 'reload', (int) ( $args['page'] ?? 0 ) );
+	}
+}
+
+/**
  * `view`: the mode switch. The bound value already arrived with the
  * state (the client flips locally first, so the switch is instant);
  * this validates it and remembers it for the next window.
