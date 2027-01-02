@@ -9,6 +9,7 @@
  * pick up the new choice without a reload.
  */
 
+import { __, sprintf } from '../i18n';
 import { registerSettingsTab } from '../settings/registry';
 import { saveAssociations } from './rest';
 import {
@@ -32,7 +33,7 @@ let unsubscribe: ( () => void ) | null = null;
 export function registerFileAssociationsTab(): void {
 	registerSettingsTab( {
 		id: TAB_ID,
-		label: 'File Associations',
+		label: __( 'File Associations' ),
 		order: 50,
 		render( body ) {
 			if ( unsubscribe ) {
@@ -61,7 +62,7 @@ function renderTab( body: HTMLElement ): void {
 	if ( types.length === 0 ) {
 		const empty = document.createElement( 'p' );
 		empty.className = 'os-file-associations__empty';
-		empty.textContent = 'No file types are registered.';
+		empty.textContent = __( 'No file types are registered.' );
 		body.appendChild( empty );
 		return;
 	}
@@ -69,7 +70,7 @@ function renderTab( body: HTMLElement ): void {
 	const intro = document.createElement( 'p' );
 	intro.className = 'os-file-associations__intro';
 	intro.textContent =
-		'Pick which app opens each kind of file when you double-click it on the desktop.';
+		__( 'Pick which app opens each kind of file when you double-click it on the desktop.' );
 	body.appendChild( intro );
 
 	const associations = getUserAssociations();
@@ -101,7 +102,7 @@ function buildRow(
 	if ( candidates.length === 0 ) {
 		const empty = document.createElement( 'span' );
 		empty.className = 'os-file-associations__none';
-		empty.textContent = 'No app available';
+		empty.textContent = __( 'No app available' );
 		row.appendChild( empty );
 		return row;
 	}
@@ -117,7 +118,11 @@ function buildRow(
 		value?: string;
 	};
 	select.setAttribute( 'value', currentId );
-	select.setAttribute( 'aria-label', `Default app for ${ typeLabel }` );
+	select.setAttribute( 'aria-label', sprintf(
+		/* translators: %s: file type. */
+		__( 'Default app for %s' ),
+		typeLabel,
+	) );
 	select.className = 'os-file-associations__select';
 	label.htmlFor = `assoc-${ typeSlug }`;
 	select.id = `assoc-${ typeSlug }`;

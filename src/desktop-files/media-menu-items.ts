@@ -23,6 +23,7 @@
  * Activated once on boot from `src/desktop-files/index.ts`.
  */
 
+import { __, _n, sprintf } from '../i18n';
 import { addFilter } from '../hooks';
 import { showToast } from '../toast';
 import { toastRestFailure } from '../core/rest-failure';
@@ -65,14 +66,14 @@ function isImage( placement: RestPlacementShape ): boolean {
 function toastAdded( attachment: RestMediaAttachmentShape ): void {
 	showToast( {
 		message: attachment.created
-			? 'Added to the Media Library.'
-			: 'Already in the Media Library.',
+			? __( 'Added to the Media Library.' )
+			: __( 'Already in the Media Library.' ),
 		action: {
-			label: 'Open',
+			label: __( 'Open' ),
 			onClick: () => {
 				openUrlWindow( {
 					url: attachment.editUrl,
-					title: attachment.title || 'Attachment',
+					title: attachment.title || __( 'Attachment' ),
 					icon: 'dashicons-admin-media',
 				} );
 			},
@@ -84,7 +85,7 @@ async function addOne( fileId: number ): Promise< void > {
 	try {
 		toastAdded( await addUploadToMediaLibrary( fileId ) );
 	} catch ( err ) {
-		toastRestFailure( showToast, err, { lead: `Could not add to the Media Library`, fallback: `Could not add to the Media Library.` } );
+		toastRestFailure( showToast, err, { lead: __( 'Could not add to the Media Library' ), fallback: __( 'Could not add to the Media Library.' ) } );
 	}
 }
 
@@ -115,13 +116,25 @@ const addMany = async ( placements: RestPlacementShape[] ): Promise< void > => {
 	}
 	const parts: string[] = [];
 	if ( added > 0 ) {
-		parts.push( `Added ${ added } ${ added === 1 ? 'file' : 'files' } to the Media Library.` );
+		parts.push( sprintf(
+			/* translators: %d: number of files. */
+			_n( 'Added %d file to the Media Library.', 'Added %d files to the Media Library.', added ),
+			added,
+		) );
 	}
 	if ( existing > 0 ) {
-		parts.push( `${ existing } already there.` );
+		parts.push( sprintf(
+			/* translators: %d: number of files. */
+			_n( '%d already there.', '%d already there.', existing ),
+			existing,
+		) );
 	}
 	if ( failed > 0 ) {
-		parts.push( `${ failed } could not be added.` );
+		parts.push( sprintf(
+			/* translators: %d: number of files. */
+			_n( '%d could not be added.', '%d could not be added.', failed ),
+			failed,
+		) );
 	}
 	if ( parts.length > 0 ) {
 		showToast( { message: parts.join( ' ' ) } );
@@ -133,14 +146,14 @@ async function startPost( fileId: number, postType: 'post' | 'page' ): Promise< 
 		const res = await startPostFromUpload( fileId, postType );
 		const opened = openUrlWindow( {
 			url: res.editUrl,
-			title: postType === 'page' ? 'Add New Page' : 'Add New Post',
+			title: postType === 'page' ? __( 'Add New Page' ) : __( 'Add New Post' ),
 			icon: postType === 'page' ? 'dashicons-admin-page' : 'dashicons-admin-post',
 		} );
 		if ( ! opened ) {
 			window.location.href = res.editUrl;
 		}
 	} catch ( err ) {
-		toastRestFailure( showToast, err, { lead: `Could not start a ${ postType }`, fallback: `Could not start a ${ postType }.` } );
+		toastRestFailure( showToast, err, { lead: postType === 'page' ? __( 'Could not start a page' ) : __( 'Could not start a post' ), fallback: postType === 'page' ? __( 'Could not start a page.' ) : __( 'Could not start a post.' ) } );
 	}
 }
 
@@ -166,11 +179,15 @@ export function installMediaMenuItems(): void {
 
 			items.push( {
 				id: 'desktop-mode/upload-add-to-media',
-				label: 'Add to Media Library',
+				label: __( 'Add to Media Library' ),
 				icon: 'dashicons-admin-media',
 				sort: 50,
 				multi: true,
-				bulkLabel: ( n ) => `Add ${ n } files to Media Library`,
+				bulkLabel: ( n ) => sprintf(
+					/* translators: %d: number of files. */
+					_n( 'Add %d file to Media Library', 'Add %d files to Media Library', n ),
+					n,
+				),
 				bulk: addMany,
 				onClick: () => addOne( fileId ),
 			} );
@@ -181,7 +198,7 @@ export function installMediaMenuItems(): void {
 			if ( config.canStartPost ) {
 				items.push( {
 					id: 'desktop-mode/upload-start-post',
-					label: 'Start a post with this image',
+					label: __( 'Start a post with this image' ),
 					icon: 'dashicons-admin-post',
 					sort: 55,
 					onClick: () => startPost( fileId, 'post' ),
@@ -190,7 +207,7 @@ export function installMediaMenuItems(): void {
 			if ( config.canStartPage ) {
 				items.push( {
 					id: 'desktop-mode/upload-start-page',
-					label: 'Start a page with this image',
+					label: __( 'Start a page with this image' ),
 					icon: 'dashicons-admin-page',
 					sort: 56,
 					onClick: () => startPost( fileId, 'page' ),

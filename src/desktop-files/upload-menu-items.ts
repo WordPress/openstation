@@ -15,6 +15,7 @@
  * Activated once on boot from `src/desktop-files/index.ts`.
  */
 
+import { __, sprintf } from '../i18n';
 import { addFilter } from '../hooks';
 import { showToast } from '../toast';
 import { toastRestFailure } from '../core/rest-failure';
@@ -77,7 +78,7 @@ export function installUploadMenuItems(): void {
 				if ( Number.isFinite( folderId ) && folderId > 0 ) {
 					items.push( {
 						id: 'desktop-mode/folder-zip-download',
-						label: 'Download as .zip',
+						label: __( 'Download as .zip' ),
 						icon: 'dashicons-download',
 						sort: 45,
 						onClick: () => {
@@ -96,7 +97,7 @@ export function installUploadMenuItems(): void {
 			// Every viewer of the tile can read the file — download.
 			items.push( {
 				id: 'desktop-mode/upload-download',
-				label: 'Download',
+				label: __( 'Download' ),
 				icon: 'dashicons-download',
 				sort: 40,
 				onClick: () => {
@@ -111,7 +112,7 @@ export function installUploadMenuItems(): void {
 			if ( ownerId === viewer && sharingEnabled() ) {
 				items.push( {
 					id: 'desktop-mode/upload-share',
-					label: 'Share file…',
+					label: __( 'Share file…' ),
 					icon: 'dashicons-share',
 					sort: 30,
 					onClick: () => {
@@ -121,7 +122,11 @@ export function installUploadMenuItems(): void {
 						void openFileShareModal( {
 							fileId,
 							fileName:
-								placement.file.title || `File ${ fileId }`,
+								placement.file.title || sprintf(
+									/* translators: %d: file ID. */
+									__( 'File %d' ),
+									fileId,
+								),
 						} );
 					},
 				} );
@@ -129,16 +134,16 @@ export function installUploadMenuItems(): void {
 				// The recipient's own desktop tile of a shared file.
 				items.push( {
 					id: 'desktop-mode/upload-leave',
-					label: 'Leave shared file',
+					label: __( 'Leave shared file' ),
 					icon: 'dashicons-exit',
 					sort: 80,
 					danger: true,
 					onClick: async () => {
 						const ok = await osConfirm( {
-							title: 'Leave this shared file?',
+							title: __( 'Leave this shared file?' ),
 							message:
-								'The file will be removed from your desktop. The owner keeps the original.',
-							confirmLabel: 'Leave',
+								__( 'The file will be removed from your desktop. The owner keeps the original.' ),
+							confirmLabel: __( 'Leave' ),
 							danger: true,
 						} );
 						if ( ! ok ) {
@@ -153,9 +158,9 @@ export function installUploadMenuItems(): void {
 							} catch ( _e ) {
 								// Heartbeat will catch up.
 							}
-							showToast( { message: 'You left the shared file.' } );
+							showToast( { message: __( 'You left the shared file.' ) } );
 						} catch ( err ) {
-							toastRestFailure( showToast, err, { lead: `Could not leave`, fallback: `Could not leave.` } );
+							toastRestFailure( showToast, err, { lead: __( 'Could not leave' ), fallback: __( 'Could not leave.' ) } );
 						}
 					},
 				} );
@@ -175,14 +180,14 @@ export function installUploadMenuItems(): void {
 			}
 			items.push( {
 				id: 'desktop-mode/upload-files',
-				label: 'Upload files…',
+				label: __( 'Upload files…' ),
 				icon: 'dashicons-upload',
 				sort: 15,
 				onClick: () => openFilePicker( false ),
 			} );
 			items.push( {
 				id: 'desktop-mode/upload-folder',
-				label: 'Upload folder…',
+				label: __( 'Upload folder…' ),
 				icon: 'dashicons-portfolio',
 				sort: 16,
 				onClick: () => openFilePicker( true ),
@@ -232,7 +237,7 @@ async function routePickedFiles( files: File[], directory: boolean ): Promise< v
 	try {
 		await loadVendorScript( url );
 	} catch {
-		showToast( { message: 'Upload machinery failed to load — try again.' } );
+		showToast( { message: __( 'Upload machinery failed to load — try again.' ) } );
 		return;
 	}
 	await window.openStationFileDrop?.routePickedFiles( files, directory );

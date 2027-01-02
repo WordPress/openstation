@@ -14,6 +14,7 @@
  * usable in the brief gap before the payload arrives.
  */
 
+import { __ } from '../i18n';
 import { registerType } from './registry';
 
 /**
@@ -30,15 +31,15 @@ import { registerType } from './registry';
 export const FOLDER_FILE_ICON = 'dashicons-portfolio';
 
 export function registerBuiltInFileTypes(): void {
-	registerType( { type: 'shortcut', label: 'Plugin shortcut', sort: 1 } );
-	registerType( { type: 'folder', label: 'Folder', sort: 5 } );
-	registerType( { type: 'post', label: 'Post', sort: 10 } );
-	registerType( { type: 'attachment', label: 'Media', sort: 20 } );
-	registerType( { type: 'upload', label: 'Uploaded file', sort: 25 } );
-	registerType( { type: 'user', label: 'User', sort: 30 } );
-	registerType( { type: 'term', label: 'Taxonomy term', sort: 40 } );
-	registerType( { type: 'comment', label: 'Comment', sort: 50 } );
-	registerType( { type: 'bookmark', label: 'Bookmark', sort: 60 } );
-	registerType( { type: 'link', label: 'Web link', sort: 70 } );
-	registerType( { type: 'embed', label: 'Embedded web window', sort: 80 } );
+	registerType( { type: 'shortcut', label: __( 'Plugin shortcut' ), sort: 1 } );
+	registerType( { type: 'folder', label: __( 'Folder' ), sort: 5 } );
+	registerType( { type: 'post', label: __( 'Post' ), sort: 10 } );
+	registerType( { type: 'attachment', label: __( 'Media' ), sort: 20 } );
+	registerType( { type: 'upload', label: __( 'Uploaded file' ), sort: 25 } );
+	registerType( { type: 'user', label: __( 'User' ), sort: 30 } );
+	registerType( { type: 'term', label: __( 'Taxonomy term' ), sort: 40 } );
+	registerType( { type: 'comment', label: __( 'Comment' ), sort: 50 } );
+	registerType( { type: 'bookmark', label: __( 'Bookmark' ), sort: 60 } );
+	registerType( { type: 'link', label: __( 'Web link' ), sort: 70 } );
+	registerType( { type: 'embed', label: __( 'Embedded web window' ), sort: 80 } );
 }

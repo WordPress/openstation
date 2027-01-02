@@ -127,18 +127,22 @@ function renderAccessGated( placement: RestPlacementShape ): HTMLElement {
 
 	const title = document.createElement( 'h2' );
 	title.className = 'os-files__access-gated-title';
-	title.textContent = 'No permission to view';
+	title.textContent = __( 'No permission to view' );
 	wrap.appendChild( title );
 
 	const sub = document.createElement( 'p' );
 	sub.className = 'os-files__access-gated-sub';
 	const target = placement.file.title || placement.file.type;
-	sub.textContent = `You don’t have access to "${ target }". The folder owner shared this folder with you, but your role doesn’t include permission to open this item.`;
+	sub.textContent = sprintf(
+		/* translators: %s: item name. */
+		__( 'You don’t have access to "%s". The folder owner shared this folder with you, but your role doesn’t include permission to open this item.' ),
+		target,
+	);
 	wrap.appendChild( sub );
 
 	const hint = document.createElement( 'p' );
 	hint.className = 'os-files__access-gated-hint';
-	hint.textContent = 'Ask the owner to grant access on the underlying item, or to remove it from the shared folder.';
+	hint.textContent = __( 'Ask the owner to grant access on the underlying item, or to remove it from the shared folder.' );
 	wrap.appendChild( hint );
 
 	return wrap;

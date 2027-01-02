@@ -31,7 +31,7 @@
  * DOM element.
  */
 
-import { __ } from '../i18n';
+import { __, _n, sprintf } from '../i18n';
 import { addAction, HOOKS } from '../hooks';
 import { beginTrashChange, trashItem } from './trash-optimistic';
 import { trashByRestPath } from './rest-trash';
@@ -293,10 +293,7 @@ function registerOn(
 							? restFailureText( ( failed[ 0 ] as PromiseRejectedResult ).reason )
 							: '';
 						const toast: { message: string; duration: number; type?: string } = {
-							message:
-								failed.length > 0
-									? `${ moved } moved to Trash · ${ failed.length } could not be moved${ reason ? `: ${ reason }` : '' }`
-									: `${ moved } items moved to Trash`,
+							message: trashResultText( moved, failed.length, reason ),
 							duration: failed.length > 0 ? 6000 : 4000,
 						};
 						if ( failed.length > 0 ) {
@@ -308,6 +305,32 @@ function registerOn(
 			}
 		},
 	} );
+}
+
+/** What a drop of several items on the bin says when it is done. */
+function trashResultText( moved: number, failed: number, reason: string ): string {
+	if ( failed === 0 ) {
+		return sprintf(
+			/* translators: %d: number of items. */
+			_n( '%d item moved to Trash', '%d items moved to Trash', moved ),
+			moved,
+		);
+	}
+	if ( reason ) {
+		return sprintf(
+			/* translators: 1: number of items moved, 2: number of items that failed, 3: reason. */
+			__( '%1$d moved to Trash · %2$d could not be moved: %3$s' ),
+			moved,
+			failed,
+			reason,
+		);
+	}
+	return sprintf(
+		/* translators: 1: number of items moved, 2: number of items that failed. */
+		__( '%1$d moved to Trash · %2$d could not be moved' ),
+		moved,
+		failed,
+	);
 }
 
 /**

@@ -5,6 +5,7 @@
  * once from `src/desktop.ts` during shell boot.
  */
 
+import { _n, sprintf } from '../i18n';
 import {
 	classifyDropTarget,
 	handleFiles,
@@ -151,7 +152,11 @@ export async function routePickedFiles(
 			message:
 				rejected.length === 1
 					? rejected[ 0 ].message
-					: `${ rejected.length } files can't be uploaded.`,
+					: sprintf(
+						/* translators: %d: number of files. */
+						_n( '%d file can’t be uploaded.', '%d files can’t be uploaded.', rejected.length ),
+						rejected.length,
+					),
 		} );
 	}
 	if ( accepted.length === 0 ) {

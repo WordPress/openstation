@@ -21,6 +21,7 @@
  * windows — without forking the renderer.
  */
 
+import { __, sprintf } from '../i18n';
 import { resolveThemedIcon } from '../desktop-themes/icons';
 import { slotForFileType, slotForTileId } from '../desktop-themes/slots';
 import { getIconArt } from '../desktop-icons';
@@ -213,8 +214,11 @@ export function buildTile(
 		if ( live.accessGated ) {
 			showToast( {
 				message:
-					`You don’t have permission to open "${ live.file.title || file.title() }". ` +
-					'Ask the folder owner if you need access to this item.',
+					sprintf(
+						/* translators: %s: item name. */
+						__( 'You don’t have permission to open "%s". Ask the folder owner if you need access to this item.' ),
+						live.file.title || file.title(),
+					),
 				duration: 6000,
 			} );
 			return;

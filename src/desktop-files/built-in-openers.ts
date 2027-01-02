@@ -15,7 +15,7 @@
  * is fully booted).
  */
 
-import { __ } from '../i18n';
+import { __, sprintf } from '../i18n';
 import { doAction, HOOKS } from '../hooks';
 import { registerOpener } from './openers';
 import { ensureDeferredStyle } from '../deferred-styles';
@@ -81,7 +81,7 @@ function sanitizedWebUrl( file: DesktopFile ): string {
 export function registerBuiltInFileOpeners(): void {
 	registerOpener( {
 		id: 'wp-post-editor',
-		label: 'Block Editor',
+		label: __( 'Block Editor' ),
 		types: [ 'post' ],
 		isDefault: true,
 		sort: 10,
@@ -94,7 +94,7 @@ export function registerBuiltInFileOpeners(): void {
 
 	registerOpener( {
 		id: 'wp-media-editor',
-		label: 'Media editor',
+		label: __( 'Media editor' ),
 		types: [ 'attachment' ],
 		isDefault: true,
 		sort: 10,
@@ -142,7 +142,7 @@ export function registerBuiltInFileOpeners(): void {
 
 	registerOpener( {
 		id: 'wp-user-profile',
-		label: 'User profile',
+		label: __( 'User profile' ),
 		types: [ 'user' ],
 		isDefault: true,
 		sort: 10,
@@ -155,7 +155,7 @@ export function registerBuiltInFileOpeners(): void {
 
 	registerOpener( {
 		id: 'wp-term-editor',
-		label: 'Term editor',
+		label: __( 'Term editor' ),
 		types: [ 'term' ],
 		isDefault: true,
 		sort: 10,
@@ -170,7 +170,7 @@ export function registerBuiltInFileOpeners(): void {
 
 	registerOpener( {
 		id: 'wp-comment-editor',
-		label: 'Comment editor',
+		label: __( 'Comment editor' ),
 		types: [ 'comment' ],
 		isDefault: true,
 		sort: 10,
@@ -185,7 +185,7 @@ export function registerBuiltInFileOpeners(): void {
 	// Preview openers are a follow-up; download is the v1 default.
 	registerOpener( {
 		id: 'desktop-mode-upload-download',
-		label: 'Download',
+		label: __( 'Download' ),
 		types: [ 'upload' ],
 		isDefault: true,
 		sort: 10,
@@ -204,7 +204,7 @@ export function registerBuiltInFileOpeners(): void {
 
 	registerOpener( {
 		id: 'desktop-mode-folder-window',
-		label: 'Open folder',
+		label: __( 'Open folder' ),
 		types: [ 'folder' ],
 		isDefault: true,
 		sort: 10,
@@ -229,7 +229,11 @@ export function registerBuiltInFileOpeners(): void {
 					!! folderRow && folderRow.ownerId > 0 && folderRow.ownerId !== viewerId;
 				const baseTitle = file.title();
 				const titleWithCue = isRecipient
-					? `${ baseTitle } · Shared`
+					? sprintf(
+						/* translators: %s: folder name. */
+						__( '%s · Shared' ),
+						baseTitle,
+					)
 					: baseTitle;
 				wm.open( {
 					id,
@@ -433,7 +437,7 @@ export function registerBuiltInFileOpeners(): void {
 								extraItems: [
 									{
 										id: 'new-folder',
-										label: 'New folder',
+										label: __( 'New folder' ),
 										icon: 'dashicons-portfolio',
 										sort: 5,
 										onClick: () => {
@@ -524,7 +528,7 @@ export function registerBuiltInFileOpeners(): void {
 
 	registerOpener( {
 		id: 'desktop-mode-shortcut-opener',
-		label: 'Open shortcut',
+		label: __( 'Open shortcut' ),
 		types: [ 'shortcut' ],
 		isDefault: true,
 		sort: 10,
@@ -646,7 +650,7 @@ export function registerBuiltInFileOpeners(): void {
 
 	registerOpener( {
 		id: 'browser-navigate',
-		label: 'Open in browser',
+		label: __( 'Open in browser' ),
 		types: [ 'bookmark' ],
 		isDefault: true,
 		sort: 10,
@@ -668,7 +672,7 @@ export function registerBuiltInFileOpeners(): void {
 
 	registerOpener( {
 		id: 'desktop-mode-link-opener',
-		label: 'Open in browser',
+		label: __( 'Open in browser' ),
 		types: [ 'link' ],
 		isDefault: true,
 		sort: 10,
@@ -686,7 +690,7 @@ export function registerBuiltInFileOpeners(): void {
 
 	registerOpener( {
 		id: 'desktop-mode-embed-opener',
-		label: 'Open as window',
+		label: __( 'Open as window' ),
 		types: [ 'embed' ],
 		isDefault: true,
 		sort: 10,

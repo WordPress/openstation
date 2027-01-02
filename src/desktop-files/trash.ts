@@ -18,6 +18,7 @@
  * Extracted from `layer.ts` (drag-and-drop rework).
  */
 
+import { __, _n, sprintf } from '../i18n';
 import { toastRestFailure } from '../core/rest-failure';
 import { shellToast } from '../core/shell-toast';
 import { beginTrashChange, placementTrashItem } from './trash-optimistic';
@@ -57,7 +58,7 @@ function broadcastFilesChange(
  */
 function showTrashErrorToast( err: unknown ): void {
 	toastRestFailure( shellToast, err, {
-		fallback: 'Could not move this item to the recycle bin.',
+		fallback: __( 'Could not move this item to the recycle bin.' ),
 		duration: 5000,
 	} );
 }
@@ -67,7 +68,7 @@ function showTrashedToast( message: string, onUndo: () => void ): void {
 		message,
 		duration: 6000,
 		action: {
-			label: 'Undo',
+			label: __( 'Undo' ),
 			onClick: onUndo,
 		},
 	} );
@@ -87,7 +88,7 @@ export async function trashPlacementWithUndo(
 	}
 	const placementId = placement.id;
 	const parentId = placement.parentId;
-	const title = placement.file?.title ?? 'Item';
+	const title = placement.file?.title ?? __( 'Item' );
 	const kind: 'placement' | 'shortcut' =
 		placement.file?.type === 'shortcut' ? 'shortcut' : 'placement';
 	filesStoreApi.removePlacement( placementId );
@@ -95,7 +96,11 @@ export async function trashPlacementWithUndo(
 		await rest.deletePlacement( placementId );
 		broadcastFilesChange( kind, 'trashed', [ placementId ] );
 		void optimistic.finish( true );
-		showTrashedToast( `"${ title }" moved to Trash`, async () => {
+		showTrashedToast( sprintf(
+			/* translators: %s: item name. */
+			__( '"%s" moved to Trash' ),
+			title,
+		), async () => {
 			const undo = beginTrashChange( placementTrashItem( placement ), 'out' );
 			try {
 				await rest.restoreTrashedItem( placementId, 'placement' );
@@ -139,7 +144,7 @@ export async function trashFolderWithUndo(
 	}
 	const placementId = placement.id;
 	const parentId = placement.parentId;
-	const title = placement.file?.title ?? 'Folder';
+	const title = placement.file?.title ?? __( 'Folder' );
 	filesStoreApi.removePlacement( placementId );
 	const folder = filesStoreApi.getState().folders.get( folderId );
 	filesStoreApi.removeFolder( folderId );
@@ -147,7 +152,11 @@ export async function trashFolderWithUndo(
 		await rest.deleteFolder( folderId );
 		broadcastFilesChange( 'folder', 'trashed', [ folderId ] );
 		void optimistic.finish( true );
-		showTrashedToast( `"${ title }" moved to Trash`, async () => {
+		showTrashedToast( sprintf(
+			/* translators: %s: item name. */
+			__( '"%s" moved to Trash' ),
+			title,
+		), async () => {
 			const undo = beginTrashChange( placementTrashItem( placement ), 'out' );
 			try {
 				await rest.restoreTrashedItem( folderId, 'folder' );
@@ -320,11 +329,19 @@ export async function trashManyWithUndo(
 	// shared folder the viewer may read but not write 403s while its
 	// neighbours succeed, and "3 items moved" when only 2 moved is a
 	// lie the user finds out about later.
-	const noun = deleted.length === 1 ? 'item' : 'items';
 	const message =
 		failed > 0
-			? `${ deleted.length } ${ noun } moved to Trash · ${ failed } could not be moved`
-			: `${ deleted.length } ${ noun } moved to Trash`;
+			? sprintf(
+				/* translators: 1: number of items moved, 2: number of items that failed. */
+				_n( '%1$d item moved to Trash · %2$d could not be moved', '%1$d items moved to Trash · %2$d could not be moved', deleted.length ),
+				deleted.length,
+				failed,
+			)
+			: sprintf(
+				/* translators: %d: number of items. */
+				_n( '%d item moved to Trash', '%d items moved to Trash', deleted.length ),
+				deleted.length,
+			);
 
 	showTrashedToast( message, async () => {
 		const undo = deleted.map( ( d ) => {

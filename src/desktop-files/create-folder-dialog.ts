@@ -27,6 +27,7 @@
  * suppress the built-in dialog and own the flow).
  */
 
+import { __ } from '../i18n';
 import { applyFilters, doAction } from '../hooks';
 // Registered globally by the lazy shell-overlays bundle — see
 // src/shell-overlays/entry.ts.
@@ -96,7 +97,7 @@ export function openCreateFolderDialog( options: CreateFolderDialogOptions ): vo
 		return;
 	}
 
-	const initial = ( options.initialName ?? 'Untitled folder' ).trim();
+	const initial = ( options.initialName ?? __( 'Untitled folder' ) ).trim();
 
 	const overlay = document.createElement( 'div' );
 	overlay.className = `${ ROOT_CLASS }__overlay`;
@@ -111,7 +112,7 @@ export function openCreateFolderDialog( options: CreateFolderDialogOptions ): vo
 	const title = document.createElement( 'h2' );
 	title.id = `${ ROOT_CLASS }-title`;
 	title.className = `${ ROOT_CLASS }__title`;
-	title.textContent = options.title ?? 'New folder';
+	title.textContent = options.title ?? __( 'New folder' );
 	dialog.appendChild( title );
 
 	// The field carries its own label, so there is no sibling
@@ -119,7 +120,7 @@ export function openCreateFolderDialog( options: CreateFolderDialogOptions ): vo
 	const field = document.createElement( 'os-text-field' );
 	field.className = `${ ROOT_CLASS }__field`;
 	field.id = `${ ROOT_CLASS }-input`;
-	field.setAttribute( 'label', options.label ?? 'Folder name' );
+	field.setAttribute( 'label', options.label ?? __( 'Folder name' ) );
 	field.setAttribute( 'value', initial );
 	field.setAttribute( 'autocomplete', 'off' );
 	// `spellcheck` is an inherited content attribute, so declaring it
@@ -140,12 +141,12 @@ export function openCreateFolderDialog( options: CreateFolderDialogOptions ): vo
 	const cancel = document.createElement( 'os-button' );
 	cancel.className = `${ ROOT_CLASS }__btn ${ ROOT_CLASS }__btn--secondary`;
 	cancel.setAttribute( 'variant', 'ghost' );
-	cancel.textContent = 'Cancel';
+	cancel.textContent = __( 'Cancel' );
 
 	const submit = document.createElement( 'os-button' );
 	submit.className = `${ ROOT_CLASS }__btn ${ ROOT_CLASS }__btn--primary`;
 	submit.setAttribute( 'variant', 'primary' );
-	submit.textContent = options.submitLabel ?? 'Create';
+	submit.textContent = options.submitLabel ?? __( 'Create' );
 
 	actions.appendChild( cancel );
 	actions.appendChild( submit );

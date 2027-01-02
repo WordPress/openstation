@@ -17,6 +17,7 @@
  *   4. `dispose()` unsubscribes and removes the container.
  */
 
+import { _n, sprintf } from '../i18n';
 import { doAction } from '../hooks';
 import { rest, store as filesStoreApi } from './layer-deps';
 import { buildTile, placementLabel, setTilePosition, TILE_CLASS } from './file-tile';
@@ -2226,9 +2227,21 @@ function attachTileDrag(
 					hint:
 						placements.length > 1
 							? {
-								accept: `Move ${ placements.length } items here`,
-								reject: `Can’t drop ${ placements.length } items here`,
-								neutral: `Moving ${ placements.length } items`,
+								accept: sprintf(
+									/* translators: %d: number of items. */
+									_n( 'Move %d item here', 'Move %d items here', placements.length ),
+									placements.length,
+								),
+								reject: sprintf(
+									/* translators: %d: number of items. */
+									_n( 'Can’t drop %d item here', 'Can’t drop %d items here', placements.length ),
+									placements.length,
+								),
+								neutral: sprintf(
+									/* translators: %d: number of items. */
+									_n( 'Moving %d item', 'Moving %d items', placements.length ),
+									placements.length,
+								),
 							}
 							: undefined,
 				},

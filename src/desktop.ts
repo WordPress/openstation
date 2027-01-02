@@ -2566,7 +2566,7 @@ function init(): void {
 			return;
 		}
 		showToast( {
-			message: 'Could not insert into the editor.',
+			message: __( 'Could not insert into the editor.' ),
 		} );
 	} );
 
@@ -2583,7 +2583,7 @@ function init(): void {
 	// AiAssistantConfig). Core's palette stays suppressed shell-wide regardless.
 	registerPalette( {
 		id: 'desktop-mode-ai-assistant',
-		label: 'AI Assistant',
+		label: __( 'AI Assistant' ),
 		open: () => aiAssistant.open(),
 		close: () => aiAssistant.close(),
 		isOpen: () => aiAssistant.isOpen,
@@ -3512,7 +3512,7 @@ function init(): void {
 		);
 		const systemTile: SystemDockItem = {
 			id: SYSTEM_TILE_ID,
-			title: 'System',
+			title: __( 'System' ),
 			icon: OS_SYSTEM_ICON,
 			navKind: 'control',
 			// Movable and hideable like every other control. It is the
@@ -3534,7 +3534,7 @@ function init(): void {
 				// (Fullscreen, Log out) leave it unset.
 				const rows: SubmenuItem[] = [
 					{
-						title: 'OpenStation Preferences',
+						title: __( 'OpenStation Preferences' ),
 						url: '',
 						windowId: OS_SETTINGS_WINDOW_ID,
 						onSelect: () => openOsSettings(),
@@ -3542,7 +3542,7 @@ function init(): void {
 				];
 				if ( config.homeUrl ) {
 					rows.push( {
-						title: 'View site',
+						title: __( 'View site' ),
 						// No `onSelect`: a bare URL on an action menu
 						// opens in a new tab, which is what the ↗ in
 						// "View Site ↗" means.
@@ -3551,12 +3551,12 @@ function init(): void {
 				}
 				rows.push(
 					{
-						title: 'Fullscreen',
+						title: __( 'Fullscreen' ),
 						url: '',
 						onSelect: toggleFullscreen,
 					},
 					{
-						title: 'Keyboard shortcuts',
+						title: __( 'Keyboard shortcuts' ),
 						url: '',
 						windowId: SHORTCUTS_WINDOW_ID,
 						onSelect: () =>
@@ -3565,7 +3565,7 @@ function init(): void {
 							} ),
 					},
 					{
-						title: 'Report a bug',
+						title: __( 'Report a bug' ),
 						url: '',
 						windowId: BUG_REPORT_WINDOW_ID,
 						onSelect: () => openBugReport(),
@@ -3582,7 +3582,7 @@ function init(): void {
 				}
 				if ( config.logoutUrl ) {
 					rows.push( {
-						title: 'Log out',
+						title: __( 'Log out' ),
 						url: '',
 						onSelect: () => {
 							window.location.assign(
@@ -3744,7 +3744,7 @@ function init(): void {
 			id: instanceId,
 			baseId: BUG_REPORT_WINDOW_ID,
 			url: `#${ BUG_REPORT_WINDOW_ID }`,
-			title: 'Report a bug',
+			title: __( 'Report a bug' ),
 			icon: 'dashicons-buddicons-replies',
 			native: true,
 			render: ( body ) => renderBugReport( body ),
@@ -3831,7 +3831,7 @@ function init(): void {
 		// `os-overview`: it keys visibility overrides in Preferences.
 		layoutDispatcher.appendSystemTile( {
 			id: OVERVIEW_TILE_ID,
-			title: 'Workspaces',
+			title: __( 'Workspaces' ),
 			icon: OS_OVERVIEW_ICON,
 			navKind: 'control',
 			placeable: true,
@@ -5876,9 +5876,9 @@ function init(): void {
 				openUrlDialog( {
 					title: dialogTitle,
 					description,
-					nameLabel: 'Name',
+					nameLabel: __( 'Name' ),
 					urlLabel: 'URL',
-					submitLabel: 'Create',
+					submitLabel: __( 'Create' ),
 					onSubmit: async ( { name, url } ) => {
 						const cell = cellAtClick();
 						const placement = await filesRest.createPlacement( {
@@ -5913,8 +5913,8 @@ function init(): void {
 				},
 				createUrl: () =>
 					createUrlPlacement(
-						'New URL',
-						'Opens the URL in a new browser tab.',
+						__( 'New URL' ),
+						__( 'Opens the URL in a new browser tab.' ),
 					),
 				addWidget: () => widgetLayer?.openPicker(),
 				toggleShowDesktop: () => manager.toggleShowDesktop(),
@@ -5928,16 +5928,16 @@ function init(): void {
 					! osSettings.state.showDesktopOnWallpaperClick,
 				position: { x: clientX, y: clientY },
 				labels: {
-					createFolder: 'New folder',
-					showDesktop: 'Show desktop',
-					osSettings: 'OpenStation Preferences',
-					sortHeading: 'Sort by',
-					sortNameAsc: 'Name (A → Z)',
-					sortNameDesc: 'Name (Z → A)',
-					sortDateAsc: 'Date (oldest first)',
-					sortDateDesc: 'Date (newest first)',
-					newUrl: 'New URL',
-					addWidget: 'Add widget',
+					createFolder: __( 'New folder' ),
+					showDesktop: __( 'Show desktop' ),
+					osSettings: __( 'OpenStation Preferences' ),
+					sortHeading: __( 'Sort by' ),
+					sortNameAsc: __( 'Name (A → Z)' ),
+					sortNameDesc: __( 'Name (Z → A)' ),
+					sortDateAsc: __( 'Date (oldest first)' ),
+					sortDateDesc: __( 'Date (newest first)' ),
+					newUrl: __( 'New URL' ),
+					addWidget: __( 'Add widget' ),
 				},
 				serverItems: ( config.serverWallpaperMenuItems as
 				| ServerWallpaperMenuItem[]

@@ -8,6 +8,7 @@
  * row's new parent.
  */
 
+import { __, sprintf } from '../i18n';
 import { showToast } from '../toast';
 import { FilesConflictError } from './rest';
 import { folderFileById } from './folder-ref';
@@ -23,18 +24,23 @@ export function isConflict( err: unknown ): err is FilesConflictError {
  * when the conflict's `current.parentId` resolves to a real folder.
  */
 function buildReason( err: FilesConflictError ): string {
-	const actor = err.detail.actor.name || 'Someone else';
-	const where = err.detail.current.parentName || 'another folder';
+	const actor = err.detail.actor.name || __( 'Someone else' );
+	const where = err.detail.current.parentName || __( 'another folder' );
 	if ( err.detail.reason === 'trashed' ) {
-		return 'This item is in the recycle bin.';
+		return __( 'This item is in the recycle bin.' );
 	}
 	if ( err.detail.reason === 'forbidden' ) {
-		return 'You no longer have access.';
+		return __( 'You no longer have access.' );
 	}
 	if ( err.detail.reason === 'gone' ) {
-		return 'This item was deleted.';
+		return __( 'This item was deleted.' );
 	}
-	return `${ actor } moved this to "${ where }".`;
+	return sprintf(
+		/* translators: 1: person’s name, 2: folder name. */
+		__( '%1$s moved this to "%2$s".' ),
+		actor,
+		where,
+	);
 }
 
 export function showConflictToast( err: FilesConflictError ): void {
@@ -45,7 +51,7 @@ export function showConflictToast( err: FilesConflictError ): void {
 	// open, so no button. Every real folder gets one.
 	if ( targetParentId > 0 ) {
 		action = {
-			label: 'View folder',
+			label: __( 'View folder' ),
 			// Dispatched through the ordinary opener registry, so the
 			// folder window this builds is the same one a double-click
 			// on the folder's tile builds — breadcrumb stack, split
