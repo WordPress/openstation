@@ -29,7 +29,8 @@ import { isMobileStamped } from './mode/stamp';
 import { injectInlineScript, loadVendorScript } from './wallpapers/vendor-loader';
 import { registerSyntheticIframe } from './connection';
 import { isShellDocumentUrl } from './shell-url';
-import { recordFrameLocation, setWindowMenuPages } from './window/share-link';
+import { recordFrameLocation } from './window/frame-location';
+import { setWindowMenuPages } from './window/share-link';
 import { relayIframeReport } from './window/iframe-reports';
 import {
 	registerNativeUrlRemap,
