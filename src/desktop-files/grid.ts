@@ -287,6 +287,12 @@ export function packCells(
  * is taken, falls through to {@link nextFreeCell} in the canvas's own
  * `order` — a tile displaced by a collision lands where the next tile
  * would have, not somewhere the canvas doesn't otherwise pack.
+ *
+ * The nearest cell is the nearest one whose TILE box fits a measured
+ * canvas. A point at the bottom edge of the desktop rounds to a row
+ * the dock covers; saving that cell makes the layer's rescue pass
+ * repack every icon around it, so the tile lands in the last row that
+ * fits instead.
  */
 export function snapToEmptyCell(
 	x: number,
@@ -295,11 +301,28 @@ export function snapToEmptyCell(
 	host?: GridCanvas,
 	order: GridOrder = 'column',
 ): GridPos {
-	const target = pointToCell( x, y );
+	const nearest = pointToCell( x, y );
+	const size = canvasSize( host );
+	const target = cellToPos(
+		Math.min( nearest.col, lastFittingIndex( size.width, TILE_W, GRID_CELL_W ) ),
+		Math.min( nearest.row, lastFittingIndex( size.height, TILE_H, GRID_CELL_H ) ),
+	);
 	if ( ! occupied.has( cellKey( target.col, target.row ) ) ) {
 		return target;
 	}
 	return nextFreeCell( occupied, order, host );
+}
+
+/**
+ * Index of the last column or row whose tile box ends inside `extent`,
+ * or `Infinity` when the canvas can't be measured. At least `0`: a
+ * canvas smaller than one tile still has a first cell.
+ */
+function lastFittingIndex( extent: number, tile: number, cell: number ): number {
+	if ( extent <= 0 ) {
+		return Infinity;
+	}
+	return Math.max( 0, Math.floor( ( extent - GRID_PADDING - tile ) / cell ) );
 }
 
 /**
