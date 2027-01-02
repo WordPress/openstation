@@ -141,6 +141,12 @@ function getDragManager(): DragManagerApi | null {
 const LAYER_CLASS = 'os-files-layer';
 
 /**
+ * Per-mount sequence. Two windows can show the same folder, and the
+ * drop registry replaces a target whose id is already taken.
+ */
+let layerSeq = 0;
+
+/**
  * Which way a canvas reads.
  *
  * The wallpaper (`folderId` 0) reads in columns: it is tall, it is
@@ -284,6 +290,7 @@ export function gridCanvasFor(
 }
 
 export function mountFilesLayer( host: HTMLElement, folderId = 0 ): FilesLayer {
+	const layerId = ++layerSeq;
 	const order = orderForFolder( folderId );
 	const canvas = gridCanvasFor( host, folderId );
 
@@ -440,7 +447,7 @@ export function mountFilesLayer( host: HTMLElement, folderId = 0 ): FilesLayer {
 				if ( dragManager ) {
 					tileRejectDeregisters.set(
 						placement.id,
-						registerTileRejectTarget( dragManager, tile, placement ),
+						registerTileRejectTarget( dragManager, tile, placement, layerId ),
 					);
 				}
 			}
@@ -462,6 +469,7 @@ export function mountFilesLayer( host: HTMLElement, folderId = 0 ): FilesLayer {
 						tile,
 						targetFolderId,
 						folderId,
+						layerId,
 					);
 					folderDropDeregisters.set( placement.id, deregister );
 				}
@@ -471,7 +479,7 @@ export function mountFilesLayer( host: HTMLElement, folderId = 0 ): FilesLayer {
 			if ( dragManager ) {
 				tileRejectDeregisters.set(
 					placement.id,
-					registerTileRejectTarget( dragManager, tile, placement ),
+					registerTileRejectTarget( dragManager, tile, placement, layerId ),
 				);
 			}
 		}
@@ -777,7 +785,7 @@ export function mountFilesLayer( host: HTMLElement, folderId = 0 ): FilesLayer {
 		}
 	};
 	const canvasDropTarget: DropTarget = {
-		id: `os-files-canvas-${ folderId }`,
+		id: `os-files-${ layerId }-canvas-${ folderId }`,
 		element: host,
 		accept: ( payload ) => {
 			if ( payload.type !== 'desktop-file' && payload.type !== 'shortcut' ) {
@@ -1866,6 +1874,7 @@ function registerTileRejectTarget(
 	dragManager: DragManagerApi,
 	tile: HTMLElement,
 	placement: RestPlacementShape,
+	layerId: number,
 ): () => void {
 	const ctx = { placement };
 	// The manager calls `accept( payload )` and then reads `acceptLabel`
@@ -1875,7 +1884,7 @@ function registerTileRejectTarget(
 	// mounted still gets the right chip.
 	let hoveredType: string | null = null;
 	return dragManager.registerDropTarget( {
-		id: `os-files-tile-${ placement.id }-reject`,
+		id: `os-files-${ layerId }-tile-${ placement.id }-reject`,
 		element: tile,
 		get acceptLabel() {
 			return hoveredType
@@ -1912,9 +1921,10 @@ function registerFolderDropTarget(
 	tile: HTMLElement,
 	targetFolderId: number,
 	currentFolderId: number,
+	layerId: number,
 ): () => void {
 	const target: DropTarget = {
-		id: `os-files-folder-${ targetFolderId }-tile-${ tile.dataset.placementId ?? '?' }`,
+		id: `os-files-${ layerId }-folder-${ targetFolderId }-tile-${ tile.dataset.placementId ?? '?' }`,
 		element: tile,
 		accept: ( payload ) => {
 			if ( payload.type !== 'desktop-file' && payload.type !== 'shortcut' ) {
