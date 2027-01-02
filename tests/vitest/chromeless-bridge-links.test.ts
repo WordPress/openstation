@@ -194,12 +194,15 @@ describe( 'chromeless bridge: which clicks reach the shell', () => {
 		expect( adminLinkMessages() ).toHaveLength( 0 );
 	} );
 
-	test( 'Thickbox links stay with thickbox.js', () => {
-		clickLink(
+	test( 'Thickbox links stay with thickbox.js and carry openstation_chromeless=1 before TB_', () => {
+		const href = clickLink(
 			'<a href="/wp-admin/plugin-install.php?tab=plugin-information&plugin=hello-dolly&TB_iframe=true" class="thickbox open-plugin-details-modal">View details</a>'
 		);
 
 		expect( adminLinkMessages() ).toHaveLength( 0 );
+		expect( href?.split( 'TB_' )[ 0 ] ).toContain(
+			'openstation_chromeless=1'
+		);
 	} );
 
 	// The Dashboard's welcome panel. dashboard.js binds the dismiss on
@@ -1091,6 +1094,64 @@ describe( 'chromeless bridge: the Cmd+K forwarder', () => {
 	test( 'yields to the editor that already claimed it for Add Link', () => {
 		pressCmdK( true );
 		expect( paletteMessages() ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'chromeless bridge: nested-frame link relay', () => {
+	const childWindowStub = {} as Window;
+
+	function postFromFrame(
+		data: Record< string, unknown >,
+		source: Window | null = childWindowStub,
+		origin: string = window.location.origin
+	): void {
+		window.dispatchEvent(
+			new MessageEvent( 'message', {
+				data,
+				origin,
+				source,
+			} )
+		);
+	}
+
+	test( 'forwards allowlisted link messages from a same-origin child frame', () => {
+		const payload = {
+			type: 'os-iframe-admin-link',
+			url: 'http://localhost/wp-admin/options-general.php',
+			label: 'General Settings',
+			newContext: true,
+			inPageTab: false,
+		};
+		postFromFrame( payload );
+		expect( posted ).toEqual( [ payload ] );
+	} );
+
+	test( 'drops non-allowlisted message types from child frames', () => {
+		postFromFrame( { type: 'os-content-identity', identity: { id: 1 } } );
+		postFromFrame( { type: 'os-title-change', title: 'Hijacked' } );
+		expect( posted ).toHaveLength( 0 );
+	} );
+
+	test( 'drops foreign-origin link messages', () => {
+		postFromFrame(
+			{
+				type: 'os-iframe-admin-link',
+				url: 'http://localhost/wp-admin/options-general.php',
+			},
+			childWindowStub,
+			'https://evil.example'
+		);
+		expect( posted ).toHaveLength( 0 );
+	} );
+
+	test( 'drops messages from window itself or window.parent', () => {
+		const payload = {
+			type: 'os-iframe-admin-link',
+			url: 'http://localhost/wp-admin/options-general.php',
+		};
+		postFromFrame( payload, window );
+		postFromFrame( payload, window.parent );
+		expect( posted ).toHaveLength( 0 );
 	} );
 } );
 
