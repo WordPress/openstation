@@ -535,6 +535,10 @@ describe( 'shell tour', () => {
 		const desktop = (): boolean => false;
 		expect( shouldAutoStartShellTour( base, desktop ) ).toBe( true );
 		expect( shouldAutoStartShellTour( { ...base, shellTour: false }, desktop ) ).toBe( false );
+		// The two values as `wp_localize_script()` delivers them.
+		const localized = ( shellTour: string ) => ( { ...base, shellTour } ) as unknown as DesktopConfig;
+		expect( shouldAutoStartShellTour( localized( '' ), desktop ) ).toBe( false );
+		expect( shouldAutoStartShellTour( localized( '1' ), desktop ) ).toBe( true );
 		expect( shouldAutoStartShellTour( { ...base, seenIntros: [ 'shell-tour' ] }, desktop ) ).toBe( false );
 		expect( shouldAutoStartShellTour( { ...base, rebrandNotice: true }, desktop ) ).toBe( false );
 		// The usage feedback prompt, while it is still owed.

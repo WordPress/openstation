@@ -85,7 +85,8 @@ function loadedApi(): ShellTourApi | null {
  * knowable from the config.
  */
 export function shouldAutoStartShellTour( config: DesktopConfig, isMobile: () => boolean ): boolean {
-	if ( config.shellTour === false ) {
+	// `wp_localize_script()` sends `false` as `''`. Absent means offered.
+	if ( ! ( config.shellTour ?? true ) ) {
 		return false;
 	}
 	if ( config.soloWindow ) {

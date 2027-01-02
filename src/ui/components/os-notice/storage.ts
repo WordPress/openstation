@@ -14,8 +14,9 @@ const KEY_PREFIX = 'desktop-mode-notice-dismissed';
 
 function currentUserSuffix(): string {
 	const w = window.wp;
-	const uid = w?.os?.config?.currentUserId;
-	if ( typeof uid === 'number' && uid > 0 ) {
+	// `wp_localize_script()` sends the id as a string.
+	const uid = Number( w?.os?.config?.currentUserId );
+	if ( uid > 0 ) {
 		return String( uid );
 	}
 	return 'anon';

@@ -5129,7 +5129,8 @@ function init(): void {
 	// session. Skipped entirely when the admin disabled the games
 	// framework site-wide (Extended options): the server-side channel
 	// is gone, so contributing to Heartbeat would be pure waste.
-	if ( config.gamesEnabled !== false ) {
+	// `wp_localize_script()` sends `false` as `''`. Absent means enabled.
+	if ( config.gamesEnabled ?? true ) {
 		bootGamesChallenges( {
 			currentUserId: Number( config.currentUserId ) || 0,
 		} );
