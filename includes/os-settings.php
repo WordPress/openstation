@@ -108,7 +108,7 @@ const OPENSTATION_OS_SETTINGS_REVEAL_DURATION_MAX = 4000;
  */
 function openstation_default_os_settings() {
 	return array(
-		'wallpaper'                   => 'galaxy',
+		'wallpaper'                   => openstation_get_default_wallpaper(),
 		// Pulse, the brand's signature. Mirrors `DEFAULTS` in
 		// `src/settings/constants.ts`.
 		'accent'                      => 'pulse',
