@@ -314,7 +314,7 @@ msgstr ""
 
 #: src/ai-assistant/impl.ts:1258
 msgid "View post"
-msgstr "Acciones de ventana"
+msgstr "Ver entrada"
 
 #: src/ai-assistant/impl.ts:1375
 msgid "Loading WordPress commands…"
@@ -1067,7 +1067,7 @@ msgstr ""
 #. %s is the agent's name.
 #: src/desktop-files/agent-menu-items.ts:143
 msgid "Send to %s"
-msgstr "Añadir %s"
+msgstr "Enviar a %s"
 
 #: src/desktop-files/breadcrumbs.ts:66 src/desktop-files/breadcrumbs.ts:67
 #: src/workspaces/wizard.ts:1031
@@ -2251,7 +2251,7 @@ msgstr ""
 
 #: src/mio/style-panel.ts:337
 msgid "Desktop"
-msgstr "Escritorio %d"
+msgstr "Escritorio"
 
 #: src/mio/style-panel.ts:354
 msgid "Shape strength"
@@ -4695,7 +4695,7 @@ msgstr ""
 
 #: src/window/dom.ts:647
 msgid "Copy link"
-msgstr "Mostrando %d"
+msgstr "Copiar enlace"
 
 #: src/window/dom.ts:686
 msgid "Open in classic wp-admin"
@@ -6738,7 +6738,7 @@ msgstr ""
 #: factory/worktrees/033-pr-1147-feat-add/apps/plugins/plugins.os.php:322
 #: factory/worktrees/trunk/apps/plugins/plugins.os.php:322
 msgid "Add Plugin"
-msgstr "Subir nueva"
+msgstr "Añadir plugin"
 
 #: apps/plugins/plugins.os.php:325
 #: factory/worktrees/031-preferences-let-an-administrator/apps/plugins/plugins.os.php:325
@@ -7451,7 +7451,7 @@ msgstr ""
 #: factory/worktrees/033-pr-1147-feat-add/apps/users/users.os.php:141
 #: factory/worktrees/trunk/apps/users/users.os.php:141
 msgid "Add new"
-msgstr "Añadir %s"
+msgstr "Añadir nuevo"
 
 #: apps/users/users.os.php:146
 #: factory/worktrees/031-preferences-let-an-administrator/apps/users/users.os.php:146

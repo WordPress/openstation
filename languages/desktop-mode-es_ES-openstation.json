@@ -620,7 +620,7 @@
                 ""
             ],
             "Copy link": [
-                "Mostrando %d"
+                "Copiar enlace"
             ],
             "Corkboard container missing.": [
                 ""
@@ -773,7 +773,7 @@
                 ""
             ],
             "Desktop": [
-                "Escritorio %d"
+                "Escritorio"
             ],
             "Desktop Mode is now OpenStation": [
                 ""
@@ -2075,7 +2075,7 @@
                 ""
             ],
             "Send to %s": [
-                "Añadir %s"
+                "Enviar a %s"
             ],
             "Send to agent": [
                 ""
@@ -2543,7 +2543,7 @@
                 ""
             ],
             "View post": [
-                "Acciones de ventana"
+                "Ver entrada"
             ],
             "View revisions": [
                 ""
