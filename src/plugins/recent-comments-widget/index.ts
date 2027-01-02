@@ -9,6 +9,7 @@
  * Refresh: every 60 seconds.
  */
 import './styles.css';
+import { joinRestUrl, shellRestUrl } from '../../rest-url';
 import { trackedFetch } from '../../tracked-fetch';
 import { restErrorFromResponse } from '../../core/api-client';
 import { describeRestFailure } from '../../core/rest-failure';
@@ -59,12 +60,13 @@ function timeAgo( isoUtc: string ): string {
 }
 
 async function fetchComments(): Promise< CommentRow[] > {
-	const root = window.wpApiSettings?.root ?? '/wp-json/';
 	// trackedFetch routes through the framework so requests feed the
 	// loading spinner + activity bus and the nonce is injected automatically.
 	const res = await trackedFetch(
-		root.replace( /\/$/, '' ) +
-			`/wp/v2/comments?per_page=${ LIMIT }&orderby=date&order=desc&_embed=up`,
+		joinRestUrl(
+			shellRestUrl(),
+			`wp/v2/comments?per_page=${ LIMIT }&orderby=date&order=desc&_embed=up`,
+		),
 		{ credentials: 'same-origin' },
 		{ source: 'desktop-mode/recent-comments', silent: true },
 	);

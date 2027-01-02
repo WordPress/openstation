@@ -139,7 +139,23 @@ The repo's ESLint config bans raw `fetch()` calls. `trackedFetch` routes
 requests through the framework (loading spinner, activity bus) and injects
 the REST nonce automatically — no manual `X-WP-Nonce` header needed.
 
+The relative imports only resolve inside this repo. A separate plugin calls
+`window.wp.os.fetch()` instead, and builds the address from
+`window.wp.os.config.restUrl`:
+
+```js
+const url = new URL( window.wp.os.config.restUrl, window.location.href );
+if ( url.searchParams.has( 'rest_route' ) ) {
+    url.searchParams.set( 'rest_route', '/wp/v2/posts' ); // plain permalinks
+} else {
+    url.pathname += 'wp/v2/posts'; // pretty permalinks
+}
+url.searchParams.set( 'per_page', '1' );
+const res = await window.wp.os.fetch( url.toString() );
+```
+
 ```ts
+import { joinRestUrl, shellRestUrl } from '../../rest-url';
 import { trackedFetch } from '../../tracked-fetch';
 import type { WidgetContext, WidgetTeardown } from '../../widgets/types';
 
@@ -157,13 +173,17 @@ const mount = async (
     body.textContent = 'Loading\u2026';
     container.appendChild( body );
 
-    const root = window.wpApiSettings?.root ?? '/wp-json/';
-
     const refresh = async () => {
         if ( destroyed ) return;
         try {
+            // `shellRestUrl()` is the site's own REST root from
+            // `openStationConfig.restUrl`; `joinRestUrl()` handles both
+            // permalink shapes. Never hardcode `/wp-json/`.
             const res = await trackedFetch(
-                root.replace( /\/$/, '' ) + '/wp/v2/posts?per_page=1&_fields=title',
+                joinRestUrl(
+                    shellRestUrl(),
+                    'wp/v2/posts?per_page=1&_fields=title',
+                ),
                 { credentials: 'same-origin' },
                 { source: 'myplugin/latest-post', silent: true },
             );

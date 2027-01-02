@@ -27,7 +27,7 @@ describe( 'startOAuth', () => {
 	beforeEach( () => {
 		( window as unknown as { wp: { os?: unknown } } ).wp = {};
 		( window as unknown as { openStationConfig?: unknown } ).openStationConfig = {
-			restRoot: 'https://example.test/wp-json/',
+			restUrl: 'https://example.test/index.php?rest_route=/',
 			restNonce: 'fake-nonce',
 		};
 		originalFetch = window.fetch;
@@ -78,7 +78,13 @@ describe( 'startOAuth', () => {
 		const fetchMock = window.fetch as unknown as ReturnType< typeof vi.fn >;
 		expect( fetchMock ).toHaveBeenCalledTimes( 1 );
 		const [ url, init ] = fetchMock.mock.calls[ 0 ] as [ string, RequestInit ];
-		expect( url ).toBe( 'https://example.test/wp-json/desktop-mode/v1/oauth/start' );
+		// The site's own REST root from `openStationConfig.restUrl`, not
+		// `<origin>/wp-json/` — a plain-permalink site answers on
+		// `index.php?rest_route=/`, and a subdirectory install answers
+		// under its own path.
+		expect( url ).toBe(
+			'https://example.test/index.php?rest_route=%2Fdesktop-mode%2Fv1%2Foauth%2Fstart',
+		);
 		expect( init.method ).toBe( 'POST' );
 		expect( ( init.headers as Record< string, string > )[ 'X-WP-Nonce' ] ).toBe(
 			'fake-nonce',

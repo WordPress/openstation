@@ -29,7 +29,7 @@
  */
 
 import { shellToast } from '../../../src/core/shell-toast';
-import { joinRestUrl } from '../../../src/rest-url';
+import { joinRestUrl, shellRestUrl } from '../../../src/rest-url';
 import { trackedFetch } from '../../../src/tracked-fetch';
 import { fetchInsights } from './client';
 import { mountProfileFormAt } from './form';
@@ -41,7 +41,7 @@ export type { ProfileConfig, ProfileHost } from './types';
 
 /** The shell's REST root + nonce, for an element no app is feeding. */
 function shellFetch( path: string, init: RequestInit = {} ): Promise< Response > {
-	const cfg: { restRoot?: string; restNonce?: string } = window.openStationConfig ?? {};
+	const cfg: { restNonce?: string } = window.openStationConfig ?? {};
 	const headers = new Headers( init.headers );
 	if ( ! headers.has( 'Accept' ) ) {
 		headers.set( 'Accept', 'application/json' );
@@ -49,7 +49,7 @@ function shellFetch( path: string, init: RequestInit = {} ): Promise< Response >
 	if ( cfg.restNonce && ! headers.has( 'X-WP-Nonce' ) ) {
 		headers.set( 'X-WP-Nonce', cfg.restNonce );
 	}
-	return trackedFetch( joinRestUrl( String( cfg.restRoot ?? '' ), path ), { credentials: 'same-origin', ...init, headers }, { source: 'user-profile' } );
+	return trackedFetch( joinRestUrl( shellRestUrl(), path ), { credentials: 'same-origin', ...init, headers }, { source: 'user-profile' } );
 }
 
 export class OsUserProfile extends HTMLElement {

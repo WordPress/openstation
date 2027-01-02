@@ -135,6 +135,18 @@ describe( '<os-user-profile>', () => {
 		expect( fetch ).not.toHaveBeenCalled();
 	} );
 
+	test( 'with no app feeding it, asks the site’s own REST root', async () => {
+		( window as unknown as { openStationConfig?: unknown } ).openStationConfig = {
+			restUrl: 'https://example.test/blog/wp-json/',
+		};
+		mountProfile( 7 );
+		await wait( 10 );
+		expect( String( vi.mocked( globalThis.fetch ).mock.calls[ 0 ]?.[ 0 ] ) ).toMatch(
+			/^https:\/\/example\.test\/blog\/wp-json\//,
+		);
+		delete ( window as unknown as { openStationConfig?: unknown } ).openStationConfig;
+	} );
+
 	test( 'mounts once per id, fetching the record and the insights ONCE each through the host’s fetch', async () => {
 		const { fetch, calls } = fakeFetch();
 		const el = mountProfile( 2, { fetch } );

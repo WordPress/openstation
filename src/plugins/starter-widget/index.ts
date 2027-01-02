@@ -37,6 +37,7 @@
  *              "preferences" without colliding.
  */
 import './styles.css';
+import { joinRestUrl, shellRestUrl } from '../../rest-url';
 import { trackedFetch } from '../../tracked-fetch';
 import { restErrorFromResponse } from '../../core/api-client';
 import { describeRestFailure } from '../../core/rest-failure';
@@ -167,16 +168,16 @@ const mount = async (
 	// Pass source: 'yourplugin/widget-name' so the devtools activity panel
 	// can attribute requests to your widget by name.
 	//
-	const rootUrl = window.wpApiSettings?.root ?? '/wp-json/';
-
 	const loadData = async (): Promise< void > => {
 		if ( destroyed ) {
 			return;
 		}
 		try {
 			const res = await trackedFetch(
-				rootUrl.replace( /\/$/, '' ) +
-					'/wp/v2/posts?per_page=1&orderby=date&order=desc&_fields=id,title',
+				joinRestUrl(
+					shellRestUrl(),
+					'wp/v2/posts?per_page=1&orderby=date&order=desc&_fields=id,title',
+				),
 				{ credentials: 'same-origin' },
 				{ source: 'desktop-mode/starter', silent: true },
 			);

@@ -163,10 +163,11 @@ describe( 'AiAssistant — entity search', () => {
 		assistant.open();
 		await typeAndPause( 'he', 'hell', 'hello & co' );
 		expect( window.fetch ).toHaveBeenCalledTimes( 1 );
-		expect( window.fetch ).toHaveBeenCalledWith(
-			expect.stringContaining( 'search=hello%20%26%20co&' ),
-			expect.anything(),
-		);
+		const [ searched ] = ( window.fetch as unknown as ReturnType< typeof vi.fn > )
+			.mock.calls[ 0 ] as [ string ];
+		const url = new URL( searched );
+		expect( url.searchParams.get( 'search' ) ).toBe( 'hello & co' );
+		expect( url.searchParams.get( 'subtype' ) ).toBe( 'post,page' );
 	} );
 
 	test.each( [

@@ -28,7 +28,7 @@
  * in-flight promise. Run one flow at a time.
  */
 
-import { joinRestUrl } from './rest-url';
+import { joinRestUrl, shellRestUrl } from './rest-url';
 import { trackedFetch } from './tracked-fetch';
 import { restErrorFromBody } from './core/api-client';
 
@@ -76,7 +76,7 @@ export function startOAuth(
 		);
 	}
 
-	const restRoot = readRestRoot();
+	const restRoot = shellRestUrl();
 	const restNonce = readRestNonce();
 
 	return trackedFetch(
@@ -212,22 +212,11 @@ function openPopupAndWait(
 }
 
 interface ConfigShape {
-	restRoot?: string;
 	restNonce?: string;
 }
 
 function readDesktopConfig(): ConfigShape {
 	return window.openStationConfig ?? {};
-}
-
-function readRestRoot(): string {
-	const root = readDesktopConfig().restRoot;
-	if ( typeof root === 'string' && root !== '' ) {
-		return root;
-	}
-	// Fallback: derive from the current origin. Plugins activated
-	// before the shell config lands still get a working start path.
-	return `${ window.location.origin }/wp-json/`;
 }
 
 function readRestNonce(): string | null {

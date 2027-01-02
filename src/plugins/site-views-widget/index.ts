@@ -21,6 +21,7 @@
  * Refresh: every 10 minutes.
  */
 import './styles.css';
+import { joinRestUrl, shellRestUrl } from '../../rest-url';
 import { trackedFetch } from '../../tracked-fetch';
 import type { WidgetContext, WidgetTeardown } from '../../widgets/types';
 import { startVisibilityAwarePoller } from '../../widgets/poller';
@@ -38,16 +39,11 @@ function shortDay( iso: string ): string {
 		.slice( 0, 3 );
 }
 
-function apiRoot(): string {
-	const s: { root?: string } = window.wpApiSettings ?? {};
-	return ( s.root ?? '/wp-json/' ).replace( /\/$/, '' );
-}
-
 async function tryJetpack(): Promise< JetpackProbe > {
 	const none: JetpackProbe = { days: null, restricted: false };
 	try {
 		const res = await trackedFetch(
-			apiRoot() + '/desktop-mode/v1/site-views-jetpack',
+			joinRestUrl( shellRestUrl(), 'desktop-mode/v1/site-views-jetpack' ),
 			{ credentials: 'same-origin' },
 			{ source: 'desktop-mode/site-views-jetpack', silent: true },
 		);
@@ -67,7 +63,7 @@ async function tryJetpack(): Promise< JetpackProbe > {
 async function tryMeta(): Promise< DayRow[] | null > {
 	try {
 		const res = await trackedFetch(
-			apiRoot() + '/desktop-mode/v1/site-views-meta',
+			joinRestUrl( shellRestUrl(), 'desktop-mode/v1/site-views-meta' ),
 			{ credentials: 'same-origin' },
 			{ source: 'desktop-mode/site-views-meta', silent: true },
 		);

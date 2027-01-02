@@ -19,6 +19,7 @@
 import { HOOKS, doAction, applyFilters } from '../hooks';
 import { __, _x, sprintf } from '../i18n';
 import { osConfirm } from '../os-confirm';
+import { joinRestUrl, shellRestUrl } from '../rest-url';
 import { trackedFetch } from '../tracked-fetch';
 import { decodeHTML } from '../utils';
 import { osIconSvg } from '../ui/icons';
@@ -1190,7 +1191,10 @@ export class AiAssistant implements AiAssistantApi {
 			const res = await trackedFetch(
 				// `_embed=self` brings each post's `targetHints`, which say
 				// whether this user may edit it.
-				`/wp-json/wp/v2/search?search=${ encodeURIComponent( query ) }&subtype=post,page&_embed=self`,
+				joinRestUrl(
+					shellRestUrl(),
+					`wp/v2/search?search=${ encodeURIComponent( query ) }&subtype=post,page&_embed=self`,
+				),
 				{
 					headers: { 'X-WP-Nonce': this._restNonce },
 				},

@@ -34,7 +34,7 @@ import { osConfirm } from './ui/components/os-confirm-dialog/os-confirm-dialog';
 import { placeAfterRender } from './ui/util/menu-position';
 import { trackedFetch } from './tracked-fetch';
 import { showToast } from './toast';
-import { joinRestUrl } from './rest-url';
+import { joinRestUrl, shellRestUrl } from './rest-url';
 import { OS_SETTINGS_LAYOUT_SECTION_ID } from './settings/constants';
 
 function getApi() {
@@ -503,12 +503,9 @@ async function confirmAndDeactivatePlugin(
 		return;
 	}
 
-	type ConfigShape = { restRoot?: string; restNonce?: string };
+	type ConfigShape = { restNonce?: string };
 	const cfg: ConfigShape = window.openStationConfig ?? {};
-	const restRoot =
-		typeof cfg.restRoot === 'string' && cfg.restRoot
-			? cfg.restRoot
-			: `${ window.location.origin }/wp-json/`;
+	const restRoot = shellRestUrl();
 	const restNonce =
 		typeof cfg.restNonce === 'string' && cfg.restNonce ? cfg.restNonce : '';
 

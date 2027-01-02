@@ -4,8 +4,8 @@
  * Both permalink shapes must round-trip through the helper without
  * dropping or doubling query separators.
  */
-import { describe, expect, test } from 'vitest';
-import { joinRestUrl } from '../../src/rest-url';
+import { afterEach, describe, expect, test } from 'vitest';
+import { joinRestUrl, shellRestUrl } from '../../src/rest-url';
 
 describe( 'joinRestUrl', () => {
 	describe( 'pretty permalinks', () => {
@@ -76,5 +76,31 @@ describe( 'joinRestUrl', () => {
 		const result = joinRestUrl( '/wp-json/', 'wp/v2/posts' );
 		const url = new URL( result );
 		expect( url.pathname ).toBe( '/wp-json/wp/v2/posts' );
+	} );
+} );
+
+describe( 'shellRestUrl', () => {
+	afterEach( () => {
+		delete ( window as unknown as { openStationConfig?: unknown } )
+			.openStationConfig;
+		( window as unknown as { wp?: unknown } ).wp = undefined;
+	} );
+
+	test( 'reads the site REST root from the shell config, not the origin', () => {
+		( window as unknown as { wp: unknown } ).wp = {
+			os: { config: { restUrl: 'https://site.example/blog/index.php?rest_route=/' } },
+		};
+		// A subdirectory install on plain permalinks: `<origin>/wp-json/`
+		// would address another site's REST API, not this one.
+		expect( shellRestUrl() ).toBe(
+			'https://site.example/blog/index.php?rest_route=/',
+		);
+	} );
+
+	test( 'reads the localized config before the shell publishes wp.os', () => {
+		( window as unknown as { openStationConfig: unknown } ).openStationConfig = {
+			restUrl: 'https://site.example/blog/wp-json/',
+		};
+		expect( shellRestUrl() ).toBe( 'https://site.example/blog/wp-json/' );
 	} );
 } );

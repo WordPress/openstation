@@ -7,7 +7,7 @@
  * `trackedFetch` (activity bus + window spinner attribution).
  */
 
-import { joinRestUrl } from '../rest-url';
+import { joinRestUrl, shellRestUrl } from '../rest-url';
 import { trackedFetch } from '../tracked-fetch';
 import { restErrorFromBody } from '../core/api-client';
 import type {
@@ -22,7 +22,7 @@ function restEnv(): { restUrl: string; restNonce: string } {
 	const wpGlobal = window.wp;
 	const config = wpGlobal?.os?.config;
 	return {
-		restUrl: config?.restUrl || '/wp-json/',
+		restUrl: shellRestUrl(),
 		restNonce: config?.restNonce || '',
 	};
 }
