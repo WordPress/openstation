@@ -386,22 +386,18 @@ function openstation_games_rest_list_challenges( WP_REST_Request $req ) {
 	$box     = (string) $req->get_param( 'box' );
 	$state   = (string) $req->get_param( 'state' );
 
-	$rows = openstation_games_get_challenges_for_user( $user_id, 0, 100 );
+	$rows = openstation_games_get_inbox_challenges(
+		$user_id,
+		array(
+			'box'   => $box,
+			'state' => $state,
+			'cap'   => 100,
+		)
+	);
 	$out  = array();
 	foreach ( $rows as $row ) {
-		if ( 'incoming' === $box && (int) $row['recipient_id'] !== $user_id ) {
-			continue;
-		}
-		if ( 'outgoing' === $box && (int) $row['challenger_id'] !== $user_id ) {
-			continue;
-		}
-		if ( '' !== $state && $row['state'] !== $state ) {
-			continue;
-		}
 		$out[] = openstation_games_shape_challenge( $row );
 	}
-	// Newest change first for the inbox view.
-	$out = array_reverse( $out );
 	return rest_ensure_response( array( 'challenges' => $out ) );
 }
 

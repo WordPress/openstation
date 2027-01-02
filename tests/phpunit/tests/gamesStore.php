@@ -222,6 +222,37 @@ class Tests_OpenStation_GamesStore extends WP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::openstation_games_get_inbox_challenges
+	 */
+	public function test_inbox_returns_newest_first_and_filters_before_cap() {
+		global $wpdb;
+
+		$ids = array();
+		foreach ( array( 1, 2, 3 ) as $score ) {
+			$ids[] = openstation_games_create_challenge( 'test-game', self::$player_a, self::$player_b, $score );
+		}
+		foreach ( $ids as $index => $id ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Test setup on a plugin-owned table.
+			$wpdb->update( $wpdb->desktop_mode_game_challenges, array( 'updated_at_ms' => ( $index + 1 ) * 10 ), array( 'id' => $id ), array( '%d' ), array( '%d' ) );
+		}
+
+		$newest = openstation_games_get_inbox_challenges( self::$player_b, array( 'cap' => 2 ) );
+		$this->assertCount( 2, $newest );
+		$this->assertSame( 3, (int) $newest[0]['score_to_beat'] );
+		$this->assertSame( 2, (int) $newest[1]['score_to_beat'] );
+
+		// Filter before the cap: the oldest row matches when capped at one.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Test setup on a plugin-owned table.
+		$wpdb->update( $wpdb->desktop_mode_game_challenges, array( 'state' => 'accepted' ), array( 'id' => $ids[0] ), array( '%s' ), array( '%d' ) );
+		$accepted = openstation_games_get_inbox_challenges(
+			self::$player_b,
+			array( 'box' => 'incoming', 'state' => 'accepted', 'cap' => 1 )
+		);
+		$this->assertCount( 1, $accepted );
+		$this->assertSame( 1, (int) $accepted[0]['score_to_beat'] );
+	}
+
+	/**
 	 * @covers ::openstation_games_shape_challenge
 	 */
 	public function test_shape_challenge_carries_both_parties() {
