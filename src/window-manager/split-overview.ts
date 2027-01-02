@@ -7,6 +7,8 @@
  * that opposite half with the picked window (a "partner snap").
  * Clicking the desktop backdrop dismisses the overview without
  * picking — the user just keeps the single-snapped window.
+ * From the keyboard, the thumbnails are one Tab stop: the arrow keys
+ * move between them, Enter or Space picks, Escape dismisses.
  *
  * The flow reuses the same `computeOverviewLayout` grid + label
  * builders as full overview, but confines the grid to a rect (the
@@ -16,8 +18,8 @@
 
 import { doAction, HOOKS } from '../hooks';
 import type { Window } from '../window';
-import { computeOverviewLayout } from './geometry';
-import { createOverviewLabel } from './overview';
+import { computeOverviewLayout, type OverviewLayoutItem } from './geometry';
+import { createOverviewLabel, inertWindowChildren } from './overview';
 import { oppositeHalfRect, type HalfZone } from './snap-zones';
 import type { WindowManager } from './index';
 
@@ -79,6 +81,7 @@ export function enterSplitOverview(
 		el.insertAdjacentElement( 'afterend', label );
 		mgr._splitOverviewLabels.set( item.win.id, label );
 	}
+	makeThumbnailsFocusable( mgr, layout );
 
 	// Click routing.
 	//
@@ -160,7 +163,30 @@ export function enterSplitOverview(
 	mgr._splitOverviewKey = ( e: KeyboardEvent ) => {
 		if ( e.key === 'Escape' ) {
 			exitSplitOverview( mgr );
+			return;
 		}
+		if ( e.altKey || e.ctrlKey || e.metaKey ) {
+			return;
+		}
+		const pick = e.key === 'Enter' || e.key === ' ';
+		const step = ARROW_STEPS[ e.key ];
+		if ( ! pick && ! step ) {
+			return;
+		}
+		const thumbs = [ ...mgr._splitOverviewThumbAttrs.keys() ];
+		const i = thumbs.findIndex( ( w ) => w.element === mgr._desktop.ownerDocument.activeElement );
+		if ( i === -1 ) {
+			return;
+		}
+		e.preventDefault();
+		if ( pick ) {
+			fillOppositeHalfAndExit( mgr, thumbs[ i ] );
+			return;
+		}
+		const next = thumbs[ ( i + step + thumbs.length ) % thumbs.length ].element;
+		thumbs[ i ].element.setAttribute( 'tabindex', '-1' );
+		next.setAttribute( 'tabindex', '0' );
+		next.focus();
 	};
 
 	mgr._splitOverviewClickBlocker = ( e: MouseEvent ) => {
@@ -205,6 +231,7 @@ export function fillOppositeHalfAndExit( mgr: WindowManager, selected: Window ):
 		return;
 	}
 	const partnerZone: HalfZone = 'left' === anchorZone ? 'right' : 'left';
+	mgr._splitOverviewReturnFocus = null;
 
 	// Clear the overview transform FIRST so the slide starts from the
 	// thumbnail's current visual position, not from `(0,0)`. The base
@@ -251,6 +278,7 @@ export function exitSplitOverview( mgr: WindowManager ): void {
 		return;
 	}
 	mgr._splitOverviewActive = false;
+	releaseThumbnails( mgr );
 
 	for ( const [ id, snap ] of mgr._splitOverviewSnapshot ) {
 		const w = mgr.getById( id );
@@ -270,8 +298,8 @@ export function exitSplitOverview( mgr: WindowManager ): void {
 		for ( const w of mgr._stack ) {
 			// Only clear overview from windows that were in the
 			// snapshot — anchor + newly-snapped partner never had the
-			// class.
-			if ( mgr._splitOverviewSnapshot.has( w.id ) ) {
+			// class. Overview opening in the meantime owns it now.
+			if ( mgr._splitOverviewSnapshot.has( w.id ) && ! mgr._overviewActive ) {
 				w.element.classList.remove( 'os-window--overview' );
 			}
 		}
@@ -310,6 +338,71 @@ export function exitSplitOverview( mgr: WindowManager ): void {
 		mgr._splitOverviewKey = null;
 	}
 	mgr._splitOverviewPressTarget = null;
+}
+
+const ARROW_STEPS: Record< string, number > = {
+	ArrowRight: 1,
+	ArrowDown: 1,
+	ArrowLeft: -1,
+	ArrowUp: -1,
+};
+
+const THUMB_ATTRS = [ 'tabindex', 'role', 'aria-label', 'aria-labelledby' ] as const;
+
+/**
+ * Name each thumbnail and take its contents out of reach. The grid is
+ * one Tab stop (a roving tabindex, so Tab follows the grid rather than
+ * DOM order), starting on the first thumbnail. Undone by releaseThumbnails().
+ */
+function makeThumbnailsFocusable( mgr: WindowManager, layout: OverviewLayoutItem[] ): void {
+	mgr._splitOverviewReturnFocus = mgr._desktop.ownerDocument.activeElement;
+	for ( const { win, scale } of layout ) {
+		const el = win.element;
+		mgr._splitOverviewThumbAttrs.set(
+			win,
+			THUMB_ATTRS.map( ( name ) => [ name, el.getAttribute( name ) ] ),
+		);
+		el.setAttribute( 'tabindex', win === layout[ 0 ].win ? '0' : '-1' );
+		el.setAttribute( 'role', 'button' );
+		el.setAttribute( 'aria-label', win.config.title );
+		el.removeAttribute( 'aria-labelledby' );
+		el.style.setProperty( '--os-thumb-scale', String( scale ) );
+	}
+	inertWindowChildren( layout.map( ( item ) => item.win ), true );
+	layout[ 0 ]?.win.element.focus( { preventScroll: true } );
+}
+
+/**
+ * Put the thumbnails back as they were. On a dismiss, focus returns to
+ * where it was before snap assist opened.
+ */
+function releaseThumbnails( mgr: WindowManager ): void {
+	const thumbs = [ ...mgr._splitOverviewThumbAttrs.keys() ];
+	const focused = mgr._desktop.ownerDocument.activeElement;
+	const hadFocus = thumbs.some( ( w ) => w.element === focused );
+	for ( const [ win, saved ] of mgr._splitOverviewThumbAttrs ) {
+		for ( const [ name, value ] of saved ) {
+			if ( value === null ) {
+				win.element.removeAttribute( name );
+			} else {
+				win.element.setAttribute( name, value );
+			}
+		}
+		win.element.style.removeProperty( '--os-thumb-scale' );
+	}
+	inertWindowChildren( thumbs, false );
+	mgr._splitOverviewThumbAttrs.clear();
+
+	const back = mgr._splitOverviewReturnFocus;
+	mgr._splitOverviewReturnFocus = null;
+	if ( ! hadFocus ) {
+		return;
+	}
+	if ( back instanceof HTMLElement && back.isConnected ) {
+		back.focus( { preventScroll: true } );
+	} else if ( focused instanceof HTMLElement ) {
+		focused.blur();
+	}
 }
 
 function cleanupSplitOverviewState( mgr: WindowManager ): void {

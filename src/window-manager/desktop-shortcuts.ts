@@ -335,6 +335,10 @@ export function installDesktopArrowShortcuts( mgr: WindowManager ): void {
 			) {
 				return;
 			}
+			// Snap assist moves between its thumbnails with the arrows.
+			if ( mgr._splitOverviewActive ) {
+				return;
+			}
 			if ( isTextEntryFocus( document ) ) {
 				return;
 			}
