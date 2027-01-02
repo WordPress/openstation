@@ -1801,15 +1801,94 @@
 		}
 	}, true );
 
+	/**
+	 * Checks whether a form target URL points to this admin (same-origin
+	 * `/wp-admin/` and not a different multisite/network admin scope).
+	 *
+	 * Unlike `rewriteAdminUrl()`, this still returns `true` when the URL
+	 * already carries `openstation_chromeless=1` — needed for GET forms,
+	 * where the browser discards `action`'s query string on submit even if
+	 * the flag was already present there.
+	 *
+	 * @param {string} href Target URL attribute or current location.
+	 * @param {string} base Base URL for resolving relative paths.
+	 * @return {boolean} True when the target belongs to this admin.
+	 */
+	function isSameAdminFormTarget( href, base ) {
+		if ( ! href || href.charAt( 0 ) === '#' ) {
+			return false;
+		}
+		if ( /^(mailto:|tel:|javascript:|data:)/i.test( href ) ) {
+			return false;
+		}
+		var url;
+		try {
+			url = new URL( href, base );
+		} catch ( err ) {
+			return false;
+		}
+		if ( url.origin !== window.location.origin ) {
+			return false;
+		}
+		if ( url.pathname.indexOf( '/wp-admin/' ) === -1 ) {
+			return false;
+		}
+		return ! isOtherAdmin( url );
+	}
+
 	document.addEventListener( 'submit', function ( e ) {
 		var form = e.target;
 		if ( ! form || form.tagName !== 'FORM' ) {
 			return;
 		}
-		var action = form.getAttribute( 'action' );
-		var rewritten = rewriteAdminUrl( action || window.location.href, window.location.href );
+
+		var submitter = e.submitter || null;
+
+		// A submitter's `formaction` overrides the form's `action` attribute
+		// (using `getAttribute` because an `<input name="action">` shadows the
+		// `form.action` DOM property in WordPress forms).
+		var hasFormAction = submitter && submitter.hasAttribute && submitter.hasAttribute( 'formaction' );
+		var rawAction = hasFormAction
+			? submitter.getAttribute( 'formaction' )
+			: form.getAttribute( 'action' );
+		var targetUrl = rawAction || window.location.href;
+
+		var rewritten = rewriteAdminUrl( targetUrl, window.location.href );
 		if ( rewritten ) {
-			form.setAttribute( 'action', rewritten );
+			if ( hasFormAction ) {
+				submitter.setAttribute( 'formaction', rewritten );
+			} else {
+				form.setAttribute( 'action', rewritten );
+			}
+		}
+
+		// A submitter's `formmethod` overrides the form's `method` attribute.
+		// Per the HTML spec, missing or unrecognized method values default to
+		// `GET`; only `post` and `dialog` behave differently.
+		var rawMethod = ( submitter && submitter.hasAttribute && submitter.hasAttribute( 'formmethod' ) )
+			? submitter.getAttribute( 'formmethod' )
+			: form.getAttribute( 'method' );
+		var method = String( rawMethod || 'get' ).toLowerCase();
+		if ( method !== 'post' && method !== 'dialog' ) {
+			method = 'get';
+		}
+
+		// Per the HTML spec, submitting a GET form discards the query string
+		// on `action` / `formaction` and replaces it with the serialized form
+		// inputs, so `openstation_chromeless=1` only survives as a hidden input.
+		// Check `isSameAdminFormTarget()` instead of `rewritten` so GET forms
+		// whose action already included `?openstation_chromeless=1` still get
+		// the hidden input, while non-admin or other-admin forms are left alone.
+		if (
+			method === 'get' &&
+			isSameAdminFormTarget( targetUrl, window.location.href ) &&
+			! form.querySelector( 'input[name="openstation_chromeless"]' )
+		) {
+			var chromelessInput = document.createElement( 'input' );
+			chromelessInput.type = 'hidden';
+			chromelessInput.name = 'openstation_chromeless';
+			chromelessInput.value = '1';
+			form.appendChild( chromelessInput );
 		}
 	}, true );
 
