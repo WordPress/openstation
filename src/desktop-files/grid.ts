@@ -283,10 +283,64 @@ export function packCells(
 }
 
 /**
+ * Whether `cell` is one the canvas can actually show. Both axes
+ * count: a layer is `position: absolute; inset: 0` and does not
+ * scroll, so a cell past the right edge is as unreachable as one
+ * under the dock.
+ */
+function cellFits( cell: { col: number; row: number }, host?: GridCanvas ): boolean {
+	return (
+		cell.col >= 0 &&
+		cell.row >= 0 &&
+		cell.col < gridCols( host ) &&
+		cell.row < gridRows( host )
+	);
+}
+
+/**
+ * Last column or row whose TILE box ends inside the canvas. The last
+ * one needs no gap after it, so this can be one more than
+ * {@link gridCols} / {@link gridRows} allocate.
+ */
+function lastFittingCol( host?: GridCanvas ): number {
+	const w = canvasSize( host ).width;
+	return w > 0
+		? Math.max( 0, Math.floor( ( w - GRID_PADDING - TILE_W ) / GRID_CELL_W ) )
+		: GRID_FALLBACK_COLS - 1;
+}
+
+function lastFittingRow( host?: GridCanvas ): number {
+	const h = canvasSize( host ).height;
+	return h > 0
+		? Math.max( 0, Math.floor( ( h - GRID_PADDING - TILE_H ) / GRID_CELL_H ) )
+		: GRID_FALLBACK_ROWS - 1;
+}
+
+/** The cell nearest `(x, y)` that is inside the canvas, taken or not. */
+export function clampToCanvas(
+	x: number,
+	y: number,
+	host?: GridCanvas,
+	lastRow: number = lastFittingRow( host ),
+): GridPos {
+	const target = pointToCell( x, y );
+	return cellToPos(
+		Math.min( target.col, lastFittingCol( host ) ),
+		Math.min( target.row, lastRow ),
+	);
+}
+
+/**
  * Snap `(x, y)` to the nearest empty grid cell. When the nearest cell
  * is taken, falls through to {@link nextFreeCell} in the canvas's own
  * `order` — a tile displaced by a collision lands where the next tile
  * would have, not somewhere the canvas doesn't otherwise pack.
+ *
+ * A drop past the canvas edge is clamped to it. A `'column'` canvas
+ * (the desktop) does not scroll, so this returns `null` when no
+ * visible cell is free. A `'row'` canvas (a folder window) scrolls
+ * down: rows that already hold tiles stay droppable, and a full one
+ * grows a row.
  */
 export function snapToEmptyCell(
 	x: number,
@@ -294,12 +348,22 @@ export function snapToEmptyCell(
 	occupied: Set< string >,
 	host?: GridCanvas,
 	order: GridOrder = 'column',
-): GridPos {
-	const target = pointToCell( x, y );
-	if ( ! occupied.has( cellKey( target.col, target.row ) ) ) {
-		return target;
+): GridPos | null {
+	const scrolls = 'row' === order;
+	const usedRows = scrolls
+		? Array.from( occupied, ( key ) => Number( key.split( ',' )[ 1 ] ) )
+		: [];
+	const clamped = clampToCanvas(
+		x,
+		y,
+		host,
+		Math.max( lastFittingRow( host ), ...usedRows ),
+	);
+	if ( ! occupied.has( cellKey( clamped.col, clamped.row ) ) ) {
+		return clamped;
 	}
-	return nextFreeCell( occupied, order, host );
+	const next = nextFreeCell( occupied, order, host );
+	return scrolls || cellFits( next, host ) ? next : null;
 }
 
 /**

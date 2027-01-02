@@ -29,6 +29,8 @@ import {
 	listFolders,
 	listPlacements,
 } from '../desktop-files/rest';
+import { clampToCanvas } from '../desktop-files/grid';
+import { workAreaRectOf } from '../work-area';
 import {
 	ingestCreatedFolders,
 	setFolderPlacements,
@@ -69,11 +71,23 @@ interface OpenDialogArgs {
 	mediaMaxBytes?: number;
 }
 
-/** Grid math mirrored from `src/desktop-files/grid.ts` (16/96/110). */
-function snapToGrid( x: number, y: number ): { x: number; y: number } {
-	const col = Math.max( 0, Math.round( ( x - 16 ) / 96 ) );
-	const row = Math.max( 0, Math.round( ( y - 16 ) / 110 ) );
-	return { x: 16 + col * 96, y: 16 + row * 110 };
+/** Snap the drop point to the shared icon grid (one grid, one pitch). */
+function snapToGrid(
+	clientX: number,
+	clientY: number,
+): { x: number; y: number } | undefined {
+	const area = document.getElementById( 'os-area' );
+	if ( ! area ) {
+		return undefined;
+	}
+	const rect = area.getBoundingClientRect();
+	const canvas = workAreaRectOf( area );
+	const { x, y } = clampToCanvas(
+		clientX - rect.left - canvas.x,
+		clientY - rect.top - canvas.y,
+		canvas,
+	);
+	return { x, y };
 }
 
 /** image/video/audio are "media kinds" — the Media Library's home turf. */

@@ -658,7 +658,12 @@ targets:
   - The layer host (`#os-area` for the wallpaper, the
     folder window's body for sub-folders) — accepts `'desktop-file'`
     moves and `'shortcut'` creations. On drop, computes the snapped
-    grid cell and `PATCH`/`POST`s.
+    grid cell and `PATCH`/`POST`s. A moved tile is clamped to the
+    last cell whose tile box fits the canvas, so a drop on the band
+    the dock covers lands in the last row in view. On the wallpaper,
+    if no visible cell is free the tile (or the whole selection)
+    stays where it was. A folder window scrolls: rows that already
+    hold tiles stay droppable, and a full one grows a row.
   - Each folder tile — accepts the same payloads but routes them
     INTO that folder (sets `parentId` on the move, or POSTs a new
     placement with `parentId = folderId`). Both branches also
@@ -671,14 +676,16 @@ targets:
     down a tall desktop would otherwise keep a `y` no folder canvas
     reaches.
 
-A layer is `position: absolute; inset: 0` and does **not** scroll,
-so a tile positioned past an edge isn't below a fold — there is no
-fold — it is unreachable. `FilesLayer.reflow()` is the safety net:
-after every paint, and on every host resize, any tile whose stored
-box falls outside the canvas (either edge) is packed into view.
-The reflow is **visual only** — nothing is persisted until the user
-drags or sorts — so a layout that merely doesn't fit the current
-window size is restored the moment there's room for it again.
+The wallpaper does not scroll, so a tile positioned past an edge
+there is unreachable. A folder window scrolls down only.
+`FilesLayer.reflow()` and every repaint are the safety net: a tile
+whose stored box falls outside the canvas is shown in a free cell,
+and every other tile stays where it is. In a folder window a tile
+below the fold is moved only when an empty row separates it from the
+rest. The rescue is **visual only** — nothing is persisted until the
+user drags or sorts — so a tile returns to its stored spot when
+there is room again (a window resize or browser zoom). Drops and new
+items treat the cell a rescued tile is shown in as occupied.
 
 Because it is visual only, a rescue re-derives its verdict on every
 load, which makes two properties load-bearing rather than nice to
@@ -687,7 +694,7 @@ never be what turns a column of icons into a row. And it measures
 the **tile** box, not the cell box: a cell carries the gap that
 separates it from the next one, and a tile in the last row has
 nothing after it, so asking whether its gap fits condemns a
-fully-visible tile and repacks the whole canvas around it.
+fully-visible tile and moves it.
 
 Pinned tiles (registered with `pinned: true` via
 `openstation_register_icon`) skip drag wiring entirely. There is no
